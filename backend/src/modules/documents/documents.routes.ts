@@ -2,7 +2,8 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { ok, requireUser } from "../../shared/http/http.js";
 import { authenticate } from "../../shared/middleware/auth.js";
-import { buildDocument, documentLink, downloadWithToken, type DocumentScope } from "./documents.service.js";
+import { buildDocument, documentLink, downloadWithToken } from "./documents.service.js";
+import type { DocumentScope } from "./documents.types.js";
 
 const kindParam = z.object({ kind: z.enum(["invoice", "statement", "receipt", "payout", "bill"]), id: z.string().min(1) });
 

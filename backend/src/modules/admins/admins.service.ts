@@ -3,7 +3,8 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { hashPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
 import { passwordSchema, phoneSchema } from "../auth/auth.schema.js";
 
 export const adminInputSchema = z.object({

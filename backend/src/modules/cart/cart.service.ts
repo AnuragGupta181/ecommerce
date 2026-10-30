@@ -2,16 +2,16 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { listCouponsForUser } from "../coupons/coupons.service.js";
 import { customerPoint } from "../geo/customer-point.js";
-import type { Point } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { defaultListing, describeShop, offerBranchSelect, visibleListingWhere } from "../listings/offers.service.js";
-import { buildQuote, loadLines, loadShop, MAX_QTY_PER_LINE, type QuoteOptions } from "./quote.js";
+import { buildQuote, loadLines, loadShop, MAX_QTY_PER_LINE } from "./quote.js";
+import type { QuoteOptions } from "./cart.types.js";
+import type { AddItemInput, CartRow } from "./cart.types.js";
 
 /**
  * A cart buys from exactly one shop (branch). Every line shares `CartItem.branchId`;
  * adding an item from another shop is a conflict the app resolves by starting a new cart.
  */
-
-type CartRow = { id: string; variantId: string; quantity: number; branchId: string | null };
 
 async function cartRows(db: Db, userId: string): Promise<CartRow[]> {
   return db.cartItem.findMany({
@@ -93,8 +93,6 @@ async function assertListingStock(branchId: string, variantId: string, quantity:
   if (listing.stock <= 0) throw new AppError("OUT_OF_STOCK", "This item is out of stock at this shop");
   if (quantity > listing.stock) throw new AppError("OUT_OF_STOCK", `Only ${listing.stock} left at this shop`);
 }
-
-export type AddItemInput = { variantId: string; quantity: number; branchId?: string; replaceCart?: boolean };
 
 export async function addItem(userId: string, input: AddItemInput, browsing: Point | null) {
   let branchId = input.branchId;

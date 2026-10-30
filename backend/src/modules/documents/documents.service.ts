@@ -6,12 +6,8 @@ import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";
 import { dateText, PdfWriter, rs } from "../../integrations/pdf/pdf.js";
+import type { Address, DocumentKind, DocumentScope } from "./documents.types.js";
 
-export type DocumentKind = "invoice" | "statement" | "receipt" | "payout" | "bill";
-/** Who is asking: limits every document to the people it belongs to. */
-export type DocumentScope = { userId?: string; vendorId?: string; admin?: boolean };
-
-type Address = { name: string; phone: string; line1: string; line2?: string | null; landmark?: string | null; city: string; state: string; pincode: string };
 const addressLines = (a: Address) => [a.name, a.phone, [a.line1, a.line2, a.landmark].filter(Boolean).join(", "), `${a.city}, ${a.state} ${a.pincode}`];
 
 function scoped(scope: DocumentScope, ownerUserId: string | null, ownerVendorId: string | null) {

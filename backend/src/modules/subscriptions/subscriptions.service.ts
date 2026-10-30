@@ -2,22 +2,14 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { formatINR } from "../../shared/utils/money.js";
-import { nextNumber } from "../../lib/numbering.js";
+import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { addressPoint } from "../geo/customer-point.js";
 import { describeShop } from "../listings/offers.service.js";
-import {
-  addDays,
-  buildSchedule,
-  canChangeDelivery,
-  instalmentPlan,
-  quoteSubscription,
-  todayIST,
-  weekdayNames,
-  type SubscriptionTerms,
-} from "../pricing/subscription.js";
+import { addDays, buildSchedule, canChangeDelivery, instalmentPlan, quoteSubscription, todayIST, weekdayNames } from "../pricing/subscription.js";
+import type { SubscriptionTerms } from "../pricing/pricing.types.js";
 import { openConversation } from "../chat/chat.service.js";
 import { loadLedger, recomputeInstalments } from "./ledger.js";
 import { loadPlanForSubscribe, toPlanView } from "./plans.service.js";

@@ -6,9 +6,7 @@ import { randomToken } from "../../shared/utils/crypto.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { ACTIVE_STATUSES } from "../orders/order-status.js";
 import type { RiderInput, RiderListQuery, RiderUpdate } from "./riders.schema.js";
-
-/** Vendor portal passes its vendor id; the admin sees every rider. */
-export type RiderScope = { vendorId?: string };
+import type { RiderScope } from "./riders.types.js";
 
 async function scopedRider(id: string, scope: RiderScope) {
   const rider = await prisma.rider.findFirst({ where: { id, ...(scope.vendorId ? { vendorId: scope.vendorId } : {}) } });

@@ -4,7 +4,7 @@ import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/htt
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import * as service from "./chat.service.js";
-import type { ChatSide } from "./chat.service.js";
+import type { ChatSide } from "./chat.types.js";
 
 const messageSchema = z.object({ body: z.string().trim().min(1).max(2000), orderId: z.string().min(1).optional() });
 const afterQuery = z.object({ after: z.coerce.date().optional() });

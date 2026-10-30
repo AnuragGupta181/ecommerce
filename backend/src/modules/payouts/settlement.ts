@@ -1,3 +1,5 @@
+import type { Settlement, SettlementDrop, SettlementOrder } from "./payouts.types.js";
+
 /**
  * Pure settlement maths between the platform and a vendor. Money is paise.
  *
@@ -6,23 +8,6 @@
  *   owedToVendor = vendorEarning − collectedByVendor
  * Positive: the platform pays the vendor. Negative: the vendor pays the platform.
  */
-
-export type SettlementOrder = { itemsTotal: number; deliveryFee: number; payable: number; commissionAmount: number; vendorEarning: number };
-export type SettlementDrop = { goodsAmount: number; deliveryFee: number };
-
-export type Settlement = {
-  orderCount: number;
-  deliveryCount: number;
-  /** Sales value: goods + delivery for orders and subscription drops. */
-  grossAmount: number;
-  commissionAmount: number;
-  /** Money the vendor already received from customers. */
-  collectedByVendor: number;
-  /** What the vendor earns after commission. */
-  vendorEarning: number;
-  /** Platform → vendor when positive, vendor → platform when negative. */
-  netAmount: number;
-};
 
 export function commissionOn(goods: number, commissionBps: number): number {
   return Math.round((goods * commissionBps) / 10_000);

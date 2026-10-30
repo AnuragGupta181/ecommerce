@@ -1,6 +1,5 @@
-import type { Db } from "../infra/db/prisma.js";
-
-export type DocumentSeries = "INV" | "RCPT" | "SUB" | "TKT" | "PAY" | "BILL";
+import type { Db } from "../../infra/db/prisma.js";
+import type { DocumentSeries } from "./documents.types.js";
 
 /**
  * Next sequential number in a series, per year: INV-2026-000123.

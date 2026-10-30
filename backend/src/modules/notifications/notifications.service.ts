@@ -1,6 +1,8 @@
-import type { DeliveryStatus, NotificationChannel, Prisma } from "../../generated/prisma/client.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
+import type { LogQuery } from "./notifications.types.js";
 
 export async function listNotifications(userId: string, query: PaginationQuery) {
   const where = { userId };
@@ -22,8 +24,6 @@ export async function markRead(userId: string, id: string) {
 export async function markAllRead(userId: string) {
   await prisma.notification.updateMany({ where: { userId, readAt: null }, data: { readAt: new Date() } });
 }
-
-type LogQuery = PaginationQuery & { status?: DeliveryStatus; channel?: NotificationChannel; orderId?: string };
 
 export async function listDeliveryLogs(query: LogQuery) {
   const where: Prisma.NotificationLogWhereInput = {

@@ -1,5 +1,6 @@
 import type { Db } from "../../infra/db/prisma.js";
-import { buildLedger, instalmentPlan, todayIST, type Ledger } from "../pricing/subscription.js";
+import { buildLedger, instalmentPlan, todayIST } from "../pricing/subscription.js";
+import type { Ledger } from "../pricing/pricing.types.js";
 import { fromDbDate, toDbDate } from "./subscription-dates.js";
 
 /** Charged, paid and due for one subscription, from its delivery, payment and instalment rows. */

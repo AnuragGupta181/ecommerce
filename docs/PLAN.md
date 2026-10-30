@@ -291,7 +291,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] Agent guardrails: write allowlist hooks, shell guard, project context, ADR format
 - [x] Baseline recorded ([adr/0002-step-2-baseline-report.md](adr/0002-step-2-baseline-report.md)); CI workflow (backend, frontend, mobile)
 - [x] `shared/` (errors, http, utils, middleware, types), `integrations/` (one file per provider), `infra/` (db, logging), `bootstrap/` (security, http, shutdown)
-- [ ] Per-feature `<feature>.types.ts`, starting with `orders` and `products`; move `lib/numbering.ts` and `lib/referral-code.ts` into their modules
+- [x] Per-feature `<feature>.types.ts` (20 modules; types that derive from a local `typeof` or `ReturnType` stay beside their code); `numbering.ts` moved to `documents`, `referral-code.ts` to `referrals`; `src/lib/` removed
 - [ ] Redis (`infra/cache`), Typesense (`infra/search`, `modules/search`)
 - [x] TypeScript 7 for backend typecheck and build (`typescript7` alias; lint stays on TS 6 until typescript-eslint supports 7). Frontend and mobile still on TS 5 and 6.
 - [ ] Fastify 5 (own ADR first)

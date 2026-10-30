@@ -1,8 +1,7 @@
 import type { Request } from "express";
 import { env } from "../../config/env.js";
 import { logger } from "../../infra/logging/logger.js";
-
-export type Point = { lat: number; lng: number };
+import type { Point } from "./geo.types.js";
 
 const EARTH_RADIUS_KM = 6371;
 const toRad = (degrees: number) => (degrees * Math.PI) / 180;

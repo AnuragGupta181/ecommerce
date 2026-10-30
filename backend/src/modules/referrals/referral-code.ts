@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { Db } from "../infra/db/prisma.js";
+import type { Db } from "../../infra/db/prisma.js";
 
 const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 

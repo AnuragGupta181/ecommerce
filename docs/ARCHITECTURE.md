@@ -37,7 +37,6 @@ ecommerce/
 │   │   ├── infra/        db/ (prisma, retrying pool), logging/ (pino logger)
 │   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/, pdf/
 │   │   ├── shared/       errors/, http/, middleware/ (auth, error-handler, rate-limit), types/, utils/ (jwt, money, pagination, slug ...)
-│   │   ├── lib/          numbering, referral-code (use Prisma; move into their modules later)
 │   │   ├── modules/      one folder per domain (see §3)
 │   │   ├── app.ts        express app factory (used by tests and Vercel)
 │   │   └── server.ts     process entry, calls bootstrap/startServer()
@@ -75,6 +74,7 @@ route (auth guard) ─► handler: schema.parse(req) ─► service ─► prism
 | `*.routes.ts` | Router plus thin handlers: parse input with Zod, call the service, send `ok(data, meta)`. `auth` and `settings` split handlers into `*.controller.ts` | No business logic, no Prisma |
 | `*.schema.ts` | Zod schemas for body/query/params | The single source of input types |
 | `*.service.ts` | Business rules, transactions | Throws `AppError` and never touches `req`/`res` |
+| `*.types.ts` | Plain domain and response types of the module (Zod input types stay in `*.schema.ts`) | Types only, no runtime code |
 | `*.presenter.ts` | Response shapes shared across services (e.g. product card) | Pure |
 | `shared/` | Helpers, errors and middleware used by every module | No Prisma, no outside I/O |
 | `infra/` | Database and logger clients | No business rules |

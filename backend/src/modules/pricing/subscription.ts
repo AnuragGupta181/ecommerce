@@ -1,11 +1,9 @@
+import type { Instalment, InstalmentStatus, Ledger, LedgerInput, PaymentPlan, Period, Schedule, SubscriptionQuote, SubscriptionTerms } from "./pricing.types.js";
+
 /**
  * Pure subscription maths: schedule, price breakdown, instalments and ledger.
  * Dates are calendar days as "YYYY-MM-DD" in India time; money is integer paise.
  */
-
-export type Period = "WEEKLY" | "MONTHLY";
-export type FeeMode = "PER_DELIVERY" | "PER_PERIOD";
-export type PaymentPlan = "UPFRONT" | "TWO_INSTALMENTS" | "END_OF_PERIOD";
 
 export const PERIOD_DAYS: Record<Period, number> = { WEEKLY: 7, MONTHLY: 30 };
 
@@ -40,8 +38,6 @@ export function weekdayNames(mask: number): string[] {
   return names.filter((_, index) => (mask & (1 << index)) !== 0);
 }
 
-export type Schedule = { startDate: string; endDate: string; dates: string[]; skipped: string[] };
-
 /** Every delivery day in the period, minus the days the customer chose to skip. */
 export function buildSchedule(startDate: string, period: Period, weekdays: number, skip: Iterable<string> = []): Schedule {
   const skipSet = new Set(skip);
@@ -55,16 +51,6 @@ export function buildSchedule(startDate: string, period: Period, weekdays: numbe
   return { startDate, endDate, dates, skipped };
 }
 
-export type SubscriptionTerms = { quantity: number; pricePerDelivery: number; deliveryFee: number; deliveryFeeMode: FeeMode };
-
-export type SubscriptionQuote = {
-  deliveries: number;
-  perDelivery: { goods: number; deliveryFee: number };
-  goodsTotal: number;
-  deliveryTotal: number;
-  total: number;
-};
-
 /** goods = deliveries × price × quantity; delivery = per drop, or one flat amount for the period. */
 export function quoteSubscription(deliveries: number, terms: SubscriptionTerms): SubscriptionQuote {
   const goodsPerDelivery = terms.pricePerDelivery * terms.quantity;
@@ -73,8 +59,6 @@ export function quoteSubscription(deliveries: number, terms: SubscriptionTerms):
   const deliveryTotal = terms.deliveryFeeMode === "PER_DELIVERY" ? deliveries * terms.deliveryFee : deliveries > 0 ? terms.deliveryFee : 0;
   return { deliveries, perDelivery: { goods: goodsPerDelivery, deliveryFee: feePerDelivery }, goodsTotal, deliveryTotal, total: goodsTotal + deliveryTotal };
 }
-
-export type Instalment = { sequence: number; dueDate: string; amount: number };
 
 /** When money is due: all before the start, half now and half at the midpoint, or at the end. */
 export function instalmentPlan(total: number, plan: PaymentPlan, startDate: string, endDate: string): Instalment[] {
@@ -88,32 +72,6 @@ export function instalmentPlan(total: number, plan: PaymentPlan, startDate: stri
     { sequence: 2, dueDate: addDays(startDate, Math.floor(days / 2)), amount: total - Math.min(first, total) },
   ].filter((instalment) => instalment.amount > 0);
 }
-
-export type LedgerInput = {
-  /** Value of drops already delivered (goods + per-drop fees). */
-  delivered: number;
-  /** One-off period delivery fee, charged from the first drop on. */
-  periodFee: number;
-  /** Everything still scheduled, for the expected total. */
-  scheduled: number;
-  paid: number;
-  instalments: Instalment[];
-  plan: PaymentPlan;
-  today: string;
-};
-
-export type InstalmentStatus = Instalment & { status: "PAID" | "PARTLY_PAID" | "DUE" | "OVERDUE" | "UPCOMING" };
-
-export type Ledger = {
-  charged: number;
-  paid: number;
-  /** Charged minus paid; negative means the customer is in credit (paid ahead). */
-  balance: number;
-  expectedTotal: number;
-  /** What the customer should pay now under their plan. */
-  dueNow: number;
-  instalments: InstalmentStatus[];
-};
 
 export function buildLedger(input: LedgerInput): Ledger {
   const charged = input.delivered + (input.delivered > 0 ? input.periodFee : 0);

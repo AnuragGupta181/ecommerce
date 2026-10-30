@@ -1,12 +1,14 @@
 import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { nextNumber } from "../../lib/numbering.js";
+import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground } from "../../integrations/notify/index.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
-import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
+import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
+import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { optionalDayRange } from "../../shared/utils/day-range.js";
 

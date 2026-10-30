@@ -1,5 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import type { RequestedLine } from "../cart/quote.js";
+import type { RequestedLine } from "../cart/cart.types.js";
 
 /** Who is performing a status change; recorded in the order history. */
 export type Actor = { id: string; role: "CUSTOMER" | "ADMIN" | "VENDOR" };

@@ -1,14 +1,8 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { ensureUniqueReferralCode, normalizeReferralCode } from "../../lib/referral-code.js";
+import { ensureUniqueReferralCode, normalizeReferralCode } from "./referral-code.js";
 import { getSettings } from "../settings/settings.service.js";
-
-type ValidateOptions = {
-  referralCode: string;
-  refereeEmail: string;
-  refereePhone?: string | null;
-  refereeId?: string;
-};
+import type { ValidateOptions } from "./referrals.types.js";
 
 export async function validateReferralAttribution(db: Db, options: ValidateOptions) {
   const code = normalizeReferralCode(options.referralCode);

@@ -6,7 +6,7 @@ import { prisma } from "../../infra/db/prisma.js";
 import { categoryWithDescendantIds } from "../categories/categories.service.js";
 import { listPublicCoupons } from "../coupons/coupons.service.js";
 import { wishlistedIds } from "../wishlist/wishlist.service.js";
-import type { Point } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { loadOffers, rankOffers, visibleListingWhere } from "../listings/offers.service.js";
 import { productCardSelect, toProductCards } from "./products.presenter.js";
 import type { ProductListQuery } from "./products.schema.js";

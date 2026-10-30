@@ -1,7 +1,7 @@
 import type { MessageAuthor, Prisma, TicketStatus } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { nextNumber } from "../../lib/numbering.js";
+import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
@@ -10,9 +10,7 @@ import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";
 import { levelFor, vendorCanSee } from "./ticket-routing.js";
 import type { CreateTicketInput, TicketListQuery } from "./tickets.schema.js";
-
-/** Whose view of the ticket: the customer who raised it, the shop, or the platform. */
-export type TicketSide = { kind: "CUSTOMER"; userId: string } | { kind: "VENDOR"; vendorId: string; userId: string } | { kind: "ADMIN"; userId: string };
+import type { TicketSide } from "./tickets.types.js";
 
 function scopeWhere(side: TicketSide): Prisma.TicketWhereInput {
   if (side.kind === "CUSTOMER") return { userId: side.userId };
