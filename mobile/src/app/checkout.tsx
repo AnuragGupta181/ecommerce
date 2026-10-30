@@ -20,7 +20,7 @@ import { useAddresses } from "@/hooks/use-account";
 import { usePlaceOrder, useQuote, type CheckoutInput } from "@/hooks/use-cart";
 import { useSettings } from "@/hooks/use-catalog";
 import { errorMessage } from "@/lib/api";
-import { isShopUnavailable } from "@/lib/cart-conflict";
+import { isShopUnavailable, priceChange } from "@/lib/cart-conflict";
 import { formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -52,16 +52,35 @@ export default function CheckoutScreen() {
   const method = payment ?? methods[0]?.value;
 
   const submit = () => {
-    if (!address || !method) return;
+    if (!address || !method || !quote.data) return;
+    const shown = quote.data.summary.payable;
     place.mutate(
-      { ...input, couponCode: quote.data?.summary.couponError ? undefined : coupon, addressId: address.id, paymentMethod: method, note: note.trim() || undefined },
+      {
+        ...input,
+        couponCode: quote.data.summary.couponError ? undefined : coupon,
+        addressId: address.id,
+        paymentMethod: method,
+        note: note.trim() || undefined,
+        // The server refuses the order if its total is not the one on screen.
+        expectedPayable: shown,
+      },
       {
         onSuccess: (order) =>
           router.replace({ pathname: "/order-success", params: { id: order.id, orderNumber: order.orderNumber, payable: String(order.payable), coins: String(order.coinsToEarn) } }),
-        onError: (error) =>
-          isShopUnavailable(error)
-            ? Alert.alert("Shop can't deliver now", `${errorMessage(error)} Go back to your cart to switch to another shop.`, [{ text: "Open cart", onPress: () => router.replace("/cart") }, { text: "Close", style: "cancel" }])
-            : Alert.alert("Couldn't place order", errorMessage(error)),
+        onError: (error) => {
+          const changed = priceChange(error);
+          if (changed) {
+            quote.refetch();
+            const now = changed.payable !== null ? ` Your total is now ${formatINR(changed.payable)} (was ${formatINR(shown)}).` : "";
+            Alert.alert("Your total changed", `Prices changed while you were checking out.${now} Check the price details and place the order again.`);
+            return;
+          }
+          if (isShopUnavailable(error)) {
+            Alert.alert("Shop can't deliver now", `${errorMessage(error)} Go back to your cart to switch to another shop.`, [{ text: "Open cart", onPress: () => router.replace("/cart") }, { text: "Close", style: "cancel" }]);
+            return;
+          }
+          Alert.alert("Couldn't place order", errorMessage(error));
+        },
       },
     );
   };

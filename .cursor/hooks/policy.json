@@ -15,7 +15,8 @@
       "docs/PLAN.md",
       "docs/TESTING.md",
       "docs/**",
-      "frontend/**"
+      "frontend/**",
+      "mobile/**"
     ],
     "deny": [
       ".env",
@@ -79,8 +80,26 @@
       }
     ],
     "secret_readers": [
-      "cat", "tac", "nl", "less", "more", "head", "tail", "grep", "egrep", "fgrep",
-      "rg", "sed", "awk", "bat", "xxd", "od", "strings", "cp", "source", "."
+      "cat",
+      "tac",
+      "nl",
+      "less",
+      "more",
+      "head",
+      "tail",
+      "grep",
+      "egrep",
+      "fgrep",
+      "rg",
+      "sed",
+      "awk",
+      "bat",
+      "xxd",
+      "od",
+      "strings",
+      "cp",
+      "source",
+      "."
     ],
     "secret_file_regex": "(^|/)\\.env(\\.[A-Za-z0-9_-]+)?$",
     "secret_file_exceptions_regex": "\\.example$"

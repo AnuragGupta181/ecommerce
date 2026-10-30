@@ -63,8 +63,9 @@ Current write allowlist:
 | `.github/workflows/**` (added in step 3, owner approved CI work) |
 | `CLAUDE.md`, `docs/ARCHITECTURE.md`, `docs/PLAN.md`, `docs/TESTING.md` (added in step 7, owner approved doc updates) |
 | `docs/**`, `frontend/**` (owner approved for the stock batch work, [ADR 0004](adr/0004-allow-docs-and-frontend-writes.md)) |
+| `mobile/**` (owner added on 2026-11-02, [ADR 0004](adr/0004-allow-docs-and-frontend-writes.md)) |
 
-Everything else is blocked, including `mobile/`, root config and `README.md`.
+Everything else is blocked, including root config and `README.md`.
 Delete is blocked for every path. `.env` files are never writable (`.env.example` is).
 
 Shell commands that are blocked by default:

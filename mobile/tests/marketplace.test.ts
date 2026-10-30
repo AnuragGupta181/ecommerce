@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import { conflictMessage, isShopUnavailable, shopConflict } from "@/lib/cart-conflict";
+import { conflictMessage, isShopUnavailable, priceChange, shopConflict } from "@/lib/cart-conflict";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
 import { formatDistance, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
@@ -106,6 +106,12 @@ describe("one shop per cart", () => {
     expect(shopConflict(new Error("boom"))).toBeNull();
     expect(isShopUnavailable(new ApiError(409, "SHOP_UNAVAILABLE", "Closed"))).toBe(true);
     expect(isShopUnavailable(new ApiError(409, "CART_SHOP_CONFLICT", "x"))).toBe(false);
+  });
+
+  it("reads the new total from a price change", () => {
+    expect(priceChange(new ApiError(409, "PRICE_CHANGED", "Changed", { payable: 46_000 }))).toEqual({ payable: 46_000 });
+    expect(priceChange(new ApiError(409, "PRICE_CHANGED", "Changed"))).toEqual({ payable: null });
+    expect(priceChange(new ApiError(409, "OUT_OF_STOCK", "Gone"))).toBeNull();
   });
 });
 

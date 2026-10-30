@@ -92,7 +92,8 @@ export function usePlaceOrder() {
   const queryClient = useQueryClient();
   const attempt = useRef<CheckoutAttempt | null>(null);
   return useMutation({
-    mutationFn: (input: CheckoutInput & { addressId: string; paymentMethod: "COD" | "UPI_ON_DELIVERY"; note?: string }) => {
+    // expectedPayable is part of the body, so a new total also gets a new Idempotency-Key.
+    mutationFn: (input: CheckoutInput & { addressId: string; paymentMethod: "COD" | "UPI_ON_DELIVERY"; note?: string; expectedPayable: number }) => {
       attempt.current = checkoutAttempt(attempt.current, input);
       return api.post<PlacedOrder>("/orders", input, { "Idempotency-Key": attempt.current.key });
     },

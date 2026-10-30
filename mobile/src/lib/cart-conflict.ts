@@ -16,6 +16,16 @@ export function conflictMessage(conflict: ShopConflict): string {
   return `Your cart has items from ${current}. Start a new cart from ${next}? Your current cart will be cleared.`;
 }
 
+/**
+ * The server total moved after the shopper saw it (stock moved to another batch, an offer
+ * ended, a fee changed): 409 PRICE_CHANGED with the new payable. Nothing was placed.
+ */
+export function priceChange(error: unknown): { payable: number | null } | null {
+  if (!(error instanceof ApiError) || error.code !== "PRICE_CHANGED") return null;
+  const payable = (error.details as { payable?: unknown } | undefined)?.payable;
+  return { payable: typeof payable === "number" ? payable : null };
+}
+
 /** Checkout refuses a closed or too-far shop with 409 SHOP_UNAVAILABLE. */
 export function isShopUnavailable(error: unknown): boolean {
   return error instanceof ApiError && error.code === "SHOP_UNAVAILABLE";

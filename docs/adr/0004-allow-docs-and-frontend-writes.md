@@ -20,7 +20,12 @@ The owner also allowed committing this work directly on `main`.
 
 - Good: docs and the portal can change in the same commit as the backend they describe.
 - Bad or risky: a wider surface for agent mistakes; review portal diffs before deploy.
-- Follow-up tasks: none. `mobile/`, root config and `README.md` stay blocked.
+- Follow-up tasks: none. Root config and `README.md` stay blocked.
+
+## Amendment, 2026-11-02
+
+The owner added `mobile/**` to `write.allow` themselves, so checkout can send `expectedPayable`
+(ADR 0003). `.env` files stay denied, including `mobile/.env`.
 
 ## Alternatives considered
 
