@@ -4,7 +4,7 @@ import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { ok } from "../../shared/http/http.js";
 import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
-import { storage } from "../../services/storage.js";
+import { storage } from "../../integrations/storage/storage.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),

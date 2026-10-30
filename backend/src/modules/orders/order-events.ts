@@ -1,7 +1,7 @@
 import { env } from "../../config/env.js";
 import { formatINR } from "../../shared/utils/money.js";
 import { prisma } from "../../lib/prisma.js";
-import { sendNotice } from "../../services/notify/index.js";
+import { sendNotice } from "../../integrations/notify/index.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.service.js";
 import { postOrderMessage } from "../chat/chat.service.js";
 

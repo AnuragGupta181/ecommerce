@@ -7,7 +7,7 @@ import { hashPassword, verifyPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { ensureUniqueReferralCode } from "../../lib/referral-code.js";
-import { inBackground, sendPasswordResetOtp } from "../../services/notify/index.js";
+import { inBackground, sendPasswordResetOtp } from "../../integrations/notify/index.js";
 import { createReferralRecord, validateReferralAttribution } from "../referrals/referrals.service.js";
 import { toPublicUser } from "../users/user.presenter.js";
 import type { LoginInput, RegisterInput } from "./auth.schema.js";

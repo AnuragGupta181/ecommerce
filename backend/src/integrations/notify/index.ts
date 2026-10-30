@@ -7,10 +7,10 @@ import type {
 import { logger } from "../../lib/logger.js";
 import { prisma } from "../../lib/prisma.js";
 import { getSettings } from "../../modules/settings/settings.service.js";
-import { sendEmail } from "./email.js";
+import { sendEmail } from "../email/email.js";
 import { templates, type NotifyOrder, type NotifyRider, type Rendered, type ShippingAddress } from "./templates.js";
 import type { SendResult } from "./types.js";
-import { sendWhatsApp } from "./whatsapp.js";
+import { sendWhatsApp } from "../whatsapp/whatsapp.js";
 
 // ───────────────────────── background execution ─────────────────────────
 

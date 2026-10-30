@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../src/lib/prisma.js";
 import { addDays, todayIST } from "../../src/modules/pricing/subscription.js";
 import { toDbDate } from "../../src/modules/subscriptions/subscription-dates.js";
-import { flushNotifications } from "../../src/services/notify/index.js";
+import { flushNotifications } from "../../src/integrations/notify/index.js";
 import { api, createUserSession, createVendorSession, listAtShop, TEST_POINT, unique } from "../helpers.js";
 
 type Session = Awaited<ReturnType<typeof createUserSession>>;

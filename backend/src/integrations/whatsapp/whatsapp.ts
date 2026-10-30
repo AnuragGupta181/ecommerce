@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
 import { toE164 } from "../../shared/utils/phone.js";
-import type { SendResult, WhatsAppProvider } from "./types.js";
+import type { SendResult, WhatsAppProvider } from "../notify/types.js";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 

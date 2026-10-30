@@ -3,8 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { put } from "@vercel/blob";
-import { env } from "../config/env.js";
-import { randomToken } from "../shared/utils/crypto.js";
+import { env } from "../../config/env.js";
+import { randomToken } from "../../shared/utils/crypto.js";
 
 export type StoredFile = { url: string; key: string };
 

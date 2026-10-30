@@ -1,6 +1,6 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "../../config/env.js";
-import type { EmailMessage, SendResult } from "./types.js";
+import type { EmailMessage, SendResult } from "../notify/types.js";
 
 let transporter: Transporter | null | undefined;
 

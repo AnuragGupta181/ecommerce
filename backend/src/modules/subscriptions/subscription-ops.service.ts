@@ -7,7 +7,7 @@ import { nextNumber } from "../../lib/numbering.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../lib/prisma.js";
-import { inBackground, sendNotice } from "../../services/notify/index.js";
+import { inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";
 import { notifyLowStock } from "../orders/order-events.js";

@@ -7,7 +7,7 @@ import { toE164 } from "../../shared/utils/phone.js";
 import { prisma, type Db } from "../../lib/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
-import { inBackground, sendNotice } from "../../services/notify/index.js";
+import { inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { createBranchFor } from "../branches/branch.service.js";
 import type { Point } from "../geo/geo.js";
