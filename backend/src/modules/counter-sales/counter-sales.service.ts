@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { nextNumber } from "../../lib/numbering.js";
+import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground } from "../../integrations/notify/index.js";

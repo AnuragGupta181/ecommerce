@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { formatINR } from "../../shared/utils/money.js";
-import { nextNumber } from "../../lib/numbering.js";
+import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";

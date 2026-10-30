@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Db } from "../../src/infra/db/prisma.js";
-import { generateCandidateReferralCode, normalizeReferralCode } from "../../src/lib/referral-code.js";
+import { generateCandidateReferralCode, normalizeReferralCode } from "../../src/modules/referrals/referral-code.js";
 import { validateReferralAttribution } from "../../src/modules/referrals/referrals.service.js";
 
 describe("referral code generation and normalization", () => {

@@ -3,7 +3,7 @@ import { env } from "../../config/env.js";
 import { randomToken } from "../../shared/utils/crypto.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { formatINR } from "../../shared/utils/money.js";
-import { nextNumber } from "../../lib/numbering.js";
+import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";

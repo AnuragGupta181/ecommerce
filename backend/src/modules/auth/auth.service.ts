@@ -6,7 +6,7 @@ import { signAccessToken } from "../../shared/utils/jwt.js";
 import { hashPassword, verifyPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";
-import { ensureUniqueReferralCode } from "../../lib/referral-code.js";
+import { ensureUniqueReferralCode } from "../referrals/referral-code.js";
 import { inBackground, sendPasswordResetOtp } from "../../integrations/notify/index.js";
 import { createReferralRecord, validateReferralAttribution } from "../referrals/referrals.service.js";
 import { toPublicUser } from "../users/user.presenter.js";
