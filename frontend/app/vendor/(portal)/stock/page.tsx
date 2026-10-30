@@ -12,9 +12,12 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, THead, Td, Th, Tr } from "@/components/ui/table";
 import { Thumb } from "@/components/ui/thumb";
+import { BatchesButton } from "@/components/vendor/batch-dialog";
 import { AddFromCatalogButton, ListingEditButton, StockAdjustButton } from "@/components/vendor/listing-dialogs";
-import { formatCount, formatINR } from "@/lib/format";
-import type { Branch, Listing, ListingSummary } from "@/lib/marketplace-types";
+import { expiryBadge } from "@/lib/batch-dates";
+import { formatCount, formatDate, formatINR } from "@/lib/format";
+import type { Branch, ExpiringBatch, Listing, ListingSummary } from "@/lib/marketplace-types";
+import { batchStatus } from "@/lib/status-tones";
 import { pageParam, param, type SearchParams } from "@/lib/search-params";
 import { api } from "@/lib/server/api";
 
@@ -33,10 +36,11 @@ export default function VendorStockPage({ searchParams }: PageProps<"/vendor/sto
 async function StockContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const filters = { q: param(params, "q"), branchId: param(params, "branchId"), status: param(params, "status") ?? "all" };
-  const [{ items, meta }, summary, branches] = await Promise.all([
+  const [{ items, meta }, summary, branches, expiring] = await Promise.all([
     api.list<Listing>("/vendor/listings", { ...filters, page: pageParam(params), limit: 25 }),
     api.get<ListingSummary>("/vendor/listings/summary", { branchId: filters.branchId }),
     api.get<Branch[]>("/vendor/branches"),
+    api.get<ExpiringBatch[]>("/vendor/listings/expiring", { branchId: filters.branchId }),
   ]);
   const branchOptions = branches.map((branch) => ({ id: branch.id, name: branch.name }));
 
@@ -60,6 +64,7 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
         <StatCard label="Low stock" value={formatCount(summary.lowStock)} />
         <StatCard label="Out of stock" value={formatCount(summary.outOfStock)} />
       </div>
+      {expiring.length > 0 ? <ExpiringCard rows={expiring} multiBranch={branches.length > 1} /> : null}
       <Card>
         <FilterBar action="/vendor/stock">
           <SearchInput name="q" defaultValue={filters.q} placeholder="Search product, SKU or variant" />
@@ -112,6 +117,11 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
                     <Td numeric>
                       {formatINR(row.price)}
                       {row.mrp > row.price ? <s className="block text-xs text-ink-500">{formatINR(row.mrp)}</s> : null}
+                      {row.offer ? (
+                        <span className="block text-xs font-semibold text-brand-700">
+                          Now {formatINR(row.offer.price)} · {formatCount(row.offer.quantity)} units
+                        </span>
+                      ) : null}
                     </Td>
                     <Td numeric className="text-ink-500">
                       {row.costPrice != null ? formatINR(row.costPrice) : "—"}
@@ -125,6 +135,7 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
                     </Td>
                     <Td align="right">
                       <div className="flex justify-end gap-2">
+                        <BatchesButton listing={row} />
                         <StockAdjustButton listing={row} />
                         <ListingEditButton listing={row} />
                       </div>
@@ -140,3 +151,36 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
     </div>
   );
 }
+
+/** Batches inside the shop's alert window: sell them first, put an offer on them, or write them off. */
+function ExpiringCard({ rows, multiBranch }: { rows: ExpiringBatch[]; multiBranch: boolean }) {
+  const shown = rows.slice(0, 8);
+  return (
+    <Card title="Expiring soon" actions={<span className="text-xs text-ink-500">Sell these first or put an offer on them from Batches</span>}>
+      <ul className="flex flex-col divide-y divide-line px-5">
+        {shown.map((row) => {
+          const badge = expiryBadge(row.expiryDate, Number.MAX_SAFE_INTEGER);
+          return (
+            <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0">
+                <span className="font-semibold">{row.product}</span>
+                <span className="block text-xs text-ink-500">
+                  {row.batchNo ? `Batch ${row.batchNo} · ` : ""}
+                  {row.qtyLeft} units · expires {row.expiryDate ? formatDate(row.expiryDate) : ""}
+                  {multiBranch ? ` · ${row.branch.name}` : ""}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                {row.status !== "ACTIVE" ? <Badge tone={batchStatus[row.status].tone}>{batchStatus[row.status].label}</Badge> : null}
+                {row.salePrice !== null ? <Badge tone="brand">Offer {formatINR(row.salePrice)}</Badge> : null}
+                {badge ? <Badge tone={badge.tone}>{badge.label}</Badge> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length > shown.length ? <p className="px-5 pb-3 text-xs text-ink-500">and {rows.length - shown.length} more</p> : null}
+    </Card>
+  );
+}
+

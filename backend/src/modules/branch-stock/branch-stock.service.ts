@@ -518,6 +518,9 @@ const listingSelect = {
   id: true,
   price: true,
   mrp: true,
+  offerPrice: true,
+  offerMrp: true,
+  offerQty: true,
   costPrice: true,
   stock: true,
   lowStockThreshold: true,
@@ -551,6 +554,8 @@ export function toListingRow(row: ListingRow, { includeCost }: { includeCost: bo
     id: row.id,
     price: row.price,
     mrp: row.mrp,
+    /** What customers see while a batch with its own price is next to sell. */
+    offer: row.offerPrice === null ? null : { price: row.offerPrice, mrp: row.offerMrp ?? row.mrp, quantity: row.offerQty },
     costPrice: includeCost ? row.costPrice : undefined,
     stock: row.stock,
     lowStockThreshold: row.lowStockThreshold,

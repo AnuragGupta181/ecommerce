@@ -27,6 +27,8 @@ export type Vendor = {
   payoutUpi: string | null;
   payoutDetails: string | null;
   subscriptionsEnabled: boolean;
+  /** First warning this many days before a batch expires. */
+  expiryAlertDays: number;
   approvedAt: string | null;
   createdAt: string;
 };
@@ -109,6 +111,7 @@ export type VendorProfileInput = {
   payoutUpi: string | null;
   payoutDetails: string | null;
   subscriptionsEnabled?: boolean;
+  expiryAlertDays?: number;
 };
 
 export type VendorDashboard = {
@@ -129,6 +132,8 @@ export type Listing = {
   id: string;
   price: number;
   mrp: number;
+  /** A batch with its own price is next to sell; customers see this. */
+  offer: { price: number; mrp: number; quantity: number } | null;
   costPrice?: number | null;
   stock: number;
   lowStockThreshold: number;
@@ -435,3 +440,43 @@ export type AuditEntry = {
   createdAt: string;
   actor: { name: string; email: string } | null;
 };
+
+export type BatchStatus = "ACTIVE" | "ON_HOLD" | "EXPIRED" | "RECALLED";
+
+/** One delivery of a listing's goods (backend StockBatch). Dates are YYYY-MM-DD. */
+export type StockBatch = {
+  id: string;
+  batchNo: string | null;
+  mfgDate: string | null;
+  expiryDate: string | null;
+  isExpired: boolean;
+  costPrice?: number | null;
+  mrp: number | null;
+  salePrice: number | null;
+  qtyReceived: number;
+  qtyLeft: number;
+  status: BatchStatus;
+  supplier: string | null;
+  invoiceNo: string | null;
+  note: string | null;
+  receivedAt: string;
+};
+
+export type ExpiringBatch = StockBatch & { daysLeft: number; listingId: string; branch: { id: string; name: string }; product: string; sku: string };
+
+export type BatchOrder = { orderId: string; orderNumber: string; status: string; placedAt: string; customer: string; phone: string | null; quantity: number };
+
+export type BatchReceiveInput = {
+  quantity: number;
+  batchNo?: string;
+  mfgDate?: string;
+  expiryDate?: string;
+  costPrice?: number;
+  mrp?: number;
+  salePrice?: number;
+  supplier?: string;
+  invoiceNo?: string;
+  note?: string;
+  hold: boolean;
+};
+

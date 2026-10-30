@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ImagePicker } from "@/components/ui/image-picker";
+import { Switch } from "@/components/ui/switch";
 import { rupeesToPaise } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 
@@ -26,6 +27,7 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
   const [image, setImage] = useState("");
+  const [tracksExpiry, setTracksExpiry] = useState(false);
   const [variants, setVariants] = useState<VariantDraft[]>([blankVariant()]);
   const { pending, fieldErrors, run } = useAction();
 
@@ -40,6 +42,7 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
           description,
           categoryId,
           brandId: brandId || null,
+          tracksExpiry,
           images: image ? [{ url: image }] : [],
           variants: variants.map((row) => ({
             label: row.label.trim() || "Default",
@@ -47,7 +50,8 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
             mrp: rupeesToPaise(row.mrp || "0"),
             price: rupeesToPaise(row.price || "0"),
             costPrice: row.costPrice.trim() ? rupeesToPaise(row.costPrice) : null,
-            stock: Number(row.stock) || 0,
+            // Perishable stock needs an expiry, so it comes in later as batches.
+            stock: tracksExpiry ? 0 : Number(row.stock) || 0,
             lowStockThreshold: 5,
           })),
         }),
@@ -103,6 +107,10 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
           <div className="sm:col-span-2">
             <p className="mb-1.5 text-xs font-semibold text-ink-700">Photo</p>
             <ImagePicker value={image} onChange={setImage} label="Product photo" portal="vendor" />
+          </div>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <Switch checked={tracksExpiry} onChange={setTracksExpiry} label="Perishable (milk, curd, bread, medicine)" />
+            {tracksExpiry ? <p className="text-xs text-ink-500">Opening stock is skipped. Add stock from Batches → Receive stock with its expiry date.</p> : null}
           </div>
         </div>
       </Card>

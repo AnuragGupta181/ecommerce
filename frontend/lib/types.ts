@@ -120,6 +120,8 @@ export type ProductDetail = {
   brandId: string | null;
   isActive: boolean;
   isFeatured: boolean;
+  /** Perishable: every shop batch must carry an expiry date. */
+  tracksExpiry: boolean;
   images: { id: string; url: string; alt: string | null }[];
   variants: Variant[];
 };

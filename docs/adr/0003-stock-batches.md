@@ -54,7 +54,8 @@ which customer got which batch.
   - Phase 4 (done): the daily job marks expired batches `EXPIRED` (units stay counted until a
     write-off) and emails shops on entering the alert window, at 3 days, 1 day and the last day;
     write-off values the loss at batch cost; recall lists the orders that received the batch.
-  - Phase 5: portal and app screens.
+  - Phase 5 (done): portal Batches dialog, Expiring soon card and form fields; app price split
+    and limited-offer note.
 
 ## Alternatives considered
 

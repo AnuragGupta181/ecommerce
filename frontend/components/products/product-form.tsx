@@ -56,6 +56,7 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
   const [brandId, setBrandId] = useState(product?.brandId ?? "");
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
+  const [tracksExpiry, setTracksExpiry] = useState(product?.tracksExpiry ?? false);
   const [highlights, setHighlights] = useState((product?.highlights ?? []).join("\n"));
   const [tags, setTags] = useState((product?.tags ?? []).join(", "));
   const [specs, setSpecs] = useState(product?.specs ?? []);
@@ -88,6 +89,7 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
       brandId: brandId || null,
       isActive,
       isFeatured,
+      tracksExpiry,
       highlights: lines(highlights),
       tags: tags
         .split(",")
@@ -222,6 +224,7 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
             </Field>
             <Switch checked={isActive} onChange={setIsActive} label="Visible in the store" />
             <Switch checked={isFeatured} onChange={setIsFeatured} label="Featured on home" />
+            <Switch checked={tracksExpiry} onChange={setTracksExpiry} label="Perishable: shops must enter an expiry date for every batch" />
           </div>
         </Card>
 

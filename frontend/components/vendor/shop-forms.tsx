@@ -28,6 +28,7 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     payoutUpi: vendor.payoutUpi ?? "",
     payoutDetails: vendor.payoutDetails ?? "",
     subscriptionsEnabled: vendor.subscriptionsEnabled,
+    expiryAlertDays: String(vendor.expiryAlertDays),
   });
   const { pending, fieldErrors, run } = useAction();
   const text = (key: Exclude<keyof typeof input, "subscriptionsEnabled">) => ({
@@ -44,6 +45,7 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
       gstin: blankToNull(input.gstin),
       payoutUpi: blankToNull(input.payoutUpi),
       payoutDetails: blankToNull(input.payoutDetails),
+      expiryAlertDays: Number(input.expiryAlertDays) || 7,
     };
     run(() => saveShopProfile(payload), { success: "Shop details saved" });
   }
@@ -78,6 +80,9 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
         </Field>
         <Field label="Bank details (optional)" htmlFor="shop-payoutDetails">
           <Input {...text("payoutDetails")} placeholder="A/c, IFSC" />
+        </Field>
+        <Field label="Warn me before expiry (days)" htmlFor="shop-expiryAlertDays" error={fieldErrors.expiryAlertDays} hint="First email this many days before a batch expires, then at 3 days, 1 day and the last day">
+          <Input {...text("expiryAlertDays")} inputMode="numeric" />
         </Field>
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-xs font-semibold text-ink-700">Logo</p>

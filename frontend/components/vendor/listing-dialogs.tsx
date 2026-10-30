@@ -164,7 +164,7 @@ export function StockAdjustButton({ listing }: { listing: Listing }) {
         <div className="flex flex-col gap-5">
           <p className="text-ink-700">
             Now <span className="text-base font-bold text-ink-900">{listing.stock}</span> in stock at {listing.branch.name}. Online orders, subscription drops and counter bills
-            deduct automatically; use this for deliveries from your supplier, damage or a recount.
+            deduct automatically; use this for a recount or loose stock. To record a batch number, expiry or cost, use Batches → Receive stock.
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Change" htmlFor="adjust-mode">
@@ -202,6 +202,12 @@ export function StockAdjustButton({ listing }: { listing: Listing }) {
                         {movement.quantity}
                       </span>
                       <span className="block text-xs text-ink-500">→ {movement.stockAfter}</span>
+                      {movement.batchDelta !== null && movement.batchDelta !== movement.quantity ? (
+                        <span className="block text-xs text-ink-500">
+                          batch {movement.batchDelta > 0 ? "+" : ""}
+                          {movement.batchDelta}
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 ))}

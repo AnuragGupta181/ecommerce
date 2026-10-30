@@ -251,7 +251,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET / POST / DELETE | `/staff`, `/staff/:id` | staff logins (owner only) |
 | GET / POST / PATCH | `/branches`, `/branches/:id` | location, hours (`opensAt`/`closesAt`), radius, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove` |
 | PATCH | `/branches/:id/online` | `{ isOnline, reason?, offlineMessage? }` |
-| GET | `/listings?branchId=&categoryId=&status=&sort=name\|stock&q=` | own stock with cost prices |
+| GET | `/listings?branchId=&categoryId=&status=&sort=name\|stock&q=` | own stock with cost prices. Each row has `offer: { price, mrp, quantity } \| null` when a batch with its own price is next to sell |
 | GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary / catalog search to list existing products |
 | POST / PATCH / DELETE | `/listings`, `/listings/:id` | `{ branchId, variantId, price, mrp, costPrice?, stock, lowStockThreshold, isAvailable }`. A PATCH of `price`/`mrp` is 400 if any batch on sale without its own offer would then sell above its printed MRP (the message names the batch) |
 | POST | `/listings/:id/adjust` | `{ mode: IN \| OUT \| SET, quantity, reason }` (manual change, logged). IN adds a new batch at the listing's cost; OUT takes first expiry first |

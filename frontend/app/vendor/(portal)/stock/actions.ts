@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CatalogProduct, ListingMovement } from "@/lib/marketplace-types";
+import type { BatchOrder, BatchReceiveInput, CatalogProduct, ListingMovement, StockBatch } from "@/lib/marketplace-types";
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
@@ -62,6 +62,7 @@ export type VendorProductInput = {
   description: string;
   categoryId: string;
   brandId: string | null;
+  tracksExpiry: boolean;
   images: { url: string }[];
   variants: { sku: string; label: string; mrp: number; price: number; costPrice: number | null; stock: number; lowStockThreshold: number }[];
 };
@@ -74,3 +75,62 @@ export async function createVendorProduct(input: VendorProductInput) {
     return product;
   });
 }
+
+// ───────────────────────── batches ─────────────────────────
+
+export async function loadBatches(listingId: string, include: "open" | "all" = "open") {
+  await requireVendor();
+  return runAction(() => api.get<StockBatch[]>(`/vendor/listings/${listingId}/batches`, { include }));
+}
+
+export async function receiveBatch(listingId: string, input: BatchReceiveInput) {
+  await requireVendor();
+  return runAction(async () => {
+    const result = await api.post<{ batch: StockBatch; stock: number }>(`/vendor/listings/${listingId}/batches`, input);
+    refresh();
+    return result;
+  });
+}
+
+export async function setBatchHold(listingId: string, batchId: string, hold: boolean) {
+  await requireVendor();
+  return runAction(async () => {
+    const result = await api.post<{ batch: StockBatch; stock: number }>(`/vendor/listings/${listingId}/batches/${batchId}/${hold ? "hold" : "release"}`);
+    refresh();
+    return result;
+  });
+}
+
+/** null clears the value; undefined leaves it. */
+export async function setBatchPrice(listingId: string, batchId: string, input: { salePrice?: number | null; mrp?: number | null }) {
+  await requireVendor();
+  return runAction(async () => {
+    const batch = await api.patch<StockBatch>(`/vendor/listings/${listingId}/batches/${batchId}`, input);
+    refresh();
+    return batch;
+  });
+}
+
+export async function writeOffBatch(listingId: string, batchId: string, input: { quantity?: number; reason: string }) {
+  await requireVendor();
+  return runAction(async () => {
+    const result = await api.post<{ batch: StockBatch; stock: number; loss: number | null }>(`/vendor/listings/${listingId}/batches/${batchId}/write-off`, input);
+    refresh();
+    return result;
+  });
+}
+
+export async function recallBatch(listingId: string, batchId: string, reason: string) {
+  await requireVendor();
+  return runAction(async () => {
+    const result = await api.post<{ batch: StockBatch; stock: number; orders: BatchOrder[] }>(`/vendor/listings/${listingId}/batches/${batchId}/recall`, { reason });
+    refresh();
+    return result;
+  });
+}
+
+export async function loadBatchOrders(listingId: string, batchId: string) {
+  await requireVendor();
+  return runAction(() => api.get<BatchOrder[]>(`/vendor/listings/${listingId}/batches/${batchId}/orders`));
+}
+
