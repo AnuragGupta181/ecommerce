@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/errors/app-error.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import { ensureUniqueReferralCode, normalizeReferralCode } from "../../lib/referral-code.js";
 import { getSettings } from "../settings/settings.service.js";
 

@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { z } from "zod";
 import { AppError } from "../../shared/errors/app-error.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { commissionOn } from "../payouts/settlement.js";
 import { loadLedger } from "../subscriptions/ledger.js";

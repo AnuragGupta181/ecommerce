@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import { env } from "../../config/env.js";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../../infra/logging/logger.js";
 
 export type Point = { lat: number; lng: number };
 

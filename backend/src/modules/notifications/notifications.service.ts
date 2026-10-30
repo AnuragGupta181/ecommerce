@@ -1,6 +1,6 @@
 import type { DeliveryStatus, NotificationChannel, Prisma } from "../../generated/prisma/client.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 
 export async function listNotifications(userId: string, query: PaginationQuery) {
   const where = { userId };

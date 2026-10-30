@@ -1,5 +1,5 @@
 import type { BannerPlacement, Prisma } from "../../generated/prisma/client.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import type { BannerInput, BannerUpdate } from "./banners.schema.js";
 
 function liveWhere(now = new Date()): Prisma.BannerWhereInput {

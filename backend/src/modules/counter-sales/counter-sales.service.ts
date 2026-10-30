@@ -3,7 +3,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { inBackground } from "../../integrations/notify/index.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";

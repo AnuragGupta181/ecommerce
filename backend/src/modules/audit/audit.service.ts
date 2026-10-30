@@ -1,6 +1,6 @@
 import type { Prisma, Role } from "../../generated/prisma/client.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 
 export type AuditActor = { id: string; role: Role; vendorId?: string };
 

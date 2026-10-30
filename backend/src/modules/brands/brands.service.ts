@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/errors/app-error.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import type { BrandInput, BrandUpdate } from "./brands.schema.js";
 

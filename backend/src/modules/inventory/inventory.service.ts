@@ -1,7 +1,7 @@
 import type { Prisma, StockMovementType } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import type { AdjustStockInput, InventoryListQuery } from "./inventory.schema.js";
 
 type StockChange = {

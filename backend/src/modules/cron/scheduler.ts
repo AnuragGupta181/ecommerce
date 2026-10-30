@@ -1,4 +1,4 @@
-import { logger } from "../../lib/logger.js";
+import { logger } from "../../infra/logging/logger.js";
 import { minutesOfDayIST } from "../branches/shop-status.js";
 import { todayIST } from "../pricing/subscription.js";
 import { runDaily } from "./daily.service.js";

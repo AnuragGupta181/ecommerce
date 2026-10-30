@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { prisma } from "../../src/lib/prisma.js";
+import { prisma } from "../../src/infra/db/prisma.js";
 import { api, createUserSession, createVendorSession, listAtShop, unique } from "../helpers.js";
 
 type Session = Awaited<ReturnType<typeof createUserSession>>;

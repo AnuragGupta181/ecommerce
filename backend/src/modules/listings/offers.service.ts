@@ -1,5 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import { approxRoadKm, type Point } from "../geo/geo.js";
 import { shopHoursOf, shopStatus } from "../branches/shop-status.js";
 import { quoteDelivery, termsOf } from "../pricing/delivery.js";

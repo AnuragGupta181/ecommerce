@@ -2,7 +2,7 @@ import { listLiveBanners } from "../banners/banners.service.js";
 import { getCategoryTree } from "../categories/categories.service.js";
 import type { Point } from "../geo/geo.js";
 import { nearbyShops } from "../branches/branch.service.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { loadOffers } from "../listings/offers.service.js";
 import { cardsFromOffers, variantIdsOf } from "../products/products.presenter.js";
 import { productRailRows } from "../products/products.service.js";

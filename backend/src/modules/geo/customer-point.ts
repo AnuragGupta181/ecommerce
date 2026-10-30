@@ -1,4 +1,4 @@
-import type { Db } from "../../lib/prisma.js";
+import type { Db } from "../../infra/db/prisma.js";
 import { isPoint, type Point } from "./geo.js";
 
 /** Where to deliver: the location the app sent, else the customer's default address. */

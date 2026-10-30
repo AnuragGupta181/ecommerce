@@ -3,7 +3,7 @@ import multer from "multer";
 import { ZodError } from "zod";
 import { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../errors/app-error.js";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../../infra/logging/logger.js";
 
 export const notFoundHandler: RequestHandler = (req) => {
   throw new AppError("NOT_FOUND", `Route ${req.method} ${req.path} not found`);

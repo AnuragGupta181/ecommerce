@@ -5,7 +5,7 @@
  */
 import bcrypt from "bcryptjs";
 import type { Prisma } from "../src/generated/prisma/client.js";
-import { prisma } from "../src/lib/prisma.js";
+import { prisma } from "../src/infra/db/prisma.js";
 import { TEST_ACCOUNT_PASSWORD } from "./seed-demo.js";
 
 const GROCERY = ["fruits", "daily-essentials", "oil-masala", "vegetables", "dairy-bakery", "snacks-beverages", "atta-rice-dal"];

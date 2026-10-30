@@ -5,7 +5,7 @@ import _helmet, { type HelmetOptions } from "helmet";
 import path from "node:path";
 import { pinoHttp } from "pino-http";
 import { env, isTest } from "./config/env.js";
-import { logger } from "./lib/logger.js";
+import { logger } from "./infra/logging/logger.js";
 import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler.js";
 import { apiLimiter } from "./shared/middleware/rate-limit.js";
 import { apiRouter } from "./routes.js";

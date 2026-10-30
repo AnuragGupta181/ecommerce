@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
 import { formatINR } from "../../shared/utils/money.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { createInAppNotification, sendNotice } from "../../integrations/notify/index.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { loadLedger } from "../subscriptions/ledger.js";

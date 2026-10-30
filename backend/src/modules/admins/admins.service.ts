@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors/app-error.js";
 import { hashPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { passwordSchema, phoneSchema } from "../auth/auth.schema.js";
 

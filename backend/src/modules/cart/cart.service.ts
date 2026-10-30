@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/errors/app-error.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import { listCouponsForUser } from "../coupons/coupons.service.js";
 import { customerPoint } from "../geo/customer-point.js";
 import type { Point } from "../geo/geo.js";

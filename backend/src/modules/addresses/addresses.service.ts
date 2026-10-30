@@ -1,6 +1,6 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { toE164 } from "../../shared/utils/phone.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import type { AddressInput, AddressUpdate } from "./addresses.schema.js";
 
 export function listAddresses(userId: string) {

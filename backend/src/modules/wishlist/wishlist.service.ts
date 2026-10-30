@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/errors/app-error.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import type { Point } from "../geo/geo.js";
 import { productCardSelect, toProductCards } from "../products/products.presenter.js";
 
