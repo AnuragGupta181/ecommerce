@@ -1,0 +1,81 @@
+{
+  "_readme": "Central agent policy. Read by shell-guard.sh and write-guard.sh. Edit this file to extend the policy. Globs use bash matching: '**' and '*' both match across '/'. Paths are relative to the repository root. Deny lists always win over allow lists. See docs/PROJECT-CONTEXT.md section 'Allowed change policy'.",
+  "write": {
+    "allow": [
+      "backend/**",
+      "backend/prisma/**",
+      ".cursor/hooks/**",
+      ".cursor/hooks.json",
+      "AGENTS.md",
+      "docs/PROJECT-CONTEXT.md",
+      "docs/adr/**"
+    ],
+    "deny": [
+      ".env",
+      "**/.env",
+      ".env.*",
+      "**/.env.*"
+    ],
+    "deny_exceptions": [
+      ".env.example",
+      "**/.env.example"
+    ],
+    "deny_tools": [
+      "Delete"
+    ]
+  },
+  "shell": {
+    "deny_commands": [
+      "sudo",
+      "su",
+      "doas",
+      "pkexec",
+      "rm",
+      "rmdir",
+      "unlink",
+      "shred",
+      "mv",
+      "rename",
+      "truncate",
+      "eval"
+    ],
+    "deny_patterns": [
+      {
+        "id": "git-reset-hard",
+        "regex": "\\bgit\\b.*\\breset\\b.*--hard",
+        "reason": "git reset --hard destroys uncommitted work"
+      },
+      {
+        "id": "git-clean",
+        "regex": "\\bgit\\b.*\\bclean\\b",
+        "reason": "git clean deletes untracked files"
+      },
+      {
+        "id": "git-force-push",
+        "regex": "\\bgit\\b.*\\bpush\\b.*( --force| --force-with-lease| --force-if-includes| --mirror| -[a-zA-Z]*f[a-zA-Z]*( |$)| \\+[^ ])",
+        "reason": "force push rewrites shared history"
+      },
+      {
+        "id": "git-delete-or-move",
+        "regex": "\\bgit\\b.*\\b(rm|mv|restore)\\b",
+        "reason": "git rm, mv and restore delete, move or overwrite files"
+      },
+      {
+        "id": "recursive-permissions",
+        "regex": "\\b(chmod|chown|chgrp|setfacl)\\b.*( -[a-zA-Z]*R[a-zA-Z]*( |$)| --recursive)",
+        "reason": "recursive permission changes are not allowed"
+      },
+      {
+        "id": "skip-hooks",
+        "regex": "--no-verify|core\\.hooksPath",
+        "reason": "bypassing git hooks is not allowed"
+      }
+    ],
+    "secret_readers": [
+      "cat", "tac", "nl", "less", "more", "head", "tail", "grep", "egrep", "fgrep",
+      "rg", "sed", "awk", "bat", "xxd", "od", "strings", "cp", "source", "."
+    ],
+    "secret_file_regex": "(^|/)\\.env(\\.[A-Za-z0-9_-]+)?$",
+    "secret_file_exceptions_regex": "\\.example$"
+  }
+}

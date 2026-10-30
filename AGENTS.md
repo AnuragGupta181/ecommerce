@@ -58,3 +58,17 @@ Use **pnpm** in `backend/` and `frontend/` (shared store at `D:/.pnpm-store`, se
     - No `any`.
     - Comments explain *why*, not *what*.
 13. **Keep docs in sync.** When you add an endpoint, update [docs/API.md](docs/API.md). When you change the schema, update [docs/DATABASE.md](docs/DATABASE.md).
+
+## Agent guardrails
+
+Binding for every coding agent. Full detail: [docs/PROJECT-CONTEXT.md](docs/PROJECT-CONTEXT.md). Decisions: [docs/adr/README.md](docs/adr/README.md).
+
+1. **Read first.** Before changing code, read `AGENTS.md`, `docs/PROJECT-CONTEXT.md` and any relevant ADR in `docs/adr/`.
+2. **Write allowlist.** Write only to paths in `.cursor/hooks/policy.json` (`write.allow`). Never edit the policy yourself without explicit owner approval. If a path is blocked, stop and ask. Do not work around it.
+3. **No destructive ops.** No delete, rename, move or overwrite of files unless the policy is updated. Never run `rm`, `git reset --hard`, `git clean` or a force push.
+4. **No privilege escalation.** Never use `sudo`, `su`, `doas` or `pkexec`.
+5. **Never bypass hooks.** No `--no-verify`, no `core.hooksPath` changes, no disabling `.cursor/hooks.json`.
+6. **Secrets.** Never print secrets or read `.env` values into output. Use `.env.example` for names only.
+7. **Branches.** Use a feature branch. Never make implementation changes directly on `main`. Do not commit unless asked.
+8. **Verify narrowly.** After a change, run only the relevant checks (see testing table in PROJECT-CONTEXT). Report failures with their output.
+9. **Docs.** Update docs in the same change when architecture, API or schema changes. Record hard-to-reverse decisions as an ADR.

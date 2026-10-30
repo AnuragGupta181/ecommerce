@@ -1,0 +1,57 @@
+# Architecture Decision Records
+
+Short notes that explain why a technical decision was made. Keep them small.
+
+## When to write one
+
+- A new dependency or tool.
+- A schema or API shape change that is hard to undo.
+- A change to auth, pricing, order status or stock rules.
+- A change to the agent write policy (`.cursor/hooks/policy.json`).
+
+Do not write one for routine bug fixes or small refactors.
+
+## How
+
+1. Copy the template below to `docs/adr/NNNN-short-title.md`. Use the next free number (`0001`, `0002`, ...).
+2. Set status to `Proposed`. The repository owner sets it to `Accepted`.
+3. Never edit an accepted ADR to change its decision. Add a new ADR and mark the old one `Superseded by NNNN`.
+4. Link the ADR from the doc or code comment it affects.
+
+## Statuses
+
+`Proposed`, `Accepted`, `Rejected`, `Superseded by NNNN`
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- Status: Proposed
+- Date: YYYY-MM-DD
+- Deciders: names
+
+## Context
+
+What problem or force led to this decision? Two to five lines.
+
+## Decision
+
+What we will do. One short paragraph.
+
+## Consequences
+
+- Good:
+- Bad or risky:
+- Follow-up tasks:
+
+## Alternatives considered
+
+- Option and why it was not chosen.
+```
+
+## Index
+
+| No. | Title | Status |
+|---|---|---|
+| none yet | | |

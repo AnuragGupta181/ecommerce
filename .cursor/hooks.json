@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "bash .cursor/hooks/shell-guard.sh",
+        "timeout": 10,
+        "failClosed": true
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "bash .cursor/hooks/write-guard.sh",
+        "matcher": "Write|Delete",
+        "timeout": 10,
+        "failClosed": true
+      }
+    ]
+  }
+}
