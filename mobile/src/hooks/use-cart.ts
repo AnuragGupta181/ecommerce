@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import { Alert } from "react-native";
 import { api, errorMessage } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { conflictMessage, shopConflict } from "@/lib/cart-conflict";
+import { checkoutAttempt, type CheckoutAttempt } from "@/lib/idempotency";
 import { useLiveInterval } from "./use-live-interval";
 import type { Cart, CartCoupon, CartLine, CartShopOption, PlacedOrder, PriceSummary } from "@/lib/types";
 
@@ -88,9 +90,14 @@ export function useQuote(input: CheckoutInput) {
 
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
+  const attempt = useRef<CheckoutAttempt | null>(null);
   return useMutation({
-    mutationFn: (input: CheckoutInput & { addressId: string; paymentMethod: "COD" | "UPI_ON_DELIVERY"; note?: string }) => api.post<PlacedOrder>("/orders", input),
+    mutationFn: (input: CheckoutInput & { addressId: string; paymentMethod: "COD" | "UPI_ON_DELIVERY"; note?: string }) => {
+      attempt.current = checkoutAttempt(attempt.current, input);
+      return api.post<PlacedOrder>("/orders", input, { "Idempotency-Key": attempt.current.key });
+    },
     onSuccess: () => {
+      attempt.current = null;
       queryClient.invalidateQueries({ queryKey: ["cart"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["coins"] });

@@ -17,7 +17,7 @@ export class ApiError extends Error {
 }
 
 type Query = Record<string, string | number | boolean | null | undefined>;
-type Options = { method?: string; query?: Query; body?: unknown };
+type Options = { method?: string; query?: Query; body?: unknown; headers?: Record<string, string> };
 type Envelope<T> = { data: T; meta?: PageMeta };
 
 let refreshing: Promise<boolean> | null = null;
@@ -67,6 +67,7 @@ async function send<T>(path: string, options: Options, retry = true): Promise<En
         ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(location ? { "X-Location": location } : {}),
+        ...options.headers,
       },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
@@ -87,7 +88,7 @@ async function send<T>(path: string, options: Options, retry = true): Promise<En
 export const api = {
   get: async <T>(path: string, query?: Query) => (await send<T>(path, { query })).data,
   page: <T>(path: string, query?: Query) => send<T[]>(path, { query }),
-  post: async <T>(path: string, body?: unknown) => (await send<T>(path, { method: "POST", body })).data,
+  post: async <T>(path: string, body?: unknown, headers?: Record<string, string>) => (await send<T>(path, { method: "POST", body, headers })).data,
   patch: async <T>(path: string, body?: unknown) => (await send<T>(path, { method: "PATCH", body })).data,
   put: async <T>(path: string, body?: unknown) => (await send<T>(path, { method: "PUT", body })).data,
   delete: async <T>(path: string) => (await send<T>(path, { method: "DELETE" })).data,
