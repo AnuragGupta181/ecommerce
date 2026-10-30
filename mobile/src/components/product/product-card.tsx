@@ -16,50 +16,53 @@ export function ProductCard({ product, width }: { product: Card; width?: number 
   const toggle = useToggleWishlist();
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={product.name}
-      onPress={() => router.push(`/product/${product.slug}`)}
-      style={({ pressed }) => [styles.card, width ? { width } : styles.flex, pressed && styles.pressed]}
-    >
-      <View style={styles.imageBox}>
-        <Image source={product.imageUrl} style={styles.image} contentFit="contain" transition={150} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={product.isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-          hitSlop={8}
-          style={styles.heart}
-          onPress={() => guard(() => toggle.mutate({ productId: product.id, wishlisted: product.isWishlisted }), "Login to save items to your wishlist")}
-        >
-          <Heart size={18} color={product.isWishlisted ? colors.danger : colors.ink500} fill={product.isWishlisted ? colors.danger : "transparent"} />
-        </Pressable>
-        {!product.inStock ? (
-          <View style={styles.soldOut}>
-            <Text variant="small" color={colors.danger}>
-              Out of stock
+    <View style={[styles.card, width ? { width } : styles.flex]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={product.name}
+        onPress={() => router.push(`/product/${product.slug}`)}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <View style={styles.imageBox}>
+          <Image source={product.imageUrl} style={styles.image} contentFit="contain" transition={150} />
+          {!product.inStock ? (
+            <View style={styles.soldOut}>
+              <Text variant="small" color={colors.danger}>
+                Out of stock
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.body}>
+          {product.brand ? (
+            <Text variant="small" color={colors.ink500} numberOfLines={1}>
+              {product.brand}
             </Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.body}>
-        {product.brand ? (
-          <Text variant="small" color={colors.ink500} numberOfLines={1}>
-            {product.brand}
+          ) : null}
+          <Text numberOfLines={2} style={styles.name}>
+            {product.name}
           </Text>
-        ) : null}
-        <Text numberOfLines={2} style={styles.name}>
-          {product.name}
-        </Text>
-        <RatingChip rating={product.ratingAvg} count={product.ratingCount} />
-        <Price price={product.price} mrp={product.mrp} discountPercent={product.discountPercent} />
-        {product.shop ? (
-          <Text variant="small" color={product.shop.label === "AVAILABLE" ? colors.ink500 : colors.warning} numberOfLines={1}>
-            {[product.shop.vendorName, formatDistance(product.shop.distanceKm), SHOP_STATE[product.shop.label]].filter(Boolean).join(" · ")}
-            {product.shopCount && product.shopCount > 1 ? ` +${product.shopCount - 1}` : ""}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
+          <RatingChip rating={product.ratingAvg} count={product.ratingCount} />
+          <Price price={product.price} mrp={product.mrp} discountPercent={product.discountPercent} />
+          {product.shop ? (
+            <Text variant="small" color={product.shop.label === "AVAILABLE" ? colors.ink500 : colors.warning} numberOfLines={1}>
+              {[product.shop.vendorName, formatDistance(product.shop.distanceKm), SHOP_STATE[product.shop.label]].filter(Boolean).join(" · ")}
+              {product.shopCount && product.shopCount > 1 ? ` +${product.shopCount - 1}` : ""}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+      {/* A sibling, not a child: react-native-web renders Pressable as <button>, and buttons cannot nest. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={product.isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+        hitSlop={8}
+        style={styles.heart}
+        onPress={() => guard(() => toggle.mutate({ productId: product.id, wishlisted: product.isWishlisted }), "Login to save items to your wishlist")}
+      >
+        <Heart size={18} color={product.isWishlisted ? colors.danger : colors.ink500} fill={product.isWishlisted ? colors.danger : "transparent"} />
+      </Pressable>
+    </View>
   );
 }
 
