@@ -33,12 +33,14 @@ ecommerce/
 │   ├── prisma/           schema.prisma, migrations, seed.ts
 │   ├── src/
 │   │   ├── config/       env.ts (Zod-validated environment)
-│   │   ├── lib/          prisma, logger, jwt, password, money, pagination, slug
-│   │   ├── middleware/   auth, validate, error-handler, rate-limit
+│   │   ├── bootstrap/    startup only: security (helmet, cors), http defaults, shutdown, startServer()
+│   │   ├── infra/        db/ (prisma, retrying pool), logging/ (pino logger)
+│   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/, pdf/
+│   │   ├── shared/       errors/, http/, middleware/ (auth, error-handler, rate-limit), types/, utils/ (jwt, money, pagination, slug ...)
+│   │   ├── lib/          numbering, referral-code (use Prisma; move into their modules later)
 │   │   ├── modules/      one folder per domain (see §3)
-│   │   ├── services/     notify (email, whatsapp, templates), storage
-│   │   ├── app.ts        express app factory (used by tests)
-│   │   └── server.ts     process entry
+│   │   ├── app.ts        express app factory (used by tests and Vercel)
+│   │   └── server.ts     process entry, calls bootstrap/startServer()
 │   └── tests/            vitest unit + integration
 ├── frontend/             Next.js 16 admin dashboard (pnpm)
 │   ├── proxy.ts          route guard + access-token refresh
@@ -74,7 +76,12 @@ route (auth guard) ─► handler: schema.parse(req) ─► service ─► prism
 | `*.schema.ts` | Zod schemas for body/query/params | The single source of input types |
 | `*.service.ts` | Business rules, transactions | Throws `AppError` and never touches `req`/`res` |
 | `*.presenter.ts` | Response shapes shared across services (e.g. product card) | Pure |
-| `lib/` | Pure helpers | No framework imports |
+| `shared/` | Helpers, errors and middleware used by every module | No Prisma, no outside I/O |
+| `infra/` | Database and logger clients | No business rules |
+| `integrations/` | Third-party providers (email, WhatsApp, storage, PDF) behind small interfaces | One file per provider |
+| `bootstrap/` | Code that runs once at startup, in a fixed order | No business rules |
+
+The target structure and migration order are in [adr/0001-backend-feature-structure.md](adr/0001-backend-feature-structure.md).
 
 ### 3.2 Modules
 

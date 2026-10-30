@@ -55,7 +55,7 @@ Plain Node (no dependencies). It plays guest, customer and admin against a runni
 
 Every request has a 30 s deadline, so a hung endpoint fails with its path instead of stalling. Admin steps read `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` (hence `--env-file=backend/.env`). Each run creates a throwaway `smoke+<timestamp>@haat.test` customer and two orders, so **run it against a dev database only**. Override the target with `API_URL`.
 
-**Flaky network to Neon.** On some networks, opening Postgres connections to Neon occasionally stalls (reproduced with bursts of 10 parallel connects). The API guards against it: `lib/db-pool.ts` retries stalled connects, and `lib/prisma.ts` keeps connections warm and sets connect/query deadlines. If a run still fails with 500s or a `prisma migrate deploy` error in global setup, rerun before debugging.
+**Flaky network to Neon.** On some networks, opening Postgres connections to Neon occasionally stalls (reproduced with bursts of 10 parallel connects). The API guards against it: `infra/db/db-pool.ts` retries stalled connects, and `infra/db/prisma.ts` keeps connections warm and sets connect/query deadlines. If a run still fails with 500s or a `prisma migrate deploy` error in global setup, rerun before debugging.
 
 ## 4. What must always be covered
 
