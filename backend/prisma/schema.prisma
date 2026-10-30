@@ -171,6 +171,8 @@ model Product {
   brandId           String?
   isActive          Boolean  @default(true)
   isFeatured        Boolean  @default(false)
+  /// Perishable goods: every batch received must carry an expiry date.
+  tracksExpiry      Boolean  @default(false)
   /// Vendor that added this catalog product (null = added by the platform).
   createdByVendorId String?
 
@@ -252,6 +254,12 @@ enum StockMovementType {
   /// A batch moved out of (HOLD) or back into (RELEASE) sellable stock; no units moved.
   HOLD
   RELEASE
+  /// The daily job retired a batch past its expiry; its units stay counted until written off.
+  EXPIRE
+  /// Units removed for good (expired, damaged, returned to the supplier); a loss at cost.
+  WRITE_OFF
+  /// A batch withdrawn from sale for a safety or quality problem.
+  RECALL
 }
 
 model StockMovement {
@@ -949,6 +957,8 @@ model Vendor {
   payoutDetails        String?
   /// Turns on the daily-needs / subscription section for this shop.
   subscriptionsEnabled Boolean      @default(false)
+  /// Days before expiry the shop is first warned about a batch.
+  expiryAlertDays      Int          @default(7)
   approvedAt           DateTime?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt

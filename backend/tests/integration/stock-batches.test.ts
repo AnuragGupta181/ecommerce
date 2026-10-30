@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../src/infra/db/prisma.js";
 import { addDays, todayIST } from "../../src/modules/pricing/subscription.js";
 import { flushNotifications } from "../../src/integrations/notify/index.js";
+import { expireBatches } from "../../src/modules/branch-stock/branch-stock.service.js";
 import { api, createUserSession, createVendorSession, listAtShop, TEST_POINT, unique } from "../helpers.js";
 
 type Session = Awaited<ReturnType<typeof createUserSession>>;
@@ -352,4 +353,86 @@ describe("batch offers", () => {
     expect((await api().post(batchPath()).set(vendor.auth).send({ quantity: 1, mrp: 9_000 })).status).toBe(400);
   });
 });
+
+describe("expiry, write-off and recall", () => {
+  let milkListingId: string;
+  let milkVariantId: string;
+  let shortId: string;
+  let longId: string;
+  const milkStock = async () => (await prisma.branchVariantStock.findUniqueOrThrow({ where: { id: milkListingId } })).stock;
+  const milkBatches = (batchId = "") => `/api/v1/vendor/listings/${milkListingId}/batches${batchId ? `/${batchId}` : ""}`;
+
+  beforeAll(async () => {
+    const category = await api().post("/api/v1/admin/categories").set(admin.auth).send({ name: unique("Fresh ") });
+    const product = await api()
+      .post("/api/v1/admin/products")
+      .set(admin.auth)
+      .send({ name: unique("Curd "), categoryId: category.body.data.id, tracksExpiry: true, variants: [{ sku: unique("CRD-"), mrp: 5_000, price: 4_500, stock: 0 }] });
+    expect(product.status).toBe(201);
+    milkVariantId = product.body.data.variants[0].id;
+    milkListingId = await listAtShop(vendor, milkVariantId, { price: 4_500, mrp: 5_000, stock: 0 });
+  });
+
+  it("demands an expiry date on every batch of a perishable product", async () => {
+    expect((await api().post(milkBatches()).set(vendor.auth).send({ quantity: 3 })).status).toBe(400);
+    const adjust = await api().post(`/api/v1/vendor/listings/${milkListingId}/adjust`).set(vendor.auth).send({ mode: "IN", quantity: 3, reason: "Restock" });
+    expect(adjust.status).toBe(400);
+    shortId = (await api().post(milkBatches()).set(vendor.auth).send({ quantity: 4, expiryDate: addDays(today, 1), costPrice: 3_000 }).expect(201)).body.data.batch.id;
+    longId = (await api().post(milkBatches()).set(vendor.auth).send({ quantity: 6, expiryDate: addDays(today, 30), costPrice: 3_200 }).expect(201)).body.data.batch.id;
+    expect(await milkStock()).toBe(10);
+  });
+
+  it("lists batches inside the shop's alert window, soonest first", async () => {
+    const soon = await api().get("/api/v1/vendor/listings/expiring").set(vendor.auth).expect(200);
+    const mine = soon.body.data.filter((row: { listingId: string }) => row.listingId === milkListingId);
+    expect(mine.map((row: { id: string; daysLeft: number }) => [row.id, row.daysLeft])).toEqual([[shortId, 1]]);
+    const wide = await api().get("/api/v1/vendor/listings/expiring?days=60").set(vendor.auth).expect(200);
+    expect(wide.body.data.filter((row: { listingId: string }) => row.listingId === milkListingId)).toHaveLength(2);
+
+    const adminView = await api().get(`/api/v1/admin/inventory/expiring?vendorId=${vendor.vendorId}`).set(admin.auth).expect(200);
+    expect(adminView.body.data.length).toBeGreaterThan(0);
+    expect(adminView.body.data.every((row: { costPrice?: number }) => row.costPrice === undefined)).toBe(true);
+  });
+
+  it("takes a batch off sale once its expiry day has passed, keeping the units counted", async () => {
+    const expired = await expireBatches(addDays(today, 2));
+    expect(expired.filter((row) => row.listingId === milkListingId)).toEqual([expect.objectContaining({ quantity: 4, vendorId: vendor.vendorId })]);
+    expect((await batchOf(shortId)).status).toBe("EXPIRED");
+    expect((await batchOf(shortId)).qtyLeft).toBe(4);
+    expect(await milkStock()).toBe(6);
+    // Running again is a no-op.
+    expect((await expireBatches(addDays(today, 2))).filter((row) => row.listingId === milkListingId)).toEqual([]);
+  });
+
+  it("writes off expired and damaged units and reports the loss at cost", async () => {
+    const all = await api().post(`${milkBatches(shortId)}/write-off`).set(vendor.auth).send({ reason: "Expired, thrown away" });
+    expect(all.status).toBe(200);
+    expect(all.body.data).toMatchObject({ stock: 6, loss: 4 * 3_000, batch: { qtyLeft: 0 } });
+
+    const damaged = await api().post(`${milkBatches(longId)}/write-off`).set(vendor.auth).send({ quantity: 1, reason: "Packet burst" });
+    expect(damaged.body.data).toMatchObject({ stock: 5, loss: 3_200 });
+    expect((await api().post(`${milkBatches(longId)}/write-off`).set(vendor.auth).send({ quantity: 50, reason: "Too many" })).status).toBe(400);
+    expect((await api().post(`${milkBatches(longId)}/write-off`).set(otherVendor.auth).send({ reason: "Not mine" })).status).toBe(404);
+
+    const moves = await prisma.branchStockMovement.findMany({ where: { batchId: shortId }, orderBy: { createdAt: "asc" } });
+    expect(moves.map((move) => [move.type, move.quantity, move.batchDelta])).toEqual([
+      ["IN", 4, 4],
+      ["EXPIRE", -4, 0],
+      ["WRITE_OFF", 0, -4],
+    ]);
+  });
+
+  it("recalls a batch, stops its sale and names the orders that got it", async () => {
+    const placed = await api().post("/api/v1/orders").set(customer.auth).send({ addressId, paymentMethod: "COD", items: [{ variantId: milkVariantId, quantity: 2 }] }).expect(201);
+    const recall = await api().post(`${milkBatches(longId)}/recall`).set(vendor.auth).send({ reason: "Supplier reported contamination" });
+    expect(recall.status).toBe(200);
+    expect(recall.body.data).toMatchObject({ stock: 0, batch: { status: "RECALLED", qtyLeft: 3 } });
+    expect(recall.body.data.orders).toEqual([expect.objectContaining({ orderId: placed.body.data.id, quantity: 2 })]);
+    expect((await placeOrderFor(milkVariantId, 1)).status).toBe(409);
+    expect((await api().post(`${milkBatches(longId)}/recall`).set(vendor.auth).send({ reason: "Supplier reported contamination" })).status).toBe(400);
+    expect((await api().post(`${milkBatches(longId)}/release`).set(vendor.auth)).status).toBe(400);
+  });
+});
+
+const placeOrderFor = (id: string, quantity: number) => api().post("/api/v1/orders").set(customer.auth).send({ addressId, paymentMethod: "COD", items: [{ variantId: id, quantity }] });
 

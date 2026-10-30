@@ -51,7 +51,9 @@ which customer got which batch.
     stores one line per price; checkout locks listings (in id order) before pricing; the
     listing's `offerPrice`/`offerQty` follow the first sellable batch; listing price updates are
     checked against batches' MRP. Prices are never cached (ADR 0002), so no invalidation.
-  - Phase 4: daily job marks expired batches and alerts vendors; write-off and recall.
+  - Phase 4 (done): the daily job marks expired batches `EXPIRED` (units stay counted until a
+    write-off) and emails shops on entering the alert window, at 3 days, 1 day and the last day;
+    write-off values the loss at batch cost; recall lists the orders that received the batch.
   - Phase 5: portal and app screens.
 
 ## Alternatives considered

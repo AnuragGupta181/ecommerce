@@ -70,7 +70,7 @@ async function vendorData(vendorId: string, range: ReportRange) {
     }),
     prisma.branchVariantStock.findMany({
       where: { branch: { vendorId } },
-      include: { branch: { select: { name: true } }, variant: { select: { sku: true, label: true, product: { select: { name: true } } } }, stockMovements: { where: { createdAt: { gte: range.from, lte: range.to } }, select: { type: true, quantity: true } } },
+      include: { branch: { select: { name: true } }, variant: { select: { sku: true, label: true, product: { select: { name: true } } } }, stockMovements: { where: { createdAt: { gte: range.from, lte: range.to } }, select: { type: true, quantity: true, batchDelta: true, batch: { select: { costPrice: true } } } } },
     }),
     prisma.subscription.findMany({ where: { vendorId, startDate: { lte: toDbDate(istDay(range.to)) }, endDate: { gte: toDbDate(istDay(range.from)) } }, include: { plan: { select: { name: true } }, user: { select: { name: true } } } }),
     prisma.payout.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } } }),
@@ -95,6 +95,11 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
 
   const revenue = salesRows.reduce((sum, row) => sum + row.total, 0);
   const profit = salesRows.reduce((sum, row) => sum + (profitOf(row) ?? 0), 0);
+  // Batches without a cost are valued at the listing price, as stock value is.
+  const writeOffs = data.listings.flatMap((listing) =>
+    listing.stockMovements.filter((move) => move.type === "WRITE_OFF").map((move) => ({ units: -(move.batchDelta ?? 0), unitCost: move.batch?.costPrice ?? listing.price })),
+  );
+  const writeOffLoss = writeOffs.reduce((sum, row) => sum + row.units * row.unitCost, 0);
   const costMissing = salesRows.filter((row) => row.cost === null).length;
   const onlineGoods = data.orders.reduce((sum, order) => sum + order.itemsTotal, 0);
   const commission = data.orders.reduce((sum, order) => sum + order.commissionAmount, 0) + commissionOn(data.drops.reduce((sum, drop) => sum + drop.goodsAmount, 0), data.vendor.commissionBps);
@@ -113,6 +118,8 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
     ["Platform commission", rupees(commission), true],
     ["Gross profit (where cost is known)", rupees(profit), true],
     ["Sale lines without a cost price", costMissing],
+    ["Stock written off, at cost", rupees(writeOffLoss), true],
+    ["Units written off", writeOffs.reduce((sum, row) => sum + row.units, 0)],
     ["Average online order", rupees(data.orders.length ? Math.round(data.orders.reduce((sum, order) => sum + order.payable, 0) / data.orders.length) : 0), true],
     ...data.statusCounts.map((group): [string, number] => [`Orders placed: ${group.status.toLowerCase()}`, group._count]),
   ];
@@ -159,8 +166,12 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
     { header: "Out (period)", key: "out", width: 12 },
   ]);
   for (const listing of data.listings) {
-    // HOLD and RELEASE change what is on sale, not what came in or went out.
-    const moved = listing.stockMovements.filter((move) => move.type !== "HOLD" && move.type !== "RELEASE").reduce((acc, move) => (move.quantity > 0 ? { ...acc, in: acc.in + move.quantity } : { ...acc, out: acc.out - move.quantity }), { in: 0, out: 0 });
+    // Units that physically came in or left: a batch's change where recorded (HOLD, RELEASE, EXPIRE
+    // and RECALL move none), the sellable change on movements from before batches.
+    const moved = listing.stockMovements.reduce((acc, move) => {
+      const units = move.batchDelta ?? move.quantity;
+      return units > 0 ? { ...acc, in: acc.in + units } : { ...acc, out: acc.out - units };
+    }, { in: 0, out: 0 });
     inventory.addRow({
       branch: listing.branch.name,
       sku: listing.variant.sku,

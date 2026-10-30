@@ -157,7 +157,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/dashboard?days=30` | KPIs with % change, daily series, status breakdown, top products, recent orders |
-| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`) / create |
+| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`) / create. `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
 | GET/PATCH/DELETE | `/products/:id` | detail / update (variants upserted; stock **not** editable here) / delete (archives if ordered) |
 | GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive }` |
 | PATCH/DELETE | `/categories/:id` | delete blocked while it has products or children |
@@ -166,6 +166,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/inventory/summary?vendorId=&branchId=` | `{ lowStock, outOfStock, totalUnits, heldUnits, stockValue }`: `totalUnits` on sale, `heldUnits` received but on hold, `stockValue` both at each batch's cost |
 | GET | `/inventory/listings/:id/movements` | stock log of one listing |
 | GET | `/inventory/listings/:id/batches?include=open\|all` | a listing's batches in sell order, **without** cost prices |
+| GET | `/inventory/expiring?vendorId=&branchId=&days=` | batches on hand expiring within `days` (default: each shop's `expiryAlertDays`), soonest first, without cost |
 | GET | `/orders?q=&status=&riderId=&vendorId=&branchId=&from=&to=` | includes `vendor`, `branch` |
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
 | GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `whatsappLinks`, `notificationLogs` |
@@ -245,7 +246,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 
 | Method | Path | Notes |
 |---|---|---|
-| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs) |
+| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning) |
 | GET | `/profile/dashboard?days=` | today's to-dos, period sales and earnings, stock, unread chats, open tickets, series |
 | GET / POST / DELETE | `/staff`, `/staff/:id` | staff logins (owner only) |
 | GET / POST / PATCH | `/branches`, `/branches/:id` | location, hours (`opensAt`/`closesAt`), radius, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove` |
@@ -260,6 +261,10 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | PATCH | `/listings/:id/batches/:batchId` | `{ salePrice?: number \| null, mrp?: number \| null }` sets or clears a batch's offer price and printed MRP → the batch. 400 above MRP, or for an expired or recalled batch. The listing's `offerPrice`/`offerQty` follow the first batch in sell order |
 | POST | `/listings/:id/batches/:batchId/hold` | take an ACTIVE batch off sale; it stays counted → `{ batch, stock }` |
 | POST | `/listings/:id/batches/:batchId/release` | put an ON_HOLD batch on sale → `{ batch, stock }`. 400 if expired or its MRP is below the listing price |
+| POST | `/listings/:id/batches/:batchId/write-off` | `{ quantity?, reason }` removes units for good (all that is left when `quantity` is omitted) → `{ batch, stock, loss }`, `loss` at the batch's cost or null. Works on any batch, including expired |
+| POST | `/listings/:id/batches/:batchId/recall` | `{ reason }` withdraws a batch (RECALLED, off sale, units stay counted) → `{ batch, stock, orders }` |
+| GET | `/listings/:id/batches/:batchId/orders` | orders that received units of the batch: `[{ orderId, orderNumber, status, placedAt, customer, phone, quantity }]` |
+| GET | `/listings/expiring?branchId=&days=` | own batches expiring within `days` (default `expiryAlertDays`): batch row plus `daysLeft`, `listingId`, `branch`, `product`, `sku` |
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |

@@ -154,7 +154,7 @@ export type ListingSummary = {
 
 export type ListingMovement = {
   id: string;
-  type: "IN" | "OUT" | "SET" | "SALE" | "CANCEL" | "RETURN" | "SUBSCRIPTION" | "COUNTER_SALE" | "HOLD" | "RELEASE";
+  type: "IN" | "OUT" | "SET" | "SALE" | "CANCEL" | "RETURN" | "SUBSCRIPTION" | "COUNTER_SALE" | "HOLD" | "RELEASE" | "EXPIRE" | "WRITE_OFF" | "RECALL";
   /** Change to sellable stock. */
   quantity: number;
   stockAfter: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchCostTotal, isExpiredOn, unitCost, outstandingByBatch, planReturn, planTake, type SellableBatch } from "../../src/modules/branch-stock/fefo.js";
+import { batchCostTotal, daysUntil, expiryAlertDue, isExpiredOn, unitCost, outstandingByBatch, planReturn, planTake, type SellableBatch } from "../../src/modules/branch-stock/fefo.js";
 
 const TODAY = "2026-11-01";
 const batch = (id: string, qtyLeft: number, expiryDate: string | null, receivedAt = "2026-10-01"): SellableBatch => ({
@@ -93,6 +93,21 @@ describe("batch cost", () => {
     expect(unitCost(36_500, 5)).toBe(7_300);
     expect(unitCost(10_000, 3)).toBe(3_333);
     expect(unitCost(null, 3)).toBeNull();
+  });
+});
+
+describe("expiry alerts", () => {
+  it("counts whole days to the last selling day", () => {
+    expect(daysUntil("2026-11-08", TODAY)).toBe(7);
+    expect(daysUntil("2026-11-01", TODAY)).toBe(0);
+    expect(daysUntil("2026-10-31", TODAY)).toBe(-1);
+    expect(daysUntil("2027-03-01", "2027-02-28")).toBe(1);
+  });
+
+  it("warns on entering the window, then at 3 days, 1 day and the last day", () => {
+    const due = [10, 7, 6, 5, 4, 3, 2, 1, 0, -1].filter((days) => expiryAlertDue(days, 7));
+    expect(due).toEqual([7, 3, 1, 0]);
+    expect([5, 3, 2, 1, 0].filter((days) => expiryAlertDue(days, 2))).toEqual([2, 1, 0]);
   });
 });
 

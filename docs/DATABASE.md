@@ -54,7 +54,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `Address` | address book | `isDefault` (one per user, enforced in the service), `lat`/`lng` delivery point |
 | `Category` | 2-level tree | `parentId`, `sortOrder`, `isActive` |
 | `Brand` | — | `slug` unique |
-| `Product` | catalog item | `specs` JSON `[{label,value}]`, `highlights[]`, `tags[]`. Denormalised: `minPrice`, `minMrp`, `discountPercent` (cheapest active variant), `ratingAvg`, `ratingCount`, `soldCount` |
+| `Product` | catalog item | `specs` JSON `[{label,value}]`, `highlights[]`, `tags[]`. Denormalised: `minPrice`, `minMrp`, `discountPercent` (cheapest active variant), `ratingAvg`, `ratingCount`, `soldCount`. `tracksExpiry`: perishable, every batch must carry an expiry date |
 | `ProductVariant` | catalog unit (SKU) | `mrp`, `price` are **reference** values; shop prices and stock live on listings. `stock` only matters for orders from before shops |
 | `StockMovement` | inventory audit | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN, signed `quantity`, `stockAfter`, `orderId?` |
 | `CartItem` | cart line | unique (`userId`, `variantId`), `branchId` (every line of a user's cart shares one shop) |
@@ -74,10 +74,10 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `NotificationLog` | email/WhatsApp delivery log | `channel`, `recipientType`, `status` SENT\|FAILED\|SKIPPED, `error`. OTP bodies are redacted |
 | `Settings` | store config | fees, thresholds, coin rules, referral rules (`referralEnabled`, `referralReferrerCoins`, `referralRefereeCoins`), return window, payment toggles, admin contacts |
 | `SearchTerm` | trending searches | `count` |
-| `Vendor` | a shop owner's business | `status` PENDING\|APPROVED\|REJECTED\|SUSPENDED, `commissionBps` (1000 = 10%), `subscriptionsEnabled`, payout and ID-proof details |
+| `Vendor` | a shop owner's business | `status` PENDING\|APPROVED\|REJECTED\|SUSPENDED, `commissionBps` (1000 = 10%), `subscriptionsEnabled`, `expiryAlertDays` (default 7: first warning before a batch expires), payout and ID-proof details |
 | `Branch` | a shop location | `vendorId`, `lat`/`lng`, `deliveryRadiusKm`, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove`, `opensAt`/`closesAt` (IST "HH:MM"), `isOnline`, `offlineMessage` |
 | `BranchVariantStock` | a **listing**: one shop selling one variant | `price`, `mrp`, `costPrice` (private), `offerPrice?` / `offerMrp?` / `offerQty` (the first sellable batch's terms when they differ from the listing's, denormalised by `branch-stock`), `stock`, `lowStockThreshold`, `isAvailable`; unique (`branchId`, `variantId`) |
-| `BranchStockMovement` | listing stock log, one row per batch touched | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN\|SUBSCRIPTION\|COUNTER_SALE\|HOLD\|RELEASE, signed `quantity` (change to sellable stock), `stockAfter`, `batchId?`, `batchDelta?` (change to the batch's `qtyLeft`), `orderId?`, `subscriptionDeliveryId?`, `createdById` |
+| `BranchStockMovement` | listing stock log, one row per batch touched | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN\|SUBSCRIPTION\|COUNTER_SALE\|HOLD\|RELEASE\|EXPIRE\|WRITE_OFF\|RECALL, signed `quantity` (change to sellable stock), `stockAfter`, `batchId?`, `batchDelta?` (change to the batch's `qtyLeft`), `orderId?`, `subscriptionDeliveryId?`, `createdById` |
 | `StockBatch` | one delivery of a listing's goods ([ADR 0003](adr/0003-stock-batches.md)) | `batchNo?`, `mfgDate?`, `expiryDate?` (DATE, last sellable IST day), `costPrice?` (private), `mrp?` (printed on the batch), `salePrice?` (offer for this batch only, never above its MRP), `qtyReceived`, `qtyLeft` (CHECK ≥ 0), `status` ACTIVE\|ON_HOLD\|EXPIRED\|RECALLED, `supplier?`, `invoiceNo?`, `note?`, `receivedAt` |
 | `SubscriptionPlan` / `SubscriptionPlanPrice` | a vendor's recurring offer | plan: `listingId`, `quantityPerDelivery`, `slots[]`, `capacity`; price per `period` WEEKLY\|MONTHLY: `pricePerDelivery`, `deliveryFee`, `deliveryFeeMode` PER_DELIVERY\|PER_PERIOD |
 | `Subscription` | a customer's plan | `number` (`SUB-…`), `startDate`/`endDate` (DATE), `weekdays` bitmask (Mon=1…Sun=64), `slot`, locked terms, `paymentPlan` UPFRONT\|TWO_INSTALMENTS\|END_OF_PERIOD, `riderId`, `shippingAddress` snapshot |

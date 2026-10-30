@@ -25,6 +25,8 @@ export const vendorProfileSchema = z.object({
   idProofUrl: z.string().trim().max(500).nullish(),
   payoutUpi: z.string().trim().max(100).nullish(),
   payoutDetails: z.string().trim().max(500).nullish(),
+  /** First warning this many days before a batch expires. No default, so a partial update never resets it. */
+  expiryAlertDays: z.number().int().min(1).max(90).optional(),
 });
 
 /** Public signup: the owner login, the shop and its first branch. Starts PENDING. */

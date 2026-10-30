@@ -60,6 +60,8 @@ Every change writes a `BranchStockMovement` row recording who made it, why, and 
 
 **Batch offers:** the vendor can give one batch its own offer price (for example to clear stock near expiry). Customers see it as the product price while that batch is next to sell, with "Only N at this price, then ₹X". A cart line that spans batches is priced per batch and billed as separate order lines (`2 × ₹80` and `3 × ₹100`). Checkout locks the listings before pricing, so the batches priced are the batches taken. Counter bills still default to the listing price; the vendor can type a price per line.
 
+**Expiry, write-off and recall:** a product can be marked perishable (`tracksExpiry`); then every batch needs an expiry date and stock cannot be added as a bare count. Expired batches leave sale automatically. The vendor writes off expired or damaged units with a reason, and the loss at cost appears in the report. A recall takes a batch off sale and lists the orders that received it, so the shop can call those customers.
+
 ## 4. Location, distance and delivery cost
 
 - **Customer location:** the delivery address, or a detected point.
@@ -169,6 +171,8 @@ Every change writes a `BranchStockMovement` row recording who made it, why, and 
 - Emails customers about tomorrow's deliveries.
 - Warns vendors whose stock is below tomorrow's subscription need.
 - Expires finished subscriptions.
+- Marks batches past their expiry day `EXPIRED` (off sale, still counted until written off) and emails each shop what to pull from the shelf.
+- Emails each shop about batches entering its `expiryAlertDays` window, then again at 3 days, 1 day and on the last selling day.
 
 ## 9. Receipts, invoices and records
 

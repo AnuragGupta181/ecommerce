@@ -66,6 +66,8 @@ export const productInputSchema = z.object({
   brandId: z.string().min(1).nullish(),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
+  /** Perishable: every batch must carry an expiry date. No default, so a partial update never resets it. */
+  tracksExpiry: z.boolean().optional(),
   images: z
     .array(z.object({ url: z.string().trim().min(1), alt: z.string().trim().max(160).nullish() }))
     .max(10)

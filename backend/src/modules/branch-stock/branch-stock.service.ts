@@ -7,11 +7,11 @@ import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { batchTerms, currentOffer, withinMrp } from "../pricing/pricing.js";
 import type { PriceTier } from "../pricing/pricing.types.js";
-import { todayIST } from "../pricing/subscription.js";
+import { addDays, todayIST } from "../pricing/subscription.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
-import type { BatchListQuery, BatchPriceInput, BatchReceiveInput, ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
+import type { BatchListQuery, BatchPriceInput, BatchReceiveInput, BatchRecallInput, BatchWriteOffInput, ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
 import type { ListingStockChange, StockChangeResult } from "./branch-stock.types.js";
-import { fefoOrder, isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "./fefo.js";
+import { daysUntil, fefoOrder, isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "./fefo.js";
 
 /**
  * The only place a listing's stock changes. Online orders, cancellations, returns,
@@ -68,6 +68,12 @@ async function takeFromBatches(db: Db, listingId: string, quantity: number): Pro
   });
 }
 
+/** Perishable goods must come in as a batch with an expiry date, never as a bare count. */
+async function assertNoExpiryNeeded(db: Db, listingId: string) {
+  const listing = await db.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { variant: { select: { product: { select: { tracksExpiry: true } } } } } });
+  if (listing.variant.product.tracksExpiry) throw AppError.badRequest("This product needs an expiry date on every batch. Receive the stock as a batch instead.");
+}
+
 /**
  * Cancelled and returned units go back to the batches they were sold from, so cost and expiry
  * stay true. Anything else (restock, opening stock, a return no batch is owed) becomes a new batch.
@@ -92,6 +98,7 @@ async function putIntoBatches(db: Db, change: ListingStockChange, costPrice: num
     rest = plan.rest;
   }
   if (rest > 0) {
+    if (change.type === "IN" || change.type === "SET") await assertNoExpiryNeeded(db, change.listingId);
     const batch = await db.stockBatch.create({
       data: { branchStockId: change.listingId, qtyReceived: rest, qtyLeft: rest, costPrice, note: change.reason ?? null, createdById: change.actorId ?? null },
     });
@@ -246,6 +253,7 @@ export async function receiveBatch(vendorId: string, listingId: string, input: B
   if (input.expiryDate && isExpiredOn(input.expiryDate, todayIST())) throw AppError.badRequest("This batch is already past its expiry date");
   return prisma.$transaction(async (tx) => {
     await vendorListing(tx, vendorId, listingId);
+    if (!input.expiryDate) await assertNoExpiryNeeded(tx, listingId);
     await lockListing(tx, listingId);
     const listing = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { price: true, mrp: true, costPrice: true } });
     if (!input.hold) assertBatchWithinMrp({ batchNo: input.batchNo, salePrice: input.salePrice ?? null, mrp: input.mrp ?? null }, listing);
@@ -352,6 +360,143 @@ export async function setBatchPrice(vendorId: string, listingId: string, batchId
     });
     await refreshOffer(tx, listingId);
     return toBatchRow(updated, { includeCost: true });
+  });
+}
+
+/** A vendor's batch under the listing's lock, or 404. */
+async function lockedVendorBatch(tx: Db, vendorId: string, listingId: string, batchId: string) {
+  await vendorListing(tx, vendorId, listingId);
+  await lockListing(tx, listingId);
+  const batch = await tx.stockBatch.findFirst({ where: { id: batchId, branchStockId: listingId } });
+  if (!batch) throw AppError.notFound("Batch");
+  return batch;
+}
+
+/** Units leave for good: expired, damaged, sent back to the supplier. The loss is valued at the batch's cost. */
+export async function writeOffBatch(vendorId: string, listingId: string, batchId: string, input: BatchWriteOffInput, actor: AuditActor) {
+  return prisma.$transaction(async (tx) => {
+    const batch = await lockedVendorBatch(tx, vendorId, listingId, batchId);
+    const quantity = input.quantity ?? batch.qtyLeft;
+    if (quantity === 0 || quantity > batch.qtyLeft) throw AppError.badRequest(`This batch has ${batch.qtyLeft} left`);
+    const sellable = batch.status === "ACTIVE" ? -quantity : 0;
+    const updated = await tx.stockBatch.update({ where: { id: batchId }, data: { qtyLeft: { decrement: quantity } } });
+    const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
+    await tx.branchStockMovement.create({
+      data: { branchStockId: listingId, type: "WRITE_OFF", quantity: sellable, stockAfter: after.stock, batchId, batchDelta: -quantity, reason: input.reason, createdById: actor.id },
+    });
+    const loss = batch.costPrice === null ? null : batch.costPrice * quantity;
+    await audit(tx, actor, { action: "stock.batch.write_off", entity: "stock_batch", entityId: batchId, vendorId, data: { listingId, quantity, reason: input.reason, loss } });
+    await refreshOffer(tx, listingId);
+    return { batch: toBatchRow(updated, { includeCost: true }), stock: after.stock, loss };
+  });
+}
+
+/** Orders that received units of a batch, newest first, so the shop can reach the customers. */
+export async function batchOrders(vendorId: string, listingId: string, batchId: string) {
+  const batch = await prisma.stockBatch.findFirst({ where: { id: batchId, branchStockId: listingId, branchStock: { branch: { vendorId } } }, select: { id: true } });
+  if (!batch) throw AppError.notFound("Batch");
+  const rows = await prisma.orderItemBatch.findMany({
+    where: { batchId },
+    select: {
+      quantity: true,
+      orderItem: { select: { order: { select: { id: true, orderNumber: true, status: true, createdAt: true, shippingAddress: true, user: { select: { name: true, phone: true } } } } } },
+    },
+  });
+  const byOrder = new Map<string, { orderId: string; orderNumber: string; status: string; placedAt: Date; customer: string; phone: string | null; quantity: number }>();
+  for (const row of rows) {
+    const order = row.orderItem.order;
+    const entry = byOrder.get(order.id) ?? { orderId: order.id, orderNumber: order.orderNumber, status: order.status, placedAt: order.createdAt, customer: order.user.name, phone: order.user.phone, quantity: 0 };
+    entry.quantity += row.quantity;
+    byOrder.set(order.id, entry);
+  }
+  return [...byOrder.values()].sort((a, b) => b.placedAt.getTime() - a.placedAt.getTime());
+}
+
+/** Withdraws a batch for a safety or quality problem and lists the orders that got it. */
+export async function recallBatch(vendorId: string, listingId: string, batchId: string, input: BatchRecallInput, actor: AuditActor) {
+  const result = await prisma.$transaction(async (tx) => {
+    const batch = await lockedVendorBatch(tx, vendorId, listingId, batchId);
+    if (batch.status === "RECALLED") throw AppError.badRequest("This batch is already recalled");
+    const sellable = batch.status === "ACTIVE" ? -batch.qtyLeft : 0;
+    const updated = await tx.stockBatch.update({ where: { id: batchId }, data: { status: "RECALLED" } });
+    const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
+    await tx.branchStockMovement.create({
+      data: { branchStockId: listingId, type: "RECALL", quantity: sellable, stockAfter: after.stock, batchId, batchDelta: 0, reason: input.reason, createdById: actor.id },
+    });
+    await audit(tx, actor, { action: "stock.batch.recall", entity: "stock_batch", entityId: batchId, vendorId, data: { listingId, reason: input.reason, quantity: batch.qtyLeft, previousStatus: batch.status } });
+    await refreshOffer(tx, listingId);
+    return { batch: toBatchRow(updated, { includeCost: true }), stock: after.stock };
+  });
+  return { ...result, orders: await batchOrders(vendorId, listingId, batchId) };
+}
+
+/**
+ * Daily job: batches past their expiry day leave sale and become EXPIRED. Units stay counted (and
+ * valued) until the vendor writes them off, so the shop sees what to pull from the shelf.
+ * Returns what each vendor lost from sale, for the morning email.
+ */
+export async function expireBatches(today = todayIST()) {
+  const due = await prisma.stockBatch.findMany({
+    where: { status: { in: ["ACTIVE", "ON_HOLD"] }, expiryDate: { lt: toDbDate(today) } },
+    select: { id: true, branchStockId: true },
+  });
+  const expired: { vendorId: string; listingId: string; batchNo: string | null; expiryDate: string; quantity: number }[] = [];
+  for (const row of due) {
+    // One transaction per batch: a failure leaves the others done, and the next run retries it.
+    const done = await prisma.$transaction(async (tx) => {
+      await lockListing(tx, row.branchStockId);
+      const batch = await tx.stockBatch.findUnique({ where: { id: row.id }, include: { branchStock: { select: { branch: { select: { vendorId: true } } } } } });
+      if (!batch || (batch.status !== "ACTIVE" && batch.status !== "ON_HOLD") || !batch.expiryDate || !isExpiredOn(fromDbDate(batch.expiryDate), today)) return null;
+      const sellable = batch.status === "ACTIVE" ? -batch.qtyLeft : 0;
+      await tx.stockBatch.update({ where: { id: batch.id }, data: { status: "EXPIRED" } });
+      const after = await tx.branchVariantStock.update({ where: { id: batch.branchStockId }, data: { stock: { increment: sellable } }, select: { stock: true } });
+      await tx.branchStockMovement.create({
+        data: { branchStockId: batch.branchStockId, type: "EXPIRE", quantity: sellable, stockAfter: after.stock, batchId: batch.id, batchDelta: 0, reason: `Expired on ${fromDbDate(batch.expiryDate)}` },
+      });
+      await refreshOffer(tx, batch.branchStockId);
+      return { vendorId: batch.branchStock.branch.vendorId, listingId: batch.branchStockId, batchNo: batch.batchNo, expiryDate: fromDbDate(batch.expiryDate), quantity: batch.qtyLeft };
+    });
+    if (done && done.quantity > 0) expired.push(done);
+  }
+  return expired;
+}
+
+/** Batches still on hand that expire within `days` (default: each shop's own alert window), soonest first. */
+export async function expiringBatches(scope: { vendorId?: string; branchId?: string }, days?: number, today = todayIST()) {
+  const vendors = scope.vendorId
+    ? await prisma.vendor.findMany({ where: { id: scope.vendorId }, select: { id: true, expiryAlertDays: true } })
+    : await prisma.vendor.findMany({ where: { status: "APPROVED" }, select: { id: true, expiryAlertDays: true } });
+  const windowOf = new Map(vendors.map((vendor) => [vendor.id, days ?? vendor.expiryAlertDays]));
+  const widest = Math.max(0, ...windowOf.values());
+  const batches = await prisma.stockBatch.findMany({
+    where: {
+      status: { in: ["ACTIVE", "ON_HOLD"] },
+      qtyLeft: { gt: 0 },
+      expiryDate: { gte: toDbDate(today), lte: toDbDate(addDays(today, widest)) },
+      branchStock: { branch: { vendorId: { in: [...windowOf.keys()] }, ...(scope.branchId ? { id: scope.branchId } : {}) } },
+    },
+    orderBy: [{ expiryDate: "asc" }, { receivedAt: "asc" }],
+    include: {
+      branchStock: {
+        select: { id: true, branch: { select: { id: true, name: true, vendorId: true } }, variant: { select: { sku: true, label: true, product: { select: { name: true } } } } },
+      },
+    },
+  });
+  return batches.flatMap((batch) => {
+    const daysLeft = daysUntil(fromDbDate(batch.expiryDate!), today);
+    if (daysLeft > (windowOf.get(batch.branchStock.branch.vendorId) ?? 0)) return [];
+    const { variant, branch } = batch.branchStock;
+    return [
+      {
+        ...toBatchRow(batch, { includeCost: true }),
+        daysLeft,
+        vendorId: branch.vendorId,
+        listingId: batch.branchStock.id,
+        branch: { id: branch.id, name: branch.name },
+        product: `${variant.product.name}${variant.label !== "Default" ? ` (${variant.label})` : ""}`,
+        sku: variant.sku,
+      },
+    ];
   });
 }
 

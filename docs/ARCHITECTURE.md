@@ -122,7 +122,7 @@ in-memory driver with read-through off unless a test turns it on.
 | `documents` | invoice, receipt and statement PDFs behind short-lived signed links |
 | `reports` | Excel workbooks per shop and period |
 | `audit` / `admins` | audit log of vendor and admin actions; super-admin management of admins |
-| `cron` | the daily 18:00 IST job behind `CRON_SECRET`: tomorrow's delivery and instalment reminders, stock warnings, completing finished subscriptions |
+| `cron` | the daily 18:00 IST job behind `CRON_SECRET`: tomorrow's delivery and instalment reminders, stock warnings, completing finished subscriptions, retiring expired batches and expiry alerts |
 
 ### 3.3 Conventions
 

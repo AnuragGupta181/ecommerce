@@ -3,6 +3,8 @@ import { formatINR } from "../../shared/utils/money.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { createInAppNotification, sendNotice } from "../../integrations/notify/index.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
+import { expireBatches, expiringBatches } from "../branch-stock/branch-stock.service.js";
+import { expiryAlertDue } from "../branch-stock/fefo.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { toDbDate } from "../subscriptions/subscription-dates.js";
 import { claimRun, failRun, finishRun, runStep } from "./cron-run.js";
@@ -26,6 +28,8 @@ export async function runDaily(now = new Date()) {
       stockWarnings: await runStep(run, "stockWarnings", () => warnStockForTomorrow(tomorrow)),
       instalmentReminders: await runStep(run, "instalmentReminders", () => remindInstalments(tomorrow)),
       completed: await runStep(run, "completed", () => completeFinishedSubscriptions(today)),
+      expiredBatches: await runStep(run, "expiredBatches", () => retireExpiredBatches(today)),
+      expiryAlerts: await runStep(run, "expiryAlerts", () => warnExpiringBatches(today)),
     };
     await finishRun(run, result);
     return result;
@@ -131,3 +135,49 @@ async function completeFinishedSubscriptions(today: string) {
   const { count } = await prisma.subscription.updateMany({ where: { status: "ACTIVE", endDate: { lt: toDbDate(today) } }, data: { status: "COMPLETED" } });
   return count;
 }
+
+async function emailVendors(byVendor: Map<string, string[]>, template: string, subject: string, heading: string, footer: string) {
+  for (const [vendorId, lines] of byVendor) {
+    const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { email: true, shopName: true } });
+    await sendNotice({ recipientType: "VENDOR", to: vendor?.email, template, subject: `${subject} at ${vendor?.shopName ?? "your shop"}`, heading, lines: [lines.join("\n"), footer] });
+  }
+}
+
+const batchLabel = (batchNo: string | null) => (batchNo ? `batch ${batchNo}` : "a batch");
+
+/** Takes yesterday's expiries off sale and tells each shop what to pull from the shelf. */
+async function retireExpiredBatches(today: string) {
+  const expired = await expireBatches(today);
+  const listings = await prisma.branchVariantStock.findMany({
+    where: { id: { in: expired.map((row) => row.listingId) } },
+    select: { id: true, variant: { select: { label: true, product: { select: { name: true } } } }, branch: { select: { name: true } } },
+  });
+  const nameOf = new Map(listings.map((row) => [row.id, `${row.variant.product.name}${row.variant.label !== "Default" ? ` (${row.variant.label})` : ""} at ${row.branch.name}`]));
+  const byVendor = new Map<string, string[]>();
+  for (const row of expired) {
+    const lines = byVendor.get(row.vendorId) ?? [];
+    lines.push(`• ${nameOf.get(row.listingId)}: ${row.quantity} units, ${batchLabel(row.batchNo)}, expired ${row.expiryDate}`);
+    byVendor.set(row.vendorId, lines);
+  }
+  await emailVendors(byVendor, "batch_expired", "Expired stock taken off sale", "Remove these from the shelf and write them off", `Write off: ${env.PORTAL_URL}/vendor/stock`);
+  return expired.length;
+}
+
+/** Warns each shop when a batch enters its alert window, then 3 days, 1 day and on the last day. */
+async function warnExpiringBatches(today: string) {
+  const [batches, vendors] = await Promise.all([expiringBatches({}, undefined, today), prisma.vendor.findMany({ where: { status: "APPROVED" }, select: { id: true, expiryAlertDays: true } })]);
+  const windowOf = new Map(vendors.map((vendor) => [vendor.id, vendor.expiryAlertDays]));
+  const byVendor = new Map<string, string[]>();
+  let count = 0;
+  for (const batch of batches) {
+    if (!expiryAlertDue(batch.daysLeft, windowOf.get(batch.vendorId) ?? 0)) continue;
+    count += 1;
+    const when = batch.daysLeft === 0 ? "last day to sell is today" : `expires in ${batch.daysLeft} day${batch.daysLeft === 1 ? "" : "s"} (${batch.expiryDate})`;
+    const lines = byVendor.get(batch.vendorId) ?? [];
+    lines.push(`• ${batch.product} at ${batch.branch.name}: ${batch.qtyLeft} units, ${batchLabel(batch.batchNo)}, ${when}${batch.status === "ON_HOLD" ? ", on hold" : ""}`);
+    byVendor.set(batch.vendorId, lines);
+  }
+  await emailVendors(byVendor, "batch_expiring", "Stock expiring soon", "Sell these first or put an offer on them", `Set an offer price: ${env.PORTAL_URL}/vendor/stock`);
+  return count;
+}
+

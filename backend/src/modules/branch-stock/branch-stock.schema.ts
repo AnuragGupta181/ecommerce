@@ -62,6 +62,22 @@ export const batchListQuery = z.object({
 
 export const batchParams = z.object({ id: z.string().min(1), batchId: z.string().min(1) });
 
+/** Omit quantity to write off everything left in the batch. */
+export const batchWriteOffSchema = z.object({
+  quantity: z.number().int().min(1).max(1_000_000).optional(),
+  reason: z.string().trim().min(2, "Say why the stock is written off").max(200),
+});
+
+export const batchRecallSchema = z.object({ reason: z.string().trim().min(5, "Say why the batch is recalled").max(500) });
+
+export const expiringQuery = z.object({
+  /** Defaults to the shop's own alert window. */
+  days: z.coerce.number().int().min(0).max(365).optional(),
+  branchId: z.string().optional(),
+});
+
+export type BatchWriteOffInput = z.infer<typeof batchWriteOffSchema>;
+export type BatchRecallInput = z.infer<typeof batchRecallSchema>;
 export type BatchReceiveInput = z.infer<typeof batchReceiveSchema>;
 export type BatchListQuery = z.infer<typeof batchListQuery>;
 export type BatchPriceInput = z.infer<typeof batchPriceSchema>;

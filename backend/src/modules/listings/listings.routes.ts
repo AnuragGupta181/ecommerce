@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
-import { batchListQuery, batchParams, batchPriceSchema, batchReceiveSchema, listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
+import { batchListQuery, batchParams, batchPriceSchema, batchReceiveSchema, batchRecallSchema, batchWriteOffSchema, expiringQuery, listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
 import * as stock from "../branch-stock/branch-stock.service.js";
 import { requestPoint } from "../geo/geo.js";
 import { catalogSearchQuery, listingCreateSchema, listingUpdateSchema, offersQuery, vendorProductSchema, vendorProductUpdateSchema } from "./listings.schema.js";
@@ -35,6 +35,11 @@ vendorListingsRouter.get("/", async (req: Request, res: Response) => {
 vendorListingsRouter.get("/summary", async (req: Request, res: Response) => {
   const branchId = typeof req.query.branchId === "string" ? req.query.branchId : undefined;
   res.json(ok(await stock.stockSummary({ vendorId: requireVendorId(req), branchId })));
+});
+
+vendorListingsRouter.get("/expiring", async (req: Request, res: Response) => {
+  const { days, branchId } = expiringQuery.parse(req.query);
+  res.json(ok(await stock.expiringBatches({ vendorId: requireVendorId(req), branchId }, days)));
 });
 
 vendorListingsRouter.get("/catalog", async (req: Request, res: Response) => {
@@ -80,6 +85,21 @@ vendorListingsRouter.post("/:id/batches", async (req: Request, res: Response) =>
 vendorListingsRouter.patch("/:id/batches/:batchId", async (req: Request, res: Response) => {
   const { id, batchId } = batchParams.parse(req.params);
   res.json(ok(await stock.setBatchPrice(requireVendorId(req), id, batchId, batchPriceSchema.parse(req.body), actorOf(req))));
+});
+
+vendorListingsRouter.post("/:id/batches/:batchId/write-off", async (req: Request, res: Response) => {
+  const { id, batchId } = batchParams.parse(req.params);
+  res.json(ok(await stock.writeOffBatch(requireVendorId(req), id, batchId, batchWriteOffSchema.parse(req.body), actorOf(req))));
+});
+
+vendorListingsRouter.post("/:id/batches/:batchId/recall", async (req: Request, res: Response) => {
+  const { id, batchId } = batchParams.parse(req.params);
+  res.json(ok(await stock.recallBatch(requireVendorId(req), id, batchId, batchRecallSchema.parse(req.body), actorOf(req))));
+});
+
+vendorListingsRouter.get("/:id/batches/:batchId/orders", async (req: Request, res: Response) => {
+  const { id, batchId } = batchParams.parse(req.params);
+  res.json(ok(await stock.batchOrders(requireVendorId(req), id, batchId)));
 });
 
 vendorListingsRouter.post("/:id/batches/:batchId/hold", async (req: Request, res: Response) => {
@@ -130,6 +150,13 @@ adminInventoryRouter.get("/listings/:id/movements", async (req: Request, res: Re
   const { id } = idParam.parse(req.params);
   const { items, meta } = await stock.listListingMovements({}, id, paginationQuery.parse(req.query));
   res.json(ok(items, meta));
+});
+
+adminInventoryRouter.get("/expiring", async (req: Request, res: Response) => {
+  const { days, branchId } = expiringQuery.parse(req.query);
+  const vendorId = typeof req.query.vendorId === "string" ? req.query.vendorId : undefined;
+  const rows = await stock.expiringBatches({ vendorId, branchId }, days);
+  res.json(ok(rows.map(({ costPrice: _cost, ...row }) => row)));
 });
 
 adminInventoryRouter.get("/listings/:id/batches", async (req: Request, res: Response) => {

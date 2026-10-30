@@ -74,3 +74,17 @@ export function batchCostTotal(splits: { quantity: number; costPrice: number | n
 
 /** Cost per unit for display; reports use the exact total. */
 export const unitCost = (total: number | null, quantity: number) => (total === null || quantity === 0 ? null : Math.round(total / quantity));
+
+/** Whole days from `today` to the expiry day; 0 is the last day the goods may be sold. */
+export function daysUntil(expiryDate: string, today: string): number {
+  return Math.round((Date.parse(`${expiryDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * The days a shop hears about an expiring batch: when it enters the shop's window, then 3 days,
+ * 1 day and on the last selling day. A daily warning for every batch would be ignored.
+ */
+export function expiryAlertDue(daysLeft: number, alertDays: number): boolean {
+  if (daysLeft < 0 || daysLeft > alertDays) return false;
+  return daysLeft === alertDays || daysLeft === 3 || daysLeft === 1 || daysLeft === 0;
+}
