@@ -315,7 +315,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] 1. Foundations: loose goods (`unit` WEIGHT, grams, per-kg prices, counter-only), GST rate/HSN with inclusive split, vendor GST scheme, financial-year bill numbers with device series, barcodes, bill extras; portal forms
 - [x] 2. POS sell screen (`/vendor/pos`): scan/search from the branch catalog, grams with live server pricing, parked bags in the browser, line price/discount and bill discount, extras, cash / UPI QR / split with change, round off, idempotent save with `PRICE_CHANGED`, 80 mm GST receipt (`/vendor/receipt/:id`), A4 PDF; F2 pay, F4 new bag
 - [x] 3. POS stock in / stock out: Stock in and Stock out modes beside Sell; a supplier invoice scanned line by line (batch no, dates, cost, MRP, offer, hold) saved in one transaction; stock out by reason, first expiry first or a chosen batch, with loss; unknown scans linked to an item as the shop barcode
-- [ ] 4. Coins at the counter
+- [x] 4. Coins at the counter: phone lookup (short name, balance, cap), coins as a payment part, earn on money paid with a daily cap per phone, pending coins for new numbers claimed at sign-up, no coins for shop staff, WhatsApp and in-app alert, coins paid back to the shop in payouts
 - [ ] 5. Pickup orders
 - [ ] 6. Offline queue
 - [ ] 7. Records: POS dashboard, bills, cash closing, returns, GST report

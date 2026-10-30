@@ -45,3 +45,25 @@ describe("bill numbers", () => {
     expect(billPrefixOf({ slug: "x", billPrefix: "SHR" })).toBe("SHR");
   });
 });
+
+describe("coins at the counter", () => {
+  it("caps coins by percent of the bill, per bill and by balance", async () => {
+    const { counterCoinsRedeemable } = await import("../../src/modules/pricing/pricing.js");
+    expect(counterCoinsRedeemable({ total: 50_000, balance: 500, maxPercent: 20, maxPerBill: 200 })).toBe(100);
+    expect(counterCoinsRedeemable({ total: 500_000, balance: 500, maxPercent: 20, maxPerBill: 200 })).toBe(200);
+    expect(counterCoinsRedeemable({ total: 500_000, balance: 30, maxPercent: 20, maxPerBill: 200 })).toBe(30);
+  });
+
+  it("earns on money paid, within the daily cap", async () => {
+    const { counterCoinsEarned } = await import("../../src/modules/pricing/pricing.js");
+    expect(counterCoinsEarned({ paidInMoney: 45_000, earnPer100: 2, earnedToday: 0, dailyCap: 100 })).toBe(8);
+    expect(counterCoinsEarned({ paidInMoney: 900_000, earnPer100: 2, earnedToday: 90, dailyCap: 100 })).toBe(10);
+    expect(counterCoinsEarned({ paidInMoney: 900_000, earnPer100: 2, earnedToday: 120, dailyCap: 100 })).toBe(0);
+  });
+
+  it("pays coins used at the counter back to the shop", async () => {
+    const { settle } = await import("../../src/modules/payouts/settlement.js");
+    const result = settle([], [], 1000, [{ coinsUsed: 40 }, { coinsUsed: 10 }]);
+    expect(result).toMatchObject({ coinCredit: 5_000, counterSaleCount: 2, netAmount: 5_000 });
+  });
+});

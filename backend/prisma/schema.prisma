@@ -386,20 +386,40 @@ enum CoinTransactionType {
 }
 
 model CoinTransaction {
-  id           String              @id @default(cuid())
-  userId       String
-  type         CoinTransactionType
+  id            String              @id @default(cuid())
+  userId        String
+  type          CoinTransactionType
   /// Signed: positive credits, negative debits. 1 coin = ₹1.
-  amount       Int
-  balanceAfter Int
-  orderId      String?
-  note         String?
-  createdAt    DateTime            @default(now())
+  amount        Int
+  balanceAfter  Int
+  orderId       String?
+  /// Coins used or earned on a counter bill.
+  counterSaleId String?
+  note          String?
+  createdAt     DateTime            @default(now())
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  @@index([counterSaleId])
+}
+
+/// Coins earned at a counter by a phone number with no account yet. Signing up with that number
+/// claims them. See docs/adr/0005-counter-pos.md.
+model PendingCoins {
+  id            String    @id @default(cuid())
+  /// E.164, as User.phone.
+  phone         String
+  vendorId      String
+  counterSaleId String
+  amount        Int
+  claimedById   String?
+  claimedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([phone, claimedAt])
+  @@index([counterSaleId])
 }
 
 model Banner {
@@ -522,6 +542,7 @@ model Order {
   notificationLogs NotificationLog[]
   referral         Referral?
 
+  @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([riderId])
@@ -529,7 +550,6 @@ model Order {
   @@index([vendorId, status, createdAt])
   @@index([payoutId])
   @@index([createdAt])
-  @@unique([userId, idempotencyKey])
 }
 
 model OrderItem {
@@ -742,25 +762,29 @@ model Referral {
 }
 
 model Settings {
-  id                    Int      @id @default(1)
-  storeName             String   @default("Haat")
-  supportEmail          String   @default("support@haat.local")
-  supportPhone          String   @default("")
-  adminEmail            String   @default("")
-  adminWhatsapp         String   @default("")
-  deliveryFee           Int      @default(4000)
-  freeDeliveryThreshold Int      @default(49900)
-  coinEarnPer100        Int      @default(2)
-  coinMaxRedeemPercent  Int      @default(20)
-  returnWindowDays      Int      @default(7)
-  codEnabled            Boolean  @default(true)
-  upiOnDeliveryEnabled  Boolean  @default(true)
-  referralEnabled       Boolean  @default(true)
-  referralReferrerCoins Int      @default(50)
-  referralRefereeCoins  Int      @default(25)
+  id                      Int      @id @default(1)
+  storeName               String   @default("Haat")
+  supportEmail            String   @default("support@haat.local")
+  supportPhone            String   @default("")
+  adminEmail              String   @default("")
+  adminWhatsapp           String   @default("")
+  deliveryFee             Int      @default(4000)
+  freeDeliveryThreshold   Int      @default(49900)
+  coinEarnPer100          Int      @default(2)
+  coinMaxRedeemPercent    Int      @default(20)
+  returnWindowDays        Int      @default(7)
+  codEnabled              Boolean  @default(true)
+  upiOnDeliveryEnabled    Boolean  @default(true)
+  referralEnabled         Boolean  @default(true)
+  referralReferrerCoins   Int      @default(50)
+  referralRefereeCoins    Int      @default(25)
   /// GST rates (basis points) a product may use; kept as data so a rate change needs no release.
-  gstRatesBps           Int[]    @default([0, 500, 1800, 4000])
-  updatedAt             DateTime @updatedAt
+  gstRatesBps             Int[]    @default([0, 500, 1800, 4000])
+  /// Most coins one counter bill may take.
+  counterCoinMaxPerBill   Int      @default(200)
+  /// Most coins one phone may earn at one shop's counter in a day.
+  counterCoinDailyEarnCap Int      @default(100)
+  updatedAt               DateTime @updatedAt
 }
 
 // ───────────────────────────── Branches ─────────────────────────────
@@ -1223,6 +1247,9 @@ model Payout {
   deliveryCount    Int
   grossAmount      Int
   commissionAmount Int
+  /// Coins customers paid with at the counter, owed to the shop.
+  coinCredit       Int          @default(0)
+  counterSaleCount Int          @default(0)
   netAmount        Int
   status           PayoutStatus @default(PENDING)
   paidAt           DateTime?
@@ -1231,9 +1258,10 @@ model Payout {
   createdById      String?
   createdAt        DateTime     @default(now())
 
-  vendor     Vendor                 @relation(fields: [vendorId], references: [id], onDelete: Restrict)
-  orders     Order[]
-  deliveries SubscriptionDelivery[]
+  vendor       Vendor                 @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  orders       Order[]
+  deliveries   SubscriptionDelivery[]
+  counterSales CounterSale[]
 
   @@index([vendorId, createdAt])
 }
@@ -1388,39 +1416,47 @@ enum CounterLineKind {
 /// A bill for an in-shop (offline) sale; stock is reduced the same way as online orders.
 /// Every amount is paise and was computed by pricing.ts `priceCounterBill`.
 model CounterSale {
-  id            String           @id @default(cuid())
-  number        String           @unique
-  vendorId      String
-  branchId      String
-  customerName  String?
-  customerPhone String?
+  id             String           @id @default(cuid())
+  number         String           @unique
+  vendorId       String
+  branchId       String
+  customerName   String?
+  customerPhone  String?
   /// Payable after discounts and round off.
-  total         Int
+  total          Int
   /// The payment mode that took the most; `payments` has the split.
-  method        CollectionMethod @default(CASH)
+  method         CollectionMethod @default(CASH)
   /// Client-made key: a retried or re-synced bill is stored once.
-  clientId      String?
+  clientId       String?
   /// Billing device series, so offline devices number bills without colliding.
-  series        String?
-  gstScheme     GstScheme        @default(UNREGISTERED)
+  series         String?
+  gstScheme      GstScheme        @default(UNREGISTERED)
   /// Goods at their selling prices before any discount.
-  itemsGross    Int              @default(0)
-  lineDiscount  Int              @default(0)
-  billDiscount  Int              @default(0)
-  extrasTotal   Int              @default(0)
+  itemsGross     Int              @default(0)
+  lineDiscount   Int              @default(0)
+  billDiscount   Int              @default(0)
+  extrasTotal    Int              @default(0)
   /// Sum of printed MRPs, for "you saved".
-  itemsMrp      Int              @default(0)
-  taxable       Int              @default(0)
-  cgst          Int              @default(0)
-  sgst          Int              @default(0)
+  itemsMrp       Int              @default(0)
+  taxable        Int              @default(0)
+  cgst           Int              @default(0)
+  sgst           Int              @default(0)
   /// Signed paise added to reach a whole rupee.
-  roundOff      Int              @default(0)
-  cashTendered  Int?
-  changeDue     Int?
-  createdById   String?
-  createdAt     DateTime         @default(now())
+  roundOff       Int              @default(0)
+  cashTendered   Int?
+  changeDue      Int?
+  /// The customer's account when the phone matched one.
+  customerUserId String?
+  /// Coins paid with (1 coin = ₹1); the platform pays them back to the shop in a payout.
+  coinsUsed      Int              @default(0)
+  coinsEarned    Int              @default(0)
+  /// Set when the coins on this bill were settled with the shop.
+  payoutId       String?
+  createdById    String?
+  createdAt      DateTime         @default(now())
 
   vendor   Vendor               @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  payout   Payout?              @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   items    CounterSaleItem[]
   payments CounterSalePayment[]
 
@@ -1428,6 +1464,7 @@ model CounterSale {
   @@index([vendorId, createdAt])
   @@index([branchId, createdAt])
   @@index([vendorId, customerPhone])
+  @@index([vendorId, payoutId])
 }
 
 model CounterSalePayment {

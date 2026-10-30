@@ -101,6 +101,15 @@ export async function sendNotice(notice: Notice) {
   }
 }
 
+/** One plain WhatsApp message (coins alerts, pickup reminders); logged like every delivery, never throws. */
+export async function sendWhatsAppText(notice: { recipientType: RecipientType; to: string | null | undefined; template: string; text: string; orderId?: string }) {
+  try {
+    await deliver({ channel: "WHATSAPP", recipientType: notice.recipientType, recipient: notice.to, template: notice.template, rendered: { subject: "", text: notice.text, html: "" }, orderId: notice.orderId });
+  } catch (error) {
+    logger.error({ err: error, template: notice.template }, "WhatsApp notice failed");
+  }
+}
+
 export async function createInAppNotification(
   userId: string,
   type: NotificationType,

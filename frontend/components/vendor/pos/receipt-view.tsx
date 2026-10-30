@@ -87,6 +87,7 @@ export function ReceiptView({ bill }: { bill: CounterBill }) {
         </table>
       ) : null}
       {bill.itemsMrp > bill.itemsGross - discount ? <p className="mt-1 text-center font-bold">You saved {formatINR(bill.itemsMrp - (bill.itemsGross - discount))} on MRP</p> : null}
+      {bill.coinsEarned ? <p className="mt-1 text-center">+{bill.coinsEarned} Haat coins {bill.customerPhone ? `for ${bill.customerPhone}` : ""}</p> : null}
       <p className="mt-2 text-center">Thank you! Visit again.</p>
     </article>
   );

@@ -1,4 +1,5 @@
 import { env } from "../../config/env.js";
+import { claimPendingCoins } from "../coins/coins.service.js";
 import type { User } from "../../generated/prisma/client.js";
 import { randomDigits, randomToken, sha256 } from "../../shared/utils/crypto.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -77,6 +78,8 @@ export async function register(input: RegisterInput, userAgent?: string) {
         referralCode,
       },
     });
+
+    await claimPendingCoins(tx, newUser.id, phone);
 
     if (attribution) {
       await createReferralRecord(tx, {

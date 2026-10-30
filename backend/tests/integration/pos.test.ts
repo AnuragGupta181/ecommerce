@@ -254,3 +254,65 @@ describe("counter stock in and out", () => {
     expect((await post("link-barcode", { listingId: packetListingId, code })).status).toBe(409);
   });
 });
+
+describe("coins at the counter", () => {
+  const bill = (body: object) => api().post("/api/v1/vendor/counter-sales").set(vendor.auth).send({ branchId: vendor.branchId, items: [{ listingId: packetListingId, quantity: 2 }], ...body });
+  let phone: string;
+
+  beforeAll(async () => {
+    const user = await prisma.user.update({ where: { id: customer.user.id }, data: { coinBalance: 500, name: "Rahul Sharma" } });
+    phone = user.phone!;
+  });
+
+  it("finds the customer by phone with a short name and what they can use", async () => {
+    const res = await api().get(`/api/v1/vendor/pos/customer?phone=${encodeURIComponent(phone)}&total=44000`).set(vendor.auth).expect(200);
+    expect(res.body.data).toMatchObject({ registered: true, name: "Rahul S.", coinBalance: 500, redeemable: 88 });
+  });
+
+  it("takes coins as part of the payment and credits coins earned", async () => {
+    const res = await bill({ customerPhone: phone, payments: [{ mode: "COINS", amount: 8_000 }, { mode: "CASH", amount: 36_000 }] });
+    expect(res.status).toBe(201);
+    // ₹360 paid in money earns 3 × 2 coins.
+    expect(res.body.data).toMatchObject({ coinsUsed: 80, coinsEarned: 6 });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: customer.user.id } })).coinBalance).toBe(500 - 80 + 6);
+    const rows = await prisma.coinTransaction.findMany({ where: { counterSaleId: res.body.data.id }, orderBy: { amount: "asc" } });
+    expect(rows.map((row) => [row.type, row.amount])).toEqual([
+      ["REDEEM", -80],
+      ["EARN", 6],
+    ]);
+    await flushNotifications();
+    expect(await prisma.notificationLog.count({ where: { template: "counter_coins", recipient: phone } })).toBeGreaterThan(0);
+  });
+
+  it("refuses coins above the cap or without an account", async () => {
+    expect((await bill({ customerPhone: phone, payments: [{ mode: "COINS", amount: 20_000 }, { mode: "CASH", amount: 24_000 }] })).status).toBe(400);
+    expect((await bill({ customerPhone: "9000000001", payments: [{ mode: "COINS", amount: 1_000 }, { mode: "CASH", amount: 43_000 }] })).status).toBe(400);
+  });
+
+  it("holds coins for a new number until it signs up", async () => {
+    const newPhone = `98${Date.now().toString().slice(-8)}`;
+    const res = await bill({ customerPhone: newPhone });
+    expect(res.body.data.coinsEarned).toBe(8);
+    const signup = await api()
+      .post("/api/v1/auth/register")
+      .send({ name: "New Walkin", email: `${unique("walkin")}@test.local`, phone: newPhone, password: "Passw0rd!" });
+    expect(signup.status).toBe(201);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: signup.body.data.user.email } });
+    expect(user.coinBalance).toBeGreaterThanOrEqual(8);
+    expect(await prisma.pendingCoins.count({ where: { phone: user.phone!, claimedAt: null } })).toBe(0);
+  });
+
+  it("never pays coins to the shop's own staff", async () => {
+    const owner = await prisma.user.findFirstOrThrow({ where: { vendorId: vendor.vendorId } });
+    const res = await bill({ customerPhone: owner.phone });
+    expect(res.body.data.coinsEarned).toBe(0);
+  });
+
+  it("owes the shop the coins customers paid with", async () => {
+    const from = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const to = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const res = await api().get(`/api/v1/vendor/payouts/upcoming?from=${from}&to=${to}`).set(vendor.auth).expect(200);
+    expect(res.body.data.coinCredit).toBe(8_000);
+    expect(res.body.data.counterSaleCount).toBe(1);
+  });
+});

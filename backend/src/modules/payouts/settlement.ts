@@ -1,4 +1,5 @@
-import type { Settlement, SettlementDrop, SettlementOrder } from "./payouts.types.js";
+import { PAISE_PER_COIN } from "../pricing/pricing.js";
+import type { Settlement, SettlementCounterSale, SettlementDrop, SettlementOrder } from "./payouts.types.js";
 
 /**
  * Pure settlement maths between the platform and a vendor. Money is paise.
@@ -7,13 +8,15 @@ import type { Settlement, SettlementDrop, SettlementOrder } from "./payouts.type
  * customer paid. The platform funded coupons and coins, and is owed its commission:
  *   owedToVendor = vendorEarning − collectedByVendor
  * Positive: the platform pays the vendor. Negative: the vendor pays the platform.
+ *
+ * Counter bills carry no commission; only coins customers paid with there are owed to the shop.
  */
 
 export function commissionOn(goods: number, commissionBps: number): number {
   return Math.round((goods * commissionBps) / 10_000);
 }
 
-export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commissionBps: number): Settlement {
+export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commissionBps: number, counterSales: SettlementCounterSale[] = []): Settlement {
   const orderGross = orders.reduce((sum, order) => sum + order.itemsTotal + order.deliveryFee, 0);
   const orderCommission = orders.reduce((sum, order) => sum + order.commissionAmount, 0);
   const orderEarning = orders.reduce((sum, order) => sum + order.vendorEarning, 0);
@@ -24,6 +27,7 @@ export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commi
   const dropGross = drops.reduce((sum, drop) => sum + drop.goodsAmount + drop.deliveryFee, 0);
   const dropCommission = commissionOn(dropGoods, commissionBps);
 
+  const coinCredit = counterSales.reduce((sum, sale) => sum + sale.coinsUsed * PAISE_PER_COIN, 0);
   const commissionAmount = orderCommission + dropCommission;
   const vendorEarning = orderEarning + dropGross - dropCommission;
   const collectedByVendor = orderCollected + dropGross;
@@ -34,6 +38,8 @@ export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commi
     commissionAmount,
     collectedByVendor,
     vendorEarning,
-    netAmount: vendorEarning - collectedByVendor,
+    counterSaleCount: counterSales.length,
+    coinCredit,
+    netAmount: vendorEarning - collectedByVendor + coinCredit,
   };
 }

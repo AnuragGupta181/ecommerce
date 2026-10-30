@@ -19,7 +19,7 @@ export async function quoteBill(input: CounterBillInput) {
 export type SaveBillInput = CounterBillInput & {
   clientId: string;
   expectedTotal: number;
-  payments: { mode: "CASH" | "UPI" | "OTHER"; amount: number; reference?: string }[];
+  payments: { mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference?: string }[];
   cashTendered?: number;
   customerName?: string;
   customerPhone?: string;
@@ -71,5 +71,12 @@ export async function saveStockOut(input: { branchId: string; reason: StockOutRe
 export async function linkCode(input: { branchId: string; listingId: string; code: string }) {
   await requireVendor();
   return runAction(() => api.post<{ listingId: string; barcode: string }>("/vendor/pos/link-barcode", input));
+}
+
+export type PosCustomer = { phone: string; registered: boolean; name: string | null; coinBalance: number; redeemable: number; pendingCoins: number };
+
+export async function findCustomer(phone: string, total: number) {
+  await requireVendor();
+  return runAction(() => api.get<PosCustomer>("/vendor/pos/customer", { phone, total }));
 }
 

@@ -34,7 +34,7 @@ export const counterQuoteSchema = z.object(billLines);
 export const counterSaleSchema = z
   .object({
     ...billLines,
-    payments: z.array(z.object({ mode: z.enum(["CASH", "UPI", "OTHER"]), amount: paise.min(1), reference: z.string().trim().max(60).optional() })).max(4).optional(),
+    payments: z.array(z.object({ mode: z.enum(["CASH", "UPI", "COINS", "OTHER"]), amount: paise.min(1), reference: z.string().trim().max(60).optional() })).max(4).optional(),
     method: z.enum(["CASH", "UPI", "OTHER"]).default("CASH"),
     cashTendered: paise.optional(),
     customerName: z.string().trim().max(80).optional(),
@@ -49,6 +49,7 @@ export const counterSaleSchema = z
   .refine((bill) => bill.items.length + bill.extras.length > 0, { message: "Add at least one item", path: ["items"] });
 
 export const posCatalogQuery = z.object({ branchId: z.string().min(1) });
+export const posCustomerQuery = z.object({ phone: z.string().trim().min(10).max(20), total: z.coerce.number().int().min(0).default(0) });
 export const posLookupQuery = z.object({ branchId: z.string().min(1), code: z.string().trim().min(1).max(64) });
 
 export type CounterQuoteInput = z.infer<typeof counterQuoteSchema>;

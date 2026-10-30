@@ -2,10 +2,10 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { vendorOnly } from "../../shared/middleware/auth.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
-import { counterQuoteSchema, counterSaleSchema, linkBarcodeSchema, posCatalogQuery, posLookupQuery, stockInSchema, stockOutSchema } from "./counter-sales.schema.js";
+import { counterQuoteSchema, counterSaleSchema, linkBarcodeSchema, posCatalogQuery, posCustomerQuery, posLookupQuery, stockInSchema, stockOutSchema } from "./counter-sales.schema.js";
 import { linkBarcode, stockIn, stockOut } from "./pos-stock.service.js";
 import { counterSaleListQuery, listCounterSales } from "./counter-sales.service.js";
-import { createCounterBill, getCounterSale, posCatalog, posLookup, quoteCounterBill } from "./pos.service.js";
+import { createCounterBill, getCounterSale, posCatalog, posCustomer, posLookup, quoteCounterBill } from "./pos.service.js";
 
 const actorOf = (req: Request) => {
   const auth = requireUser(req);
@@ -39,6 +39,11 @@ vendorPosRouter.use(tradingForWrites);
 vendorPosRouter.get("/catalog", async (req: Request, res: Response) => {
   const { branchId } = posCatalogQuery.parse(req.query);
   res.json(ok(await posCatalog(requireVendorId(req), branchId)));
+});
+
+vendorPosRouter.get("/customer", async (req: Request, res: Response) => {
+  const { phone, total } = posCustomerQuery.parse(req.query);
+  res.json(ok(await posCustomer(requireVendorId(req), phone, total)));
 });
 
 vendorPosRouter.get("/lookup", async (req: Request, res: Response) => {

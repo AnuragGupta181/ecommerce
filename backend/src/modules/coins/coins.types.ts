@@ -6,5 +6,6 @@ export type CoinChange = {
   amount: number;
   type: CoinTransactionType;
   orderId?: string;
+  counterSaleId?: string;
   note?: string;
 };

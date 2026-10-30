@@ -335,3 +335,19 @@ export function withoutFirst(stock: PriceTier[], quantity: number): PriceTier[] 
   }
   return left;
 }
+
+// ───────────────────────── coins at the counter ─────────────────────────
+
+/** Coins a counter bill may take: the shop-wide percent cap, the per-bill cap, and the balance. */
+export function counterCoinsRedeemable({ total, balance, maxPercent, maxPerBill }: { total: number; balance: number; maxPercent: number; maxPerBill: number }): number {
+  return Math.max(0, Math.min(balance, Math.floor((total * maxPercent) / 100 / PAISE_PER_COIN), maxPerBill));
+}
+
+/**
+ * Coins a counter bill earns, on what was paid in money (not coins), as online orders earn them,
+ * capped per phone per shop per day so a counter cannot farm coins.
+ */
+export function counterCoinsEarned({ paidInMoney, earnPer100, earnedToday, dailyCap }: { paidInMoney: number; earnPer100: number; earnedToday: number; dailyCap: number }): number {
+  const earned = Math.floor(paidInMoney / (100 * PAISE_PER_COIN)) * earnPer100;
+  return Math.max(0, Math.min(earned, dailyCap - earnedToday));
+}

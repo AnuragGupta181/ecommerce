@@ -36,19 +36,24 @@ async function unsettled(db: Db, vendorId: string, { from, to }: Period) {
     }),
     db.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { commissionBps: true, shopName: true, email: true } }),
   ]);
-  return { orders, drops, vendor, settlement: settle(orders, drops, vendor.commissionBps) };
+  const counterSales = await db.counterSale.findMany({
+    where: { vendorId, coinsUsed: { gt: 0 }, payoutId: null, createdAt: { gte: from, lte: to } },
+    select: { id: true, number: true, createdAt: true, coinsUsed: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return { orders, drops, counterSales, vendor, settlement: settle(orders, drops, vendor.commissionBps, counterSales) };
 }
 
 /** Preview before creating a payout (admin) or "what's coming" (vendor). */
 export async function previewSettlement(vendorId: string, period: Period) {
-  const { orders, drops, settlement } = await unsettled(prisma, vendorId, period);
-  return { ...settlement, orders, drops };
+  const { orders, drops, counterSales, settlement } = await unsettled(prisma, vendorId, period);
+  return { ...settlement, orders, drops, counterSales };
 }
 
 export async function createPayout(input: z.infer<typeof createPayoutSchema>, actor: AuditActor) {
   const payout = await prisma.$transaction(async (tx) => {
-    const { orders, drops, settlement } = await unsettled(tx, input.vendorId, input);
-    if (orders.length === 0 && drops.length === 0) throw AppError.badRequest("Nothing to settle in this period");
+    const { orders, drops, counterSales, settlement } = await unsettled(tx, input.vendorId, input);
+    if (orders.length === 0 && drops.length === 0 && counterSales.length === 0) throw AppError.badRequest("Nothing to settle in this period");
     const created = await tx.payout.create({
       data: {
         number: await nextNumber(tx, "PAY"),
@@ -59,6 +64,8 @@ export async function createPayout(input: z.infer<typeof createPayoutSchema>, ac
         deliveryCount: settlement.deliveryCount,
         grossAmount: settlement.grossAmount,
         commissionAmount: settlement.commissionAmount,
+        coinCredit: settlement.coinCredit,
+        counterSaleCount: settlement.counterSaleCount,
         netAmount: settlement.netAmount,
         note: input.note,
         createdById: actor.id,
@@ -67,7 +74,8 @@ export async function createPayout(input: z.infer<typeof createPayoutSchema>, ac
     // Linking rows marks them settled, so the same sale can never be paid twice.
     const linkedOrders = await tx.order.updateMany({ where: { id: { in: orders.map((order) => order.id) }, payoutId: null }, data: { payoutId: created.id } });
     const linkedDrops = await tx.subscriptionDelivery.updateMany({ where: { id: { in: drops.map((drop) => drop.id) }, payoutId: null }, data: { payoutId: created.id } });
-    if (linkedOrders.count !== orders.length || linkedDrops.count !== drops.length) throw AppError.conflict("Some of these sales were settled at the same time; refresh and try again");
+    const linkedSales = await tx.counterSale.updateMany({ where: { id: { in: counterSales.map((sale) => sale.id) }, payoutId: null }, data: { payoutId: created.id } });
+    if (linkedOrders.count !== orders.length || linkedDrops.count !== drops.length || linkedSales.count !== counterSales.length) throw AppError.conflict("Some of these sales were settled at the same time; refresh and try again");
     await audit(tx, actor, { action: "payout.create", entity: "payout", entityId: created.id, vendorId: input.vendorId, data: { net: settlement.netAmount } });
     return created;
   });

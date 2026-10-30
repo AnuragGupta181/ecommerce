@@ -1,6 +1,6 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { inBackground } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendWhatsAppText } from "../../integrations/notify/index.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange, lockListings, sellableTiers } from "../branch-stock/branch-stock.service.js";
@@ -8,7 +8,11 @@ import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { batchCostTotal, unitCost } from "../branch-stock/fefo.js";
 import { nextBillNumber } from "../documents/numbering.js";
 import { notifyLowStock } from "../orders/order-events.js";
-import { priceCounterBill, priceTiers, settlePayments, withoutFirst, type CounterExtra, type CounterLine } from "../pricing/pricing.js";
+import { counterCoinsEarned, counterCoinsRedeemable, PAISE_PER_COIN, priceCounterBill, priceTiers, settlePayments, withoutFirst, type CounterExtra, type CounterLine } from "../pricing/pricing.js";
+import { todayIST } from "../pricing/subscription.js";
+import { changeCoins } from "../coins/coins.service.js";
+import { getSettings } from "../settings/settings.service.js";
+import { toE164 } from "../../shared/utils/phone.js";
 import type { PriceTier } from "../pricing/pricing.types.js";
 import type { CounterQuoteInput, CounterSaleInput } from "./counter-sales.schema.js";
 
@@ -94,6 +98,7 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
   const previous = await existingBill(vendorId, input.clientId);
   if (previous) return previous;
   const lowStock: StockChangeResult[] = [];
+  let coinAlert: CoinAlert | null = null;
 
   let saleId: string;
   try {
@@ -110,6 +115,20 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
       const settled = settlePayments(bill.total, payments, input.cashTendered);
       if ("error" in settled) throw AppError.badRequest(settled.error);
 
+      // Coins: the cashier fetched the customer by phone and asked; no OTP (ADR 0005), so the
+      // customer gets a WhatsApp alert and every use is capped and audited.
+      const phone = input.customerPhone ? toE164(input.customerPhone) : null;
+      const customer = phone ? await tx.user.findUnique({ where: { phone }, select: { id: true, name: true, role: true, coinBalance: true, isBlocked: true } }) : null;
+      const settings = await getSettings(tx);
+      const coinPaise = payments.filter((part) => part.mode === "COINS").reduce((sum, part) => sum + part.amount, 0);
+      if (coinPaise % PAISE_PER_COIN !== 0) throw AppError.badRequest("Coins pay whole rupees");
+      const coinsUsed = coinPaise / PAISE_PER_COIN;
+      if (coinsUsed > 0) {
+        if (!customer || customer.role !== "CUSTOMER" || customer.isBlocked) throw AppError.badRequest("Coins need the phone number of the customer's Haat account");
+        const cap = counterCoinsRedeemable({ total: bill.total, balance: customer.coinBalance, maxPercent: settings.coinMaxRedeemPercent, maxPerBill: settings.counterCoinMaxPerBill });
+        if (coinsUsed > cap) throw AppError.badRequest(`At most ${cap} coins can be used on this bill`);
+      }
+
       const number = await nextBillNumber(tx, vendor, input.series);
       const created = await tx.counterSale.create({
         data: {
@@ -117,7 +136,9 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
           vendorId,
           branchId: input.branchId,
           customerName: input.customerName,
-          customerPhone: input.customerPhone,
+          customerPhone: phone,
+          customerUserId: customer?.role === "CUSTOMER" ? customer.id : null,
+          coinsUsed,
           total: bill.total,
           method: settled.primary === "COINS" ? "OTHER" : settled.primary,
           clientId: input.clientId,
@@ -199,12 +220,19 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
           },
         });
       }
+      if (coinsUsed > 0) {
+        await changeCoins(tx, { userId: customer!.id, amount: -coinsUsed, type: "REDEEM", counterSaleId: created.id, note: `Used at the counter, bill ${number}` });
+      }
+      const coinsEarned = phone ? await creditCounterCoins(tx, { vendorId, saleId: created.id, number, phone, customer, actorId: actor.id, paidInMoney: bill.total - coinPaise, settings }) : 0;
+      if (coinsEarned > 0) await tx.counterSale.update({ where: { id: created.id }, data: { coinsEarned } });
+      if (phone && (coinsUsed > 0 || coinsEarned > 0)) coinAlert = { phone, userId: customer?.role === "CUSTOMER" ? customer.id : null, coinsUsed, coinsEarned, number, registered: customer?.role === "CUSTOMER" };
+
       await audit(tx, actor, {
         action: "counter_sale.create",
         entity: "counter_sale",
         entityId: created.id,
         vendorId,
-        data: { number, total: bill.total, lineDiscount: bill.lineDiscount, billDiscount: bill.billDiscount, payments },
+        data: { number, total: bill.total, lineDiscount: bill.lineDiscount, billDiscount: bill.billDiscount, payments, coinsUsed, customerPhone: phone },
       });
       return created.id;
     });
@@ -216,7 +244,65 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
   }
 
   inBackground(() => notifyLowStock(vendorId, lowStock));
+  const alert = coinAlert as CoinAlert | null;
+  if (alert) inBackground(() => notifyCounterCoins(vendorId, alert));
   return getCounterSale(vendorId, saleId);
+}
+
+type CoinAlert = { phone: string; userId: string | null; coinsUsed: number; coinsEarned: number; number: string; registered: boolean };
+
+/**
+ * Coins for a counter bill: to the account behind the phone, or held as pending coins until that
+ * number signs up. Shop staff and the cashier never earn on their own counter.
+ */
+async function creditCounterCoins(
+  tx: Db,
+  { vendorId, saleId, number, phone, customer, actorId, paidInMoney, settings }: { vendorId: string; saleId: string; number: string; phone: string; customer: { id: string; role: string } | null; actorId: string; paidInMoney: number; settings: { coinEarnPer100: number; counterCoinDailyEarnCap: number } },
+) {
+  if (customer && customer.role !== "CUSTOMER") return 0;
+  const cashier = await tx.user.findUnique({ where: { id: actorId }, select: { phone: true } });
+  if (cashier?.phone === phone) return 0;
+  const staff = await tx.user.count({ where: { phone, vendorId } });
+  if (staff > 0) return 0;
+  const dayStart = new Date(`${todayIST()}T00:00:00+05:30`);
+  const today = await tx.counterSale.aggregate({ where: { vendorId, customerPhone: phone, createdAt: { gte: dayStart }, id: { not: saleId } }, _sum: { coinsEarned: true } });
+  const earned = counterCoinsEarned({ paidInMoney, earnPer100: settings.coinEarnPer100, earnedToday: today._sum.coinsEarned ?? 0, dailyCap: settings.counterCoinDailyEarnCap });
+  if (earned === 0) return 0;
+  if (customer) await changeCoins(tx, { userId: customer.id, amount: earned, type: "EARN", counterSaleId: saleId, note: `Earned at the counter, bill ${number}` });
+  else await tx.pendingCoins.create({ data: { phone, vendorId, counterSaleId: saleId, amount: earned } });
+  return earned;
+}
+
+async function notifyCounterCoins(vendorId: string, alert: CoinAlert) {
+  const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { shopName: true } });
+  const shop = vendor?.shopName ?? "the shop";
+  const parts = [alert.coinsUsed ? `${alert.coinsUsed} coins used` : null, alert.coinsEarned ? `${alert.coinsEarned} coins earned` : null].filter(Boolean).join(" and ");
+  const text = alert.registered
+    ? `Haat: ${parts} at ${shop} on bill ${alert.number}. Not you? Reply to this message.`
+    : `Haat: you earned ${alert.coinsEarned} coins at ${shop}. Sign up on the Haat app with this number to get them.`;
+  await sendWhatsAppText({ recipientType: "CUSTOMER", to: alert.phone, template: "counter_coins", text });
+  if (alert.userId) await createInAppNotification(alert.userId, "PROMO", "Coins at the counter", `${parts} at ${shop}, bill ${alert.number}.`);
+}
+
+/** The cashier types the customer's phone: who it is (first name only) and what they can use. */
+export async function posCustomer(vendorId: string, rawPhone: string, total: number) {
+  const phone = toE164(rawPhone);
+  const [customer, pending, settings] = await Promise.all([
+    prisma.user.findUnique({ where: { phone }, select: { name: true, role: true, coinBalance: true, isBlocked: true } }),
+    prisma.pendingCoins.aggregate({ where: { phone, claimedAt: null }, _sum: { amount: true } }),
+    getSettings(),
+  ]);
+  const registered = !!customer && customer.role === "CUSTOMER" && !customer.isBlocked;
+  const [first = "", last = ""] = (customer?.name ?? "").trim().split(/\s+/);
+  return {
+    phone,
+    registered,
+    /** "Rahul S." so the cashier can ask, without showing the full name. */
+    name: registered ? `${first}${last ? ` ${last[0]}.` : ""}` : null,
+    coinBalance: registered ? customer!.coinBalance : 0,
+    redeemable: registered ? counterCoinsRedeemable({ total, balance: customer!.coinBalance, maxPercent: settings.coinMaxRedeemPercent, maxPerBill: settings.counterCoinMaxPerBill }) : 0,
+    pendingCoins: pending._sum.amount ?? 0,
+  };
 }
 
 export async function getCounterSale(vendorId: string, id: string) {

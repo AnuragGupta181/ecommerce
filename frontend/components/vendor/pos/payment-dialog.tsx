@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { findCustomer, type PosCustomer } from "@/app/vendor/(portal)/pos/actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
@@ -9,7 +10,7 @@ import { formatINR, paiseToRupees, rupeesToPaise } from "@/lib/format";
 import { upiLink } from "@/lib/pos-bag";
 
 export type PaymentChoice = {
-  payments: { mode: "CASH" | "UPI"; amount: number }[];
+  payments: { mode: "CASH" | "UPI" | "COINS"; amount: number }[];
   cashTendered?: number;
   customerName: string;
   customerPhone: string;
@@ -57,15 +58,35 @@ export function PaymentDialog({
   const [upiPart, setUpiPart] = useState("");
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.phone);
+  const [account, setAccount] = useState<PosCustomer | null>(null);
+  const [coins, setCoins] = useState("");
+  const [looking, setLooking] = useState(false);
 
-  const upiAmount = mode === "UPI" ? total : mode === "SPLIT" ? Math.min(rupeesToPaise(upiPart || "0"), total) : 0;
-  const cashAmount = total - upiAmount;
+  // Coins pay first (whole rupees); cash and UPI cover what is left.
+  const coinsUsed = account?.registered ? Math.min(Number(coins) || 0, account.redeemable) : 0;
+  const coinPaise = coinsUsed * 100;
+  const due = total - coinPaise;
+
+  async function lookUp() {
+    if (phone.replace(/\D/g, "").length < 10) return;
+    setLooking(true);
+    const result = await findCustomer(phone, total);
+    setLooking(false);
+    if (!result.ok) return;
+    setAccount(result.data);
+    setCoins(result.data.registered && result.data.redeemable > 0 ? String(result.data.redeemable) : "");
+    if (result.data.name && !name) setName(result.data.name);
+  }
+
+  const upiAmount = mode === "UPI" ? due : mode === "SPLIT" ? Math.min(rupeesToPaise(upiPart || "0"), due) : 0;
+  const cashAmount = due - upiAmount;
   const tenderedPaise = tendered.trim() ? rupeesToPaise(tendered) : cashAmount;
   const change = tenderedPaise - cashAmount;
-  const valid = total === 0 || (mode !== "SPLIT" || (upiAmount > 0 && cashAmount > 0)) && change >= 0;
+  const valid = due === 0 || (mode !== "SPLIT" || (upiAmount > 0 && cashAmount > 0)) && change >= 0;
 
   function pay() {
     const payments = [
+      ...(coinPaise > 0 ? [{ mode: "COINS" as const, amount: coinPaise }] : []),
       ...(upiAmount > 0 ? [{ mode: "UPI" as const, amount: upiAmount }] : []),
       ...(cashAmount > 0 ? [{ mode: "CASH" as const, amount: cashAmount }] : []),
     ];
@@ -78,7 +99,7 @@ export function PaymentDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title={`Take payment · ${formatINR(total)}`}
+      title={`Take payment · ${formatINR(total)}${coinsUsed ? ` (${formatINR(due)} after coins)` : ""}`}
       wide
       footer={
         <>
@@ -131,9 +152,37 @@ export function PaymentDialog({
             <Field label="Customer name (optional)" htmlFor="pay-name">
               <Input id="pay-name" value={name} onChange={(event) => setName(event.target.value)} />
             </Field>
-            <Field label="Customer phone (optional)" htmlFor="pay-phone" hint="Find the bill again later by this number">
-              <Input id="pay-phone" inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+            <Field label="Customer phone (optional)" htmlFor="pay-phone" hint="Coins, and finding the bill again later">
+              <span className="flex gap-2">
+                <Input
+                  id="pay-phone"
+                  inputMode="tel"
+                  value={phone}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    setAccount(null);
+                  }}
+                  onBlur={() => void lookUp()}
+                />
+                <Button variant="outline" pending={looking} onClick={() => void lookUp()}>
+                  Coins
+                </Button>
+              </span>
             </Field>
+            {account ? (
+              account.registered ? (
+                <div className="flex flex-col gap-2 rounded-control border border-brand-200 bg-brand-50 p-3">
+                  <p>
+                    <span className="font-semibold">{account.name}</span> has <span className="font-semibold">{account.coinBalance} coins</span>. Up to {account.redeemable} on this bill. Ask before using them.
+                  </p>
+                  <Field label="Coins to use (1 coin = ₹1)" htmlFor="pay-coins">
+                    <Input id="pay-coins" inputMode="numeric" value={coins} onChange={(event) => setCoins(event.target.value.replace(/\D/g, ""))} />
+                  </Field>
+                </div>
+              ) : (
+                <p className="text-xs text-ink-500">No Haat account on this number{account.pendingCoins ? ` yet (${account.pendingCoins} coins waiting)` : ""}. Coins earned now wait until they sign up.</p>
+              )
+            ) : null}
           </div>
           {upiAmount > 0 ? (
             <div className="flex flex-col items-center gap-2 rounded-control border border-line bg-canvas p-4">

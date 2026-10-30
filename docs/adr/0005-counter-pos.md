@@ -42,8 +42,13 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
    (`receiveBatchIn`, `writeOffBatchIn`, `removeStockIn`), listings locked in id order first. A
    failing line rolls back the whole session and is named in the error. An unknown scan becomes
    the listing's shop barcode.
-9. Later phases (counter coins, pickup orders, offline queue, records) are recorded below as they
-   land.
+9. **Coins at the counter** are a payment part, not a discount, so GST stays on the full price
+   and the platform pays the shop back in its payout (`coinCredit`). No OTP, by the owner's
+   choice: the cashier sees only a short name, use is capped per bill, every use is audited, and
+   the customer gets a WhatsApp alert. Earning is capped per phone per shop per day, never for the
+   shop's staff or cashier, and a number without an account gets `PendingCoins` claimed at
+   sign-up.
+10. Later phases (pickup orders, offline queue, records) are recorded below as they land.
 
 ## Consequences
 

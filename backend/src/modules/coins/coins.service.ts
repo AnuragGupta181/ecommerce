@@ -22,6 +22,7 @@ export async function changeCoins(db: Db, change: CoinChange) {
       amount: change.amount,
       balanceAfter: coinBalance,
       orderId: change.orderId,
+      counterSaleId: change.counterSaleId,
       note: change.note,
     },
   });
@@ -58,3 +59,15 @@ export async function adminAdjustCoins(userId: string, amount: number, note: str
   await prisma.$transaction((tx) => changeCoins(tx, { userId, amount, type: "ADJUST", note }));
   return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { id: true, coinBalance: true } });
 }
+
+/** Coins a phone number earned at shop counters before it had an account, credited at sign-up. */
+export async function claimPendingCoins(db: Db, userId: string, phone: string) {
+  const pending = await db.pendingCoins.findMany({ where: { phone, claimedAt: null }, select: { id: true, amount: true } });
+  const total = pending.reduce((sum, row) => sum + row.amount, 0);
+  if (total === 0) return 0;
+  const { count } = await db.pendingCoins.updateMany({ where: { id: { in: pending.map((row) => row.id) }, claimedAt: null }, data: { claimedAt: new Date(), claimedById: userId } });
+  if (count !== pending.length) return 0;
+  await changeCoins(db, { userId, amount: total, type: "EARN", note: "Coins earned at shop counters" });
+  return total;
+}
+

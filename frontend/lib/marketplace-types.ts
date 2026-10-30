@@ -593,6 +593,8 @@ export type CounterBill = {
   total: number;
   cashTendered: number | null;
   changeDue: number | null;
+  coinsUsed: number;
+  coinsEarned: number;
   items: CounterBillItem[];
   payments: { id: string; mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference: string | null }[];
   vendor: { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme };
