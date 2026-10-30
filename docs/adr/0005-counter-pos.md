@@ -54,7 +54,17 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
     pure sweep rule: unpaid pickups run from placing (they hold stock) and are cancelled; paid
     ones run from ready and are never cancelled, only handed to delivery. The sweep is idempotent
     and runs from the daily cron, `/cron/pickups`, the in-process scheduler and the POS.
-11. Later phases (offline queue, records) are recorded below as they land.
+11. **Offline counter.** Each billing laptop is named (series C1, C2…); online bills use that
+    series too, so the device knows its last number. Offline, a bill is numbered on the device,
+    priced by `frontend/lib/offline-bill.ts` (a mirror of `priceCounterBill` for bills where every
+    line carries its price; `tests/unit/offline-parity.test.ts` checks both on random bills),
+    printed from the browser and queued in `localStorage` with its `clientId`. The server accepts
+    the device number if it matches shop, series and financial year and moves the series counter
+    past it. Goods sold beyond stock are billed anyway (they left the shop) and recorded as
+    `StockMismatch`. Coins and pickups need the network. A service worker keeps the POS page and
+    static files so the page opens with no internet. This is the one place a client computes a
+    total, and only for bills made offline; online the counter shows the server's quote.
+12. Later phases (records) are recorded below as they land.
 
 ## Consequences
 

@@ -18,7 +18,10 @@ export async function quoteBill(input: CounterBillInput) {
 
 export type SaveBillInput = CounterBillInput & {
   clientId: string;
-  expectedTotal: number;
+  expectedTotal?: number;
+  offline?: boolean;
+  number?: string;
+  soldAt?: string;
   payments: { mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference?: string }[];
   cashTendered?: number;
   customerName?: string;
@@ -126,3 +129,21 @@ export async function handOverPickup(orderId: string, code: string, reference?: 
     revalidatePath("/vendor/orders");
   });
 }
+
+export async function loadSeries(series: string) {
+  await requireVendor();
+  return runAction(() => api.get<{ series: string; prefix: string; fy: string; lastSeq: number }>("/vendor/pos/series", { series }));
+}
+
+export type StockMismatchRow = { id: string; quantity: number; unit: "PIECE" | "WEIGHT"; product: string; stockNow: number; createdAt: string; bill: { id: string; number: string; createdAt: string } | null };
+
+export async function loadMismatches() {
+  await requireVendor();
+  return runAction(() => api.get<StockMismatchRow[]>("/vendor/pos/mismatches"));
+}
+
+export async function resolveMismatch(id: string, note?: string) {
+  await requireVendor();
+  return runAction(() => api.post(`/vendor/pos/mismatches/${id}/resolve`, { note }));
+}
+

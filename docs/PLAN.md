@@ -317,7 +317,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] 3. POS stock in / stock out: Stock in and Stock out modes beside Sell; a supplier invoice scanned line by line (batch no, dates, cost, MRP, offer, hold) saved in one transaction; stock out by reason, first expiry first or a chosen batch, with loss; unknown scans linked to an item as the shop barcode
 - [x] 4. Coins at the counter: phone lookup (short name, balance, cap), coins as a payment part, earn on money paid with a daily cap per phone, pending coins for new numbers claimed at sign-up, no coins for shop staff, WhatsApp and in-app alert, coins paid back to the shop in payouts
 - [x] 5. Pickup orders: checkout choice, PAY_AT_SHOP / UPI_TO_SHOP with shop confirmation, READY_FOR_PICKUP with code by WhatsApp, hand-over with the code at the POS, reminders / auto-cancel / overdue sweep (`/cron/pickups`), deliver instead, rider sees nothing to collect when prepaid; app checkout and pickup card
-- [ ] 6. Offline queue
+- [x] 6. Offline queue: named counter (device series), POS page cached by a service worker, last catalog in the browser, offline total from `lib/offline-bill.ts` (parity-tested against the server on 500 random bills), bills numbered on the device and printed from the browser, stock in/out queued, auto-sync with retry/discard, shortfalls billed and listed as stock mismatches to reconcile
 - [ ] 7. Records: POS dashboard, bills, cash closing, returns, GST report
 - [ ] 8. Staff PIN and limits, shelf labels, shortcuts
 - [ ] 9. Hardware: ESC/POS print, cash drawer, scale

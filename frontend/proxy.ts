@@ -72,5 +72,5 @@ function toLogin(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|session-expired|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|session-expired|favicon.ico|pos-sw\\.js|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
 };

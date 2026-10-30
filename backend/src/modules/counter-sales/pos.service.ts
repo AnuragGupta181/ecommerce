@@ -6,7 +6,7 @@ import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange, lockListings, sellableTiers } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { batchCostTotal, unitCost } from "../branch-stock/fefo.js";
-import { nextBillNumber } from "../documents/numbering.js";
+import { adoptBillSeq, billPrefixOf, financialYear, lastBillSeq, nextBillNumber, parseBillNumber } from "../documents/numbering.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { counterCoinsEarned, counterCoinsRedeemable, PAISE_PER_COIN, priceCounterBill, priceTiers, settlePayments, withoutFirst, type CounterExtra, type CounterLine } from "../pricing/pricing.js";
 import { todayIST } from "../pricing/subscription.js";
@@ -24,7 +24,7 @@ import type { CounterQuoteInput, CounterSaleInput } from "./counter-sales.schema
 type LineMeta = { listingId: string; unit: CounterLine["unit"]; productName: string; variantLabel: string; hsnCode: string | null; gstRateBps: number; override: boolean };
 type ExtraMeta = { extraId: string; name: string; hsnCode: string | null; gstRateBps: number; price: number };
 
-async function loadBill(db: Db, vendorId: string, input: CounterQuoteInput) {
+async function loadBill(db: Db, vendorId: string, input: CounterQuoteInput, { offline = false } = {}) {
   const branch = await db.branch.findFirst({ where: { id: input.branchId, vendorId }, select: { id: true } });
   if (!branch) throw AppError.notFound("Branch");
   const vendor = await db.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { id: true, slug: true, billPrefix: true, gstScheme: true } });
@@ -39,13 +39,18 @@ async function loadBill(db: Db, vendorId: string, input: CounterQuoteInput) {
 
   const lines: CounterLine[] = [];
   const meta = new Map<string, LineMeta>();
+  const shortfall = new Map<string, number>();
   input.items.forEach((item, index) => {
     const listing = byId.get(item.listingId)!;
-    const left = stock.get(listing.id) ?? [];
+    let left = stock.get(listing.id) ?? [];
     const key = `l${index}`;
+    // Offline the goods already left the shop: a shortfall is priced as charged and reconciled after.
+    const onHand = left.reduce((sum, tier) => sum + tier.quantity, 0);
+    if (offline && onHand < item.quantity) left = [...left, { quantity: item.quantity - onHand, price: listing.price, mrp: listing.mrp }];
     lines.push({ key, unit: listing.variant.unit, quantity: item.quantity, stock: left, gstRateBps: listing.variant.product.gstRateBps, priceOverride: item.price, discount: item.discount });
     // A second line for the same item sees only what the first one left.
     stock.set(listing.id, withoutFirst(left, item.quantity));
+    shortfall.set(key, Math.max(0, item.quantity - onHand));
     meta.set(key, {
       listingId: listing.id,
       unit: listing.variant.unit,
@@ -71,7 +76,7 @@ async function loadBill(db: Db, vendorId: string, input: CounterQuoteInput) {
   });
 
   const bill = priceCounterBill({ lines, extras, billDiscount: input.billDiscount, showGst: vendor.gstScheme === "REGULAR" });
-  return { vendor, lines, extras, meta, extraMeta, bill };
+  return { vendor, lines, extras, meta, extraMeta, bill, shortfall };
 }
 
 /** Live bill for the bag on screen. */
@@ -105,7 +110,7 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
     saleId = await prisma.$transaction(async (tx) => {
       // Lock first, so the batches priced are the ones the bill takes.
       await lockListings(tx, input.items.map((item) => item.listingId));
-      const { vendor, lines, extras, meta, extraMeta, bill } = await loadBill(tx, vendorId, input);
+      const { vendor, lines, extras, meta, extraMeta, bill, shortfall } = await loadBill(tx, vendorId, input, { offline: input.offline });
       const failed = bill.lines.find((line) => line.error);
       if (failed) throw new AppError(failed.error === "Price cannot be above MRP" ? "BAD_REQUEST" : "OUT_OF_STOCK", `${meta.get(failed.key)!.productName}: ${failed.error}`, { line: Number(failed.key.slice(1)) });
       if (input.expectedTotal !== undefined && input.expectedTotal !== bill.total) {
@@ -129,7 +134,17 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
         if (coinsUsed > cap) throw AppError.badRequest(`At most ${cap} coins can be used on this bill`);
       }
 
-      const number = await nextBillNumber(tx, vendor, input.series);
+      let number: string;
+      if (input.offline) {
+        const parsed = parseBillNumber(input.number!);
+        if (!parsed || parsed.series !== input.series || parsed.prefix !== billPrefixOf(vendor) || parsed.fy !== financialYear(input.soldAt)) {
+          throw AppError.badRequest(`Bill number ${input.number} does not match this shop, device series and financial year`);
+        }
+        await adoptBillSeq(tx, vendorId, parsed.fy, parsed.series, parsed.seq);
+        number = input.number!;
+      } else {
+        number = await nextBillNumber(tx, vendor, input.series);
+      }
       const created = await tx.counterSale.create({
         data: {
           number,
@@ -143,6 +158,9 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
           method: settled.primary === "COINS" ? "OTHER" : settled.primary,
           clientId: input.clientId,
           series: input.series,
+          offline: input.offline,
+          syncedAt: input.offline ? new Date() : null,
+          ...(input.offline && input.soldAt ? { createdAt: input.soldAt } : {}),
           gstScheme: vendor.gstScheme,
           itemsGross: bill.itemsGross,
           lineDiscount: bill.lineDiscount,
@@ -162,9 +180,12 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
 
       for (const [index, line] of bill.lines.entries()) {
         const info = meta.get(line.key)!;
+        const missing = shortfall.get(line.key) ?? 0;
+        const taking = lines[index]!.quantity - missing;
+        if (missing > 0) await tx.stockMismatch.create({ data: { vendorId, listingId: info.listingId, counterSaleId: created.id, quantity: missing } });
         const change = await applyListingStockChange(tx, {
           listingId: info.listingId,
-          delta: -lines[index]!.quantity,
+          delta: -taking,
           type: "COUNTER_SALE",
           reason: `Counter bill ${number}`,
           counterSaleId: created.id,
@@ -176,7 +197,8 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
         if (!info.override && !sameTiers(priceTiers(splits.map((split) => ({ quantity: split.quantity, price: split.unitPrice, mrp: split.unitMrp }))), line.parts)) {
           throw new AppError("PRICE_CHANGED", "Stock changed while billing. Check the bill again.", { total: bill.total });
         }
-        const costTotal = batchCostTotal(splits, info.unit);
+        // Units sold beyond stock have no batch, so their cost is unknown.
+        const costTotal = missing > 0 ? null : batchCostTotal(splits, info.unit);
         await tx.counterSaleItem.create({
           data: {
             saleId: created.id,
@@ -374,4 +396,41 @@ export async function posLookup(vendorId: string, branchId: string, code: string
   const hit = catalog.find((row) => row.codes.some((value) => value.toLowerCase() === wanted));
   if (!hit) throw AppError.notFound("Item for this code");
   return hit;
+}
+
+/** Where a device series stands, so the counter can number bills while offline. */
+export async function posSeries(vendorId: string, series: string) {
+  const vendor = await prisma.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { slug: true, billPrefix: true } });
+  const { fy, seq } = await lastBillSeq(prisma, vendorId, series);
+  return { series, prefix: billPrefixOf(vendor), fy, lastSeq: seq };
+}
+
+/** Offline bills that sold more than the stock on hand, for the shop to reconcile. */
+export async function listMismatches(vendorId: string, { open = true } = {}) {
+  const rows = await prisma.stockMismatch.findMany({ where: { vendorId, ...(open ? { resolvedAt: null } : {}) }, orderBy: { createdAt: "desc" }, take: 100 });
+  const [listings, sales] = await Promise.all([
+    prisma.branchVariantStock.findMany({ where: { id: { in: rows.map((row) => row.listingId) } }, select: { id: true, stock: true, variant: { select: { label: true, unit: true, product: { select: { name: true } } } } } }),
+    prisma.counterSale.findMany({ where: { id: { in: rows.map((row) => row.counterSaleId) } }, select: { id: true, number: true, createdAt: true } }),
+  ]);
+  const listingOf = new Map(listings.map((row) => [row.id, row]));
+  const saleOf = new Map(sales.map((row) => [row.id, row]));
+  return rows.map((row) => {
+    const listing = listingOf.get(row.listingId);
+    return {
+      ...row,
+      product: listing ? `${listing.variant.product.name}${listing.variant.label !== "Default" ? ` (${listing.variant.label})` : ""}` : "Item",
+      unit: listing?.variant.unit ?? "PIECE",
+      stockNow: listing?.stock ?? 0,
+      bill: saleOf.get(row.counterSaleId) ?? null,
+    };
+  });
+}
+
+export async function resolveMismatch(vendorId: string, id: string, note: string | undefined, actor: AuditActor) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.stockMismatch.updateMany({ where: { id, vendorId, resolvedAt: null }, data: { resolvedAt: new Date(), resolvedById: actor.id, note } });
+    if (count === 0) throw AppError.notFound("Open stock mismatch");
+    await audit(tx, actor, { action: "stock.mismatch.resolve", entity: "stock_mismatch", entityId: id, vendorId, data: { note: note ?? null } });
+    return { resolved: true };
+  });
 }

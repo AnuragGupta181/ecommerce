@@ -1414,6 +1414,23 @@ model Counter {
 
 // ───────────────────────────── Counter sales ─────────────────────────────
 
+/// An offline counter bill sold more than the system had: the goods left the shop, so the bill
+/// stands and the shop reconciles (stock in, or a recount). See docs/adr/0005-counter-pos.md.
+model StockMismatch {
+  id            String    @id @default(cuid())
+  vendorId      String
+  listingId     String
+  counterSaleId String
+  /// Units (or grams) sold beyond the stock on hand.
+  quantity      Int
+  resolvedAt    DateTime?
+  resolvedById  String?
+  note          String?
+  createdAt     DateTime  @default(now())
+
+  @@index([vendorId, resolvedAt])
+}
+
 /// Something a counter bill can add that is not stock: a carry bag, packing. Price may be 0 (free).
 model VendorExtra {
   id         String   @id @default(cuid())
@@ -1460,6 +1477,9 @@ model CounterSale {
   clientId       String?
   /// Billing device series, so offline devices number bills without colliding.
   series         String?
+  /// Billed while the counter had no internet; `createdAt` is when it was sold, `syncedAt` when it arrived.
+  offline        Boolean          @default(false)
+  syncedAt       DateTime?
   gstScheme      GstScheme        @default(UNREGISTERED)
   /// Goods at their selling prices before any discount.
   itemsGross     Int              @default(0)

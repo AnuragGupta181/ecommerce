@@ -26,7 +26,7 @@ async function PosLoader() {
       branches={branches.map((branch) => ({ id: branch.id, name: branch.name }))}
       extras={extras}
       upiId={vendor.counterUpi ?? vendor.payoutUpi}
-      shopName={vendor.shopName}
+      shop={{ shopName: vendor.shopName, address: vendor.address, phone: vendor.phone, gstin: vendor.gstin, gstScheme: vendor.gstScheme }}
     />
   );
 }

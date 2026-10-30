@@ -316,3 +316,49 @@ describe("coins at the counter", () => {
     expect(res.body.data.counterSaleCount).toBe(1);
   });
 });
+
+describe("offline counter bills", () => {
+  const fy = () => {
+    const ist = new Date(Date.now() + 330 * 60_000);
+    const year = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+    return `${year}-${String((year + 1) % 100).padStart(2, "0")}`;
+  };
+  const offlineBill = (overrides: object) =>
+    api()
+      .post("/api/v1/vendor/counter-sales")
+      .set(vendor.auth)
+      .send({ branchId: vendor.branchId, offline: true, series: "C9", clientId: unique("off_"), soldAt: new Date(Date.now() - 10 * 60_000).toISOString(), method: "CASH", ...overrides });
+
+  it("tells a device where its series stands", async () => {
+    const res = await api().get("/api/v1/vendor/pos/series?series=C9").set(vendor.auth).expect(200);
+    expect(res.body.data).toMatchObject({ series: "C9", prefix: "KAJU1", fy: fy(), lastSeq: 0 });
+  });
+
+  it("keeps the device's number and sale time, and online bills continue after it", async () => {
+    const soldAt = new Date(Date.now() - 15 * 60_000);
+    const res = await offlineBill({ number: `KAJU1/${fy()}/C9-000003`, soldAt: soldAt.toISOString(), items: [{ listingId: packetListingId, quantity: 1, price: 22_000 }] });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ number: `KAJU1/${fy()}/C9-000003`, offline: true, total: 22_000 });
+    expect(new Date(res.body.data.createdAt).getTime()).toBe(soldAt.getTime());
+    const next = await api().post("/api/v1/vendor/counter-sales").set(vendor.auth).send({ branchId: vendor.branchId, series: "C9", items: [{ listingId: packetListingId, quantity: 1 }] });
+    expect(next.body.data.number).toBe(`KAJU1/${fy()}/C9-000004`);
+  });
+
+  it("refuses a number from another shop or year", async () => {
+    expect((await offlineBill({ number: `OTHER/${fy()}/C9-000010`, items: [{ listingId: packetListingId, quantity: 1, price: 22_000 }] })).status).toBe(400);
+    expect((await offlineBill({ number: `KAJU1/${fy()}/C9-000011`, items: [{ listingId: packetListingId, quantity: 1 }] })).status).toBe(422);
+  });
+
+  it("bills goods sold beyond stock and records the shortfall to reconcile", async () => {
+    const stock = (await prisma.branchVariantStock.findUniqueOrThrow({ where: { id: looseListingId } })).stock;
+    const res = await offlineBill({ number: `KAJU1/${fy()}/C9-000020`, items: [{ listingId: looseListingId, quantity: stock + 300, price: 80_000 }] });
+    expect(res.status).toBe(201);
+    expect(res.body.data.items[0].costTotal).toBeNull();
+    expect((await prisma.branchVariantStock.findUniqueOrThrow({ where: { id: looseListingId } })).stock).toBe(0);
+    const open = await api().get("/api/v1/vendor/pos/mismatches").set(vendor.auth).expect(200);
+    const row = open.body.data.find((item: { counterSaleId: string }) => item.counterSaleId === res.body.data.id);
+    expect(row).toMatchObject({ quantity: 300, unit: "WEIGHT", stockNow: 0 });
+    await api().post(`/api/v1/vendor/pos/mismatches/${row.id}/resolve`).set(vendor.auth).send({ note: "Recounted" }).expect(200);
+    expect((await api().get("/api/v1/vendor/pos/mismatches").set(vendor.auth)).body.data.some((item: { id: string }) => item.id === row.id)).toBe(false);
+  });
+});

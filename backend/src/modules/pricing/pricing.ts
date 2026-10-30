@@ -253,7 +253,8 @@ export function priceCounterBill({ lines, extras = [], billDiscount, showGst }: 
       return { line, parts: [] as PriceTier[], gross: 0, mrpTotal: 0, lineDiscount: 0, error: "Price cannot be above MRP" };
     }
     const parts = line.priceOverride === undefined ? taken : priceTiers(taken.map((tier) => ({ ...tier, price: line.priceOverride! })));
-    const gross = parts.reduce((sum, part) => sum + amountFor(part.price, part.quantity, line.unit), 0);
+    // One price for the whole line is one amount, so an offline counter computes the same paise.
+    const gross = line.priceOverride === undefined ? parts.reduce((sum, part) => sum + amountFor(part.price, part.quantity, line.unit), 0) : amountFor(line.priceOverride, line.quantity, line.unit);
     const mrpTotal = parts.reduce((sum, part) => sum + amountFor(part.mrp, part.quantity, line.unit), 0);
     return { line, parts, gross, mrpTotal, lineDiscount: discountAmount(line.discount, gross), error: null as string | null };
   });

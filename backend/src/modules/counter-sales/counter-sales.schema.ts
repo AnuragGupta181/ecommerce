@@ -45,8 +45,24 @@ export const counterSaleSchema = z
     series: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/).optional(),
     /** The total the cashier showed; a different server total fails with PRICE_CHANGED. */
     expectedTotal: paise.optional(),
+    /** Billed with no internet and synced later: carries its own device-series `number` and `soldAt`. */
+    offline: z.boolean().default(false),
+    number: z.string().trim().max(40).optional(),
+    soldAt: z.coerce.date().optional(),
   })
-  .refine((bill) => bill.items.length + bill.extras.length > 0, { message: "Add at least one item", path: ["items"] });
+  .refine((bill) => bill.items.length + bill.extras.length > 0, { message: "Add at least one item", path: ["items"] })
+  .refine((bill) => !bill.offline || (!!bill.clientId && !!bill.series && !!bill.number && !!bill.soldAt), {
+    message: "An offline bill needs its clientId, series, number and soldAt",
+    path: ["number"],
+  })
+  .refine((bill) => !bill.offline || !bill.payments?.some((part) => part.mode === "COINS"), { message: "Coins need the internet", path: ["payments"] })
+  .refine((bill) => !bill.offline || bill.items.every((item) => item.price !== undefined), {
+    message: "An offline bill sends the price it charged on every line",
+    path: ["items"],
+  });
+
+export const posSeriesQuery = z.object({ series: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/) });
+export const resolveMismatchSchema = z.object({ note: z.string().trim().max(200).optional() });
 
 export const posCatalogQuery = z.object({ branchId: z.string().min(1) });
 export const posCustomerQuery = z.object({ phone: z.string().trim().min(10).max(20), total: z.coerce.number().int().min(0).default(0) });

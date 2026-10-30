@@ -39,3 +39,23 @@ export async function nextBillNumber(db: Db, vendor: { id: string; slug: string;
   const counter = await db.counter.upsert({ where: { key }, update: { value: { increment: 1 } }, create: { key, value: 1 } });
   return `${billPrefixOf(vendor)}/${fy}/${series ? `${series}-` : ""}${String(counter.value).padStart(6, "0")}`;
 }
+
+/** Splits PREFIX/2026-27/C1-000045 into its parts; null when it is not a device-series bill number. */
+export function parseBillNumber(number: string): { prefix: string; fy: string; series: string; seq: number } | null {
+  const match = /^([A-Z0-9]{1,10})\/(\d{4}-\d{2})\/([A-Z0-9]{1,4})-(\d{6})$/.exec(number);
+  return match ? { prefix: match[1]!, fy: match[2]!, series: match[3]!, seq: Number(match[4]) } : null;
+}
+
+/** The last number a device series used this financial year, so a counter can number bills offline. */
+export async function lastBillSeq(db: Db, vendorId: string, series: string, now = new Date()): Promise<{ fy: string; seq: number }> {
+  const fy = financialYear(now);
+  const counter = await db.counter.findUnique({ where: { key: `BILL:${vendorId}:${fy}:${series}` } });
+  return { fy, seq: counter?.value ?? 0 };
+}
+
+/** An offline bill brought its own number: move the series counter past it, never back. */
+export async function adoptBillSeq(db: Db, vendorId: string, fy: string, series: string, seq: number) {
+  const key = `BILL:${vendorId}:${fy}:${series}`;
+  await db.counter.upsert({ where: { key }, update: {}, create: { key, value: 0 } });
+  await db.counter.updateMany({ where: { key, value: { lt: seq } }, data: { value: seq } });
+}

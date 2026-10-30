@@ -3,14 +3,18 @@
 import { Minus, Plus, ScanLine, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { loadPosCatalog, quoteBill, saveBill } from "@/app/vendor/(portal)/pos/actions";
+import { loadPosCatalog, loadSeries, quoteBill, saveBill, saveStockIn, saveStockOut, type SaveBillInput } from "@/app/vendor/(portal)/pos/actions";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Thumb } from "@/components/ui/thumb";
 import { formatINR, formatQuantity, paiseToRupees, rupeesToPaise } from "@/lib/format";
-import type { CounterBillInput, CounterQuote, PosItem, VendorExtra } from "@/lib/marketplace-types";
+import type { CounterBill, CounterBillInput, CounterQuote, GstScheme, PosItem, VendorExtra } from "@/lib/marketplace-types";
+import { gstSplit, priceOfflineBill } from "@/lib/offline-bill";
+import { cacheCatalog, cachedCatalog, enqueue, isNetworkError, loadDevice, loadQueue, noteOnlineNumber, saveDevice, saveQueue, takeOfflineNumber, type DeviceSeries, type QueueItem } from "@/lib/pos-offline";
 import { addToBag, freshState, loadBags, newBag, saveBags, type Bag, type BagLine, type BagState, type Discount } from "@/lib/pos-bag";
+import { DeviceDialog } from "./device-dialog";
 import { LinkCodeDialog } from "./link-code-dialog";
+import { OfflinePrint } from "./offline-print";
 import { PaymentDialog, type PaymentChoice } from "./payment-dialog";
 import { PickupPanel } from "./pickup-panel";
 import { StockPanel } from "./stock-panel";
@@ -52,7 +56,61 @@ function billInput(branchId: string, bag: Bag): { input: CounterBillInput; lineI
   };
 }
 
-export function PosScreen({ branches, extras, upiId, shopName }: { branches: Branch[]; extras: VendorExtra[]; upiId: string | null; shopName: string }) {
+export type PosShop = { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme };
+
+/** What the counter shows while offline: the browser mirror of the server bill, in the quote's shape. */
+function offlineQuote(bag: Bag, itemById: Map<string, PosItem>, extras: VendorExtra[], gstScheme: GstScheme): { bill: CounterQuote; lineIds: string[] } {
+  const lines = bag.lines.filter((line) => line.quantity > 0);
+  const priced = priceOfflineBill({
+    lines: lines.map((line) => {
+      const item = itemById.get(line.listingId);
+      return { unit: item?.unit ?? "PIECE", quantity: line.quantity, price: line.price ?? item?.price ?? 0, mrp: item?.mrp ?? 0, discount: line.discount };
+    }),
+    extras: bag.extras.map((row) => ({ price: extras.find((extra) => extra.id === row.extraId)?.price ?? 0, quantity: row.quantity })),
+    billDiscount: bag.billDiscount,
+  });
+  const showGst = gstScheme === "REGULAR";
+  const taxes = lines.map((line, index) => (showGst ? gstSplit(priced.lines[index]!.total, itemById.get(line.listingId)?.gstRateBps ?? 0) : { taxable: priced.lines[index]!.total, cgst: 0, sgst: 0 }));
+  const bill: CounterQuote = {
+    gstScheme,
+    lines: lines.map((line, index) => {
+      const item = itemById.get(line.listingId);
+      const row = priced.lines[index]!;
+      return {
+        key: `l${index}`,
+        listingId: line.listingId,
+        unit: item?.unit ?? "PIECE",
+        productName: item?.productName ?? "Item",
+        variantLabel: item?.variantLabel ?? "",
+        quantity: line.quantity,
+        parts: [{ quantity: line.quantity, price: line.price ?? item?.price ?? 0, mrp: item?.mrp ?? 0 }],
+        gross: row.gross,
+        mrpTotal: 0,
+        lineDiscount: row.lineDiscount,
+        billDiscount: row.billShare,
+        total: row.total,
+        error: row.error,
+      };
+    }),
+    extras: [],
+    itemsGross: priced.itemsGross,
+    itemsMrp: 0,
+    lineDiscount: priced.lineDiscount,
+    billDiscount: priced.billDiscount,
+    extrasTotal: priced.extrasTotal,
+    taxable: taxes.reduce((sum, tax) => sum + tax.taxable, 0),
+    cgst: taxes.reduce((sum, tax) => sum + tax.cgst, 0),
+    sgst: taxes.reduce((sum, tax) => sum + tax.sgst, 0),
+    roundOff: priced.roundOff,
+    total: priced.total,
+    savings: 0,
+    hasErrors: priced.lines.some((row) => row.error !== null),
+  };
+  return { bill, lineIds: lines.map((line) => line.id) };
+}
+
+export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[]; extras: VendorExtra[]; upiId: string | null; shop: PosShop }) {
+  const shopName = shop.shopName;
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [mode, setMode] = useState<Mode>("SELL");
   const [unknown, setUnknown] = useState<string | null>(null);
@@ -66,12 +124,61 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   const [saving, startSaving] = useTransition();
   const scanRef = useRef<HTMLInputElement>(null);
   const weightRefs = useRef(new Map<string, HTMLInputElement>());
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [device, setDevice] = useState<DeviceSeries | null>(loadDevice);
+  const [naming, setNaming] = useState(false);
+  const [queue, setQueue] = useState<QueueItem[]>(() => (branchId ? loadQueue(branchId) : []));
+  const [syncing, setSyncing] = useState(false);
+  const [printBill, setPrintBill] = useState<CounterBill | null>(null);
+
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
+
+  const rememberDevice = useCallback((next: DeviceSeries) => {
+    saveDevice(next);
+    setDevice(next);
+  }, []);
+
+  async function nameDevice(series: string) {
+    setNaming(true);
+    const result = await loadSeries(series).catch(() => null);
+    setNaming(false);
+    if (!result?.ok) return toast.error("Connect to the internet once to set up this counter");
+    rememberDevice({ series, prefix: result.data.prefix, fy: result.data.fy, lastSeq: result.data.lastSeq });
+  }
 
   const bag = state.bags.find((row) => row.id === state.activeId) ?? state.bags[0]!;
   const itemById = useMemo(() => new Map(catalog.map((item) => [item.listingId, item])), [catalog]);
 
   const reloadCatalog = useCallback(() => {
-    if (branchId) void loadPosCatalog(branchId).then((result) => (result.ok ? setCatalog(result.data) : toast.error(result.message)));
+    if (!branchId) return;
+    // Offline the counter keeps working from the last catalog it saw.
+    const fallback = () => {
+      const cached = cachedCatalog<PosItem>(branchId);
+      if (cached) setCatalog(cached.items);
+    };
+    loadPosCatalog(branchId)
+      .then((result) => {
+        if (result.ok) {
+          setCatalog(result.data);
+          cacheCatalog(branchId, result.data);
+        } else {
+          toast.error(result.message);
+          fallback();
+        }
+      })
+      .catch(() => {
+        setOnline(false);
+        fallback();
+      });
   }, [branchId]);
 
   useEffect(reloadCatalog, [reloadCatalog]);
@@ -87,25 +194,65 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   function switchBranch(id: string) {
     setBranchId(id);
     setState(loadBags(id));
+    setQueue(loadQueue(id));
     setCatalog([]);
   }
+
+  // When the connection is back, the queue sends itself, oldest first; a refused item waits for review.
+  // A ref, not state, guards the run: re-renders while it syncs must not stop or restart it.
+  const syncingRef = useRef(false);
+  useEffect(() => {
+    if (!online || syncingRef.current || !queue.some((item) => item.status === "pending")) return;
+    syncingRef.current = true;
+    const target = branchId;
+    void (async () => {
+      setSyncing(true);
+      let items = loadQueue(target);
+      for (const item of items.filter((row) => row.status === "pending")) {
+        try {
+          const result =
+            item.kind === "bill"
+              ? await saveBill(item.payload as SaveBillInput)
+              : item.kind === "stock-in"
+                ? await saveStockIn(item.payload as Parameters<typeof saveStockIn>[0])
+                : await saveStockOut(item.payload as Parameters<typeof saveStockOut>[0]);
+          items = result.ok ? items.filter((row) => row.id !== item.id) : items.map((row) => (row.id === item.id ? { ...row, status: "failed" as const, error: result.message } : row));
+        } catch (error) {
+          if (isNetworkError(error)) {
+            setOnline(false);
+            break;
+          }
+          items = items.map((row) => (row.id === item.id ? { ...row, status: "failed" as const, error: String(error) } : row));
+        }
+        saveQueue(target, items);
+        setQueue(items);
+      }
+      syncingRef.current = false;
+      setSyncing(false);
+      if (items.every((row) => row.status !== "pending")) reloadCatalog();
+    })();
+  }, [online, queue, branchId, reloadCatalog]);
 
   const updateBag = useCallback((change: (bag: Bag) => Bag) => {
     setState((current) => ({ ...current, bags: current.bags.map((row) => (row.id === current.activeId ? change(row) : row)) }));
   }, []);
 
-  // Live total from the server: the counter shows only server numbers.
+  // Live total from the server: online the counter shows only server numbers.
   useEffect(() => {
+    if (!online) return;
     const { input, lineIds } = billInput(branchId, bag);
     if (input.items.length + input.extras.length === 0) return;
     const timer = setTimeout(() => {
-      void quoteBill(input).then((result) => {
-        if (result.ok) setQuote({ bill: result.data, lineIds });
-        else toast.error(result.message);
-      });
+      quoteBill(input)
+        .then((result) => {
+          if (result.ok) setQuote({ bill: result.data, lineIds });
+          else toast.error(result.message);
+        })
+        .catch(() => setOnline(false));
     }, 200);
     return () => clearTimeout(timer);
-  }, [branchId, bag]);
+  }, [branchId, bag, online]);
+  const shownQuote = useMemo(() => (online ? quote : offlineQuote(bag, itemById, extras, shop.gstScheme)), [online, quote, bag, itemById, extras, shop.gstScheme]);
 
   const add = useCallback(
     (item: PosItem) => {
@@ -158,7 +305,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   }
 
   const bagEmpty = bag.lines.every((line) => line.quantity === 0) && bag.extras.length === 0;
-  const canPay = !bagEmpty && !!quote && !quote.bill.hasErrors && bag.lines.every((line) => line.quantity > 0) && quote.lineIds.length === bag.lines.length;
+  const canPay = !bagEmpty && !!device && !!shownQuote && !shownQuote.bill.hasErrors && bag.lines.every((line) => line.quantity > 0) && shownQuote.lineIds.length === bag.lines.length;
 
   // F2 pay, F4 park this bag and open a new one, Esc clears the scan box.
   useEffect(() => {
@@ -179,11 +326,93 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
     return () => window.removeEventListener("keydown", onKey);
   }, [canPay, newTab, paying, mode]);
 
+  /** No internet: number the bill on this device, queue it, print it from the browser. */
+  function billOffline(choice: PaymentChoice) {
+    if (!device || !shownQuote) return;
+    const taken = takeOfflineNumber(device);
+    rememberDevice(taken.device);
+    const { input } = billInput(branchId, bag);
+    const soldAt = new Date().toISOString();
+    const payload: SaveBillInput = {
+      ...input,
+      // Offline bills carry the price charged on every line, so the server bills the same paise.
+      items: input.items.map((item) => ({ ...item, price: item.price ?? itemById.get(item.listingId)?.price ?? 0 })),
+      clientId: bag.clientId,
+      series: device.series,
+      offline: true,
+      number: taken.number,
+      soldAt,
+      expectedTotal: shownQuote.bill.total,
+      payments: choice.payments.filter((part) => part.mode !== "COINS"),
+      cashTendered: choice.cashTendered,
+      customerName: choice.customerName || undefined,
+      customerPhone: choice.customerPhone || undefined,
+    };
+    setQueue(enqueue(branchId, { kind: "bill", payload, label: `Bill ${taken.number} · ${formatINR(shownQuote.bill.total)}` }));
+    setPrintBill(localBill(payload, shownQuote.bill, taken.number, soldAt));
+    setPaying(false);
+    closeTab(bag.id);
+    toast.success(`Saved offline as ${taken.number}. It syncs when the internet is back.`);
+  }
+
+  function localBill(payload: SaveBillInput, bill: CounterQuote, number: string, soldAt: string): CounterBill {
+    const cash = payload.payments.filter((part) => part.mode === "CASH").reduce((sum, part) => sum + part.amount, 0);
+    return {
+      id: payload.clientId,
+      number,
+      createdAt: soldAt,
+      customerName: payload.customerName ?? null,
+      customerPhone: payload.customerPhone ?? null,
+      gstScheme: shop.gstScheme,
+      itemsGross: bill.itemsGross,
+      itemsMrp: 0,
+      lineDiscount: bill.lineDiscount,
+      billDiscount: bill.billDiscount,
+      extrasTotal: bill.extrasTotal,
+      taxable: bill.taxable,
+      cgst: bill.cgst,
+      sgst: bill.sgst,
+      roundOff: bill.roundOff,
+      total: bill.total,
+      cashTendered: payload.cashTendered ?? null,
+      changeDue: payload.cashTendered !== undefined ? payload.cashTendered - cash : null,
+      coinsUsed: 0,
+      coinsEarned: 0,
+      items: [
+        ...bill.lines.map((line, index) => {
+          const item = itemById.get(line.listingId);
+          const tax = shop.gstScheme === "REGULAR" ? gstSplit(line.total, item?.gstRateBps ?? 0) : { taxable: line.total, tax: 0 };
+          return { id: `l${index}`, kind: "ITEM" as const, unit: line.unit, productName: line.productName, variantLabel: line.variantLabel, hsnCode: item?.hsnCode ?? null, gstRateBps: item?.gstRateBps ?? 0, price: line.parts[0]?.price ?? 0, mrp: line.parts[0]?.mrp ?? null, tiers: line.parts, discount: line.lineDiscount + line.billDiscount, taxable: tax.taxable, tax: tax.tax, quantity: line.quantity, lineTotal: line.total };
+        }),
+        ...payload.extras.map((row, index) => {
+          const extra = extras.find((candidate) => candidate.id === row.extraId);
+          const amount = (extra?.price ?? 0) * row.quantity;
+          return { id: `e${index}`, kind: "EXTRA" as const, unit: "PIECE" as const, productName: extra?.name ?? "Extra", variantLabel: "", hsnCode: extra?.hsnCode ?? null, gstRateBps: extra?.gstRateBps ?? 0, price: extra?.price ?? 0, mrp: null, tiers: [], discount: 0, taxable: amount, tax: 0, quantity: row.quantity, lineTotal: amount };
+        }),
+      ],
+      payments: payload.payments.map((part, index) => ({ id: `p${index}`, mode: part.mode, amount: part.amount, reference: null })),
+      vendor: { shopName: shop.shopName, address: shop.address, phone: shop.phone, gstin: shop.gstin, gstScheme: shop.gstScheme },
+      branch: null,
+    };
+  }
+
   function pay(choice: PaymentChoice) {
-    if (!quote) return;
+    if (!shownQuote) return;
+    if (!online) return billOffline(choice);
+    const quote = shownQuote;
     const { input } = billInput(branchId, bag);
     startSaving(async () => {
-      const result = await saveBill({ ...input, clientId: bag.clientId, expectedTotal: quote.bill.total, ...choice, customerName: choice.customerName || undefined, customerPhone: choice.customerPhone || undefined });
+      let result: Awaited<ReturnType<typeof saveBill>>;
+      try {
+        result = await saveBill({ ...input, clientId: bag.clientId, series: device?.series, expectedTotal: quote.bill.total, ...choice, customerName: choice.customerName || undefined, customerPhone: choice.customerPhone || undefined });
+      } catch (error) {
+        // The connection dropped mid-save: bill it offline with the same clientId, so a save that did land is not doubled.
+        if (isNetworkError(error)) {
+          setOnline(false);
+          return billOffline(choice);
+        }
+        throw error;
+      }
       if (!result.ok) {
         toast.error(result.message);
         // The total moved (stock or price): show the new one before taking money again.
@@ -193,6 +422,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
       }
       setPaying(false);
       closeTab(bag.id);
+      if (device) rememberDevice(noteOnlineNumber(device, result.data.number));
       toast.success(`Bill ${result.data.number} saved`);
       window.open(`/vendor/receipt/${result.data.id}?print=1`, "_blank", "noopener,width=420,height=720");
       reloadCatalog();
@@ -201,10 +431,37 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   }
 
   const quoteFor = (lineId: string) => {
-    const index = quote?.lineIds.indexOf(lineId) ?? -1;
-    return index >= 0 ? quote!.bill.lines[index] : undefined;
+    const index = shownQuote?.lineIds.indexOf(lineId) ?? -1;
+    return index >= 0 ? shownQuote!.bill.lines[index] : undefined;
   };
-  const bill = bagEmpty ? undefined : quote?.bill;
+  const bill = bagEmpty ? undefined : shownQuote?.bill;
+
+  const pending = queue.filter((item) => item.status === "pending");
+  const failed = queue.filter((item) => item.status === "failed");
+  const banner =
+    !online || pending.length > 0 || failed.length > 0 ? (
+      <div className={`flex flex-col gap-2 rounded-control border px-4 py-2 text-sm ${!online ? "border-danger bg-danger-soft" : "border-brand-200 bg-brand-50"}`} role="status">
+        <p className="font-semibold">
+          {!online ? "Offline. Bills are saved on this laptop and sync when the internet is back." : syncing ? "Syncing offline work…" : pending.length ? `${pending.length} waiting to sync` : ""}
+          {!online && pending.length ? ` ${pending.length} waiting.` : ""}
+        </p>
+        {failed.map((item) => (
+          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-danger">
+              {item.label}: {item.error}
+            </span>
+            <span className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setQueue(() => { const next = loadQueue(branchId).map((row) => (row.id === item.id ? { ...row, status: "pending" as const, error: undefined } : row)); saveQueue(branchId, next); return next; })}>
+                Retry
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setQueue(() => { const next = loadQueue(branchId).filter((row) => row.id !== item.id); saveQueue(branchId, next); return next; })}>
+                Discard
+              </Button>
+            </span>
+          </div>
+        ))}
+      </div>
+    ) : null;
 
   const modeBar = (
     <div className="flex flex-wrap items-center gap-2">
@@ -223,6 +480,8 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
         ))}
       </div>
       <span className="flex-1" />
+      {device ? <span className="text-xs text-ink-500">Counter {device.series}</span> : null}
+      <span className={`size-2.5 rounded-full ${online ? "bg-success" : "bg-danger"}`} aria-label={online ? "Online" : "Offline"} />
       {branches.length > 1 ? (
         <Select aria-label="Branch" value={branchId} onChange={(event) => switchBranch(event.target.value)} className="w-auto">
           {branches.map((branch) => (
@@ -239,6 +498,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
     return (
       <div className="flex flex-col gap-4">
         {modeBar}
+        {banner}
         <PickupPanel key={branchId} branchId={branchId} upiId={upiId} shopName={shopName} />
       </div>
     );
@@ -248,7 +508,17 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
     return (
       <div className="flex flex-col gap-4">
         {modeBar}
-        <StockPanel key={`${mode}-${branchId}`} kind={mode === "IN" ? "in" : "out"} branchId={branchId} catalog={catalog} onSaved={reloadCatalog} onLinked={learned} />
+        {banner}
+        <StockPanel
+          key={`${mode}-${branchId}`}
+          kind={mode === "IN" ? "in" : "out"}
+          branchId={branchId}
+          catalog={catalog}
+          online={online}
+          onSaved={reloadCatalog}
+          onQueued={(items) => setQueue(items)}
+          onLinked={learned}
+        />
       </div>
     );
   }
@@ -256,6 +526,9 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   return (
     <div className="flex flex-col gap-4">
       {modeBar}
+      {banner}
+      <DeviceDialog open={!device} pending={naming} onSave={(series) => void nameDevice(series)} />
+      {printBill ? <OfflinePrint bill={printBill} onDone={() => setPrintBill(null)} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {state.bags.map((row) => (
           <span key={row.id} className={`inline-flex items-center rounded-full border ${row.id === bag.id ? "border-brand-600 bg-brand-500 text-ink-900" : "border-line bg-surface"}`}>
@@ -494,6 +767,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
         billRef={bag.label}
         customer={{ name: bag.customerName, phone: bag.customerPhone }}
         pending={saving}
+        offline={!online}
         onClose={() => setPaying(false)}
         onPay={pay}
       />

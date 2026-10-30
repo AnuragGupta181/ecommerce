@@ -10,7 +10,9 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { formatDate, formatINR, formatQuantity, paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { PosItem, StockBatch } from "@/lib/marketplace-types";
+import { enqueue, isNetworkError, type QueueItem } from "@/lib/pos-offline";
 import { LinkCodeDialog } from "./link-code-dialog";
+import { MismatchCard } from "./mismatch-card";
 
 type InLine = { id: string; listingId: string; quantity: string; batchNo: string; mfgDate: string; expiryDate: string; costPrice: string; mrp: string; salePrice: string; hold: boolean };
 type OutLine = { id: string; listingId: string; quantity: string; batchId: string };
@@ -41,7 +43,23 @@ const reasons: { value: StockOutReason; label: string }[] = [
 ];
 
 /** Counter stock in (a supplier delivery) or stock out (damage, own use), scanned line by line and saved at once. */
-export function StockPanel({ kind, branchId, catalog, onSaved, onLinked }: { kind: "in" | "out"; branchId: string; catalog: PosItem[]; onSaved: () => void; onLinked: (item: PosItem) => void }) {
+export function StockPanel({
+  kind,
+  branchId,
+  catalog,
+  online,
+  onSaved,
+  onQueued,
+  onLinked,
+}: {
+  kind: "in" | "out";
+  branchId: string;
+  catalog: PosItem[];
+  online: boolean;
+  onSaved: () => void;
+  onQueued: (queue: QueueItem[]) => void;
+  onLinked: (item: PosItem) => void;
+}) {
   const [session, setSession] = useState<Session>(() => load(kind, branchId));
   const [query, setQuery] = useState("");
   const [unknown, setUnknown] = useState<string | null>(null);
@@ -92,11 +110,16 @@ export function StockPanel({ kind, branchId, catalog, onSaved, onLinked }: { kin
   const patchIn = (lineId: string, change: Partial<InLine>) => setSession((current) => ({ ...current, inLines: current.inLines.map((row) => (row.id === lineId ? { ...row, ...change } : row)) }));
   const patchOut = (lineId: string, change: Partial<OutLine>) => setSession((current) => ({ ...current, outLines: current.outLines.map((row) => (row.id === lineId ? { ...row, ...change } : row)) }));
 
+  function queueIt(payload: unknown) {
+    onQueued(enqueue(branchId, { kind: kind === "in" ? "stock-in" : "stock-out", payload, label: `${kind === "in" ? "Stock in" : "Stock out"} · ${lines.length} line${lines.length === 1 ? "" : "s"}` }));
+    toast.success("Saved on this laptop. It syncs when the internet is back.");
+    setSession(blank());
+  }
+
   async function save() {
-    setSaving(true);
-    const result =
+    const payload =
       kind === "in"
-        ? await saveStockIn({
+        ? {
             branchId,
             supplier: optional(session.supplier),
             invoiceNo: optional(session.invoiceNo),
@@ -112,8 +135,18 @@ export function StockPanel({ kind, branchId, catalog, onSaved, onLinked }: { kin
               salePrice: optionalPaise(row.salePrice),
               hold: row.hold,
             })),
-          })
-        : await saveStockOut({ branchId, reason: session.reason, note: optional(session.note), lines: session.outLines.map((row) => ({ listingId: row.listingId, quantity: Number(row.quantity) || 0, batchId: row.batchId || undefined })) });
+          }
+        : { branchId, reason: session.reason, note: optional(session.note), lines: session.outLines.map((row) => ({ listingId: row.listingId, quantity: Number(row.quantity) || 0, batchId: row.batchId || undefined })) };
+    if (!online) return queueIt(payload);
+    setSaving(true);
+    let result: Awaited<ReturnType<typeof saveStockIn>> | Awaited<ReturnType<typeof saveStockOut>>;
+    try {
+      result = kind === "in" ? await saveStockIn(payload as Parameters<typeof saveStockIn>[0]) : await saveStockOut(payload as Parameters<typeof saveStockOut>[0]);
+    } catch (error) {
+      setSaving(false);
+      if (isNetworkError(error)) return queueIt(payload);
+      throw error;
+    }
     setSaving(false);
     if (!result.ok) return toast.error(result.message);
     if (kind === "out" && "loss" in result.data) toast.success(`Removed. Loss at cost ${result.data.lossKnown ? formatINR(result.data.loss) : `${formatINR(result.data.loss)}+ (some batches have no cost)`}`);
@@ -127,6 +160,7 @@ export function StockPanel({ kind, branchId, catalog, onSaved, onLinked }: { kin
 
   return (
     <div className="flex flex-col gap-4">
+      {kind === "in" && online ? <MismatchCard /> : null}
       <section className="grid gap-3 rounded-card border border-line bg-surface p-4 sm:grid-cols-3">
         {kind === "in" ? (
           <>

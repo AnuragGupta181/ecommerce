@@ -40,6 +40,7 @@ export function PaymentDialog({
   billRef,
   customer,
   pending,
+  offline = false,
   onClose,
   onPay,
 }: {
@@ -50,6 +51,8 @@ export function PaymentDialog({
   billRef: string;
   customer: { name: string; phone: string };
   pending: boolean;
+  /** No internet: coins cannot be checked, so they are hidden. */
+  offline?: boolean;
   onClose: () => void;
   onPay: (choice: PaymentChoice) => void;
 }) {
@@ -162,11 +165,15 @@ export function PaymentDialog({
                     setPhone(event.target.value);
                     setAccount(null);
                   }}
-                  onBlur={() => void lookUp()}
+                  onBlur={() => {
+                    if (!offline) void lookUp();
+                  }}
                 />
-                <Button variant="outline" pending={looking} onClick={() => void lookUp()}>
-                  Coins
-                </Button>
+                {offline ? null : (
+                  <Button variant="outline" pending={looking} onClick={() => void lookUp()}>
+                    Coins
+                  </Button>
+                )}
               </span>
             </Field>
             {account ? (

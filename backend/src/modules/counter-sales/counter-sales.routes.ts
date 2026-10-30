@@ -2,11 +2,11 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { vendorOnly } from "../../shared/middleware/auth.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
-import { counterQuoteSchema, counterSaleSchema, linkBarcodeSchema, posCatalogQuery, posCustomerQuery, posLookupQuery, stockInSchema, stockOutSchema } from "./counter-sales.schema.js";
+import { counterQuoteSchema, counterSaleSchema, linkBarcodeSchema, posCatalogQuery, posCustomerQuery, posLookupQuery, posSeriesQuery, resolveMismatchSchema, stockInSchema, stockOutSchema } from "./counter-sales.schema.js";
 import { linkBarcode, stockIn, stockOut } from "./pos-stock.service.js";
 import { listPickups, sweepPickups } from "../orders/pickup.service.js";
 import { counterSaleListQuery, listCounterSales } from "./counter-sales.service.js";
-import { createCounterBill, getCounterSale, posCatalog, posCustomer, posLookup, quoteCounterBill } from "./pos.service.js";
+import { createCounterBill, getCounterSale, listMismatches, posCatalog, posCustomer, posLookup, posSeries, quoteCounterBill, resolveMismatch } from "./pos.service.js";
 
 const actorOf = (req: Request) => {
   const auth = requireUser(req);
@@ -52,6 +52,20 @@ vendorPosRouter.get("/pickups", async (req: Request, res: Response) => {
   // Reminders and cancellations also run here, so a shop without frequent cron still sees them.
   await sweepPickups(new Date(), { vendorId });
   res.json(ok(await listPickups(vendorId, typeof req.query.branchId === "string" ? req.query.branchId : undefined)));
+});
+
+vendorPosRouter.get("/series", async (req: Request, res: Response) => {
+  const { series } = posSeriesQuery.parse(req.query);
+  res.json(ok(await posSeries(requireVendorId(req), series)));
+});
+
+vendorPosRouter.get("/mismatches", async (req: Request, res: Response) => {
+  res.json(ok(await listMismatches(requireVendorId(req), { open: req.query.all !== "1" })));
+});
+
+vendorPosRouter.post("/mismatches/:id/resolve", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await resolveMismatch(requireVendorId(req), id, resolveMismatchSchema.parse(req.body ?? {}).note, actorOf(req))));
 });
 
 vendorPosRouter.get("/lookup", async (req: Request, res: Response) => {
