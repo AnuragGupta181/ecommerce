@@ -13,7 +13,9 @@
       "CLAUDE.md",
       "docs/ARCHITECTURE.md",
       "docs/PLAN.md",
-      "docs/TESTING.md"
+      "docs/TESTING.md",
+      "docs/**",
+      "frontend/**"
     ],
     "deny": [
       ".env",
