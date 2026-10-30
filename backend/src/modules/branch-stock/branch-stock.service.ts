@@ -29,7 +29,7 @@ async function lockListing(db: Db, listingId: string) {
   if (count === 0) throw AppError.notFound("Listing");
 }
 
-type BatchPart = { batchId: string; batchDelta: number; sellable: boolean };
+type BatchPart = { batchId: string; batchDelta: number; sellable: boolean; costPrice: number | null };
 
 const toSellable = (batch: { id: string; qtyLeft: number; expiryDate: Date | null; receivedAt: Date }): SellableBatch => ({
   id: batch.id,
@@ -41,15 +41,16 @@ const toSellable = (batch: { id: string; qtyLeft: number; expiryDate: Date | nul
 async function takeFromBatches(db: Db, listingId: string, quantity: number): Promise<BatchPart[]> {
   const batches = await db.stockBatch.findMany({
     where: { branchStockId: listingId, status: "ACTIVE", qtyLeft: { gt: 0 } },
-    select: { id: true, qtyLeft: true, expiryDate: true, receivedAt: true },
+    select: { id: true, qtyLeft: true, expiryDate: true, receivedAt: true, costPrice: true },
   });
+  const costOf = new Map(batches.map((batch) => [batch.id, batch.costPrice]));
   const plan = planTake(batches.map(toSellable), quantity, todayIST());
   // The listing count can still include batches past expiry that the daily job has not retired yet.
   if (!plan) throw new AppError("OUT_OF_STOCK", "Not enough stock", { listingId });
   for (const take of plan) {
     await db.stockBatch.update({ where: { id: take.batchId }, data: { qtyLeft: { decrement: take.quantity } } });
   }
-  return plan.map((take) => ({ batchId: take.batchId, batchDelta: -take.quantity, sellable: true }));
+  return plan.map((take) => ({ batchId: take.batchId, batchDelta: -take.quantity, sellable: true, costPrice: costOf.get(take.batchId) ?? null }));
 }
 
 /**
@@ -69,9 +70,9 @@ async function putIntoBatches(db: Db, change: ListingStockChange, costPrice: num
     const owed = outstandingByBatch(moves.flatMap((move) => (move.batchId && move.batchDelta !== null ? [{ batchId: move.batchId, batchDelta: move.batchDelta }] : [])));
     const plan = planReturn(owed, rest);
     for (const put of plan.puts) {
-      const batch = await db.stockBatch.update({ where: { id: put.batchId }, data: { qtyLeft: { increment: put.quantity } }, select: { status: true } });
+      const batch = await db.stockBatch.update({ where: { id: put.batchId }, data: { qtyLeft: { increment: put.quantity } }, select: { status: true, costPrice: true } });
       // A return into an expired or held batch is counted but not put back on sale.
-      parts.push({ batchId: put.batchId, batchDelta: put.quantity, sellable: batch.status === "ACTIVE" });
+      parts.push({ batchId: put.batchId, batchDelta: put.quantity, sellable: batch.status === "ACTIVE", costPrice: batch.costPrice });
     }
     rest = plan.rest;
   }
@@ -79,7 +80,7 @@ async function putIntoBatches(db: Db, change: ListingStockChange, costPrice: num
     const batch = await db.stockBatch.create({
       data: { branchStockId: change.listingId, qtyReceived: rest, qtyLeft: rest, costPrice, note: change.reason ?? null, createdById: change.actorId ?? null },
     });
-    parts.push({ batchId: batch.id, batchDelta: rest, sellable: true });
+    parts.push({ batchId: batch.id, batchDelta: rest, sellable: true, costPrice });
   }
   return parts;
 }
@@ -123,6 +124,7 @@ export async function applyListingStockChange(db: Db, change: ListingStockChange
     stockAfter,
     lowStockThreshold: listing.lowStockThreshold,
     crossedLow: sellableDelta < 0 && listing.stock > listing.lowStockThreshold && stockAfter <= listing.lowStockThreshold,
+    batches: parts.map((part) => ({ batchId: part.batchId, quantity: Math.abs(part.batchDelta), costPrice: part.costPrice })),
   };
 }
 
@@ -378,24 +380,44 @@ export async function listListingMovements(scope: { vendorId?: string }, listing
   return { items, meta: pageMeta(query, total) };
 }
 
+/**
+ * Goods on hand valued at each batch's own cost, or the selling price where a batch has none.
+ * Held batches count: the vendor has paid for them even though they are not on sale yet.
+ */
+export async function stockValueByListing(db: Db, listings: Prisma.BranchVariantStockWhereInput): Promise<Map<string, number>> {
+  const batches = await db.stockBatch.findMany({
+    where: { status: { in: ["ACTIVE", "ON_HOLD"] }, qtyLeft: { gt: 0 }, branchStock: listings },
+    select: { branchStockId: true, qtyLeft: true, costPrice: true, branchStock: { select: { price: true } } },
+  });
+  const value = new Map<string, number>();
+  for (const batch of batches) {
+    value.set(batch.branchStockId, (value.get(batch.branchStockId) ?? 0) + batch.qtyLeft * (batch.costPrice ?? batch.branchStock.price));
+  }
+  return value;
+}
+
 export async function stockSummary(scope: { vendorId?: string; branchId?: string }) {
   const base: Prisma.BranchVariantStockWhereInput = {
     isAvailable: true,
     ...(scope.vendorId ? { branch: { vendorId: scope.vendorId } } : {}),
     ...(scope.branchId ? { branchId: scope.branchId } : {}),
   };
-  const [low, out, units, valueRows] = await Promise.all([
+  const [low, out, units, held, value] = await Promise.all([
     prisma.branchVariantStock.count({ where: { ...base, stock: { gt: 0, lte: prisma.branchVariantStock.fields.lowStockThreshold } } }),
     prisma.branchVariantStock.count({ where: { ...base, stock: 0 } }),
     prisma.branchVariantStock.aggregate({ where: base, _sum: { stock: true } }),
-    prisma.branchVariantStock.findMany({ where: { ...base, stock: { gt: 0 } }, select: { stock: true, costPrice: true, price: true } }),
+    prisma.stockBatch.aggregate({ where: { status: "ON_HOLD", branchStock: base }, _sum: { qtyLeft: true } }),
+    stockValueByListing(prisma, base),
   ]);
   return {
     lowStock: low,
     outOfStock: out,
+    /** On sale. */
     totalUnits: units._sum.stock ?? 0,
-    /** Stock valued at cost where the vendor set one, else at selling price. */
-    stockValue: valueRows.reduce((sum, row) => sum + row.stock * (row.costPrice ?? row.price), 0),
+    /** Received but held off sale. */
+    heldUnits: held._sum.qtyLeft ?? 0,
+    /** On sale and held, at each batch's cost. */
+    stockValue: [...value.values()].reduce((sum, amount) => sum + amount, 0),
   };
 }
 

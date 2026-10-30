@@ -115,7 +115,7 @@ export type VendorDashboard = {
   shop: { shopName: string; status: VendorStatus; rejectionReason: string | null; subscriptionsEnabled: boolean; commissionBps: number };
   today: { date: string; newOrders: number; toConfirm: number; toPack: number; toDispatch: number; outForDelivery: number; dropsScheduled: number; dropsDelivered: number };
   period: { days: number; ordersDelivered: number; sales: number; earnings: number; commission: number };
-  stock: { lowStock: number; outOfStock: number; totalUnits: number; stockValue: number };
+  stock: ListingSummary;
   unreadMessages: number;
   openTickets: number;
   activeSubscribers: number;
@@ -141,7 +141,16 @@ export type Listing = {
   product: { id: string; name: string; slug: string; isActive: boolean; category: string; imageUrl: string | null; ownedByVendor: boolean };
 };
 
-export type ListingSummary = { lowStock: number; outOfStock: number; totalUnits: number; stockValue: number };
+export type ListingSummary = {
+  lowStock: number;
+  outOfStock: number;
+  /** On sale. */
+  totalUnits: number;
+  /** Received but held off sale. */
+  heldUnits: number;
+  /** On sale and held, at each batch's cost (selling price where a batch has none). */
+  stockValue: number;
+};
 
 export type ListingMovement = {
   id: string;

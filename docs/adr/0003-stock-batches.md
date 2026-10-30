@@ -44,8 +44,9 @@ which customer got which batch.
   shows several rows when one change spans batches. Old code running during a deploy can drift
   the invariant; the next sale that runs short fails with `OUT_OF_STOCK` instead of overselling.
 - Follow-up tasks (see PLAN.md, Stock batches):
-  - Phase 2: `OrderItemBatch` with per-batch price and cost, `OrderItem.costPrice` as the batch
-    total, quote check (`PRICE_CHANGED`) at order placement.
+  - Phase 2 (done): `OrderItemBatch` with per-batch price and cost; an exact `costTotal` on order,
+    counter-sale and subscription lines (`costPrice` stays as the rounded per-unit figure), so
+    profit is never off by rounding; quote check (`PRICE_CHANGED`) at order placement.
   - Phase 3: batch `salePrice` in `pricing.ts` with the bill split per batch; listing price
     updates checked against ACTIVE batches' MRP; catalog cache invalidation.
   - Phase 4: daily job marks expired batches and alerts vendors; write-off and recall.

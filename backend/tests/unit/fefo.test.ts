@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "../../src/modules/branch-stock/fefo.js";
+import { batchCostTotal, isExpiredOn, unitCost, outstandingByBatch, planReturn, planTake, type SellableBatch } from "../../src/modules/branch-stock/fefo.js";
 
 const TODAY = "2026-11-01";
 const batch = (id: string, qtyLeft: number, expiryDate: string | null, receivedAt = "2026-10-01"): SellableBatch => ({
@@ -78,3 +78,21 @@ describe("returns", () => {
     expect(planReturn([], 2)).toEqual({ puts: [], rest: 2 });
   });
 });
+
+describe("batch cost", () => {
+  it("sums the exact cost of a split sale", () => {
+    expect(batchCostTotal([{ quantity: 2, costPrice: 7_000 }, { quantity: 3, costPrice: 7_500 }])).toBe(36_500);
+    expect(batchCostTotal([])).toBe(0);
+  });
+
+  it("reports no cost when any batch has none, rather than a partial one", () => {
+    expect(batchCostTotal([{ quantity: 2, costPrice: 7_000 }, { quantity: 1, costPrice: null }])).toBeNull();
+  });
+
+  it("rounds the per-unit cost for display only", () => {
+    expect(unitCost(36_500, 5)).toBe(7_300);
+    expect(unitCost(10_000, 3)).toBe(3_333);
+    expect(unitCost(null, 3)).toBeNull();
+  });
+});
+

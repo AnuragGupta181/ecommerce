@@ -200,3 +200,78 @@ describe("manual adjustments", () => {
     expect((await api().post(batchesUrl()).set(admin.auth).send({ quantity: 1 })).status).toBe(403);
   });
 });
+
+describe("cost and price per batch", () => {
+  let costListingId: string;
+  let costVariantId: string;
+  let oldBatchId: string;
+  let newBatchId: string;
+
+  beforeAll(async () => {
+    const category = await api().post("/api/v1/admin/categories").set(admin.auth).send({ name: unique("Biscuits ") });
+    const product = await api()
+      .post("/api/v1/admin/products")
+      .set(admin.auth)
+      .send({ name: unique("Cream Biscuit "), categoryId: category.body.data.id, variants: [{ sku: unique("BIS-"), mrp: 11_000, price: 10_000, stock: 0 }] });
+    costVariantId = product.body.data.variants[0].id;
+    costListingId = await listAtShop(vendor, costVariantId, { price: 10_000, mrp: 11_000, stock: 0 });
+    const receiveInto = (body: object) => api().post(`/api/v1/vendor/listings/${costListingId}/batches`).set(vendor.auth).send(body).expect(201);
+    oldBatchId = (await receiveInto({ quantity: 2, expiryDate: addDays(today, 10), costPrice: 7_000 })).body.data.batch.id;
+    newBatchId = (await receiveInto({ quantity: 10, expiryDate: addDays(today, 60), costPrice: 7_500 })).body.data.batch.id;
+  });
+
+  it("records which batches filled an order line, at each batch's cost", async () => {
+    const placed = await api()
+      .post("/api/v1/orders")
+      .set(customer.auth)
+      .send({ addressId, paymentMethod: "COD", items: [{ variantId: costVariantId, quantity: 5 }] })
+      .expect(201);
+    const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId: placed.body.data.id }, include: { batches: true } });
+    // 2 × ₹70 from the old batch + 3 × ₹75 from the new one.
+    expect(item.costTotal).toBe(2 * 7_000 + 3 * 7_500);
+    expect(item.costPrice).toBe(7_300);
+    expect(item.batches.map((row) => [row.batchId, row.quantity, row.unitPrice, row.costPrice]).sort()).toEqual(
+      [
+        [oldBatchId, 2, 10_000, 7_000],
+        [newBatchId, 3, 10_000, 7_500],
+      ].sort(),
+    );
+
+    const view = await api().get(`/api/v1/orders/${placed.body.data.id}`).set(customer.auth).expect(200);
+    expect(view.body.data.items[0].costTotal).toBeUndefined();
+    expect(view.body.data.items[0].costPrice).toBeUndefined();
+  });
+
+  it("costs a counter bill from the batch it took", async () => {
+    const bill = await api()
+      .post("/api/v1/vendor/counter-sales")
+      .set(vendor.auth)
+      .send({ branchId: vendor.branchId, items: [{ listingId: costListingId, quantity: 2 }] })
+      .expect(201);
+    const line = await prisma.counterSaleItem.findFirstOrThrow({ where: { saleId: bill.body.data.id } });
+    expect(line).toMatchObject({ costTotal: 2 * 7_500, costPrice: 7_500 });
+  });
+
+  it("values stock at each batch's cost, held batches included", async () => {
+    await api().post(`/api/v1/vendor/listings/${costListingId}/batches`).set(vendor.auth).send({ quantity: 4, costPrice: 8_000, hold: true }).expect(201);
+    const before = await api().get(`/api/v1/vendor/listings/summary?branchId=${vendor.branchId}`).set(vendor.auth).expect(200);
+    expect(before.body.data.heldUnits).toBeGreaterThanOrEqual(4);
+    const without = await prisma.stockBatch.findMany({ where: { branchStock: { branchId: vendor.branchId }, status: { in: ["ACTIVE", "ON_HOLD"] } }, include: { branchStock: true } });
+    expect(before.body.data.stockValue).toBe(without.reduce((sum, batch) => sum + batch.qtyLeft * (batch.costPrice ?? batch.branchStock.price), 0));
+  });
+
+  it("refuses an order whose total moved after the customer saw it", async () => {
+    const body = { addressId, paymentMethod: "COD", items: [{ variantId: costVariantId, quantity: 1 }] };
+    const quote = await api().post("/api/v1/orders/quote").set(customer.auth).send({ addressId, items: body.items }).expect(200);
+    const payable: number = quote.body.data.summary.payable;
+
+    const stale = await api().post("/api/v1/orders").set(customer.auth).send({ ...body, expectedPayable: payable + 100 });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error).toMatchObject({ code: "PRICE_CHANGED", details: { payable } });
+
+    const fresh = await api().post("/api/v1/orders").set(customer.auth).send({ ...body, expectedPayable: payable });
+    expect(fresh.status).toBe(201);
+    expect(fresh.body.data.payable).toBe(payable);
+  });
+});
+

@@ -7,6 +7,7 @@ import { inBackground, notifyOrderPlaced } from "../../integrations/notify/index
 import { nextNumber } from "../documents/numbering.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
+import { batchCostTotal, unitCost } from "../branch-stock/fefo.js";
 import { buildQuote, loadLines, loadShop } from "../cart/quote.js";
 import { addressPoint, customerPoint } from "../geo/customer-point.js";
 import type { Point } from "../geo/geo.types.js";
@@ -118,14 +119,13 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
       const { summary, coupon, shop, distanceKm, deliverable } = await buildQuote(tx, userId, branch, point, lines, input, true);
       if (!shop.isOpen) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} is closed right now${shop.statusMessage ? ` (${shop.statusMessage})` : ""}`);
       if (!deliverable) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not deliver this far. Choose a nearer shop.`);
+      // Stock, offers or fees moved since the customer saw the total; never charge a number they did not see.
+      if (input.expectedPayable !== undefined && input.expectedPayable !== summary.payable) {
+        throw new AppError("PRICE_CHANGED", "Prices changed since you opened checkout. Check the new total and place the order again.", { payable: summary.payable });
+      }
 
       const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true } });
       const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
-      const costs = await tx.branchVariantStock.findMany({
-        where: { branchId, variantId: { in: lines.map((line) => line.variant.id) } },
-        select: { variantId: true, costPrice: true },
-      });
-      const costOf = new Map(costs.map((row) => [row.variantId, row.costPrice]));
 
       const created = await tx.order.create({
         data: {
@@ -165,21 +165,6 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           customerNote: input.note,
           idempotencyKey,
           requestHash: idempotencyKey ? requestHash : undefined,
-          items: {
-            create: lines.map((line) => ({
-              productId: line.product.id,
-              variantId: line.variant.id,
-              productName: line.product.name,
-              variantLabel: line.variant.label,
-              sku: line.variant.sku,
-              imageUrl: line.product.imageUrl,
-              mrp: line.variant.mrp,
-              price: line.variant.price,
-              costPrice: costOf.get(line.variant.id) ?? null,
-              quantity: line.quantity,
-              lineTotal: line.lineTotal,
-            })),
-          },
           history: { create: { status: "PLACED", actorId: userId, actorRole: "CUSTOMER" } },
         },
       });
@@ -194,6 +179,27 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           actorId: userId,
         });
         if (change?.crossedLow) lowStock.push(change);
+        // Cost comes from the batches the units actually left, so profit is exact per sale.
+        const splits = change?.batches ?? [];
+        const costTotal = batchCostTotal(splits);
+        await tx.orderItem.create({
+          data: {
+            orderId: created.id,
+            productId: line.product.id,
+            variantId: line.variant.id,
+            productName: line.product.name,
+            variantLabel: line.variant.label,
+            sku: line.variant.sku,
+            imageUrl: line.product.imageUrl,
+            mrp: line.variant.mrp,
+            price: line.variant.price,
+            costPrice: unitCost(costTotal, line.quantity),
+            costTotal,
+            quantity: line.quantity,
+            lineTotal: line.lineTotal,
+            batches: { create: splits.map((split) => ({ batchId: split.batchId, quantity: split.quantity, unitPrice: line.variant.price, costPrice: split.costPrice })) },
+          },
+        });
         await tx.product.update({ where: { id: line.product.id }, data: { soldCount: { increment: line.quantity } } });
       }
 
@@ -294,7 +300,7 @@ export async function getOrder(userId: string, orderId: string) {
 
   return {
     ...visible,
-    items: order.items.map(({ product, costPrice: _cost, ...item }) => ({
+    items: order.items.map(({ product, costPrice: _cost, costTotal: _costTotal, ...item }) => ({
       ...item,
       productSlug: product.slug,
       canReview: order.status === "DELIVERED" && !reviewedIds.has(item.productId),

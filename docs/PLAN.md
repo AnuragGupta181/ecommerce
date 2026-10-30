@@ -300,7 +300,8 @@ Build a whole phase, then test it; run the smoke test before every push.
 ## Phase 17 — Stock batches, expiry and cost (ADR 0003)
 
 - [x] Phase 1: `StockBatch` model, opening-stock migration, FEFO in `branch-stock`, returns to the source batch, receive / hold / release endpoints, unit and integration tests
-- [ ] Phase 2: `OrderItemBatch` (per-batch price and cost), `OrderItem.costPrice` as batch total, counter-sale cost per batch, `PRICE_CHANGED` quote check at order placement
+- [x] Phase 2: `OrderItemBatch` (per-batch price and cost), exact `costTotal` on order, counter-sale and subscription lines, reports and stock value at batch cost, `PRICE_CHANGED` quote check at order placement
+- [ ] Mobile: send `expectedPayable` from checkout and show the new total on `PRICE_CHANGED` (needs `mobile/` write approval)
 - [ ] Phase 3: batch offer price (`salePrice`) in `pricing.ts`, bill split per batch, listing price checked against batch MRP, catalog cache invalidation
 - [ ] Phase 4: daily expiry job (mark `EXPIRED`, near-expiry alerts), write-off and recall, per-product expiry tracking flag
 - [ ] Phase 5: portal batch screens (receive, hold, release, expiring soon) and app badges (portal movement type already knows `HOLD` / `RELEASE`)

@@ -11,4 +11,14 @@ export type ListingStockChange = {
   actorId?: string;
 };
 
-export type StockChangeResult = { listingId: string; stockAfter: number; lowStockThreshold: number; crossedLow: boolean };
+/** Units one change took from or put into a batch, with that batch's cost per unit. */
+export type BatchSplit = { batchId: string; quantity: number; costPrice: number | null };
+
+export type StockChangeResult = {
+  listingId: string;
+  stockAfter: number;
+  lowStockThreshold: number;
+  crossedLow: boolean;
+  /** Per batch, in the order taken (sales) or put back (returns). */
+  batches: BatchSplit[];
+};

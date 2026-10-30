@@ -9,6 +9,7 @@ import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
+import { batchCostTotal, unitCost } from "../branch-stock/fefo.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { optionalDayRange } from "../../shared/utils/day-range.js";
 
@@ -47,7 +48,7 @@ export async function createCounterSale(vendorId: string, input: CounterSaleInpu
   const sale = await prisma.$transaction(async (tx) => {
     const listings = await tx.branchVariantStock.findMany({
       where: { id: { in: input.items.map((item) => item.listingId) }, branchId: input.branchId },
-      select: { id: true, price: true, costPrice: true, variant: { select: { label: true, product: { select: { name: true } } } } },
+      select: { id: true, price: true, variant: { select: { label: true, product: { select: { name: true } } } } },
     });
     const byId = new Map(listings.map((listing) => [listing.id, listing]));
     const lines = input.items.map((item) => {
@@ -59,15 +60,30 @@ export async function createCounterSale(vendorId: string, input: CounterSaleInpu
         productName: listing.variant.product.name,
         variantLabel: listing.variant.label,
         price,
-        costPrice: listing.costPrice,
         quantity: item.quantity,
         lineTotal: price * item.quantity,
       };
     });
 
+    // Stock leaves first so each line's cost comes from the batches it was taken from.
+    const number = await nextNumber(tx, "BILL");
+    const items = [];
+    for (const line of lines) {
+      const change = await applyListingStockChange(tx, {
+        listingId: line.listingId,
+        delta: -line.quantity,
+        type: "COUNTER_SALE",
+        reason: `Counter bill ${number}`,
+        actorId: actor.id,
+      });
+      if (change?.crossedLow) lowStock.push(change);
+      const costTotal = batchCostTotal(change?.batches ?? []);
+      items.push({ ...line, costPrice: unitCost(costTotal, line.quantity), costTotal });
+    }
+
     const created = await tx.counterSale.create({
       data: {
-        number: await nextNumber(tx, "BILL"),
+        number,
         vendorId,
         branchId: input.branchId,
         customerName: input.customerName,
@@ -75,20 +91,10 @@ export async function createCounterSale(vendorId: string, input: CounterSaleInpu
         total: lines.reduce((sum, line) => sum + line.lineTotal, 0),
         method: input.method,
         createdById: actor.id,
-        items: { create: lines },
+        items: { create: items },
       },
       include: { items: true },
     });
-    for (const line of lines) {
-      const change = await applyListingStockChange(tx, {
-        listingId: line.listingId,
-        delta: -line.quantity,
-        type: "COUNTER_SALE",
-        reason: `Counter bill ${created.number}`,
-        actorId: actor.id,
-      });
-      if (change?.crossedLow) lowStock.push(change);
-    }
     await audit(tx, actor, { action: "counter_sale.create", entity: "counter_sale", entityId: created.id, vendorId, data: { total: created.total } });
     return created;
   });

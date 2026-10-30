@@ -37,6 +37,8 @@ export const placeOrderSchema = z.object({
   addressId: z.string().min(1),
   paymentMethod: z.enum(["COD", "UPI_ON_DELIVERY"]),
   note: z.string().trim().max(300).optional(),
+  /** The quote's `payable` the customer agreed to; a different server total fails with PRICE_CHANGED. Optional for older app builds. */
+  expectedPayable: z.number().int().min(0).optional(),
 });
 
 /** `Idempotency-Key` header: one value per checkout attempt, reused on retry. Optional for older app builds. */

@@ -522,17 +522,40 @@ model OrderItem {
   imageUrl     String?
   mrp          Int
   price        Int
-  /// Vendor cost at order time, for profit reports (null when the vendor never set one).
+  /// Vendor cost per unit at order time, for display: costTotal / quantity, rounded.
   costPrice    Int?
+  /// Exact cost of the units sold, summed over the batches they came from (paise).
+  /// Null when any of those batches has no cost, or for orders placed before batches.
+  costTotal    Int?
   quantity     Int
   lineTotal    Int
 
-  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
-  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order   Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batches OrderItemBatch[]
 
   @@index([orderId])
   @@index([productId])
+}
+
+/// Which batches an order line was filled from, at what price and cost. A recall finds its
+/// customers here; batches with sales can never be deleted.
+model OrderItemBatch {
+  id          String @id @default(cuid())
+  orderItemId String
+  batchId     String
+  quantity    Int
+  /// Selling price per unit for the units from this batch (paise).
+  unitPrice   Int
+  /// The batch's cost per unit at sale time (paise).
+  costPrice   Int?
+
+  orderItem OrderItem  @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  batch     StockBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([orderItemId])
+  @@index([batchId])
 }
 
 model OrderStatusHistory {
@@ -859,6 +882,7 @@ model StockBatch {
 
   branchStock BranchVariantStock    @relation(fields: [branchStockId], references: [id], onDelete: Cascade)
   movements   BranchStockMovement[]
+  orderItems  OrderItemBatch[]
 
   @@index([branchStockId, status, expiryDate])
 }
@@ -1076,6 +1100,8 @@ model SubscriptionDelivery {
   quantity       Int
   goodsAmount    Int
   deliveryFee    Int
+  /// Exact cost of the delivered units from their batches (paise); set when marked Sent.
+  costTotal      Int?
   deliveredAt    DateTime?
   markedById     String?
   note           String?
@@ -1307,7 +1333,10 @@ model CounterSaleItem {
   productName  String
   variantLabel String
   price        Int
+  /// Cost per unit, for display: costTotal / quantity, rounded.
   costPrice    Int?
+  /// Exact cost of the units sold, summed over their batches (paise).
+  costTotal    Int?
   quantity     Int
   lineTotal    Int
 

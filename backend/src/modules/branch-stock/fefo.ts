@@ -61,3 +61,16 @@ export function planReturn(owed: BatchTake[], quantity: number): { puts: BatchTa
   }
   return { puts, rest: remaining };
 }
+
+/** Exact cost of the units across their batches; null if any batch has no cost, since a partial sum would overstate profit. */
+export function batchCostTotal(splits: { quantity: number; costPrice: number | null }[]): number | null {
+  let total = 0;
+  for (const split of splits) {
+    if (split.costPrice === null) return null;
+    total += split.quantity * split.costPrice;
+  }
+  return total;
+}
+
+/** Cost per unit for display; reports use the exact total. */
+export const unitCost = (total: number | null, quantity: number) => (total === null || quantity === 0 ? null : Math.round(total / quantity));

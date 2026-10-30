@@ -12,6 +12,7 @@ import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
+import { batchCostTotal } from "../branch-stock/fefo.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { todayIST } from "../pricing/subscription.js";
 import { loadLedger } from "./ledger.js";
@@ -169,7 +170,10 @@ export async function markDelivered(scope: { vendorId?: string; riderId?: string
           actorId: actor.id,
         });
         if (change?.crossedLow) lowStock.push(change);
-        await tx.subscriptionDelivery.update({ where: { id }, data: { status: "DELIVERED", deliveredAt: new Date(), markedById: actor.id, note: null } });
+        await tx.subscriptionDelivery.update({
+          where: { id },
+          data: { status: "DELIVERED", deliveredAt: new Date(), markedById: actor.id, note: null, costTotal: batchCostTotal(change?.batches ?? []) },
+        });
         vendorId = row.subscription.vendorId;
       });
       delivered.push(id);

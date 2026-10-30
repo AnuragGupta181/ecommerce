@@ -55,8 +55,8 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
         }
       />
       <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard label="Units in stock" value={formatCount(summary.totalUnits)} />
-        <StatCard label="Stock value" value={formatINR(summary.stockValue)} footnote="at your price" />
+        <StatCard label="Units in stock" value={formatCount(summary.totalUnits)} footnote={summary.heldUnits > 0 ? `+ ${formatCount(summary.heldUnits)} on hold` : undefined} />
+        <StatCard label="Stock value" value={formatINR(summary.stockValue)} footnote="at batch cost, held stock included" />
         <StatCard label="Low stock" value={formatCount(summary.lowStock)} />
         <StatCard label="Out of stock" value={formatCount(summary.outOfStock)} />
       </div>

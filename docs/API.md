@@ -22,7 +22,7 @@
 | `UNAUTHORIZED` | 401 |
 | `FORBIDDEN` | 403 |
 | `NOT_FOUND` | 404 |
-| `CONFLICT`, `OUT_OF_STOCK`, `INVALID_TRANSITION` | 409 |
+| `CONFLICT`, `OUT_OF_STOCK`, `INVALID_TRANSITION`, `PRICE_CHANGED` | 409 |
 | `VALIDATION_ERROR`, `COUPON_INVALID`, `IDEMPOTENCY_KEY_REUSED` | 422 |
 | `RATE_LIMITED` | 429 |
 | `INTERNAL_ERROR` | 500 |
@@ -129,7 +129,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | POST | `/cart/items/:id/save-for-later` | moves to wishlist |
 | DELETE | `/cart` | clear |
 | POST | `/orders/quote` | `{ couponCode?, useCoins?, items? }`: checkout preview (cart or buy-now items) |
-| POST | `/orders` | `{ addressId, paymentMethod: COD \| UPI_ON_DELIVERY, couponCode?, useCoins?, items?, note? }` → `{ id, orderNumber, payable, coinsToEarn }`. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
+| POST | `/orders` | `{ addressId, paymentMethod: COD \| UPI_ON_DELIVERY, couponCode?, useCoins?, items?, note?, expectedPayable? }` → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
 | GET | `/orders?status=active\|delivered\|cancelled\|returns` | order summaries |
 | GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `actions { canCancel, canReturn }` |
 | POST | `/orders/:id/cancel` | `{ reason }`. Allowed in PLACED / CONFIRMED / PACKED |
@@ -163,7 +163,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | PATCH/DELETE | `/categories/:id` | delete blocked while it has products or children |
 | GET/POST, PATCH/DELETE | `/brands`, `/brands/:id` | — |
 | GET | `/inventory?vendorId=&branchId=&categoryId=&status=all\|in\|low\|out&sort=name\|stock&q=` | **read-only** shop stock (no cost prices); stock belongs to vendors. `sort` defaults to `name`; `stock` lists lowest first. A parent `categoryId` includes its sub-categories |
-| GET | `/inventory/summary?vendorId=&branchId=` | `{ lowStock, outOfStock, totalUnits, stockValue }` |
+| GET | `/inventory/summary?vendorId=&branchId=` | `{ lowStock, outOfStock, totalUnits, heldUnits, stockValue }`: `totalUnits` on sale, `heldUnits` received but on hold, `stockValue` both at each batch's cost |
 | GET | `/inventory/listings/:id/movements` | stock log of one listing |
 | GET | `/inventory/listings/:id/batches?include=open\|all` | a listing's batches in sell order, **without** cost prices |
 | GET | `/orders?q=&status=&riderId=&vendorId=&branchId=&from=&to=` | includes `vendor`, `branch` |

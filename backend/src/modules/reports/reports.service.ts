@@ -3,6 +3,8 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
+import { stockValueByListing } from "../branch-stock/branch-stock.service.js";
+import { unitCost } from "../branch-stock/fefo.js";
 import { commissionOn } from "../payouts/settlement.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
@@ -64,7 +66,7 @@ async function vendorData(vendorId: string, range: ReportRange) {
     prisma.counterSale.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, include: { items: true } }),
     prisma.subscriptionDelivery.findMany({
       where: { status: "DELIVERED", deliveredAt: { gte: range.from, lte: range.to }, subscription: { vendorId } },
-      include: { subscription: { select: { number: true, plan: { select: { name: true, listing: { select: { costPrice: true } } } } } } },
+      include: { subscription: { select: { number: true, plan: { select: { name: true } } } } },
     }),
     prisma.branchVariantStock.findMany({
       where: { branch: { vendorId } },
@@ -74,7 +76,8 @@ async function vendorData(vendorId: string, range: ReportRange) {
     prisma.payout.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } } }),
     prisma.order.groupBy({ by: ["status"], where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, _count: true }),
   ]);
-  return { vendor, orders, counterSales, drops, listings, subscriptions, payouts, statusCounts };
+  const stockValue = await stockValueByListing(prisma, { branch: { vendorId } });
+  return { vendor, orders, counterSales, drops, listings, stockValue, subscriptions, payouts, statusCounts };
 }
 
 export async function vendorWorkbook(vendorId: string, range: ReportRange) {
@@ -83,11 +86,12 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
   workbook.creator = "Haat";
 
   // Sales lines (online + counter) with profit.
-  const salesRows: { date: Date; channel: string; ref: string; product: string; qty: number; price: number; cost: number | null; total: number }[] = [];
-  for (const order of data.orders) for (const item of order.items) salesRows.push({ date: order.deliveredAt!, channel: "Online", ref: order.orderNumber, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: item.quantity, price: item.price, cost: item.costPrice, total: item.lineTotal });
-  for (const sale of data.counterSales) for (const item of sale.items) salesRows.push({ date: sale.createdAt, channel: "Counter", ref: sale.number, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: item.quantity, price: item.price, cost: item.costPrice, total: item.lineTotal });
-  for (const drop of data.drops) salesRows.push({ date: drop.deliveredAt!, channel: "Subscription", ref: drop.subscription.number, product: drop.subscription.plan.name, qty: drop.quantity, price: drop.quantity ? Math.round(drop.goodsAmount / drop.quantity) : drop.goodsAmount, cost: drop.subscription.plan.listing.costPrice, total: drop.goodsAmount });
-  const profitOf = (row: (typeof salesRows)[number]) => (row.cost === null ? null : row.total - row.cost * row.qty);
+  // costTotal is exact per sale (summed over the batches the units left); `cost` is per unit, for display.
+  const salesRows: { date: Date; channel: string; ref: string; product: string; qty: number; price: number; cost: number | null; costTotal: number | null; total: number }[] = [];
+  for (const order of data.orders) for (const item of order.items) salesRows.push({ date: order.deliveredAt!, channel: "Online", ref: order.orderNumber, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: item.quantity, price: item.price, cost: unitCost(item.costTotal, item.quantity), costTotal: item.costTotal, total: item.lineTotal });
+  for (const sale of data.counterSales) for (const item of sale.items) salesRows.push({ date: sale.createdAt, channel: "Counter", ref: sale.number, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: item.quantity, price: item.price, cost: unitCost(item.costTotal, item.quantity), costTotal: item.costTotal, total: item.lineTotal });
+  for (const drop of data.drops) salesRows.push({ date: drop.deliveredAt!, channel: "Subscription", ref: drop.subscription.number, product: drop.subscription.plan.name, qty: drop.quantity, price: drop.quantity ? Math.round(drop.goodsAmount / drop.quantity) : drop.goodsAmount, cost: unitCost(drop.costTotal, drop.quantity), costTotal: drop.costTotal, total: drop.goodsAmount });
+  const profitOf = (row: (typeof salesRows)[number]) => (row.costTotal === null ? null : row.total - row.costTotal);
 
   const revenue = salesRows.reduce((sum, row) => sum + row.total, 0);
   const profit = salesRows.reduce((sum, row) => sum + (profitOf(row) ?? 0), 0);
@@ -155,7 +159,8 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
     { header: "Out (period)", key: "out", width: 12 },
   ]);
   for (const listing of data.listings) {
-    const moved = listing.stockMovements.reduce((acc, move) => (move.quantity > 0 ? { ...acc, in: acc.in + move.quantity } : { ...acc, out: acc.out - move.quantity }), { in: 0, out: 0 });
+    // HOLD and RELEASE change what is on sale, not what came in or went out.
+    const moved = listing.stockMovements.filter((move) => move.type !== "HOLD" && move.type !== "RELEASE").reduce((acc, move) => (move.quantity > 0 ? { ...acc, in: acc.in + move.quantity } : { ...acc, out: acc.out - move.quantity }), { in: 0, out: 0 });
     inventory.addRow({
       branch: listing.branch.name,
       sku: listing.variant.sku,
@@ -165,7 +170,7 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
       stock: listing.stock,
       low: listing.lowStockThreshold,
       status: listing.stock === 0 ? "out" : listing.stock <= listing.lowStockThreshold ? "low" : "ok",
-      value: rupees(listing.stock * (listing.costPrice ?? listing.price)),
+      value: rupees(data.stockValue.get(listing.id) ?? 0),
       ...moved,
     });
   }
