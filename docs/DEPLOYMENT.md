@@ -57,6 +57,7 @@ Mobile app ───────────────────────
 | `WHATSAPP_META_TOKEN`, `WHATSAPP_META_PHONE_ID` | if `meta` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | if `twilio` |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | first admin created by seed |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | shared cache, rate limits, login lockout (ADR 0002). Optional: unset means a per-instance memory store. Create the database in **`ap-southeast-1`** next to the API and Neon. Locally, `docker compose up -d redis redis-http` and use `http://localhost:8079` with token `local-dev-token` |
 
 ### Admin (`frontend/.env.local`)
 
@@ -116,6 +117,7 @@ npx eas update --branch production   # JS-only hotfixes
 
 ## 5. Scaling notes
 
-- The API is stateless, so add instances behind a load balancer.
+- The API is stateless, so add instances behind a load balancer. Shared state that must hold across instances (rate limits, cache versions) lives in Redis; correctness (order idempotency, daily cron single-run) lives in Postgres.
+- Check `GET /api/v1/health` for `cache: degraded`, and `GET /api/v1/admin/health/deep` for a live Redis round trip.
 - Use Neon's pooled connection string for the app. Keep Prisma's pool small per instance (`connection_limit`).
 - Move notification sending to a queue (BullMQ + Redis) when volume grows. The `notify` service is already isolated behind one interface.

@@ -62,7 +62,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `CouponRedemption` | usage per order | unique `orderId`. Deleted when the order is cancelled |
 | `CoinTransaction` | coin ledger | `type` EARN\|REDEEM\|REFUND\|REVERSE\|ADJUST\|BONUS, signed `amount`, `balanceAfter` |
 | `Referral` | customer referral program | `referrerId`, `refereeId` (unique), `status` PENDING\|COMPLETED\|REVERSED, `orderId` (unique, first delivered order), `referrerCoins`, `refereeCoins`, timestamps |
-| `Order` | — | `orderNumber` (`HTyymmddNNNNN`), `status`, `paymentMethod`, `paymentStatus`, `shippingAddress` JSON snapshot. Price breakup: `itemsMrp`, `itemsTotal`, `couponDiscount`, `coinsUsed`, `deliveryFee`, `payable`. Also `coinsToEarn`, `coinsEarned`, `riderId`, timestamps. Marketplace: `branchId`, `vendorId`, `distanceKm`, `commissionBps`, `commissionAmount`, `vendorEarning`, `payoutId`, `invoiceNumber` (`INV-yyyy-nnnnnn`) |
+| `Order` | — | `orderNumber` (`HTyymmddNNNNN`), `status`, `paymentMethod`, `paymentStatus`, `shippingAddress` JSON snapshot. Price breakup: `itemsMrp`, `itemsTotal`, `couponDiscount`, `coinsUsed`, `deliveryFee`, `payable`. Also `coinsToEarn`, `coinsEarned`, `riderId`, timestamps. Marketplace: `branchId`, `vendorId`, `distanceKm`, `commissionBps`, `commissionAmount`, `vendorEarning`, `payoutId`, `invoiceNumber` (`INV-yyyy-nnnnnn`). Idempotency: `idempotencyKey` + `requestHash` (sha256 of the body), unique (`userId`, `idempotencyKey`) |
 | `OrderItem` | immutable snapshot | `productName`, `variantLabel`, `sku`, `imageUrl`, `mrp`, `price`, `costPrice` (for profit), `quantity`, `lineTotal` |
 | `OrderStatusHistory` | timeline | `status`, `note`, `actorId`, `actorRole` |
 | `Rider` | delivery partners | `vendorId` (the shop they work for), `phone` unique (E.164), `whatsapp`, `email`, `vehicleType`, `vehicleNumber`, `idProof*`, `isActive`, `linkToken` (private schedule page) |
@@ -86,6 +86,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `Conversation` / `ChatMessage` | customer ↔ shop chat | unique (`userId`, `vendorId`), unread counters per side; messages may reference an `orderId` |
 | `AuditLog` | who did what | `actorId`, `actorRole`, `vendorId`, `action` (e.g. `vendor.approve`, `stock.adjust`), `entity`, `entityId`, `data` JSON |
 | `Counter` | document numbering | `key` `INV-2026`, `value` (atomic increment) |
+| `CronRun` | single-run guard for scheduled jobs | unique (`job`, `runDate` IST `YYYY-MM-DD`), `status` RUNNING\|DONE\|FAILED, `steps[]` (parts finished, so a retry resumes), `leaseUntil` (a RUNNING row past it counts as crashed), `result`, `error` |
 
 ## Integrity rules (enforced in services)
 
@@ -97,6 +98,9 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 - **Coupon global limits** use a conditional `usedCount < usageLimit` increment at order time.
 - **Order status updates** are conditional on the previous status (optimistic concurrency).
 - **Records referenced by orders are archived instead of deleted:** products, variants, riders and coupons.
+- **One order per checkout attempt:** a request with an `Idempotency-Key` that hits the unique (`userId`, `idempotencyKey`) index returns the existing order (ADR 0002).
+- **The daily job runs once per IST day:** `claimRun` inserts the `CronRun` row or takes over a FAILED or expired one with a conditional update.
+- **Redis never holds the truth.** It caches settings, catalog lists and the shop list and coordinates rate limits; every cached read falls back to Postgres (ADR 0002).
 
 ## Indexes
 

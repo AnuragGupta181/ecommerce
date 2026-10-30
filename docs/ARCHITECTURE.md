@@ -34,7 +34,7 @@ ecommerce/
 │   ├── src/
 │   │   ├── config/       env.ts (Zod-validated environment)
 │   │   ├── bootstrap/    startup only: security (helmet, cors), http defaults, shutdown, startServer()
-│   │   ├── infra/        db/ (prisma, retrying pool), logging/ (pino logger)
+│   │   ├── infra/        db/ (prisma, retrying pool), logging/ (pino logger), cache/ (Redis: KvStore, cached(), revocation)
 │   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/, pdf/
 │   │   ├── shared/       errors/, http/, middleware/ (auth, error-handler, rate-limit), types/, utils/ (jwt, money, pagination, slug ...)
 │   │   ├── modules/      one folder per domain (see §3)
@@ -77,11 +77,17 @@ route (auth guard) ─► handler: schema.parse(req) ─► service ─► prism
 | `*.types.ts` | Plain domain and response types of the module (Zod input types stay in `*.schema.ts`) | Types only, no runtime code |
 | `*.presenter.ts` | Response shapes shared across services (e.g. product card) | Pure |
 | `shared/` | Helpers, errors and middleware used by every module | No Prisma, no outside I/O |
-| `infra/` | Database and logger clients | No business rules |
+| `infra/` | Database, logger and cache clients | No business rules. Every Redis call goes through `tryCache()` and falls back on failure |
 | `integrations/` | Third-party providers (email, WhatsApp, storage, PDF) behind small interfaces | One file per provider |
 | `bootstrap/` | Code that runs once at startup, in a fixed order | No business rules |
 
 The target structure and migration order are in [adr/0001-backend-feature-structure.md](adr/0001-backend-feature-structure.md).
+
+**Cache (Redis, [ADR 0002](adr/0002-redis-upstash.md)).** Services wrap slow, rarely changing reads in
+`cached(key, { ttlSeconds, l1Seconds, versions }, load)` and call `bumpVersion(...)` after the write
+commits. The TTL is the worst-case staleness. Prices, stock, carts, quotes and orders are never
+cached. Upstash in production; locally `docker compose up -d redis redis-http`; tests use the
+in-memory driver with read-through off unless a test turns it on.
 
 ### 3.2 Modules
 

@@ -23,7 +23,7 @@
 | `FORBIDDEN` | 403 |
 | `NOT_FOUND` | 404 |
 | `CONFLICT`, `OUT_OF_STOCK`, `INVALID_TRANSITION` | 409 |
-| `VALIDATION_ERROR`, `COUPON_INVALID` | 422 |
+| `VALIDATION_ERROR`, `COUPON_INVALID`, `IDEMPOTENCY_KEY_REUSED` | 422 |
 | `RATE_LIMITED` | 429 |
 | `INTERNAL_ERROR` | 500 |
 
@@ -48,7 +48,20 @@ When the access token has expired, the `UNAUTHORIZED` response carries `details.
 | POST | `/password/reset` | 🌐 | `{ email, otp, password }` |
 | POST | `/password/change` | 👤 | `{ currentPassword, newPassword }` |
 
-Passwords must be at least 8 characters and contain at least one letter and one number. Auth endpoints are rate-limited to 30 per 15 min per IP.
+Passwords must be at least 8 characters and contain at least one letter and one number.
+
+**Rate limits and lockout** (shared across instances through Redis; per instance when Redis is down), all answered with **429 `RATE_LIMITED`**:
+
+| Scope | Limit |
+|---|---|
+| register, login, password forgot/reset, vendor signup | 30 per 15 min per IP |
+| `/auth/refresh` | 60 per min per IP |
+| `GET /products/suggestions` | 60 per min per IP |
+| `POST /orders` | 10 per min per user |
+| every `/api/v1` call | 300 per min per IP, counted per instance |
+| login for one account | locked 15 min after 10 wrong passwords, from any IP |
+
+`/password/forgot` sends at most one code a minute and five an hour per account; extra requests still answer 200 but send nothing.
 
 ## Storefront (guest-browsable)
 
@@ -116,7 +129,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | POST | `/cart/items/:id/save-for-later` | moves to wishlist |
 | DELETE | `/cart` | clear |
 | POST | `/orders/quote` | `{ couponCode?, useCoins?, items? }`: checkout preview (cart or buy-now items) |
-| POST | `/orders` | `{ addressId, paymentMethod: COD \| UPI_ON_DELIVERY, couponCode?, useCoins?, items?, note? }` → `{ id, orderNumber, payable, coinsToEarn }` |
+| POST | `/orders` | `{ addressId, paymentMethod: COD \| UPI_ON_DELIVERY, couponCode?, useCoins?, items?, note? }` → `{ id, orderNumber, payable, coinsToEarn }`. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
 | GET | `/orders?status=active\|delivered\|cancelled\|returns` | order summaries |
 | GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `actions { canCancel, canReturn }` |
 | POST | `/orders/:id/cancel` | `{ reason }`. Allowed in PLACED / CONFIRMED / PACKED |
@@ -272,6 +285,9 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/reports/platform`, `/reports/vendors/:id` | `.xlsx` workbooks (same presets) |
 | GET | `/audit?vendorId=&actorId=&entity=&from=&to=` | **super admin**: who did what |
 | GET / POST / DELETE | `/admins`, `/admins/:id`; POST `/admins/:id/restore` | **super admin**: admin accounts |
+| GET | `/health/deep` | live Redis ping: `{ cache: { driver, ok, latencyMs } }` |
+
+`GET /health` (public) makes no network call and reports `cache`: `memory`, `upstash` or `degraded` (this instance saw a Redis error in the last 60 s). A blocked admin, vendor owner or staff member is refused on admin and vendor routes at once (401), without waiting for the access token to expire.
 
 Error codes added: `CART_SHOP_CONFLICT` (409), `SHOP_UNAVAILABLE` (409).
 

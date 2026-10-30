@@ -41,6 +41,10 @@ Integration tests use `TEST_DATABASE_URL`. **Never point it at production.** Two
 - A **Neon branch** created from the main branch, e.g. `test`. It is cheap and isolated.
 - Local Postgres from `docker compose up -d postgres`: `postgresql://haat:haat@localhost:5432/haat_test`.
 
+For example: `TEST_DATABASE_URL="postgresql://haat:haat@localhost:5432/haat_test?schema=haat_test"`.
+
+Tests never use Redis: `vitest.config.ts` blanks `UPSTASH_*`, so the in-memory cache driver is used, and read-through caching is off (tests write rows straight through Prisma, which bumps no version). `tests/integration/cache.test.ts` switches it on to cover invalidation.
+
 `TEST_DATABASE_URL` must carry `?schema=<name>`. Before the run the suite applies migrations to that schema (`prisma migrate deploy`) and truncates every table (see `tests/setup/global-setup.ts`). Each test file creates its own users and products with unique suffixes, so files can run in sequence without cross-talk.
 
 ## 3a. Smoke test (`tests/smoke/run.mjs`)

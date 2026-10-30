@@ -292,16 +292,21 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] Baseline recorded; CI workflow (backend, frontend, mobile)
 - [x] `shared/` (errors, http, utils, middleware, types), `integrations/` (one file per provider), `infra/` (db, logging), `bootstrap/` (security, http, shutdown)
 - [x] Per-feature `<feature>.types.ts` (20 modules; types that derive from a local `typeof` or `ReturnType` stay beside their code); `numbering.ts` moved to `documents`, `referral-code.ts` to `referrals`; `src/lib/` removed
-- [ ] Redis (`infra/cache`), Typesense (`infra/search`, `modules/search`)
+- [x] Redis (`infra/cache`, ADR 0002)
+- [ ] Typesense (`infra/search`, `modules/search`)
 - [x] TypeScript 7 for backend typecheck and build (`typescript7` alias; lint stays on TS 6 until typescript-eslint supports 7). Frontend and mobile still on TS 5 and 6.
 - [ ] Fastify 5: deferred, staying on Express 5 for now (the migration plan was removed from the repo; see git history, PR 10)
 
 ## TODO
 
-- [ ] **Redis (Upstash)** — keys are in `backend/.env` (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) but nothing uses them yet. Planned:
-  - rate limiting shared across serverless instances (today `express-rate-limit` counts per instance, so limits are loose on Vercel)
-  - shared cache for settings, categories and the guest home feed (keyed by a rounded location), with invalidation on admin edits
-  - check the Upstash region first: like the database, it should be in Singapore (`ap-southeast-1`), or every cache hit pays a long round trip
-  - add the two keys to the API's Vercel project when this ships; rotate the token first (it was shared in a chat)
+- [x] **Redis (Upstash)**, ADR 0002:
+  - [x] `infra/cache`: Upstash and memory drivers, fail-open `tryCache` with a breaker, version-keyed `cached()`; `/health` cache status, `/admin/health/deep` ping
+  - [x] shared rate limits for auth, refresh, suggestions and orders; per-account login lockout; OTP resend throttle (Postgres)
+  - [x] `Idempotency-Key` on `POST /orders` (Postgres unique index), sent by the app; `CronRun` single-run guard for the daily job
+  - [x] instant refusal of blocked admins and vendor staff; vendor trading status cached
+  - [x] cached settings, categories, brands, banners, active shop list and road distances, bumped on admin and vendor edits
+  - [x] local Redis + REST proxy in `docker-compose.yml`
+- [ ] Redis rollout: recreate the Upstash database in Singapore (`ap-southeast-1`; the current one is in Mumbai), add both keys to the API's Vercel project, run `pnpm db:deploy` for the new migration
+- [ ] Later: cache home product rails keyed by the set of nearby shops; durable background notifications (`waitUntil` or QStash); trending searches in Redis with the search redesign
 - [ ] Switch the live API to a fresh production database before real use (the live site uses the dev database and public test accounts)
 - [ ] Render/AWS deployment config
