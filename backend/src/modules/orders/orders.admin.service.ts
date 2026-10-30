@@ -7,11 +7,9 @@ import { inBackground, notifyRiderAssigned } from "../../integrations/notify/ind
 import { templates, type ShippingAddress } from "../../integrations/notify/templates.js";
 import { getSettings } from "../settings/settings.service.js";
 import { ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
-import { transitionOrder, type Actor } from "./order-transitions.js";
+import { transitionOrder } from "./order-transitions.js";
 import type { AdminOrderListQuery } from "./orders.schema.js";
-
-/** Vendor portal calls pass their vendor id; admin calls pass nothing and see every shop. */
-export type OrderScope = { vendorId?: string };
+import type { Actor, OrderScope } from "./orders.types.js";
 
 export async function listOrdersAdmin(query: AdminOrderListQuery, scope: OrderScope = {}) {
   const and: Prisma.OrderWhereInput[] = [];

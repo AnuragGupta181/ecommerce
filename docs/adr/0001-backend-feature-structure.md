@@ -120,7 +120,8 @@ Each step is one mechanical commit with no logic change. Use `git mv`. Keep rela
 | 3. Move `services/*` and `pdf.ts` into `integrations/`, one file per provider | Done on `codex/step-5-integrations`: move commit, then storage (local, cloudinary, vercel-blob, s3) and WhatsApp (meta, twilio, log) split into one file per provider. Code copied verbatim. `WhatsAppProvider` stays in `notify/types.ts` for now. |
 | 4. Move `lib/prisma.ts`, `lib/db-pool.ts`, `lib/logger.ts` into `infra/` | Done on `codex/step-6-infra`: `infra/db/prisma.ts`, `infra/db/db-pool.ts`, `infra/logging/logger.ts`. Only import paths changed. |
 | 5. Extract `bootstrap/` from `server.ts` and `app.ts` | Done on `codex/step-7-docs-and-bootstrap`: `bootstrap/security.ts`, `http.ts`, `shutdown.ts`, `index.ts`. Middleware order unchanged. Server boot, health check, 404 and SIGTERM exit verified by hand. |
-| 6 to 8 | Not started (step 7 docs: `ARCHITECTURE.md`, `CLAUDE.md`, `PLAN.md`, `TESTING.md` updated) |
+| 6. Per-feature `<feature>.types.ts` | Started on `codex/step-8-feature-types`: `orders/orders.types.ts` (`Actor`, `TransitionOptions`, `OrderWithItems`, `OrderScope`, `Checkout`). Rule: Zod-inferred input types stay in `*.schema.ts` (single source of truth, AGENTS rule 3); other domain types go to `<feature>.types.ts`. `products` was checked and left as is: its only types (`CardRow`, `ProductCard`) derive from the presenter's select and would create a circular import. Other modules follow one by one. |
+| 7 to 8 | Not started (step 7 docs: `ARCHITECTURE.md`, `CLAUDE.md`, `PLAN.md`, `TESTING.md` updated) |
 
 Still in `lib/`: `numbering.ts` and `referral-code.ts` (they use Prisma, so they belong to the orders and referrals modules; to be moved with the per-feature step).
 Old paths are still mentioned in `CLAUDE.md`, `docs/PLAN.md` and `docs/TESTING.md`. They are outside the agent write allowlist, so the owner must approve updating them.

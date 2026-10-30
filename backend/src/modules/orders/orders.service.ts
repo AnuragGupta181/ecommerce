@@ -6,7 +6,7 @@ import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, notifyOrderPlaced } from "../../integrations/notify/index.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";
-import { buildQuote, loadLines, loadShop, type RequestedLine } from "../cart/quote.js";
+import { buildQuote, loadLines, loadShop } from "../cart/quote.js";
 import { addressPoint, customerPoint } from "../geo/customer-point.js";
 import type { Point } from "../geo/geo.js";
 import { defaultListing } from "../listings/offers.service.js";
@@ -16,13 +16,12 @@ import { getSettings } from "../settings/settings.service.js";
 import { canCustomerCancel, canRequestReturn, TIMELINE_STEPS } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
 import type { CustomerOrderListQuery, PlaceOrderInput, QuoteInput } from "./orders.schema.js";
+import type { Checkout } from "./orders.types.js";
 
 function generateOrderNumber(now = new Date()): string {
   const yymmdd = now.toISOString().slice(2, 10).replace(/-/g, "");
   return `HT${yymmdd}${randomDigits(5)}`;
 }
-
-type Checkout = { branchId: string; lines: RequestedLine[]; fromCart: boolean };
 
 /** Lines to buy and the shop selling them: the cart's shop, or the chosen/best shop for "buy now". */
 async function checkoutLines(db: Db, userId: string, input: QuoteInput, point: Point | null): Promise<Checkout> {
