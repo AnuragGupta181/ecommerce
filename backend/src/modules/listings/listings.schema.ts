@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 import { productInputSchema, variantInputSchema } from "../products/products.schema.js";
 
 const paise = z.number().int().min(0);

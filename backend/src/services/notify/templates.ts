@@ -1,4 +1,4 @@
-import { formatINR } from "../../lib/money.js";
+import { formatINR } from "../../shared/utils/money.js";
 
 export type ShippingAddress = {
   name: string;

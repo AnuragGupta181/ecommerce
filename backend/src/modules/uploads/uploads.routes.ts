@@ -1,9 +1,9 @@
 import { Router, type Request, type Response } from "express";
 import multer from "multer";
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
-import { ok } from "../../lib/http.js";
-import { adminOnly, authenticate, vendorOnly } from "../../middleware/auth.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { ok } from "../../shared/http/http.js";
+import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import { storage } from "../../services/storage.js";
 
 const upload = multer({

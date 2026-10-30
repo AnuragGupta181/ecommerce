@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { authenticate } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { authenticate } from "../../shared/middleware/auth.js";
 import { couponCodeSchema } from "../coupons/coupons.schema.js";
 import { requestPoint } from "../geo/geo.js";
 import * as service from "./cart.service.js";

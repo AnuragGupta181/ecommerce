@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, requireVendorId } from "../../lib/http.js";
-import { adminOnly, vendorOnly } from "../../middleware/auth.js";
+import { idParam, requireVendorId } from "../../shared/http/http.js";
+import { adminOnly, vendorOnly } from "../../shared/middleware/auth.js";
 import { platformWorkbook, reportQuery, resolveRange, vendorWorkbook } from "./reports.service.js";
 
 function sendXlsx(res: Response, file: { filename: string; buffer: Buffer }) {

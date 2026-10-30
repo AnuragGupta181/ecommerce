@@ -1,7 +1,7 @@
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
-import { pageMeta, toSkipTake } from "../../lib/pagination.js";
-import { whatsappLink } from "../../lib/phone.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
+import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { inBackground, notifyRiderAssigned } from "../../services/notify/index.js";
 import { templates, type ShippingAddress } from "../../services/notify/templates.js";

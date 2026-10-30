@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import type { Role } from "../generated/prisma/enums.js";
-import { AppError } from "../lib/errors.js";
-import { verifyAccessToken, type AccessPayload } from "../lib/jwt.js";
+import type { Role } from "../../generated/prisma/enums.js";
+import { AppError } from "../errors/app-error.js";
+import { verifyAccessToken, type AccessPayload } from "../utils/jwt.js";
 
 function toAuth(payload: AccessPayload): NonNullable<Request["auth"]> {
   return { userId: payload.sub, role: payload.role, vendorId: payload.vid, isSuperAdmin: payload.sa };

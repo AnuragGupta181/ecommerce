@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../lib/prisma.js";
 import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 import { phoneSchema } from "../auth/auth.schema.js";
 
 export const riderInputSchema = z.object({

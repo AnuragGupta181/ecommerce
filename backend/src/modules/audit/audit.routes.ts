@@ -1,10 +1,10 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { ok } from "../../lib/http.js";
-import { paginationQuery } from "../../lib/pagination.js";
-import { superAdminOnly } from "../../middleware/auth.js";
+import { ok } from "../../shared/http/http.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
+import { superAdminOnly } from "../../shared/middleware/auth.js";
 import { listAudit } from "./audit.service.js";
-import { optionalDayRange } from "../../lib/day-range.js";
+import { optionalDayRange } from "../../shared/utils/day-range.js";
 
 const auditQuery = paginationQuery.extend({
   vendorId: z.string().optional(),

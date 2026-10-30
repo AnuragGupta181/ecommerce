@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok } from "../../lib/http.js";
-import { adminOnly } from "../../middleware/auth.js";
+import { idParam, ok } from "../../shared/http/http.js";
+import { adminOnly } from "../../shared/middleware/auth.js";
 import { brandInputSchema, brandUpdateSchema } from "./brands.schema.js";
 import * as service from "./brands.service.js";
 

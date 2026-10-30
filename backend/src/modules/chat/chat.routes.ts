@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { paginationQuery } from "../../lib/pagination.js";
-import { authenticate, vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
+import { authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import * as service from "./chat.service.js";
 import type { ChatSide } from "./chat.service.js";
 

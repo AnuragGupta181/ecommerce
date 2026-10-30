@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { adminOnly, authenticate } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { adminOnly, authenticate } from "../../shared/middleware/auth.js";
 import { adminAdjustCoins } from "../coins/coins.service.js";
 import { applyReferralCodeForUser, getReferralSummary } from "../referrals/referrals.service.js";
 import { coinAdjustSchema, customerListQuery, profileUpdateSchema } from "./users.schema.js";

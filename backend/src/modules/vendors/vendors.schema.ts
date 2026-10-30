@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 import { passwordSchema, phoneSchema } from "../auth/auth.schema.js";
 import { branchInputSchema } from "../branches/branch.schema.js";
 

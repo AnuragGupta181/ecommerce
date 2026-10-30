@@ -1,7 +1,7 @@
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../lib/prisma.js";
-import { slugify } from "../../lib/slug.js";
-import { uniqueSlug } from "../../lib/unique-slug.js";
+import { slugify } from "../../shared/utils/slug.js";
+import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import type { Point } from "../geo/geo.js";
 import { describeShop, offerBranchSelect } from "../listings/offers.service.js";

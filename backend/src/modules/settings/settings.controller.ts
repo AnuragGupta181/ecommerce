@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { ok, publicCache } from "../../lib/http.js";
+import { ok, publicCache } from "../../shared/http/http.js";
 import { updateSettingsSchema } from "./settings.schema.js";
 import * as settingsService from "./settings.service.js";
 

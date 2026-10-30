@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { paginationQuery } from "../../lib/pagination.js";
-import { adminOnly, optionalAuth, vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
+import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
 import { listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
 import * as stock from "../branch-stock/branch-stock.service.js";
 import { requestPoint } from "../geo/geo.js";

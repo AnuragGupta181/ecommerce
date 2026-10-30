@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { adminOnly, optionalAuth } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { adminOnly, optionalAuth } from "../../shared/middleware/auth.js";
 import { requestPoint } from "../geo/geo.js";
 import * as adminService from "./products.admin.service.js";
 import {

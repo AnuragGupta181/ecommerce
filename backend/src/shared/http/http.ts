@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { AppError } from "./errors.js";
+import { AppError } from "../errors/app-error.js";
 
 export const idParam = z.object({ id: z.string().min(1) });
 

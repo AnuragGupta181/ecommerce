@@ -1,6 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
-import { pageMeta } from "../../lib/pagination.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta } from "../../shared/utils/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import type { Point } from "../geo/geo.js";

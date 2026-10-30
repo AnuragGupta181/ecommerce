@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 
 export const ticketCategories = ["ORDER_ISSUE", "SUBSCRIPTION_ISSUE", "APP_BUG", "PAYMENT", "ACCOUNT", "VENDOR_COMPLAINT", "OTHER"] as const;
 

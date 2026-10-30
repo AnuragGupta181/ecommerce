@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { ok } from "../../lib/http.js";
-import { adminOnly } from "../../middleware/auth.js";
+import { ok } from "../../shared/http/http.js";
+import { adminOnly } from "../../shared/middleware/auth.js";
 import { getDashboard } from "./dashboard.service.js";
 
 export const adminDashboardRouter = Router();

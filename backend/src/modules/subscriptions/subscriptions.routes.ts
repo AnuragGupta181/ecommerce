@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { paginationQuery } from "../../lib/pagination.js";
-import { authenticate, optionalAuth, vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
+import { authenticate, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
 import { requestPoint } from "../geo/geo.js";
 import { getRider } from "../riders/riders.service.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";

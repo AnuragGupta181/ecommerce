@@ -1,5 +1,5 @@
-import { AppError } from "../../lib/errors.js";
-import { toE164 } from "../../lib/phone.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { toE164 } from "../../shared/utils/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import type { AddressInput, AddressUpdate } from "./addresses.schema.js";
 

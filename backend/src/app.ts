@@ -6,8 +6,8 @@ import path from "node:path";
 import { pinoHttp } from "pino-http";
 import { env, isTest } from "./config/env.js";
 import { logger } from "./lib/logger.js";
-import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
-import { apiLimiter } from "./middleware/rate-limit.js";
+import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler.js";
+import { apiLimiter } from "./shared/middleware/rate-limit.js";
 import { apiRouter } from "./routes.js";
 
 type HelmetFn = (options?: Readonly<HelmetOptions>) => RequestHandler;

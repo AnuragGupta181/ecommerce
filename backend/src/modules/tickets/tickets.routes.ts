@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { adminOnly, authenticate, vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import { createTicketSchema, replySchema, ticketLevelSchema, ticketListQuery, ticketStatusSchema } from "./tickets.schema.js";
 import * as service from "./tickets.service.js";
 import type { TicketSide } from "./tickets.service.js";

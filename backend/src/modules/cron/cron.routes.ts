@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
-import { ok } from "../../lib/http.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { ok } from "../../shared/http/http.js";
 import { runDaily } from "./daily.service.js";
 
 /** Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`; nothing else may trigger jobs. */

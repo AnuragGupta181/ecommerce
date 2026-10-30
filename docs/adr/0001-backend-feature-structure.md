@@ -111,6 +111,17 @@ Each step is one mechanical commit with no logic change. Use `git mv`. Keep rela
 - Add frontend tests and an envelope contract test.
 - Run the daily job through Vercel cron plus a Redis lock only, instead of also keeping an in-process scheduler.
 
+## Progress
+
+| Step | Status |
+|---|---|
+| 1. CI workflow | Done (PR #1) |
+| 2. Move pure helpers and middleware into `shared/` | Done on `codex/step-4-shared-folder`. 15 files moved: `shared/errors/app-error.ts`, `shared/http/http.ts`, `shared/utils/*`, `shared/middleware/*`, `shared/types/express.d.ts`. Only import paths changed. |
+| 3 to 8 | Not started |
+
+Left in `lib/` on purpose until step 4: `prisma.ts`, `db-pool.ts`, `logger.ts`, `numbering.ts`, `referral-code.ts` (they use Prisma or I/O, so they are not pure).
+`docs/ARCHITECTURE.md` section 2 still shows the old layout. It is outside the agent write allowlist, so the owner must approve updating it.
+
 ## Consequences
 
 - Good: each folder has one reason to change. Providers and databases can be swapped behind ports. Startup order is in one place.

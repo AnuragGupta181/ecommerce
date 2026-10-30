@@ -1,12 +1,12 @@
 import ExcelJS from "exceljs";
 import { z } from "zod";
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../lib/prisma.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { commissionOn } from "../payouts/settlement.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
-import { optionalDayRange } from "../../lib/day-range.js";
+import { optionalDayRange } from "../../shared/utils/day-range.js";
 
 export const reportQuery = z.object({
   preset: z.enum(["this_week", "this_month", "last_month", "custom"]).default("this_month"),

@@ -1,6 +1,6 @@
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../lib/prisma.js";
-import { uniqueSlug } from "../../lib/unique-slug.js";
+import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import type { CategoryInput, CategoryUpdate } from "./categories.schema.js";
 
 const publicSelect = { id: true, name: true, slug: true, imageUrl: true, parentId: true } as const;

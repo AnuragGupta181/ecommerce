@@ -1,8 +1,8 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
-import { pageMeta, toSkipTake } from "../../lib/pagination.js";
-import { toE164 } from "../../lib/phone.js";
-import { randomToken } from "../../lib/crypto.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
+import { toE164 } from "../../shared/utils/phone.js";
+import { randomToken } from "../../shared/utils/crypto.js";
 import { prisma } from "../../lib/prisma.js";
 import { ACTIVE_STATUSES } from "../orders/order-status.js";
 import type { RiderInput, RiderListQuery, RiderUpdate } from "./riders.schema.js";

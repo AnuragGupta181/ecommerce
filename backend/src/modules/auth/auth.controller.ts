@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { ok, requireUser } from "../../lib/http.js";
+import { ok, requireUser } from "../../shared/http/http.js";
 import {
   changePasswordSchema,
   forgotPasswordSchema,

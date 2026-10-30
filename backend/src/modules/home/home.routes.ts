@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { ok } from "../../lib/http.js";
-import { optionalAuth } from "../../middleware/auth.js";
+import { ok } from "../../shared/http/http.js";
+import { optionalAuth } from "../../shared/middleware/auth.js";
 import { requestPoint } from "../geo/geo.js";
 import { getHomeFeed } from "./home.service.js";
 

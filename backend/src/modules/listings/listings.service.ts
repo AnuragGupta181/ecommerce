@@ -1,5 +1,5 @@
-import { AppError } from "../../lib/errors.js";
-import { pageMeta, toSkipTake } from "../../lib/pagination.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { applyListingStockChange, syncProductPricing, vendorListing } from "../branch-stock/branch-stock.service.js";

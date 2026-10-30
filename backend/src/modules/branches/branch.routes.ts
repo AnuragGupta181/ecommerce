@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { adminOnly, optionalAuth, vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
 import { requestPoint } from "../geo/geo.js";
 import { branchInputSchema, branchUpdateSchema, nearbyQuery, setOnlineSchema } from "./branch.schema.js";
 import * as service from "./branch.service.js";

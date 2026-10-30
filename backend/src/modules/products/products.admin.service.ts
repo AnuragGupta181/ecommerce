@@ -1,9 +1,9 @@
 import type { Prisma } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
-import { discountPercent } from "../../lib/money.js";
-import { pageMeta, toSkipTake } from "../../lib/pagination.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { discountPercent } from "../../shared/utils/money.js";
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../lib/prisma.js";
-import { uniqueSlug } from "../../lib/unique-slug.js";
+import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
 import type { AdminProductListQuery, ProductInput, ProductUpdate, VariantInput } from "./products.schema.js";
 

@@ -1,7 +1,7 @@
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import type { Role } from "../src/generated/prisma/enums.js";
-import { hashPassword } from "../src/lib/password.js";
+import { hashPassword } from "../src/shared/utils/password.js";
 import { prisma } from "../src/lib/prisma.js";
 
 export const app = createApp();

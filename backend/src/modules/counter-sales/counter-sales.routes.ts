@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { vendorOnly } from "../../shared/middleware/auth.js";
 import { counterSaleListQuery, counterSaleSchema, createCounterSale, getCounterSale, listCounterSales } from "./counter-sales.service.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
 

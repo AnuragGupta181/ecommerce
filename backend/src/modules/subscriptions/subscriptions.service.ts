@@ -1,9 +1,9 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
-import { formatINR } from "../../lib/money.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { formatINR } from "../../shared/utils/money.js";
 import { nextNumber } from "../../lib/numbering.js";
-import { pageMeta, toSkipTake, type PaginationQuery } from "../../lib/pagination.js";
+import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { inBackground, sendNotice } from "../../services/notify/index.js";
 import { addressPoint } from "../geo/customer-point.js";

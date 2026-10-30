@@ -1,5 +1,5 @@
 import type { Coupon } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import type { Db } from "../../lib/prisma.js";
 import { resolveCoupon, toPricingCoupon } from "../coupons/coupons.service.js";
 import { deliveryDistanceKm, type Point } from "../geo/geo.js";

@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
-import { pageMeta, toSkipTake, type PaginationQuery } from "../../lib/pagination.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../lib/prisma.js";
 import { createInAppNotification, inBackground, sendNotice } from "../../services/notify/index.js";
 

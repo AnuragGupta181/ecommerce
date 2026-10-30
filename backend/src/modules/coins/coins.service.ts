@@ -1,6 +1,6 @@
 import type { CoinTransactionType } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
-import { pageMeta, toSkipTake, type PaginationQuery } from "../../lib/pagination.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../lib/prisma.js";
 
 type CoinChange = {

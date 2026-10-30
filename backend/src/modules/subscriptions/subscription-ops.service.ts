@@ -1,11 +1,11 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
-import { randomToken } from "../../lib/crypto.js";
-import { AppError } from "../../lib/errors.js";
-import { formatINR } from "../../lib/money.js";
+import { randomToken } from "../../shared/utils/crypto.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { formatINR } from "../../shared/utils/money.js";
 import { nextNumber } from "../../lib/numbering.js";
-import { pageMeta, toSkipTake } from "../../lib/pagination.js";
-import { whatsappLink } from "../../lib/phone.js";
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
+import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { inBackground, sendNotice } from "../../services/notify/index.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
