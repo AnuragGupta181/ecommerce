@@ -56,7 +56,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` todo
 - [x] Dashboard stats API (revenue, orders by status, top products, low stock, chart series)
 - [x] Customers admin: list, detail, block/unblock
 - [x] Refresh-token rotation tolerates parallel refreshes (10 s grace via `rotatedAt`), so prefetches cannot log a user out
-- [x] DB pool hardening: stalled Neon connects hung requests for minutes; now connects retry (`lib/db-pool.ts`) and connects/queries have deadlines
+- [x] DB pool hardening: stalled Neon connects hung requests for minutes; now connects retry (`infra/db/db-pool.ts`) and connects/queries have deadlines
 
 ## Phase 4 — Admin dashboard (Next.js)
 
@@ -285,6 +285,16 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] Settings read cached per instance (no write per read); home feed in two query rounds
 - [x] Portal: `loading.tsx` page skeletons, show/hide password, grocery backdrop on login/signup, page-themed backdrops in admin and vendor areas
 - [x] App: page-shaped skeleton loaders, show/hide password, sign-in header photos, page-themed backdrops, image fade-in, pull-to-refresh on every list, categories rail fixed on web
+
+## Phase 16 — Backend structure refactor (ADR 0001)
+
+- [x] Agent guardrails: write allowlist hooks, shell guard, project context, ADR format
+- [x] Baseline recorded ([adr/0002-step-2-baseline-report.md](adr/0002-step-2-baseline-report.md)); CI workflow (backend, frontend, mobile)
+- [x] `shared/` (errors, http, utils, middleware, types), `integrations/` (one file per provider), `infra/` (db, logging), `bootstrap/` (security, http, shutdown)
+- [ ] Per-feature `<feature>.types.ts`, starting with `orders` and `products`; move `lib/numbering.ts` and `lib/referral-code.ts` into their modules
+- [ ] Redis (`infra/cache`), Typesense (`infra/search`, `modules/search`)
+- [ ] TypeScript 7 for typecheck and build (lint stays on TS 6 until typescript-eslint supports 7.1)
+- [ ] Fastify 5 (own ADR first)
 
 ## TODO
 

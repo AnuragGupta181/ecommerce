@@ -145,9 +145,9 @@ route (auth middleware) → handler: schema.parse() → service → prisma
   extension**, even from `.ts` files (`./cart.service.js`). Omitting it fails at runtime.
   `verbatimModuleSyntax` is on, so type-only imports need `import type`.
 - **`no-console` is an ESLint error in backend src** (allowed in `prisma/seed.ts` and `tests/`).
-  Use the pino `logger` from `lib/logger.ts`.
+  Use the pino `logger` from `infra/logging/logger.ts`.
 - `no-explicit-any` is an error in backend; the repo-wide rule is no `any` anywhere.
-- Neon connections occasionally stall on some networks; `lib/db-pool.ts` and `lib/prisma.ts` retry
+- Neon connections occasionally stall on some networks; `infra/db/db-pool.ts` and `infra/db/prisma.ts` retry
   and set deadlines. Rerun a failed suite once before debugging it (see docs/TESTING.md §3a).
 - Next 16 APIs may postdate your training data — read `frontend/node_modules/next/dist/docs/`
   before using an unfamiliar one.

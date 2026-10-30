@@ -9,7 +9,11 @@
       "AGENTS.md",
       "docs/PROJECT-CONTEXT.md",
       "docs/adr/**",
-      ".github/workflows/**"
+      ".github/workflows/**",
+      "CLAUDE.md",
+      "docs/ARCHITECTURE.md",
+      "docs/PLAN.md",
+      "docs/TESTING.md"
     ],
     "deny": [
       ".env",
