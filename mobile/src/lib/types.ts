@@ -67,11 +67,16 @@ export type ShopOffer = {
   price: number;
   mrp: number;
   discountPercent: number;
+  /** Only part of the stock sells at `price` (a clearance batch); the rest at `regularPrice`. */
+  limitedOffer: { quantity: number; regularPrice: number; regularMrp: number } | null;
   inStock: boolean;
   stockLeft: number | null;
   label: OfferLabel;
   shop: Shop;
 };
+
+/** Units of a cart line that sell at one price (batches can differ). */
+export type PriceTier = { quantity: number; price: number; mrp: number };
 
 export type CategoryNode = { id: string; name: string; slug: string; imageUrl: string | null; parentId: string | null; children?: CategoryNode[] };
 
@@ -143,6 +148,8 @@ export type CartLine = {
   unavailableReason: string | null;
   lineMrp: number;
   lineTotal: number;
+  /** Bill lines when the units come from batches at different prices; empty when unavailable. */
+  tiers?: PriceTier[];
   variant: { id: string; sku: string; label: string; mrp: number; price: number };
   product: { id: string; slug: string; name: string; brand: string | null; imageUrl: string | null };
 };

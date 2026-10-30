@@ -5,6 +5,7 @@ import { Price } from "@/components/ui/price";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { Text } from "@/components/ui/text";
 import { useRemoveCartItem, useSaveForLater, useUpdateCartItem } from "@/hooks/use-cart";
+import { tierBreakdown } from "@/lib/batch-pricing";
 import { colors, radius, spacing } from "@/lib/theme";
 import type { CartLine } from "@/lib/types";
 
@@ -14,6 +15,7 @@ export function CartLineItem({ line }: { line: CartLine }) {
   const saveForLater = useSaveForLater();
   const busy = update.isPending || remove.isPending || saveForLater.isPending;
   const discount = line.lineMrp > line.lineTotal ? Math.round(((line.lineMrp - line.lineTotal) / line.lineMrp) * 100) : 0;
+  const breakdown = tierBreakdown(line.tiers);
 
   return (
     <View style={[styles.card, busy && styles.busy]}>
@@ -32,6 +34,11 @@ export function CartLineItem({ line }: { line: CartLine }) {
             </Text>
           ) : null}
           <Price price={line.lineTotal} mrp={line.lineMrp} discountPercent={discount} />
+          {breakdown ? (
+            <Text variant="small" color={colors.ink500}>
+              {breakdown}
+            </Text>
+          ) : null}
           {!line.available ? (
             <Text variant="small" color={colors.danger}>
               {line.unavailableReason ?? "Currently unavailable"}

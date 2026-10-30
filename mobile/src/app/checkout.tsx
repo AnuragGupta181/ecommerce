@@ -20,6 +20,7 @@ import { useAddresses } from "@/hooks/use-account";
 import { usePlaceOrder, useQuote, type CheckoutInput } from "@/hooks/use-cart";
 import { useSettings } from "@/hooks/use-catalog";
 import { errorMessage } from "@/lib/api";
+import { tierBreakdown } from "@/lib/batch-pricing";
 import { isShopUnavailable, priceChange } from "@/lib/cart-conflict";
 import { formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
@@ -120,6 +121,11 @@ export default function CheckoutScreen() {
                     <Text variant="small" color={colors.ink500}>
                       {line.variant.label ? `${line.variant.label} · ` : ""}Qty {line.quantity}
                     </Text>
+                    {tierBreakdown(line.tiers) ? (
+                      <Text variant="small" color={colors.ink500}>
+                        {tierBreakdown(line.tiers)}
+                      </Text>
+                    ) : null}
                     {!line.available ? (
                       <Text variant="small" color={colors.danger}>
                         {line.unavailableReason ?? "Unavailable"}

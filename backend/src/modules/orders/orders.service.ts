@@ -5,9 +5,10 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, notifyOrderPlaced } from "../../integrations/notify/index.js";
 import { nextNumber } from "../documents/numbering.js";
-import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
+import { applyListingStockChange, lockListings } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { batchCostTotal, unitCost } from "../branch-stock/fefo.js";
+import { billLines } from "../pricing/pricing.js";
 import { buildQuote, loadLines, loadShop } from "../cart/quote.js";
 import { addressPoint, customerPoint } from "../geo/customer-point.js";
 import type { Point } from "../geo/geo.types.js";
@@ -108,6 +109,9 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
     order = await prisma.$transaction(async (tx) => {
       const { branchId, lines: requested, fromCart } = await checkoutLines(tx, userId, input, point);
       if (requested.length === 0) throw AppError.badRequest("Your cart is empty");
+      // Lock before pricing, so the batches priced below are the ones the sale takes.
+      const toLock = await tx.branchVariantStock.findMany({ where: { branchId, variantId: { in: requested.map((line) => line.variantId) } }, select: { id: true } });
+      await lockListings(tx, toLock.map((row) => row.id));
 
       const branch = await loadShop(tx, branchId);
       const lines = await loadLines(tx, branchId, requested);
@@ -179,27 +183,33 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           actorId: userId,
         });
         if (change?.crossedLow) lowStock.push(change);
+        // One order line per price: "2 × ₹80" from a clearance batch, "3 × ₹100" from the next.
         // Cost comes from the batches the units actually left, so profit is exact per sale.
-        const splits = change?.batches ?? [];
-        const costTotal = batchCostTotal(splits);
-        await tx.orderItem.create({
-          data: {
-            orderId: created.id,
-            productId: line.product.id,
-            variantId: line.variant.id,
-            productName: line.product.name,
-            variantLabel: line.variant.label,
-            sku: line.variant.sku,
-            imageUrl: line.product.imageUrl,
-            mrp: line.variant.mrp,
-            price: line.variant.price,
-            costPrice: unitCost(costTotal, line.quantity),
-            costTotal,
-            quantity: line.quantity,
-            lineTotal: line.lineTotal,
-            batches: { create: splits.map((split) => ({ batchId: split.batchId, quantity: split.quantity, unitPrice: line.variant.price, costPrice: split.costPrice })) },
-          },
-        });
+        const bill = billLines(change?.batches ?? []);
+        const charged = bill.reduce((sum, part) => sum + part.price * part.quantity, 0);
+        // Cannot happen under the listing lock; refuse rather than charge a total nobody quoted.
+        if (charged !== line.lineTotal) throw new AppError("PRICE_CHANGED", "Prices changed while you were checking out. Please review your order again.");
+        for (const part of bill) {
+          const costTotal = batchCostTotal(part.splits);
+          await tx.orderItem.create({
+            data: {
+              orderId: created.id,
+              productId: line.product.id,
+              variantId: line.variant.id,
+              productName: line.product.name,
+              variantLabel: line.variant.label,
+              sku: line.variant.sku,
+              imageUrl: line.product.imageUrl,
+              mrp: part.mrp,
+              price: part.price,
+              costPrice: unitCost(costTotal, part.quantity),
+              costTotal,
+              quantity: part.quantity,
+              lineTotal: part.price * part.quantity,
+              batches: { create: part.splits.map((split) => ({ batchId: split.batchId, quantity: split.quantity, unitPrice: split.unitPrice, costPrice: split.costPrice })) },
+            },
+          });
+        }
         await tx.product.update({ where: { id: line.product.id }, data: { soldCount: { increment: line.quantity } } });
       }
 

@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { limitedOfferNote, tierBreakdown } from "@/lib/batch-pricing";
 import { conflictMessage, isShopUnavailable, priceChange, shopConflict } from "@/lib/cart-conflict";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
@@ -136,3 +137,18 @@ describe("document links", () => {
     expect(reachableDocumentUrl("https://cdn.example.com/x.pdf", "http://api")).toBe("https://cdn.example.com/x.pdf");
   });
 });
+
+describe("batch prices", () => {
+  it("spells out a line that spans prices", () => {
+    expect(tierBreakdown([{ quantity: 2, price: 8_000, mrp: 11_000 }, { quantity: 3, price: 10_000, mrp: 11_000 }])).toBe("2 × ₹80 + 3 × ₹100");
+    expect(tierBreakdown([{ quantity: 5, price: 10_000, mrp: 11_000 }])).toBeNull();
+    expect(tierBreakdown(undefined)).toBeNull();
+  });
+
+  it("notes a clearance price that covers only part of the stock", () => {
+    expect(limitedOfferNote({ limitedOffer: { quantity: 2, regularPrice: 10_000, regularMrp: 11_000 } })).toBe("Only 2 at this price, then ₹100");
+    expect(limitedOfferNote({ limitedOffer: null })).toBeNull();
+    expect(limitedOfferNote(null)).toBeNull();
+  });
+});
+

@@ -302,7 +302,8 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] Phase 1: `StockBatch` model, opening-stock migration, FEFO in `branch-stock`, returns to the source batch, receive / hold / release endpoints, unit and integration tests
 - [x] Phase 2: `OrderItemBatch` (per-batch price and cost), exact `costTotal` on order, counter-sale and subscription lines, reports and stock value at batch cost, `PRICE_CHANGED` quote check at order placement
 - [x] Mobile: send `expectedPayable` from checkout and show the new total on `PRICE_CHANGED`
-- [ ] Phase 3: batch offer price (`salePrice`) in `pricing.ts`, bill split per batch, listing price checked against batch MRP, catalog cache invalidation
+- [x] Phase 3: batch offer price (`salePrice`) in `pricing.ts`, quote tiers and one order line per price, listing offer shown in offers and catalog price, listing price checked against batch MRP, app shows the split and the limited offer (no cache change needed: prices are never cached, ADR 0002)
+- [ ] Later: counter bills default to the batch price instead of the listing price
 - [ ] Phase 4: daily expiry job (mark `EXPIRED`, near-expiry alerts), write-off and recall, per-product expiry tracking flag
 - [ ] Phase 5: portal batch screens (receive, hold, release, expiring soon) and app badges (portal movement type already knows `HOLD` / `RELEASE`)
 - [ ] Phase 6 (optional): suppliers and purchase entry, invoice photo, physical stock count, batch reports

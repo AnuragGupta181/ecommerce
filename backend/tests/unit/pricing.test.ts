@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePricing } from "../../src/modules/pricing/pricing.js";
+import { batchTerms, billLines, calculatePricing, currentOffer, priceTiers, takeTiers, withinMrp } from "../../src/modules/pricing/pricing.js";
 import type { PricingCoupon, PricingSettings } from "../../src/modules/pricing/pricing.types.js";
 
 const settings: PricingSettings = {
@@ -131,3 +131,60 @@ describe("calculatePricing", () => {
     expect(result.totalSavings).toBe(50_000 + 10_000 + 1_000);
   });
 });
+
+describe("batch pricing", () => {
+  const listing = { price: 10_000, mrp: 11_000 };
+
+  it("lets a batch override the listing price and MRP", () => {
+    expect(batchTerms({ salePrice: null, mrp: null }, listing)).toEqual({ price: 10_000, mrp: 11_000 });
+    expect(batchTerms({ salePrice: 8_000, mrp: null }, listing)).toEqual({ price: 8_000, mrp: 11_000 });
+    expect(batchTerms({ salePrice: null, mrp: 9_000 }, listing)).toEqual({ price: 10_000, mrp: 9_000 });
+    expect(withinMrp(batchTerms({ salePrice: null, mrp: 9_000 }, listing))).toBe(false);
+  });
+
+  it("merges consecutive units at the same price into one bill line", () => {
+    expect(
+      priceTiers([
+        { quantity: 2, price: 8_000, mrp: 11_000 },
+        { quantity: 0, price: 9_000, mrp: 11_000 },
+        { quantity: 3, price: 10_000, mrp: 11_000 },
+        { quantity: 4, price: 10_000, mrp: 11_000 },
+      ]),
+    ).toEqual([
+      { quantity: 2, price: 8_000, mrp: 11_000 },
+      { quantity: 7, price: 10_000, mrp: 11_000 },
+    ]);
+  });
+
+  it("prices a line across batches in sell order", () => {
+    const stock = [
+      { quantity: 2, price: 8_000, mrp: 11_000 },
+      { quantity: 10, price: 10_000, mrp: 11_000 },
+    ];
+    expect(takeTiers(stock, 5)).toEqual([
+      { quantity: 2, price: 8_000, mrp: 11_000 },
+      { quantity: 3, price: 10_000, mrp: 11_000 },
+    ]);
+    expect(takeTiers(stock, 1)).toEqual([{ quantity: 1, price: 8_000, mrp: 11_000 }]);
+    expect(takeTiers(stock, 13)).toBeNull();
+  });
+
+  it("shows an offer only while the next unit is not at the listing's own terms", () => {
+    expect(currentOffer([{ quantity: 2, price: 8_000, mrp: 11_000 }, { quantity: 5, price: 10_000, mrp: 11_000 }], listing)).toEqual({ quantity: 2, price: 8_000, mrp: 11_000 });
+    expect(currentOffer([{ quantity: 5, price: 10_000, mrp: 11_000 }, { quantity: 2, price: 8_000, mrp: 11_000 }], listing)).toBeNull();
+    expect(currentOffer([], listing)).toBeNull();
+  });
+
+  it("splits a sale into bill lines and keeps each line's batches", () => {
+    const lines = billLines([
+      { batchId: "old", quantity: 2, unitPrice: 8_000, unitMrp: 11_000 },
+      { batchId: "a", quantity: 1, unitPrice: 10_000, unitMrp: 11_000 },
+      { batchId: "b", quantity: 2, unitPrice: 10_000, unitMrp: 11_000 },
+    ]);
+    expect(lines.map((line) => [line.quantity, line.price, line.splits.map((split) => split.batchId)])).toEqual([
+      [2, 8_000, ["old"]],
+      [3, 10_000, ["a", "b"]],
+    ]);
+  });
+});
+

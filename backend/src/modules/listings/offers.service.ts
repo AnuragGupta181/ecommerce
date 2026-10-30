@@ -50,18 +50,34 @@ export function describeShop(branch: OfferBranch, point: Point | null, now = new
 
 export type ShopView = ReturnType<typeof describeShop>;
 
-type ListingWithBranch = { id: string; variantId: string; price: number; mrp: number; stock: number; isAvailable: boolean; branch: OfferBranch };
+type ListingWithBranch = {
+  id: string;
+  variantId: string;
+  price: number;
+  mrp: number;
+  offerPrice: number | null;
+  offerMrp: number | null;
+  offerQty: number;
+  stock: number;
+  isAvailable: boolean;
+  branch: OfferBranch;
+};
 
 export function toOffer(listing: ListingWithBranch, point: Point | null, now = new Date()) {
   const shop = describeShop(listing.branch, point, now);
   const inStock = listing.stock > 0;
   const label: OfferLabel = !inStock ? "OUT_OF_STOCK" : !shop.isOpen ? "CLOSED" : !shop.deliverable ? "TOO_FAR" : "AVAILABLE";
+  // A batch offer is what the next unit sells for, so it is the price shown.
+  const price = listing.offerPrice ?? listing.price;
+  const mrp = listing.offerMrp ?? listing.mrp;
   return {
     listingId: listing.id,
     variantId: listing.variantId,
-    price: listing.price,
-    mrp: listing.mrp,
-    discountPercent: listing.mrp > listing.price ? Math.round(((listing.mrp - listing.price) / listing.mrp) * 100) : 0,
+    price,
+    mrp,
+    discountPercent: mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0,
+    /** Set when only some units sell at `price` (a clearance batch); the rest sell at `regularPrice`. */
+    limitedOffer: listing.offerPrice !== null && listing.offerQty < listing.stock ? { quantity: listing.offerQty, regularPrice: listing.price, regularMrp: listing.mrp } : null,
     inStock,
     // Exact stock is shown to customers ("3 left") only when scarce.
     stockLeft: inStock && listing.stock <= SCARCE ? listing.stock : null,
@@ -94,7 +110,7 @@ export async function loadOffers(db: Db, variantIds: string[], point: Point | nu
   if (variantIds.length === 0) return new Map<string, Offer[]>();
   const listings = await db.branchVariantStock.findMany({
     where: { ...visibleListingWhere, variantId: { in: variantIds } },
-    select: { id: true, variantId: true, price: true, mrp: true, stock: true, isAvailable: true, branch: { select: offerBranchSelect } },
+    select: { id: true, variantId: true, price: true, mrp: true, offerPrice: true, offerMrp: true, offerQty: true, stock: true, isAvailable: true, branch: { select: offerBranchSelect } },
   });
   const byVariant = new Map<string, Offer[]>();
   for (const listing of listings) {

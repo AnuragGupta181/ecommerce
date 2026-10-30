@@ -21,6 +21,7 @@ import { useAddToCartResolvingShop } from "@/hooks/use-cart";
 import { useProduct, useProductReviews, useSimilarProducts } from "@/hooks/use-catalog";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { useToggleWishlist } from "@/hooks/use-wishlist";
+import { limitedOfferNote } from "@/lib/batch-pricing";
 import { deviceStore } from "@/lib/device-store";
 import { openListing } from "@/lib/navigation";
 import { colors, spacing } from "@/lib/theme";
@@ -112,6 +113,11 @@ export default function ProductDetailScreen() {
           <Text variant="h2">{p.name}</Text>
           <RatingChip rating={p.rating.average} count={p.rating.count} />
           {shown ? <Price price={shown.price} mrp={shown.mrp} discountPercent={discount} large /> : null}
+          {limitedOfferNote(offer) ? (
+            <Text color={colors.ink700} style={styles.bold}>
+              {limitedOfferNote(offer)}
+            </Text>
+          ) : null}
           {!buyable ? (
             <Text color={colors.danger} style={styles.bold}>
               {offer?.label === "CLOSED" ? "Shop closed right now" : offer?.label === "TOO_FAR" ? "No shop delivers here yet" : "Out of stock"}

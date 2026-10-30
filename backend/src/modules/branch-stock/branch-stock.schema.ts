@@ -33,6 +33,8 @@ export const batchReceiveSchema = z
     costPrice: paise.optional(),
     /** MRP printed on this batch. */
     mrp: paise.min(1).optional(),
+    /** Offer price for this batch only, e.g. to clear stock near expiry. */
+    salePrice: paise.min(1).optional(),
     supplier: optionalText(120),
     invoiceNo: optionalText(60),
     note: optionalText(200),
@@ -42,7 +44,16 @@ export const batchReceiveSchema = z
   .refine((value) => !value.mfgDate || !value.expiryDate || value.mfgDate <= value.expiryDate, {
     message: "Expiry date cannot be before the manufacturing date",
     path: ["expiryDate"],
+  })
+  .refine((value) => value.salePrice === undefined || value.mrp === undefined || value.salePrice <= value.mrp, {
+    message: "Offer price cannot exceed the batch MRP",
+    path: ["salePrice"],
   });
+
+/** null clears the offer or the batch MRP; omitted keeps it. */
+export const batchPriceSchema = z
+  .object({ salePrice: paise.min(1).nullable().optional(), mrp: paise.min(1).nullable().optional() })
+  .refine((value) => value.salePrice !== undefined || value.mrp !== undefined, { message: "Send salePrice or mrp" });
 
 export const batchListQuery = z.object({
   /** "open" hides batches with nothing left. */
@@ -53,5 +64,6 @@ export const batchParams = z.object({ id: z.string().min(1), batchId: z.string()
 
 export type BatchReceiveInput = z.infer<typeof batchReceiveSchema>;
 export type BatchListQuery = z.infer<typeof batchListQuery>;
+export type BatchPriceInput = z.infer<typeof batchPriceSchema>;
 export type StockAdjustInput = z.infer<typeof stockAdjustSchema>;
 export type ListingStockQuery = z.infer<typeof listingStockQuery>;

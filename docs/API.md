@@ -128,7 +128,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | DELETE | `/cart/items/:id` | remove line |
 | POST | `/cart/items/:id/save-for-later` | moves to wishlist |
 | DELETE | `/cart` | clear |
-| POST | `/orders/quote` | `{ couponCode?, useCoins?, items? }`: checkout preview (cart or buy-now items) |
+| POST | `/orders/quote` | `{ couponCode?, useCoins?, items? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier |
 | POST | `/orders` | `{ addressId, paymentMethod: COD \| UPI_ON_DELIVERY, couponCode?, useCoins?, items?, note?, expectedPayable? }` → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
 | GET | `/orders?status=active\|delivered\|cancelled\|returns` | order summaries |
 | GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `actions { canCancel, canReturn }` |
@@ -215,7 +215,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 | POST | `/vendors/signup` | 🌐 | `{ owner { name, email, phone, password }, shop { shopName, phone, email, address, … }, branch { name, address, city, state, pincode, lat, lng, … } }` → vendor `PENDING` |
 | GET | `/vendors/:slug` | 🌐 | shop page: branches with status and distance, listing count, plan count |
 | GET | `/branches/nearby?limit=` | 🌐 | shops that deliver to the point, open first |
-| GET | `/offers?variantId=` | 🌐 | every shop selling a variant, ranked |
+| GET | `/offers?variantId=` | 🌐 | every shop selling a variant, ranked. `price`/`mrp` are what the next unit sells at, so a batch offer shows here; `limitedOffer: { quantity, regularPrice, regularMrp } \| null` when only some units are at that price |
 | GET | `/cart/shops` | 👤 | other shops that can fill the cart: `availableItems`, `itemsTotal`, fee, distance |
 | POST | `/cart/shop` | 👤 | `{ branchId }` moves the cart to another shop |
 | GET | `/plans?q=&vendor=` | 🌐 | daily essentials (subscription plans), deliverable first |
@@ -252,11 +252,12 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | PATCH | `/branches/:id/online` | `{ isOnline, reason?, offlineMessage? }` |
 | GET | `/listings?branchId=&categoryId=&status=&sort=name\|stock&q=` | own stock with cost prices |
 | GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary / catalog search to list existing products |
-| POST / PATCH / DELETE | `/listings`, `/listings/:id` | `{ branchId, variantId, price, mrp, costPrice?, stock, lowStockThreshold, isAvailable }` |
+| POST / PATCH / DELETE | `/listings`, `/listings/:id` | `{ branchId, variantId, price, mrp, costPrice?, stock, lowStockThreshold, isAvailable }`. A PATCH of `price`/`mrp` is 400 if any batch on sale without its own offer would then sell above its printed MRP (the message names the batch) |
 | POST | `/listings/:id/adjust` | `{ mode: IN \| OUT \| SET, quantity, reason }` (manual change, logged). IN adds a new batch at the listing's cost; OUT takes first expiry first |
 | GET | `/listings/:id/movements` | every change: SALE, CANCEL, RETURN, SUBSCRIPTION, COUNTER_SALE, IN, OUT, SET, HOLD, RELEASE. One row per batch touched, with `batchId` and `batchDelta` |
 | GET | `/listings/:id/batches?include=open\|all` | batches in the order they sell: on sale (first expiry first), then on hold, then expired or recalled; `open` (default) hides empty ones |
-| POST | `/listings/:id/batches` | receive goods `{ quantity, batchNo?, mfgDate?, expiryDate?, costPrice?, mrp?, supplier?, invoiceNo?, note?, hold? }` (dates `YYYY-MM-DD`) → 201 `{ batch, stock }`. 400 if already expired, or if `mrp` is below the listing price and `hold` is false. `costPrice` defaults to the listing's |
+| POST | `/listings/:id/batches` | receive goods `{ quantity, batchNo?, mfgDate?, expiryDate?, costPrice?, mrp?, salePrice?, supplier?, invoiceNo?, note?, hold? }` (dates `YYYY-MM-DD`) → 201 `{ batch, stock }`. 400 if already expired, or if the batch would sell above its MRP (`salePrice` or the listing price vs `mrp` or the listing MRP) and `hold` is false. `costPrice` defaults to the listing's |
+| PATCH | `/listings/:id/batches/:batchId` | `{ salePrice?: number \| null, mrp?: number \| null }` sets or clears a batch's offer price and printed MRP → the batch. 400 above MRP, or for an expired or recalled batch. The listing's `offerPrice`/`offerQty` follow the first batch in sell order |
 | POST | `/listings/:id/batches/:batchId/hold` | take an ACTIVE batch off sale; it stays counted → `{ batch, stock }` |
 | POST | `/listings/:id/batches/:batchId/release` | put an ON_HOLD batch on sale → `{ batch, stock }`. 400 if expired or its MRP is below the listing price |
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |

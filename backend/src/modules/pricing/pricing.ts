@@ -1,4 +1,4 @@
-import type { PriceSummary, PricingCoupon, PricingInput } from "./pricing.types.js";
+import type { BatchPriceTerms, ListingPriceTerms, PriceSummary, PriceTier, PricingCoupon, PricingInput } from "./pricing.types.js";
 
 /**
  * Pure price calculation shared by cart preview and order placement.
@@ -69,4 +69,66 @@ export function calculatePricing({ lines, coupon, coinBalance, useCoins, setting
     totalSavings: mrpDiscount + couponDiscount + coinsDiscount,
     coinsToEarn,
   };
+}
+
+/**
+ * What one unit from a batch sells for, and the MRP printed on it. A batch offer overrides the
+ * listing price and a batch MRP overrides the listing MRP. See docs/adr/0003-stock-batches.md.
+ */
+export function batchTerms(batch: BatchPriceTerms, listing: ListingPriceTerms): { price: number; mrp: number } {
+  return { price: batch.salePrice ?? listing.price, mrp: batch.mrp ?? listing.mrp };
+}
+
+/** Selling above the printed MRP is illegal. */
+export const withinMrp = (terms: { price: number; mrp: number }) => terms.price <= terms.mrp;
+
+/** Units in sell order become bill lines: consecutive units at the same price and MRP share one. */
+export function priceTiers(units: PriceTier[]): PriceTier[] {
+  const tiers: PriceTier[] = [];
+  for (const unit of units) {
+    if (unit.quantity <= 0) continue;
+    const last = tiers[tiers.length - 1];
+    if (last && last.price === unit.price && last.mrp === unit.mrp) last.quantity += unit.quantity;
+    else tiers.push({ ...unit });
+  }
+  return tiers;
+}
+
+/**
+ * The price the next unit sells at when it is not the listing's own (a clearance batch, or a
+ * batch with a different MRP), and how many units are at it. Null when the listing price applies.
+ * `stock` is every sellable unit as tiers, in sell order.
+ */
+export function currentOffer(stock: PriceTier[], listing: ListingPriceTerms): PriceTier | null {
+  const head = priceTiers(stock)[0];
+  if (!head || (head.price === listing.price && head.mrp === listing.mrp)) return null;
+  return head;
+}
+
+/** The first `quantity` units of a listing's sellable stock as bill tiers; null if the stock cannot cover it. */
+export function takeTiers(stock: PriceTier[], quantity: number): PriceTier[] | null {
+  const units: PriceTier[] = [];
+  let remaining = quantity;
+  for (const tier of stock) {
+    if (remaining === 0) break;
+    const take = Math.min(tier.quantity, remaining);
+    units.push({ ...tier, quantity: take });
+    remaining -= take;
+  }
+  return remaining === 0 ? priceTiers(units) : null;
+}
+
+/** Groups the units a sale took, in sell order, into bill lines by price and MRP, keeping which batches each line came from. */
+export function billLines<T extends { quantity: number; unitPrice: number; unitMrp: number }>(splits: T[]): (PriceTier & { splits: T[] })[] {
+  const lines: (PriceTier & { splits: T[] })[] = [];
+  for (const split of splits) {
+    const last = lines[lines.length - 1];
+    if (last && last.price === split.unitPrice && last.mrp === split.unitMrp) {
+      last.quantity += split.quantity;
+      last.splits.push(split);
+    } else {
+      lines.push({ quantity: split.quantity, price: split.unitPrice, mrp: split.unitMrp, splits: [split] });
+    }
+  }
+  return lines;
 }

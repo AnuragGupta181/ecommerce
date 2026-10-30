@@ -799,6 +799,12 @@ model BranchVariantStock {
   mrp               Int
   /// What the vendor paid; private, used only for profit reports.
   costPrice         Int?
+  /// The price and MRP the next unit sells at when its batch overrides the listing's (a
+  /// clearance offer, or a batch printed with another MRP), and how many units are at it.
+  /// Denormalised from the batches by branch-stock.service.ts so catalog reads stay one query.
+  offerPrice        Int?
+  offerMrp          Int?
+  offerQty          Int      @default(0)
   stock             Int      @default(0)
   lowStockThreshold Int      @default(5)
   /// Admin can hide a variant from this branch's catalog without removing stock.
@@ -868,7 +874,7 @@ model StockBatch {
   costPrice     Int?
   /// MRP printed on this batch (paise), when it differs from the listing's.
   mrp           Int?
-  /// Offer price for this batch only (paise). Not yet applied at checkout.
+  /// Offer price for this batch only (paise); never above the batch's MRP.
   salePrice     Int?
   qtyReceived   Int
   qtyLeft       Int

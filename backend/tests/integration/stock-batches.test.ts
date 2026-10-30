@@ -275,3 +275,81 @@ describe("cost and price per batch", () => {
   });
 });
 
+describe("batch offers", () => {
+  let offerListingId: string;
+  let offerVariantId: string;
+  let clearanceId: string;
+  const listingOf = () => prisma.branchVariantStock.findUniqueOrThrow({ where: { id: offerListingId } });
+  const batchPath = (batchId = "") => `/api/v1/vendor/listings/${offerListingId}/batches${batchId ? `/${batchId}` : ""}`;
+
+  beforeAll(async () => {
+    const category = await api().post("/api/v1/admin/categories").set(admin.auth).send({ name: unique("Juice ") });
+    const product = await api()
+      .post("/api/v1/admin/products")
+      .set(admin.auth)
+      .send({ name: unique("Mango Juice "), categoryId: category.body.data.id, variants: [{ sku: unique("JUI-"), mrp: 11_000, price: 10_000, stock: 0 }] });
+    offerVariantId = product.body.data.variants[0].id;
+    offerListingId = await listAtShop(vendor, offerVariantId, { price: 10_000, mrp: 11_000, stock: 0 });
+    clearanceId = (await api().post(batchPath()).set(vendor.auth).send({ quantity: 2, expiryDate: addDays(today, 5), costPrice: 6_000 }).expect(201)).body.data.batch.id;
+    await api().post(batchPath()).set(vendor.auth).send({ quantity: 10, expiryDate: addDays(today, 60), costPrice: 7_000 }).expect(201);
+  });
+
+  it("puts an offer on the old batch only and shows it to customers", async () => {
+    const res = await api().patch(batchPath(clearanceId)).set(vendor.auth).send({ salePrice: 8_000 });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ salePrice: 8_000, qtyLeft: 2 });
+    expect(await listingOf()).toMatchObject({ offerPrice: 8_000, offerMrp: 11_000, offerQty: 2 });
+
+    const offers = await api().get(`/api/v1/offers?variantId=${offerVariantId}`).expect(200);
+    const offer = offers.body.data.find((row: { listingId: string }) => row.listingId === offerListingId);
+    expect(offer).toMatchObject({ price: 8_000, mrp: 11_000, limitedOffer: { quantity: 2, regularPrice: 10_000 } });
+  });
+
+  it("refuses an offer above the batch MRP", async () => {
+    expect((await api().patch(batchPath(clearanceId)).set(vendor.auth).send({ salePrice: 12_000 })).status).toBe(400);
+    expect((await api().patch(batchPath(clearanceId)).set(otherVendor.auth).send({ salePrice: 7_000 })).status).toBe(404);
+  });
+
+  it("quotes a line across the offer and the regular batch", async () => {
+    const quote = await api()
+      .post("/api/v1/orders/quote")
+      .set(customer.auth)
+      .send({ addressId, items: [{ variantId: offerVariantId, quantity: 5 }] })
+      .expect(200);
+    const line = quote.body.data.items[0];
+    expect(line.tiers).toEqual([
+      { quantity: 2, price: 8_000, mrp: 11_000 },
+      { quantity: 3, price: 10_000, mrp: 11_000 },
+    ]);
+    expect(line.lineTotal).toBe(46_000);
+    expect(quote.body.data.summary.itemsTotal).toBe(46_000);
+  });
+
+  it("bills each price as its own order line and ends the offer when the batch runs out", async () => {
+    const body = { addressId, paymentMethod: "COD", items: [{ variantId: offerVariantId, quantity: 5 }] };
+    const quote = await api().post("/api/v1/orders/quote").set(customer.auth).send({ addressId, items: body.items }).expect(200);
+    const placed = await api().post("/api/v1/orders").set(customer.auth).send({ ...body, expectedPayable: quote.body.data.summary.payable }).expect(201);
+
+    const items = await prisma.orderItem.findMany({ where: { orderId: placed.body.data.id }, include: { batches: true }, orderBy: { price: "asc" } });
+    expect(items.map((item) => [item.quantity, item.price, item.lineTotal, item.costTotal])).toEqual([
+      [2, 8_000, 16_000, 12_000],
+      [3, 10_000, 30_000, 21_000],
+    ]);
+    expect(items[0]!.batches.map((row) => [row.batchId, row.unitPrice])).toEqual([[clearanceId, 8_000]]);
+    expect(await listingOf()).toMatchObject({ offerPrice: null, offerQty: 0 });
+  });
+
+  it("keeps the listing price within the MRP of every batch on sale", async () => {
+    await api().post(batchPath()).set(vendor.auth).send({ quantity: 3, batchNo: "OLD-MRP", mrp: 10_500 }).expect(201);
+    const raise = await api().patch(`/api/v1/vendor/listings/${offerListingId}`).set(vendor.auth).send({ price: 10_800, mrp: 12_000 });
+    expect(raise.status).toBe(400);
+    expect(raise.body.error.message).toContain("OLD-MRP");
+    expect((await listingOf()).price).toBe(10_000);
+
+    // A batch MRP below the listing price is fine once that batch has its own offer.
+    const lowMrp = await api().post(batchPath()).set(vendor.auth).send({ quantity: 1, mrp: 9_000, salePrice: 8_500 });
+    expect(lowMrp.status).toBe(201);
+    expect((await api().post(batchPath()).set(vendor.auth).send({ quantity: 1, mrp: 9_000 })).status).toBe(400);
+  });
+});
+

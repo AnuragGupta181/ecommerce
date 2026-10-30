@@ -3,7 +3,7 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
-import { applyListingStockChange, syncProductPricing, vendorListing } from "../branch-stock/branch-stock.service.js";
+import { applyListingStockChange, assertListingFitsBatches, lockListing, refreshOffer, syncProductPricing, vendorListing } from "../branch-stock/branch-stock.service.js";
 import { createProduct, getProductAdmin, updateProduct } from "../products/products.admin.service.js";
 import type { CatalogSearchQuery, ListingCreate, ListingUpdate, VendorProductInput, VendorProductUpdate } from "./listings.schema.js";
 
@@ -77,7 +77,13 @@ export async function updateListing(vendorId: string, listingId: string, input: 
   if (price > mrp) throw AppError.badRequest("Price cannot exceed MRP");
   const variant = await prisma.productVariant.findUniqueOrThrow({ where: { id: listing.variantId }, select: { productId: true } });
   return prisma.$transaction(async (tx) => {
+    if (input.price !== undefined || input.mrp !== undefined) {
+      await lockListing(tx, listingId);
+      await assertListingFitsBatches(tx, listingId, { price, mrp });
+    }
     const updated = await tx.branchVariantStock.update({ where: { id: listingId }, data: input });
+    // The offer is "different from the listing price", so a price change can start or end one.
+    await refreshOffer(tx, listingId);
     await syncProductPricing(tx, variant.productId);
     await audit(tx, actor, { action: "listing.update", entity: "listing", entityId: listingId, vendorId, data: { ...input, previousPrice: listing.price } });
     return updated;

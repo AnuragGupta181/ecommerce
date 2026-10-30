@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
-import { batchListQuery, batchParams, batchReceiveSchema, listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
+import { batchListQuery, batchParams, batchPriceSchema, batchReceiveSchema, listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
 import * as stock from "../branch-stock/branch-stock.service.js";
 import { requestPoint } from "../geo/geo.js";
 import { catalogSearchQuery, listingCreateSchema, listingUpdateSchema, offersQuery, vendorProductSchema, vendorProductUpdateSchema } from "./listings.schema.js";
@@ -75,6 +75,11 @@ vendorListingsRouter.get("/:id/batches", async (req: Request, res: Response) => 
 vendorListingsRouter.post("/:id/batches", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
   res.status(201).json(ok(await stock.receiveBatch(requireVendorId(req), id, batchReceiveSchema.parse(req.body), actorOf(req))));
+});
+
+vendorListingsRouter.patch("/:id/batches/:batchId", async (req: Request, res: Response) => {
+  const { id, batchId } = batchParams.parse(req.params);
+  res.json(ok(await stock.setBatchPrice(requireVendorId(req), id, batchId, batchPriceSchema.parse(req.body), actorOf(req))));
 });
 
 vendorListingsRouter.post("/:id/batches/:batchId/hold", async (req: Request, res: Response) => {

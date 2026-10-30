@@ -6,8 +6,9 @@ import { deliveryDistanceKm } from "../geo/geo.js";
 import type { Point } from "../geo/geo.types.js";
 import { describeShop, offerBranchSelect, type OfferBranch, type ShopView } from "../listings/offers.service.js";
 import { quoteDelivery, termsOf } from "../pricing/delivery.js";
-import { calculatePricing } from "../pricing/pricing.js";
+import { calculatePricing, takeTiers } from "../pricing/pricing.js";
 import type { PriceSummary } from "../pricing/pricing.types.js";
+import { sellableTiers } from "../branch-stock/branch-stock.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import type { QuoteOptions, RequestedLine } from "./cart.types.js";
 
@@ -34,7 +35,9 @@ export type QuoteLine = Awaited<ReturnType<typeof loadLines>>[number];
 
 /**
  * Prices the requested lines from one shop's listings and flags anything that shop
- * can't sell right now. The prices are the shop's own, never the catalog reference price.
+ * can't sell right now. The prices are the shop's own, never the catalog reference price:
+ * units sell first-expiry-first at their batch's price, so one line can span price tiers
+ * ("2 × ₹80 + 3 × ₹100").
  */
 export async function loadLines(db: Db, branchId: string, requested: RequestedLine[]) {
   const variantIds = requested.map((line) => line.variantId);
@@ -47,12 +50,15 @@ export async function loadLines(db: Db, branchId: string, requested: RequestedLi
   ]);
   const variantById = new Map(variants.map((variant) => [variant.id, variant]));
   const listingByVariant = new Map(listings.map((listing) => [listing.variantId, listing]));
+  const stockTiers = await sellableTiers(db, listings);
 
   return requested.flatMap((line) => {
     const variant = variantById.get(line.variantId);
     if (!variant) return [];
     const listing = listingByVariant.get(line.variantId);
-    const stock = listing?.stock ?? 0;
+    const sellable = listing ? (stockTiers.get(listing.id) ?? []) : [];
+    // Batches past expiry stay in `stock` until the daily job retires them, but never sell.
+    const stock = Math.min(listing?.stock ?? 0, sellable.reduce((sum, tier) => sum + tier.quantity, 0));
     const unavailableReason = !variant.isActive || !variant.product.isActive
       ? "No longer available"
       : !listing || !listing.isAvailable
@@ -62,8 +68,12 @@ export async function loadLines(db: Db, branchId: string, requested: RequestedLi
           : stock < line.quantity
             ? `Only ${stock} left`
             : null;
-    const price = listing?.price ?? 0;
-    const mrp = listing?.mrp ?? 0;
+    const tiers = (unavailableReason === null ? takeTiers(sellable, line.quantity) : null) ?? [];
+    const head = tiers[0] ?? sellable[0];
+    const price = head?.price ?? listing?.price ?? 0;
+    const mrp = head?.mrp ?? listing?.mrp ?? 0;
+    const lineTotal = tiers.length > 0 ? tiers.reduce((sum, tier) => sum + tier.price * tier.quantity, 0) : price * line.quantity;
+    const lineMrp = tiers.length > 0 ? tiers.reduce((sum, tier) => sum + tier.mrp * tier.quantity, 0) : mrp * line.quantity;
     return [
       {
         id: line.cartItemId ?? variant.id,
@@ -72,8 +82,10 @@ export async function loadLines(db: Db, branchId: string, requested: RequestedLi
         maxQuantity: Math.max(0, Math.min(stock, MAX_QTY_PER_LINE)),
         available: unavailableReason === null,
         unavailableReason,
-        lineMrp: mrp * line.quantity,
-        lineTotal: price * line.quantity,
+        lineMrp,
+        lineTotal,
+        /** Bill lines when the units span batches at different prices; empty when unavailable. */
+        tiers,
         variant: { id: variant.id, sku: variant.sku, label: variant.label, mrp, price },
         product: {
           id: variant.product.id,
@@ -134,7 +146,7 @@ export async function buildQuote(
 
   const delivery = quoteDelivery(termsOf(branch), distanceKm);
   const summary = calculatePricing({
-    lines: lines.filter((line) => line.available).map((line) => ({ ...line.variant, quantity: line.quantity })),
+    lines: lines.filter((line) => line.available).flatMap((line) => line.tiers),
     coupon: coupon ? toPricingCoupon(coupon) : null,
     coinBalance: user.coinBalance,
     useCoins,

@@ -12,6 +12,15 @@ export type DeliveryQuote = { distanceKm: number | null; fee: number; freeAbove:
 
 export type PricingLine = { mrp: number; price: number; quantity: number };
 
+/** A listing's own selling price and MRP. */
+export type ListingPriceTerms = { price: number; mrp: number };
+
+/** A batch's overrides: its offer price and the MRP printed on it. */
+export type BatchPriceTerms = { salePrice: number | null; mrp: number | null };
+
+/** Units that sell at one price and MRP; one bill line. */
+export type PriceTier = { quantity: number; price: number; mrp: number };
+
 export type PricingCoupon = {
   code: string;
   type: "PERCENT" | "FLAT";

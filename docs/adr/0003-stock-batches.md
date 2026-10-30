@@ -47,8 +47,10 @@ which customer got which batch.
   - Phase 2 (done): `OrderItemBatch` with per-batch price and cost; an exact `costTotal` on order,
     counter-sale and subscription lines (`costPrice` stays as the rounded per-unit figure), so
     profit is never off by rounding; quote check (`PRICE_CHANGED`) at order placement.
-  - Phase 3: batch `salePrice` in `pricing.ts` with the bill split per batch; listing price
-    updates checked against ACTIVE batches' MRP; catalog cache invalidation.
+  - Phase 3 (done): batch `salePrice` in `pricing.ts`; quotes carry price tiers and the order
+    stores one line per price; checkout locks listings (in id order) before pricing; the
+    listing's `offerPrice`/`offerQty` follow the first sellable batch; listing price updates are
+    checked against batches' MRP. Prices are never cached (ADR 0002), so no invalidation.
   - Phase 4: daily job marks expired batches and alerts vendors; write-off and recall.
   - Phase 5: portal and app screens.
 
