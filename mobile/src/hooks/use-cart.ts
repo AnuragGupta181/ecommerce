@@ -6,7 +6,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { conflictMessage, shopConflict } from "@/lib/cart-conflict";
 import { checkoutAttempt, type CheckoutAttempt } from "@/lib/idempotency";
 import { useLiveInterval } from "./use-live-interval";
-import type { Cart, CartCoupon, CartLine, CartShopOption, PlacedOrder, PriceSummary } from "@/lib/types";
+import type { Cart, CartCoupon, CartLine, CartShopOption, PaymentMethod, PlacedOrder, PriceSummary } from "@/lib/types";
 
 const useSignedIn = () => useAuthStore((state) => state.user !== null);
 
@@ -79,7 +79,15 @@ export function useSwitchShop() {
   return useMutation({ mutationFn: (branchId: string) => api.post("/cart/shop", { branchId }), onSuccess: invalidate });
 }
 
-export type CheckoutInput = { couponCode?: string; useCoins?: boolean; items?: { variantId: string; quantity: number }[]; branchId?: string; addressId?: string };
+export type CheckoutInput = {
+  couponCode?: string;
+  useCoins?: boolean;
+  items?: { variantId: string; quantity: number }[];
+  branchId?: string;
+  addressId?: string;
+  /** PICKUP: collect at the shop, no delivery fee. */
+  fulfilment?: "DELIVERY" | "PICKUP";
+};
 
 export function useQuote(input: CheckoutInput) {
   return useQuery({
@@ -93,7 +101,7 @@ export function usePlaceOrder() {
   const attempt = useRef<CheckoutAttempt | null>(null);
   return useMutation({
     // expectedPayable is part of the body, so a new total also gets a new Idempotency-Key.
-    mutationFn: (input: CheckoutInput & { addressId: string; paymentMethod: "COD" | "UPI_ON_DELIVERY"; note?: string; expectedPayable: number }) => {
+    mutationFn: (input: CheckoutInput & { paymentMethod: PaymentMethod; note?: string; expectedPayable: number }) => {
       attempt.current = checkoutAttempt(attempt.current, input);
       return api.post<PlacedOrder>("/orders", input, { "Idempotency-Key": attempt.current.key });
     },

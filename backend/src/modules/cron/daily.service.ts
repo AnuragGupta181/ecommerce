@@ -5,6 +5,7 @@ import { createInAppNotification, sendNotice } from "../../integrations/notify/i
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { expireBatches, expiringBatches } from "../branch-stock/branch-stock.service.js";
 import { expiryAlertDue } from "../branch-stock/fefo.js";
+import { sweepPickups } from "../orders/pickup.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { toDbDate } from "../subscriptions/subscription-dates.js";
 import { claimRun, failRun, finishRun, runStep } from "./cron-run.js";
@@ -30,6 +31,7 @@ export async function runDaily(now = new Date()) {
       completed: await runStep(run, "completed", () => completeFinishedSubscriptions(today)),
       expiredBatches: await runStep(run, "expiredBatches", () => retireExpiredBatches(today)),
       expiryAlerts: await runStep(run, "expiryAlerts", () => warnExpiringBatches(today)),
+      pickups: await runStep(run, "pickups", () => sweepPickups(now)),
     };
     await finishRun(run, result);
     return result;

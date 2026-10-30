@@ -42,3 +42,22 @@ export function useSubmitReview() {
     },
   });
 }
+
+/** Pickup paid by UPI to the shop: tells the shop to check and confirm. */
+export function useClaimUpiPayment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reference }: { id: string; reference?: string }) => api.post(`/orders/${id}/upi-paid`, { reference }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+/** The customer cannot collect: a rider brings it to this address instead. */
+export function useDeliverInstead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, addressId }: { id: string; addressId: string }) => api.post(`/orders/${id}/deliver-instead`, { addressId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+

@@ -173,6 +173,9 @@ Every change writes a `BranchStockMovement` row recording who made it, why, and 
 - Expires finished subscriptions.
 - Marks batches past their expiry day `EXPIRED` (off sale, still counted until written off) and emails each shop what to pull from the shelf.
 - Emails each shop about batches entering its `expiryAlertDays` window, then again at 3 days, 1 day and on the last selling day.
+- Runs the pickup sweep (also on `/cron/pickups`, the in-process scheduler every 10 minutes, and whenever a shop opens its POS pickups).
+
+**Pickup orders:** the customer chooses Pickup at checkout (no delivery fee, any distance) and pays at the shop or by UPI to the shop first (the shop confirms; no gateway). The shop marks it Ready, which sends the 4-digit code by WhatsApp and in the app; the counter hands it over with that code. Unpaid pickups get a reminder after 2 hours and are cancelled after 4 (stock goes back). Paid pickups get a reminder after a day; after 2 days the shop is asked to deliver. The customer can switch to delivery any time before collecting: free if paid, cash on delivery with the shop's fee if not.
 
 ## 9. Receipts, invoices and records
 

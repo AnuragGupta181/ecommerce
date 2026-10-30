@@ -128,8 +128,10 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | DELETE | `/cart/items/:id` | remove line |
 | POST | `/cart/items/:id/save-for-later` | moves to wishlist |
 | DELETE | `/cart` | clear |
-| POST | `/orders/quote` | `{ couponCode?, useCoins?, items? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier |
-| POST | `/orders` | `{ addressId, paymentMethod: COD \| UPI_ON_DELIVERY, couponCode?, useCoins?, items?, note?, expectedPayable? }` → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
+| POST | `/orders/:id/upi-paid` | pickup: `{ reference? }` the customer paid the shop's UPI; the shop confirms. Returns the order |
+| POST | `/orders/:id/deliver-instead` | pickup: `{ addressId }` a rider brings it: free when paid, else COD with the shop's fee for that distance. Returns the order |
+| POST | `/orders/quote` | `{ couponCode?, useCoins?, items?, fulfilment? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier |
+| POST | `/orders` | `{ fulfilment?: DELIVERY \| PICKUP, addressId (delivery only), paymentMethod: COD \| UPI_ON_DELIVERY (delivery) or PAY_AT_SHOP \| UPI_TO_SHOP (pickup), couponCode?, useCoins?, items?, note?, expectedPayable? }`. A pickup has no delivery fee or distance limit and gets a 4-digit `pickupCode`; a mismatched method is 422 → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
 | GET | `/orders?status=active\|delivered\|cancelled\|returns` | order summaries |
 | GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `actions { canCancel, canReturn }` |
 | POST | `/orders/:id/cancel` | `{ reason }`. Allowed in PLACED / CONFIRMED / PACKED |
@@ -171,6 +173,8 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
 | GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `whatsappLinks`, `notificationLogs` |
 | PATCH | `/orders/:id/status` | `{ status, note? }`. Validated by the state machine |
+| POST | `/orders/:id/confirm-payment` | pickup: `{ reference? }` the shop saw the money; `paymentStatus` PAID |
+| POST | `/orders/:id/hand-over` | pickup: `{ code, reference? }` hands over a READY_FOR_PICKUP order with the customer's code (400 if wrong); unpaid ones are paid at the counter. Status DELIVERED |
 | PATCH | `/orders/:id/assign-rider` | `{ riderId, note? }`. Emails and WhatsApps the customer, rider and admin |
 | POST | `/orders/:id/resend-notifications` | resends the rider-assignment messages (awaited) |
 | PATCH | `/orders/:id/note` | `{ adminNote }` |
@@ -238,7 +242,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 | GET | `/documents/download?t=` | link | the PDF behind a signed link |
 | GET | `/rider-schedule/:token?date=` | rider link | the rider's day: subscription drops, open orders, the month ahead |
 | POST | `/rider-schedule/:token/deliveries/:id/delivered` | rider link | marks a drop delivered (stock deducted) |
-| GET / POST | `/cron/daily` | `Authorization: Bearer <CRON_SECRET>` | reminders for tomorrow, stock warnings, instalment reminders, completes finished subscriptions |
+| GET / POST | `/cron/daily` (and `/cron/pickups`: pickup reminders, unpaid cancellations, overdue flags; safe every few minutes) | `Authorization: Bearer <CRON_SECRET>` | reminders for tomorrow, stock warnings, instalment reminders, completes finished subscriptions |
 
 ### Vendor portal: `/vendor` 🏪
 
@@ -272,6 +276,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET / POST | `/counter-sales`, `/counter-sales/:id` | in-shop bills; stock leaves like an online order, first expiry first. Body `{ branchId, items: [{ listingId, quantity, price?, discount? }], extras?: [{ extraId, quantity }], billDiscount?, payments?: [{ mode: CASH\|UPI\|OTHER, amount, reference? }], method?, cashTendered?, customerName?, customerPhone?, clientId?, series?, expectedTotal? }`. Loose goods: `quantity` in grams, `price` per kg. `discount` is `{ type: FLAT, value: paise }` or `{ type: PERCENT, value: basis points }`. Without `payments`, `method` takes the whole total. A repeated `clientId` returns the first bill. 409 `PRICE_CHANGED` when `expectedTotal` differs, 409 `OUT_OF_STOCK`, 400 for a price above MRP or payments that do not add up. Numbers are `PREFIX/2026-27/000123` or `PREFIX/2026-27/C1-000045` with a `series`. The bill carries `items` (with `tiers`, `taxable`, `tax`), `payments`, discounts, GST, `roundOff`, `changeDue` |
 | GET | `/pos/catalog?branchId=` | every listing of the branch for scanning: `{ listingId, productName, variantLabel, sku, codes[], unit, price, mrp, stock, gstRateBps, hsnCode, imageUrl }` |
 | GET | `/pos/customer?phone=&total=` | `{ phone, registered, name ("Rahul S."), coinBalance, redeemable, pendingCoins }` for coins at the counter |
+| GET | `/pos/pickups?branchId=` | waiting pickup orders (no codes) with payment state; runs the shop's pickup reminders and cancellations first |
 | GET | `/pos/lookup?branchId=&code=` | one item by shop barcode, printed barcode or SKU; 404 when none |
 | POST | `/pos/stock-in` | `{ branchId, supplier?, invoiceNo?, note?, lines: [{ listingId, quantity, batchNo?, mfgDate?, expiryDate?, costPrice?, mrp?, salePrice?, hold? }] }` → 201 `{ lines: [{ listingId, batchId, quantity, stock }] }`. Every line becomes a batch in one transaction; one bad line saves nothing and the error starts `Line N:` |
 | POST | `/pos/stock-out` | `{ branchId, reason: DAMAGED\|EXPIRED\|OWN_USE\|SUPPLIER_RETURN\|OTHER, note?, lines: [{ listingId, quantity, batchId? }] }` → `{ lines, loss, lossKnown }`. Without `batchId` units leave first expiry first from what is on sale |

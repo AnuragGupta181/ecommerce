@@ -4,6 +4,7 @@ import { vendorOnly } from "../../shared/middleware/auth.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
 import { counterQuoteSchema, counterSaleSchema, linkBarcodeSchema, posCatalogQuery, posCustomerQuery, posLookupQuery, stockInSchema, stockOutSchema } from "./counter-sales.schema.js";
 import { linkBarcode, stockIn, stockOut } from "./pos-stock.service.js";
+import { listPickups, sweepPickups } from "../orders/pickup.service.js";
 import { counterSaleListQuery, listCounterSales } from "./counter-sales.service.js";
 import { createCounterBill, getCounterSale, posCatalog, posCustomer, posLookup, quoteCounterBill } from "./pos.service.js";
 
@@ -44,6 +45,13 @@ vendorPosRouter.get("/catalog", async (req: Request, res: Response) => {
 vendorPosRouter.get("/customer", async (req: Request, res: Response) => {
   const { phone, total } = posCustomerQuery.parse(req.query);
   res.json(ok(await posCustomer(requireVendorId(req), phone, total)));
+});
+
+vendorPosRouter.get("/pickups", async (req: Request, res: Response) => {
+  const vendorId = requireVendorId(req);
+  // Reminders and cancellations also run here, so a shop without frequent cron still sees them.
+  await sweepPickups(new Date(), { vendorId });
+  res.json(ok(await listPickups(vendorId, typeof req.query.branchId === "string" ? req.query.branchId : undefined)));
 });
 
 vendorPosRouter.get("/lookup", async (req: Request, res: Response) => {

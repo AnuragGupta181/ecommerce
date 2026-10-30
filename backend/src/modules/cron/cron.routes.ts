@@ -4,6 +4,7 @@ import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { ok } from "../../shared/http/http.js";
 import { runDaily } from "./daily.service.js";
+import { sweepPickups } from "../orders/pickup.service.js";
 
 /** Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`; nothing else may trigger jobs. */
 function requireCronSecret(req: Request, _res: Response, next: NextFunction) {
@@ -26,3 +27,12 @@ cronRouter.get("/daily", async (_req: Request, res: Response) => {
 cronRouter.post("/daily", async (_req: Request, res: Response) => {
   res.json(ok(await runDaily()));
 });
+
+// Pickup reminders and expiry; safe to call every few minutes (each action is recorded once).
+cronRouter.get("/pickups", async (_req: Request, res: Response) => {
+  res.json(ok(await sweepPickups()));
+});
+cronRouter.post("/pickups", async (_req: Request, res: Response) => {
+  res.json(ok(await sweepPickups()));
+});
+

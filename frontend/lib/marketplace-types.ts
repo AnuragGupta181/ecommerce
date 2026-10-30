@@ -364,7 +364,8 @@ export type RiderSchedule = {
     paymentMethod: PaymentMethod;
     shippingAddress: ShippingAddress;
     items: { productName: string; quantity: number }[];
-    collect: string;
+    /** Null when the customer already paid (a prepaid pickup now delivered). */
+    collect: string | null;
   }[];
 };
 

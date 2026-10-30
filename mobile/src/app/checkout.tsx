@@ -24,8 +24,9 @@ import { tierBreakdown } from "@/lib/batch-pricing";
 import { isShopUnavailable, priceChange } from "@/lib/cart-conflict";
 import { formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
+import type { PaymentMethod } from "@/lib/types";
 
-type PaymentMethod = "COD" | "UPI_ON_DELIVERY";
+type Fulfilment = "DELIVERY" | "PICKUP";
 
 export default function CheckoutScreen() {
   const params = useLocalSearchParams<{ coupon?: string; useCoins?: string; variantId?: string; quantity?: string; branchId?: string }>();
@@ -35,31 +36,39 @@ export default function CheckoutScreen() {
   const [addressId, setAddressId] = useState<string>();
   const [payment, setPayment] = useState<PaymentMethod>();
   const [note, setNote] = useState("");
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("DELIVERY");
+  const pickup = fulfilment === "PICKUP";
 
   // "Buy now" checks out a single item without touching the cart.
   const items = params.variantId ? [{ variantId: params.variantId, quantity: Number(params.quantity) || 1 }] : undefined;
   const addresses = useAddresses();
   const address = addresses.data?.find((a) => a.id === addressId) ?? addresses.data?.find((a) => a.isDefault) ?? addresses.data?.[0];
   // The quote is priced for the chosen address, so the delivery fee matches what the order will charge.
-  const input: CheckoutInput = { couponCode: coupon, useCoins: useCoins || undefined, items, branchId: items && params.branchId ? params.branchId : undefined };
-  const quote = useQuote({ ...input, addressId: address?.id });
+  const input: CheckoutInput = { couponCode: coupon, useCoins: useCoins || undefined, items, branchId: items && params.branchId ? params.branchId : undefined, fulfilment };
+  const quote = useQuote({ ...input, addressId: pickup ? undefined : address?.id });
   const settings = useSettings();
   const place = usePlaceOrder();
 
-  const methods: { value: PaymentMethod; label: string; description: string }[] = [
-    ...(settings.data?.codEnabled !== false ? [{ value: "COD" as const, label: "Cash on delivery", description: "Pay in cash when your order arrives" }] : []),
-    ...(settings.data?.upiOnDeliveryEnabled !== false ? [{ value: "UPI_ON_DELIVERY" as const, label: "UPI on delivery", description: "Scan and pay the rider at your door" }] : []),
-  ];
-  const method = payment ?? methods[0]?.value;
+  const methods: { value: PaymentMethod; label: string; description: string }[] = pickup
+    ? [
+        { value: "PAY_AT_SHOP", label: "Pay at the shop", description: "Cash or UPI when you collect" },
+        { value: "UPI_TO_SHOP", label: "Pay the shop by UPI now", description: "Pay from the order page; the shop confirms it" },
+      ]
+    : [
+        ...(settings.data?.codEnabled !== false ? [{ value: "COD" as const, label: "Cash on delivery", description: "Pay in cash when your order arrives" }] : []),
+        ...(settings.data?.upiOnDeliveryEnabled !== false ? [{ value: "UPI_ON_DELIVERY" as const, label: "UPI on delivery", description: "Scan and pay the rider at your door" }] : []),
+      ];
+  // A method chosen for the other fulfilment no longer applies.
+  const method = payment && methods.some((m) => m.value === payment) ? payment : methods[0]?.value;
 
   const submit = () => {
-    if (!address || !method || !quote.data) return;
+    if ((!pickup && !address) || !method || !quote.data) return;
     const shown = quote.data.summary.payable;
     place.mutate(
       {
         ...input,
         couponCode: quote.data.summary.couponError ? undefined : coupon,
-        addressId: address.id,
+        addressId: pickup ? undefined : address?.id,
         paymentMethod: method,
         note: note.trim() || undefined,
         // The server refuses the order if its total is not the one on screen.
@@ -96,6 +105,12 @@ export default function CheckoutScreen() {
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <Card title="How do you want it?">
+              <OptionRow label="Delivery" description="A delivery partner brings it to you" selected={!pickup} onPress={() => setFulfilment("DELIVERY")} />
+              <OptionRow label="Pickup at the shop" description="Collect it yourself. No delivery fee" selected={pickup} onPress={() => setFulfilment("PICKUP")} />
+            </Card>
+
+            {pickup ? null : (
             <Card
               title="Deliver to"
               right={address ? <Button title="Add new" variant="ghost" small onPress={() => router.push("/account/address-form")} /> : null}
@@ -111,6 +126,7 @@ export default function CheckoutScreen() {
               )}
               {address ? <AddressLines address={address} /> : null}
             </Card>
+            )}
 
             <Card title={`Items (${quote.data.summary.itemCount})`}>
               {quote.data.items.map((line) => (
@@ -162,7 +178,7 @@ export default function CheckoutScreen() {
             savings={quote.data.summary.totalSavings}
             label="Place order"
             loading={place.isPending}
-            disabled={!address || !method || quote.data.items.some((line) => !line.available)}
+            disabled={(!pickup && !address) || !method || quote.data.items.some((line) => !line.available)}
             onPress={submit}
           />
         </>

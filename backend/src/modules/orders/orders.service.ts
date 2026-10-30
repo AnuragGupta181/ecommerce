@@ -16,7 +16,7 @@ import { defaultListing } from "../listings/offers.service.js";
 import { onOrderPlaced } from "./order-events.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { getSettings } from "../settings/settings.service.js";
-import { canCustomerCancel, canRequestReturn, TIMELINE_STEPS } from "./order-status.js";
+import { canCustomerCancel, canRequestReturn, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
 import type { CustomerOrderListQuery, PlaceOrderInput, QuoteInput } from "./orders.schema.js";
 import type { Checkout } from "./orders.types.js";
@@ -92,16 +92,18 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
     if (previous) return previous;
   }
 
-  const [settings, address] = await Promise.all([
+  const pickup = input.fulfilment === "PICKUP";
+  const [settings, address, customer] = await Promise.all([
     getSettings(),
-    prisma.address.findFirst({ where: { id: input.addressId, userId } }),
+    input.addressId ? prisma.address.findFirst({ where: { id: input.addressId, userId } }) : Promise.resolve(null),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, phone: true } }),
   ]);
-  if (!address) throw AppError.badRequest("Select a delivery address");
+  if (!pickup && !address) throw AppError.badRequest("Select a delivery address");
   if (input.paymentMethod === "COD" && !settings.codEnabled) throw AppError.badRequest("Cash on Delivery is unavailable");
   if (input.paymentMethod === "UPI_ON_DELIVERY" && !settings.upiOnDeliveryEnabled) {
     throw AppError.badRequest("UPI on Delivery is unavailable");
   }
-  const point = addressPoint(address) ?? (await customerPoint(prisma, userId, browsing));
+  const point = (address && addressPoint(address)) ?? (await customerPoint(prisma, userId, browsing));
 
   const lowStock: StockChangeResult[] = [];
   let order;
@@ -128,7 +130,8 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
         throw new AppError("PRICE_CHANGED", "Prices changed since you opened checkout. Check the new total and place the order again.", { payable: summary.payable });
       }
 
-      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true } });
+      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true, pickupEnabled: true, address: true } });
+      if (pickup && !vendor.pickupEnabled) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not take pickup orders`);
       const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
 
       const created = await tx.order.create({
@@ -139,19 +142,24 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           branchId,
           vendorId: shop.vendorId,
           paymentMethod: input.paymentMethod,
-          shippingAddress: {
-            name: address.name,
-            phone: address.phone,
-            line1: address.line1,
-            line2: address.line2,
-            landmark: address.landmark,
-            city: address.city,
-            state: address.state,
-            pincode: address.pincode,
-            type: address.type,
-            lat: point?.lat ?? null,
-            lng: point?.lng ?? null,
-          },
+          fulfilment: input.fulfilment,
+          pickupCode: pickup ? randomDigits(4) : null,
+          // A pickup keeps the customer's contact; the address is the shop's.
+          shippingAddress: address
+            ? {
+                name: address.name,
+                phone: address.phone,
+                line1: address.line1,
+                line2: address.line2,
+                landmark: address.landmark,
+                city: address.city,
+                state: address.state,
+                pincode: address.pincode,
+                type: address.type,
+                lat: point?.lat ?? null,
+                lng: point?.lng ?? null,
+              }
+            : { name: customer.name, phone: customer.phone ?? "", line1: `Pickup at ${shop.vendorName}`, line2: vendor.address, landmark: null, city: "", state: "", pincode: "", type: "OTHER", lat: null, lng: null },
           itemsMrp: summary.itemsMrp,
           itemsTotal: summary.itemsTotal,
           couponId: coupon?.id,
@@ -251,7 +259,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
 }
 
 const statusFilter: Record<NonNullable<CustomerOrderListQuery["status"]>, OrderStatus[]> = {
-  active: ["PLACED", "CONFIRMED", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY"],
+  active: ["PLACED", "CONFIRMED", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP"],
   delivered: ["DELIVERED"],
   cancelled: ["CANCELLED"],
   returns: ["RETURN_REQUESTED", "RETURNED", "RETURN_REJECTED"],
@@ -291,15 +299,17 @@ export async function getOrder(userId: string, orderId: string) {
         items: { include: { product: { select: { slug: true } } } },
         history: { orderBy: { createdAt: "asc" }, select: { status: true, note: true, createdAt: true } },
         rider: { select: { name: true, phone: true, whatsapp: true, vehicleType: true, vehicleNumber: true } },
-        vendor: { select: { id: true, slug: true, shopName: true, phone: true } },
-        branch: { select: { id: true, name: true } },
+        vendor: { select: { id: true, slug: true, shopName: true, phone: true, counterUpi: true, payoutUpi: true } },
+        branch: { select: { id: true, name: true, address: true, city: true, pincode: true, lat: true, lng: true } },
       },
     }),
     getSettings(),
   ]);
   if (!order) throw AppError.notFound("Order");
   // The shop's commission, earnings, cost prices and the admin's note are not the customer's business.
-  const { adminNote: _adminNote, commissionBps: _bps, commissionAmount: _commission, vendorEarning: _earning, payoutId: _payout, ...visible } = order;
+  const { adminNote: _adminNote, commissionBps: _bps, commissionAmount: _commission, vendorEarning: _earning, payoutId: _payout, vendor, ...visible } = order;
+  const isPickup = order.fulfilment === "PICKUP";
+  const waiting = isPickup && ["PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP"].includes(order.status);
 
   const reviewed = await prisma.review.findMany({
     where: { userId, productId: { in: order.items.map((item) => item.productId) } },
@@ -315,10 +325,23 @@ export async function getOrder(userId: string, orderId: string) {
       productSlug: product.slug,
       canReview: order.status === "DELIVERED" && !reviewedIds.has(item.productId),
     })),
-    timeline: TIMELINE_STEPS.map((status) => ({ status, at: reachedAt.get(status) ?? null })),
+    vendor: vendor ? { id: vendor.id, slug: vendor.slug, shopName: vendor.shopName, phone: vendor.phone } : null,
+    timeline: (isPickup ? PICKUP_TIMELINE_STEPS : TIMELINE_STEPS).map((status) => ({ status, at: reachedAt.get(status) ?? null })),
+    /** Pickup orders: what to show at the counter and where to pay. */
+    pickup: isPickup
+      ? {
+          code: waiting ? order.pickupCode : null,
+          shopUpi: vendor?.counterUpi ?? vendor?.payoutUpi ?? null,
+          paid: order.paymentStatus === "PAID",
+          paymentClaimed: order.paymentClaimedAt !== null,
+          shopAddress: order.branch ? [order.branch.address, order.branch.city, order.branch.pincode].filter(Boolean).join(", ") : null,
+        }
+      : null,
     actions: {
       canCancel: canCustomerCancel(order.status),
       canReturn: canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays),
+      canClaimUpi: waiting && order.paymentStatus !== "PAID",
+      canDeliverInstead: waiting,
     },
   };
 }

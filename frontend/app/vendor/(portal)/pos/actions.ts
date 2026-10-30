@@ -80,3 +80,49 @@ export async function findCustomer(phone: string, total: number) {
   return runAction(() => api.get<PosCustomer>("/vendor/pos/customer", { phone, total }));
 }
 
+
+export type PickupRow = {
+  id: string;
+  orderNumber: string;
+  status: "PLACED" | "CONFIRMED" | "PACKED" | "READY_FOR_PICKUP";
+  paymentStatus: "PENDING" | "PAID" | "REFUNDED";
+  paymentMethod: string;
+  paymentClaimedAt: string | null;
+  paymentReference: string | null;
+  payable: number;
+  readyAt: string | null;
+  pickupOverdueAt: string | null;
+  createdAt: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  items: { productName: string; variantLabel: string; quantity: number; lineTotal: number }[];
+};
+
+export async function loadPickups(branchId: string) {
+  await requireVendor();
+  return runAction(() => api.get<PickupRow[]>("/vendor/pos/pickups", { branchId }));
+}
+
+export async function markPickupReady(orderId: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.patch(`/vendor/orders/${orderId}/status`, { status: "READY_FOR_PICKUP" });
+    revalidatePath("/vendor/orders");
+  });
+}
+
+export async function confirmPickupPayment(orderId: string, reference?: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.post(`/vendor/orders/${orderId}/confirm-payment`, { reference });
+    revalidatePath("/vendor/orders");
+  });
+}
+
+export async function handOverPickup(orderId: string, code: string, reference?: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.post(`/vendor/orders/${orderId}/hand-over`, { code, reference });
+    revalidatePath("/vendor/orders");
+  });
+}

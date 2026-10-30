@@ -127,7 +127,7 @@ export async function buildQuote(
   branch: OfferBranch,
   destination: Point | null,
   lines: QuoteLine[],
-  { couponCode, useCoins = false }: QuoteOptions,
+  { couponCode, useCoins = false, fulfilment = "DELIVERY" }: QuoteOptions,
   strict = false,
 ): Promise<Quote> {
   const [settings, user, distanceKm] = await Promise.all([
@@ -147,7 +147,8 @@ export async function buildQuote(
     }
   }
 
-  const delivery = quoteDelivery(termsOf(branch), distanceKm);
+  // A pickup needs no rider: no fee, and any distance is fine.
+  const delivery = fulfilment === "PICKUP" ? { fee: 0, freeAbove: null, deliverable: true } : quoteDelivery(termsOf(branch), distanceKm);
   const summary = calculatePricing({
     lines: lines.filter((line) => line.available).flatMap((line) => line.tiers),
     coupon: coupon ? toPricingCoupon(coupon) : null,

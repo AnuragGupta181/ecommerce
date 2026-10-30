@@ -461,6 +461,8 @@ enum OrderStatus {
   PACKED
   RIDER_ASSIGNED
   OUT_FOR_DELIVERY
+  /// Pickup orders: packed and waiting at the shop. DELIVERED then means picked up.
+  READY_FOR_PICKUP
   DELIVERED
   CANCELLED
   RETURN_REQUESTED
@@ -471,6 +473,15 @@ enum OrderStatus {
 enum PaymentMethod {
   COD
   UPI_ON_DELIVERY
+  /// Pickup: pay at the shop counter.
+  PAY_AT_SHOP
+  /// Pickup: pay the shop's UPI first; the shop confirms the money arrived.
+  UPI_TO_SHOP
+}
+
+enum Fulfilment {
+  DELIVERY
+  PICKUP
 }
 
 enum PaymentStatus {
@@ -480,17 +491,28 @@ enum PaymentStatus {
 }
 
 model Order {
-  id            String        @id @default(cuid())
-  orderNumber   String        @unique
-  userId        String
+  id               String        @id @default(cuid())
+  orderNumber      String        @unique
+  userId           String
   /// Branch that fulfils this order (resolved at checkout; null for legacy orders).
-  branchId      String?
-  vendorId      String?
-  status        OrderStatus   @default(PLACED)
-  paymentMethod PaymentMethod
-  paymentStatus PaymentStatus @default(PENDING)
+  branchId         String?
+  vendorId         String?
+  status           OrderStatus   @default(PLACED)
+  paymentMethod    PaymentMethod
+  paymentStatus    PaymentStatus @default(PENDING)
+  fulfilment       Fulfilment    @default(DELIVERY)
+  /// Pickup: the customer shows this 4-digit code at the counter.
+  pickupCode       String?
+  readyAt          DateTime?
+  /// The customer said they paid the shop's UPI (UPI_TO_SHOP); the shop still confirms.
+  paymentClaimedAt DateTime?
+  paymentReference String?
+  /// Last pickup reminder sent, so the sweep never repeats one.
+  pickupReminderAt DateTime?
+  /// A paid pickup left past the shop's hold time; the shop should deliver it.
+  pickupOverdueAt  DateTime?
 
-  /// Snapshot of the delivery address at order time.
+  /// Snapshot of the delivery address at order time (the customer's contact for pickups).
   shippingAddress Json
 
   itemsMrp         Int
@@ -549,6 +571,7 @@ model Order {
   @@index([branchId])
   @@index([vendorId, status, createdAt])
   @@index([payoutId])
+  @@index([fulfilment, status, paymentStatus])
   @@index([createdAt])
 }
 
@@ -988,37 +1011,44 @@ enum GstScheme {
 }
 
 model Vendor {
-  id                   String       @id @default(cuid())
-  slug                 String       @unique
-  shopName             String
-  description          String       @default("")
-  logoUrl              String?
-  phone                String
-  email                String
-  address              String
-  gstin                String?
-  idProofType          String?
-  idProofNumber        String?
-  idProofUrl           String?
-  status               VendorStatus @default(PENDING)
-  rejectionReason      String?
+  id                       String       @id @default(cuid())
+  slug                     String       @unique
+  shopName                 String
+  description              String       @default("")
+  logoUrl                  String?
+  phone                    String
+  email                    String
+  address                  String
+  gstin                    String?
+  idProofType              String?
+  idProofNumber            String?
+  idProofUrl               String?
+  status                   VendorStatus @default(PENDING)
+  rejectionReason          String?
   /// Platform commission in basis points of itemsTotal (1000 = 10%).
-  commissionBps        Int          @default(1000)
+  commissionBps            Int          @default(1000)
   /// Where payouts go: UPI id and/or bank details as free text.
-  payoutUpi            String?
-  payoutDetails        String?
+  payoutUpi                String?
+  payoutDetails            String?
   /// UPI id customers pay at the counter (QR on the bill screen); falls back to payoutUpi.
-  counterUpi           String?
+  counterUpi               String?
   /// Turns on the daily-needs / subscription section for this shop.
-  subscriptionsEnabled Boolean      @default(false)
+  subscriptionsEnabled     Boolean      @default(false)
   /// Days before expiry the shop is first warned about a batch.
-  expiryAlertDays      Int          @default(7)
-  gstScheme            GstScheme    @default(UNREGISTERED)
+  expiryAlertDays          Int          @default(7)
+  /// Pickup orders: unpaid ones get a reminder, then are cancelled; paid ones get a reminder,
+  /// then the shop is asked to deliver. Minutes and hours from placing / being ready.
+  pickupEnabled            Boolean      @default(true)
+  pickupUnpaidReminderMins Int          @default(120)
+  pickupUnpaidCancelMins   Int          @default(240)
+  pickupPaidReminderHours  Int          @default(24)
+  pickupPaidHoldHours      Int          @default(48)
+  gstScheme                GstScheme    @default(UNREGISTERED)
   /// Start of the shop's bill numbers: SHARMA/2026-27/000123. Defaults to the slug.
-  billPrefix           String?
-  approvedAt           DateTime?
-  createdAt            DateTime     @default(now())
-  updatedAt            DateTime     @updatedAt
+  billPrefix               String?
+  approvedAt               DateTime?
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
 
   members       User[]
   branches      Branch[]

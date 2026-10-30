@@ -9,6 +9,7 @@ const orderStatus = z.enum([
   "CONFIRMED",
   "PACKED",
   "RIDER_ASSIGNED",
+  "READY_FOR_PICKUP",
   "OUT_FOR_DELIVERY",
   "DELIVERED",
   "CANCELLED",
@@ -28,18 +29,29 @@ const checkoutBase = {
     .optional(),
   /** Shop for "buy now" lines; the cart's own shop is used otherwise. */
   branchId: z.string().min(1).optional(),
+  /** PICKUP: the customer collects at the shop; no delivery fee or distance limit. */
+  fulfilment: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
 };
 
 export const quoteSchema = z.object({ ...checkoutBase, addressId: z.string().min(1).optional() });
 
-export const placeOrderSchema = z.object({
+const PICKUP_METHODS = ["PAY_AT_SHOP", "UPI_TO_SHOP"];
+
+export const placeOrderSchema = z
+  .object({
   ...checkoutBase,
-  addressId: z.string().min(1),
-  paymentMethod: z.enum(["COD", "UPI_ON_DELIVERY"]),
+  /** Required for delivery; a pickup only needs the customer's own contact. */
+  addressId: z.string().min(1).optional(),
+  paymentMethod: z.enum(["COD", "UPI_ON_DELIVERY", "PAY_AT_SHOP", "UPI_TO_SHOP"]),
   note: z.string().trim().max(300).optional(),
   /** The quote's `payable` the customer agreed to; a different server total fails with PRICE_CHANGED. Optional for older app builds. */
   expectedPayable: z.number().int().min(0).optional(),
-});
+  })
+  .refine((order) => order.fulfilment === "PICKUP" || !!order.addressId, { message: "Select a delivery address", path: ["addressId"] })
+  .refine((order) => (order.fulfilment === "PICKUP") === PICKUP_METHODS.includes(order.paymentMethod), {
+    message: "Pickup orders pay at the shop or by UPI to the shop; deliveries pay on delivery",
+    path: ["paymentMethod"],
+  });
 
 /** `Idempotency-Key` header: one value per checkout attempt, reused on retry. Optional for older app builds. */
 export const idempotencyKeyHeader = z
@@ -80,3 +92,9 @@ export type QuoteInput = z.infer<typeof quoteSchema>;
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type CustomerOrderListQuery = z.infer<typeof customerOrderListQuery>;
 export type AdminOrderListQuery = z.infer<typeof adminOrderListQuery>;
+
+export const upiPaidSchema = z.object({ reference: z.string().trim().max(60).optional() });
+export const deliverInsteadSchema = z.object({ addressId: z.string().min(1) });
+export const confirmPaymentSchema = z.object({ reference: z.string().trim().max(60).optional() });
+export const handOverSchema = z.object({ code: z.string().trim().regex(/^\d{4}$/, "The pickup code is 4 digits"), reference: z.string().trim().max(60).optional() });
+

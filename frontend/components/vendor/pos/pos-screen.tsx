@@ -12,11 +12,13 @@ import type { CounterBillInput, CounterQuote, PosItem, VendorExtra } from "@/lib
 import { addToBag, freshState, loadBags, newBag, saveBags, type Bag, type BagLine, type BagState, type Discount } from "@/lib/pos-bag";
 import { LinkCodeDialog } from "./link-code-dialog";
 import { PaymentDialog, type PaymentChoice } from "./payment-dialog";
+import { PickupPanel } from "./pickup-panel";
 import { StockPanel } from "./stock-panel";
 
-type Mode = "SELL" | "IN" | "OUT";
+type Mode = "SELL" | "IN" | "OUT" | "PICKUP";
 const modes: { value: Mode; label: string }[] = [
   { value: "SELL", label: "Sell" },
+  { value: "PICKUP", label: "Pickups" },
   { value: "IN", label: "Stock in" },
   { value: "OUT", label: "Stock out" },
 ];
@@ -232,6 +234,15 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
       ) : null}
     </div>
   );
+
+  if (mode === "PICKUP") {
+    return (
+      <div className="flex flex-col gap-4">
+        {modeBar}
+        <PickupPanel key={branchId} branchId={branchId} upiId={upiId} shopName={shopName} />
+      </div>
+    );
+  }
 
   if (mode !== "SELL") {
     return (

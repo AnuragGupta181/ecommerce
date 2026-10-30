@@ -26,6 +26,7 @@ const statusTone: Record<OrderStatus, Tone> = {
   CONFIRMED: "info",
   PACKED: "info",
   RIDER_ASSIGNED: "brand",
+  READY_FOR_PICKUP: "brand",
   OUT_FOR_DELIVERY: "brand",
   DELIVERED: "success",
   CANCELLED: "danger",

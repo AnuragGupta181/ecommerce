@@ -15,11 +15,11 @@ import { formatDateTime, formatINR, titleCase } from "@/lib/format";
 import { hrefWith, pageParam, param, type SearchParams } from "@/lib/search-params";
 import { api } from "@/lib/server/api";
 import type { VendorRow } from "@/lib/marketplace-types";
-import { type OrderRow, type OrderStatus, type RiderRow } from "@/lib/types";
+import { PAYMENT_METHOD_LABEL, type OrderRow, type OrderStatus, type RiderRow } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Orders" };
 
-const TABS: (OrderStatus | undefined)[] = [undefined, "PLACED", "CONFIRMED", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY", "DELIVERED", "RETURN_REQUESTED", "CANCELLED"];
+const TABS: (OrderStatus | undefined)[] = [undefined, "PLACED", "CONFIRMED", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP", "DELIVERED", "RETURN_REQUESTED", "CANCELLED"];
 
 export default function OrdersPage({ searchParams }: PageProps<"/orders">) {
   return (
@@ -124,7 +124,7 @@ async function OrdersContent({ searchParams }: { searchParams: Promise<SearchPar
                     {formatINR(order.payable)}
                   </Td>
                   <Td>
-                    <p>{order.paymentMethod === "COD" ? "Cash" : "UPI on delivery"}</p>
+                    <p>{PAYMENT_METHOD_LABEL[order.paymentMethod]}</p>
                     <p className="text-xs text-ink-500">{titleCase(order.paymentStatus)}</p>
                   </Td>
                   <Td className="text-ink-700">{order.rider?.name ?? "—"}</Td>

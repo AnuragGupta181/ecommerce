@@ -18,6 +18,7 @@ import { errorMessage } from "@/lib/api";
 import { formatDate, formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
 import { OrderShopCard } from "@/components/orders/order-shop-card";
+import { PickupCard } from "@/components/orders/pickup-card";
 
 const CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Delivery is taking too long", "Want to change items or address"];
 const RETURN_REASONS = ["Item damaged or defective", "Wrong item delivered", "Item not as described", "Size or fit issue"];
@@ -55,7 +56,7 @@ export default function OrderDetailScreen() {
   ];
   if (o.couponDiscount) rows.push([`Coupon ${o.couponCode ?? ""}`, `− ${formatINR(o.couponDiscount)}`, colors.success]);
   if (o.coinsUsed) rows.push(["Haat coins", `− ${o.coinsUsed} coins`, colors.success]);
-  rows.push(["Delivery", o.deliveryFee ? formatINR(o.deliveryFee) : "FREE"]);
+  rows.push([o.fulfilment === "PICKUP" ? "Pickup" : "Delivery", o.deliveryFee ? formatINR(o.deliveryFee) : "FREE"]);
 
   return (
     <Screen backdrop="orders">
@@ -66,6 +67,8 @@ export default function OrderDetailScreen() {
           {o.cancelReason ? <Text color={colors.ink700}>Reason: {o.cancelReason}</Text> : null}
           {o.returnReason ? <Text color={colors.ink700}>Return reason: {o.returnReason}</Text> : null}
         </Card>
+
+        {o.fulfilment === "PICKUP" ? <PickupCard order={o} /> : null}
 
         {o.rider ? (
           <Card title="Your delivery partner">

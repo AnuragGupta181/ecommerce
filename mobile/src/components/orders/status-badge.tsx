@@ -9,6 +9,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   PACKED: "Packed",
   RIDER_ASSIGNED: "Rider assigned",
   OUT_FOR_DELIVERY: "Out for delivery",
+  READY_FOR_PICKUP: "Ready for pickup",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
   RETURN_REQUESTED: "Return requested",

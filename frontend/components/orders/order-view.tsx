@@ -7,7 +7,7 @@ import { Thumb } from "@/components/ui/thumb";
 import { downloadHref } from "@/lib/download-href";
 import { formatDateTime, formatINR, titleCase } from "@/lib/format";
 import type { MarketplaceOrderDetail } from "@/lib/marketplace-types";
-import type { RiderRow } from "@/lib/types";
+import { PAYMENT_METHOD_LABEL, type RiderRow } from "@/lib/types";
 import { OrderActions, type OrderActionSet } from "./order-actions";
 
 type Portal = "admin" | "vendor";
@@ -109,7 +109,9 @@ export function OrderView({ order, riders, actions, portal }: { order: Marketpla
                 <dd className="tabular">{formatINR(order.payable)}</dd>
               </div>
               <p className="text-xs text-ink-500">
-                {order.paymentMethod === "COD" ? "Cash on delivery" : "UPI on delivery"} · {titleCase(order.paymentStatus)}
+                {PAYMENT_METHOD_LABEL[order.paymentMethod]} · {titleCase(order.paymentStatus)}
+                {order.fulfilment === "PICKUP" ? " · Pickup at the shop" : ""}
+                {order.paymentClaimedAt && order.paymentStatus !== "PAID" ? ` · customer says paid${order.paymentReference ? ` (${order.paymentReference})` : ""}, confirm at the counter` : ""}
               </p>
             </dl>
           </Card>

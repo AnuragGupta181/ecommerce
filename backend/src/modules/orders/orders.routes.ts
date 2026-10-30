@@ -11,14 +11,19 @@ import {
   adminOrderListQuery,
   assignRiderSchema,
   cancelOrderSchema,
+  confirmPaymentSchema,
   customerOrderListQuery,
+  deliverInsteadSchema,
+  handOverSchema,
   idempotencyKeyHeader,
   placeOrderSchema,
   quoteSchema,
   returnRequestSchema,
   updateStatusSchema,
+  upiPaidSchema,
 } from "./orders.schema.js";
 import * as service from "./orders.service.js";
+import * as pickup from "./pickup.service.js";
 
 export const ordersRouter = Router();
 ordersRouter.use(authenticate);
@@ -41,6 +46,20 @@ ordersRouter.get("/", async (req: Request, res: Response) => {
 
 ordersRouter.get("/:id", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
+  res.json(ok(await service.getOrder(requireUser(req).userId, id)));
+});
+
+ordersRouter.post("/:id/upi-paid", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  const { reference } = upiPaidSchema.parse(req.body ?? {});
+  await pickup.claimUpiPayment(requireUser(req).userId, id, reference);
+  res.json(ok(await service.getOrder(requireUser(req).userId, id)));
+});
+
+ordersRouter.post("/:id/deliver-instead", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  const { addressId } = deliverInsteadSchema.parse(req.body);
+  await pickup.deliverInstead(requireUser(req).userId, id, addressId);
   res.json(ok(await service.getOrder(requireUser(req).userId, id)));
 });
 
@@ -127,6 +146,19 @@ vendorOrdersRouter.patch("/:id/status", requireTradingVendor, async (req: Reques
   const { id } = idParam.parse(req.params);
   const { status, note } = updateStatusSchema.parse(req.body);
   await adminService.updateOrderStatus(id, status, note, vendorActor(req), vendorScope(req));
+  res.json(ok(await adminService.getOrderAdmin(id, vendorScope(req))));
+});
+
+vendorOrdersRouter.post("/:id/confirm-payment", requireTradingVendor, async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  const { reference } = confirmPaymentSchema.parse(req.body ?? {});
+  await pickup.confirmPickupPayment(id, requireVendorId(req), vendorActor(req), reference);
+  res.json(ok(await adminService.getOrderAdmin(id, vendorScope(req))));
+});
+
+vendorOrdersRouter.post("/:id/hand-over", requireTradingVendor, async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  await pickup.handOverPickup(id, requireVendorId(req), handOverSchema.parse(req.body), vendorActor(req));
   res.json(ok(await adminService.getOrderAdmin(id, vendorScope(req))));
 });
 

@@ -16,7 +16,7 @@ export type ShippingAddress = {
 export type NotifyOrder = {
   orderNumber: string;
   payable: number;
-  paymentMethod: "COD" | "UPI_ON_DELIVERY";
+  paymentMethod: "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
   shippingAddress: ShippingAddress;
   items: { productName: string; variantLabel: string; quantity: number; lineTotal: number }[];
   user: { name: string; email: string; phone: string | null };
@@ -56,7 +56,7 @@ function itemsText(order: NotifyOrder): string {
 }
 
 function amountLine(order: NotifyOrder): string {
-  const method = order.paymentMethod === "COD" ? "Cash on Delivery" : "UPI on Delivery";
+  const method = { COD: "Cash on Delivery", UPI_ON_DELIVERY: "UPI on Delivery", PAY_AT_SHOP: "Pay at the shop (pickup)", UPI_TO_SHOP: "UPI to the shop (pickup)" }[order.paymentMethod];
   return `${formatINR(order.payable)} (${method})`;
 }
 

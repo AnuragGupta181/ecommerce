@@ -96,7 +96,7 @@ async function Schedule({ params }: { params: Promise<{ token: string }> }) {
                 {order.shippingAddress.line1}, {order.shippingAddress.city}
               </p>
               <p className="font-semibold">
-                {order.paymentMethod === "COD" ? `Collect cash: ${order.collect}` : `Collect by UPI: ${order.collect}`}
+                {order.collect === null ? "Already paid, nothing to collect" : order.paymentMethod === "COD" ? `Collect cash: ${order.collect}` : `Collect by UPI: ${order.collect}`}
               </p>
               <a href={`tel:${order.shippingAddress.phone}`} className="text-xs font-semibold hover:underline">
                 Call {order.shippingAddress.phone}

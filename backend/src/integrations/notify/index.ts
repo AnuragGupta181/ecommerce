@@ -193,6 +193,11 @@ export async function notifyRiderAssigned(orderId: string) {
 const statusCopy: Partial<Record<OrderStatus, { title: string; email: boolean; message: (ctx: StatusContext) => string }>> = {
   CONFIRMED: { title: "Order confirmed", email: false, message: () => "We've confirmed your order and are preparing it." },
   PACKED: { title: "Order packed", email: false, message: () => "Your order is packed and will be handed to a delivery partner soon." },
+  READY_FOR_PICKUP: {
+    title: "Ready for pickup",
+    email: true,
+    message: ({ pickupCode, shopName }) => `Your order is ready at ${shopName ?? "the shop"}. Show code ${pickupCode ?? ""} at the counter.`,
+  },
   OUT_FOR_DELIVERY: {
     title: "Out for delivery",
     email: true,
@@ -219,17 +224,20 @@ const statusCopy: Partial<Record<OrderStatus, { title: string; email: boolean; m
   },
 };
 
-type StatusContext = { riderName?: string; riderPhone?: string; coinsEarned: number; reason?: string | null };
+type StatusContext = { riderName?: string; riderPhone?: string; coinsEarned: number; reason?: string | null; pickupCode?: string | null; shopName?: string | null };
 
 export async function notifyOrderStatus(orderId: string, status: OrderStatus, reason?: string | null) {
   const copy = statusCopy[status];
   if (!copy) return;
   const [{ order, notifyOrder }, settings] = await Promise.all([loadOrder(orderId), getSettings()]);
+  const shop = status === "READY_FOR_PICKUP" && order.vendorId ? await prisma.vendor.findUnique({ where: { id: order.vendorId }, select: { shopName: true } }) : null;
   const message = copy.message({
     riderName: order.rider?.name,
     riderPhone: order.rider?.phone,
     coinsEarned: order.coinsEarned,
     reason,
+    pickupCode: order.pickupCode,
+    shopName: shop?.shopName,
   });
 
   const tasks: Promise<unknown>[] = [
@@ -246,6 +254,11 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus, re
         orderId,
       }),
     );
+  }
+  // The pickup code goes where the customer will look for it at the shop.
+  if (status === "READY_FOR_PICKUP") {
+    const phone = (order.shippingAddress as { phone?: string } | null)?.phone;
+    tasks.push(deliver({ channel: "WHATSAPP", recipientType: "CUSTOMER", recipient: phone, template: "pickup_ready", rendered: { subject: copy.title, text: `Haat: ${order.orderNumber} ${message}`, html: "" }, orderId }));
   }
   await Promise.all(tasks);
 }

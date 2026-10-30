@@ -19,7 +19,7 @@ export type PaymentChoice = {
 type Mode = "CASH" | "UPI" | "SPLIT";
 
 /** Draws the shop's UPI QR for the exact amount; works without a network. */
-function UpiQr({ link }: { link: string }) {
+export function UpiQr({ link }: { link: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let live = true;

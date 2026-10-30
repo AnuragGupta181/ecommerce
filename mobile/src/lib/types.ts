@@ -204,6 +204,7 @@ export type OrderStatus =
   | "PACKED"
   | "RIDER_ASSIGNED"
   | "OUT_FOR_DELIVERY"
+  | "READY_FOR_PICKUP"
   | "DELIVERED"
   | "CANCELLED"
   | "RETURN_REQUESTED"
@@ -225,8 +226,11 @@ export type OrderDetail = {
   id: string;
   orderNumber: string;
   status: OrderStatus;
-  paymentMethod: "COD" | "UPI_ON_DELIVERY";
+  paymentMethod: PaymentMethod;
   paymentStatus: "PENDING" | "PAID" | "REFUNDED";
+  /** PICKUP: the customer collects at the shop with `pickup.code`. */
+  fulfilment: "DELIVERY" | "PICKUP";
+  pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null } | null;
   shippingAddress: Omit<Address, "id" | "type" | "isDefault">;
   vendorId?: string | null;
   branchId?: string | null;
@@ -262,8 +266,10 @@ export type OrderDetail = {
   timeline: { status: OrderStatus; at: string | null }[];
   history: { status: OrderStatus; note: string | null; createdAt: string }[];
   rider: { name: string; phone: string; whatsapp: string | null; vehicleType: string; vehicleNumber: string | null } | null;
-  actions: { canCancel: boolean; canReturn: boolean };
+  actions: { canCancel: boolean; canReturn: boolean; canClaimUpi?: boolean; canDeliverInstead?: boolean };
 };
+
+export type PaymentMethod = "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
 
 export type PlacedOrder = { id: string; orderNumber: string; payable: number; coinsToEarn: number };
 

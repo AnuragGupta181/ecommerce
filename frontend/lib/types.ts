@@ -8,6 +8,7 @@ export const ORDER_STATUSES = [
   "PACKED",
   "RIDER_ASSIGNED",
   "OUT_FOR_DELIVERY",
+  "READY_FOR_PICKUP",
   "DELIVERED",
   "CANCELLED",
   "RETURN_REQUESTED",
@@ -171,7 +172,14 @@ export type StockMovement = {
 
 // ───────── orders ─────────
 
-export type PaymentMethod = "COD" | "UPI_ON_DELIVERY";
+export type PaymentMethod = "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  COD: "Cash on delivery",
+  UPI_ON_DELIVERY: "UPI on delivery",
+  PAY_AT_SHOP: "Pay at shop (pickup)",
+  UPI_TO_SHOP: "UPI to shop (pickup)",
+};
 export type PaymentStatus = "PENDING" | "PAID" | "REFUNDED";
 
 export type OrderRow = {
@@ -221,6 +229,11 @@ export type OrderDetail = {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  /** PICKUP: collected at the shop with the customer's code. */
+  fulfilment: "DELIVERY" | "PICKUP";
+  paymentClaimedAt: string | null;
+  paymentReference: string | null;
+  pickupOverdueAt: string | null;
   shippingAddress: ShippingAddress;
   itemsMrp: number;
   itemsTotal: number;

@@ -4,4 +4,4 @@ export type AddItemInput = { variantId: string; quantity: number; branchId?: str
 
 export type RequestedLine = { variantId: string; quantity: number; cartItemId?: string };
 
-export type QuoteOptions = { couponCode?: string; useCoins?: boolean };
+export type QuoteOptions = { couponCode?: string; useCoins?: boolean; fulfilment?: "DELIVERY" | "PICKUP" };

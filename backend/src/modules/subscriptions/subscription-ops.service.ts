@@ -289,7 +289,7 @@ export async function riderSchedule(token: string, date = todayIST()) {
     }),
     prisma.order.findMany({
       where: { riderId: rider.id, status: { in: ["RIDER_ASSIGNED", "OUT_FOR_DELIVERY"] } },
-      select: { id: true, orderNumber: true, status: true, payable: true, paymentMethod: true, shippingAddress: true, items: { select: { productName: true, quantity: true } } },
+      select: { id: true, orderNumber: true, status: true, payable: true, paymentMethod: true, paymentStatus: true, shippingAddress: true, items: { select: { productName: true, quantity: true } } },
     }),
   ]);
   return {
@@ -297,7 +297,8 @@ export async function riderSchedule(token: string, date = todayIST()) {
     date,
     today: today.map(presentDelivery),
     month: upcoming.map((day) => ({ date: fromDbDate(day.date), drops: day._count, units: day._sum.quantity ?? 0 })),
-    orders: orders.map((order) => ({ ...order, collect: formatINR(order.payable) })),
+    // A pickup the customer already paid, now being delivered, is handed over with nothing to collect.
+    orders: orders.map((order) => ({ ...order, collect: order.paymentStatus === "PAID" ? null : formatINR(order.payable) })),
   };
 }
 

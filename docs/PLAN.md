@@ -316,13 +316,15 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] 2. POS sell screen (`/vendor/pos`): scan/search from the branch catalog, grams with live server pricing, parked bags in the browser, line price/discount and bill discount, extras, cash / UPI QR / split with change, round off, idempotent save with `PRICE_CHANGED`, 80 mm GST receipt (`/vendor/receipt/:id`), A4 PDF; F2 pay, F4 new bag
 - [x] 3. POS stock in / stock out: Stock in and Stock out modes beside Sell; a supplier invoice scanned line by line (batch no, dates, cost, MRP, offer, hold) saved in one transaction; stock out by reason, first expiry first or a chosen batch, with loss; unknown scans linked to an item as the shop barcode
 - [x] 4. Coins at the counter: phone lookup (short name, balance, cap), coins as a payment part, earn on money paid with a daily cap per phone, pending coins for new numbers claimed at sign-up, no coins for shop staff, WhatsApp and in-app alert, coins paid back to the shop in payouts
-- [ ] 5. Pickup orders
+- [x] 5. Pickup orders: checkout choice, PAY_AT_SHOP / UPI_TO_SHOP with shop confirmation, READY_FOR_PICKUP with code by WhatsApp, hand-over with the code at the POS, reminders / auto-cancel / overdue sweep (`/cron/pickups`), deliver instead, rider sees nothing to collect when prepaid; app checkout and pickup card
 - [ ] 6. Offline queue
 - [ ] 7. Records: POS dashboard, bills, cash closing, returns, GST report
 - [ ] 8. Staff PIN and limits, shelf labels, shortcuts
 - [ ] 9. Hardware: ESC/POS print, cash drawer, scale
 
 ## TODO
+
+- [ ] Pickup sweep on Vercel Hobby runs once a day with the daily cron: point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10-15 minutes, with the `CRON_SECRET` bearer
 
 - [x] **Redis (Upstash)**, ADR 0002:
   - [x] `infra/cache`: Upstash and memory drivers, fail-open `tryCache` with a breaker, version-keyed `cached()`; `/health` cache status, `/admin/health/deep` ping

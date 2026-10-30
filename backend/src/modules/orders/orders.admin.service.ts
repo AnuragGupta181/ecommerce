@@ -6,7 +6,7 @@ import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, notifyRiderAssigned } from "../../integrations/notify/index.js";
 import { templates, type ShippingAddress } from "../../integrations/notify/templates.js";
 import { getSettings } from "../settings/settings.service.js";
-import { ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
+import { canTransitionFor, ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
 import type { AdminOrderListQuery } from "./orders.schema.js";
 import type { Actor, OrderScope } from "./orders.types.js";
@@ -101,8 +101,12 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
   return {
     ...order,
     shippingAddress: address,
-    allowedTransitions: ORDER_TRANSITIONS[order.status].filter((status) => status !== "RIDER_ASSIGNED"),
-    canAssignRider: RIDER_ASSIGNABLE.includes(order.status),
+    // A pickup is marked picked up from the counter with the customer's code, not from here.
+    allowedTransitions: ORDER_TRANSITIONS[order.status].filter(
+      (status) => status !== "RIDER_ASSIGNED" && canTransitionFor(order.fulfilment, order.status, status) && !(order.fulfilment === "PICKUP" && status === "DELIVERED"),
+    ),
+    canAssignRider: order.fulfilment === "DELIVERY" && RIDER_ASSIGNABLE.includes(order.status),
+    pickupCode: undefined,
     whatsappLinks,
   };
 }
@@ -124,7 +128,7 @@ export async function assignRider(orderId: string, riderId: string, note: string
   await assertInScope(orderId, scope);
   await prisma.$transaction(async (tx) => {
     const [order, rider] = await Promise.all([
-      tx.order.findUnique({ where: { id: orderId }, select: { status: true, riderId: true, vendorId: true } }),
+      tx.order.findUnique({ where: { id: orderId }, select: { status: true, riderId: true, vendorId: true, fulfilment: true } }),
       tx.rider.findUnique({ where: { id: riderId }, select: { name: true, phone: true, isActive: true, vendorId: true } }),
     ]);
     if (!order) throw AppError.notFound("Order");
@@ -132,11 +136,12 @@ export async function assignRider(orderId: string, riderId: string, note: string
     // A shop's orders go out with that shop's own delivery partners.
     if (order.vendorId && rider.vendorId && rider.vendorId !== order.vendorId) throw AppError.badRequest("This delivery partner works for another shop");
     if (!rider.isActive) throw AppError.badRequest("This rider is inactive");
+    if (order.fulfilment === "PICKUP") throw AppError.badRequest("This is a pickup order. Change it to delivery first.");
     if (!RIDER_ASSIGNABLE.includes(order.status)) {
       throw new AppError("INVALID_TRANSITION", `A rider cannot be assigned to a ${order.status} order`);
     }
 
-    const advancesStatus = ["PLACED", "CONFIRMED", "PACKED"].includes(order.status);
+    const advancesStatus = ["PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP"].includes(order.status);
     const nextStatus: OrderStatus = advancesStatus ? "RIDER_ASSIGNED" : order.status;
     const { count } = await tx.order.updateMany({
       where: { id: orderId, status: order.status },

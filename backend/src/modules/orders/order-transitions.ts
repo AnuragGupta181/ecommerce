@@ -5,7 +5,7 @@ import { inBackground, notifyOrderStatus } from "../../integrations/notify/index
 import { changeCoins } from "../coins/coins.service.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
-import { canTransition } from "./order-status.js";
+import { canTransitionFor } from "./order-status.js";
 import type { Actor, OrderWithItems, TransitionOptions } from "./orders.types.js";
 
 /** Puts stock back where it came from: the selling shop, or the catalog for orders placed before shops. */
@@ -204,17 +204,26 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
  * Moves an order to a new status inside one transaction (status, side effects, history),
  * then notifies the customer in the background.
  */
-export async function transitionOrder(orderId: string, to: OrderStatus, { actor, note, reason }: TransitionOptions) {
+export async function transitionOrder(orderId: string, to: OrderStatus, { actor, note, reason, pickupCode, payment }: TransitionOptions) {
   const updated = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
     if (!order) throw AppError.notFound("Order");
-    if (!canTransition(order.status, to)) {
-      throw new AppError("INVALID_TRANSITION", `Cannot move an order from ${order.status} to ${to}`);
+    if (!canTransitionFor(order.fulfilment, order.status, to)) {
+      throw new AppError("INVALID_TRANSITION", `Cannot move a ${order.fulfilment.toLowerCase()} order from ${order.status} to ${to}`);
+    }
+    // Handing over a pickup needs the code the customer shows; the system sweep never delivers.
+    if (order.fulfilment === "PICKUP" && to === "DELIVERED" && pickupCode !== order.pickupCode) {
+      throw AppError.badRequest("Enter the customer's pickup code to hand over the order");
     }
     if (to === "RIDER_ASSIGNED") throw AppError.badRequest("Use the assign-rider action to assign a rider");
     if (to === "OUT_FOR_DELIVERY" && !order.riderId) throw AppError.badRequest("Assign a rider before dispatch");
 
     const data = await applySideEffects(tx, order, to, actor, reason);
+    if (to === "READY_FOR_PICKUP") {
+      data.readyAt = new Date();
+      data.pickupReminderAt = null;
+    }
+    if (payment) data.paymentReference = payment.reference ?? order.paymentReference;
 
     // Conditional update guards against two admins changing the same order concurrently.
     const { count } = await tx.order.updateMany({

@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { upiLink } from "@/lib/upi";
 import { limitedOfferNote, tierBreakdown } from "@/lib/batch-pricing";
 import { conflictMessage, isShopUnavailable, priceChange, shopConflict } from "@/lib/cart-conflict";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
@@ -149,6 +150,17 @@ describe("batch prices", () => {
     expect(limitedOfferNote({ limitedOffer: { quantity: 2, regularPrice: 10_000, regularMrp: 11_000 } })).toBe("Only 2 at this price, then ₹100");
     expect(limitedOfferNote({ limitedOffer: null })).toBeNull();
     expect(limitedOfferNote(null)).toBeNull();
+  });
+});
+
+describe("pickup payments", () => {
+  it("builds a UPI link for the exact amount in rupees", () => {
+    const link = upiLink({ upiId: "shop@okicici", payee: "Sharma Store", amount: 12_050, note: "HT261108" });
+    expect(link.startsWith("upi://pay?")).toBe(true);
+    const params = new URLSearchParams(link.slice("upi://pay?".length));
+    expect(params.get("pa")).toBe("shop@okicici");
+    expect(params.get("am")).toBe("120.50");
+    expect(params.get("cu")).toBe("INR");
   });
 });
 

@@ -48,7 +48,13 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
    the customer gets a WhatsApp alert. Earning is capped per phone per shop per day, never for the
    shop's staff or cashier, and a number without an account gets `PendingCoins` claimed at
    sign-up.
-10. Later phases (pickup orders, offline queue, records) are recorded below as they land.
+10. **Pickup orders** are an order `fulfilment`, not a new order type, so stock, coupons, coins,
+    invoices and returns stay one path. `canTransitionFor()` narrows the transition table per
+    fulfilment; `READY_FOR_PICKUP` → `DELIVERED` needs the customer's code. `pickupAction()` is the
+    pure sweep rule: unpaid pickups run from placing (they hold stock) and are cancelled; paid
+    ones run from ready and are never cancelled, only handed to delivery. The sweep is idempotent
+    and runs from the daily cron, `/cron/pickups`, the in-process scheduler and the POS.
+11. Later phases (offline queue, records) are recorded below as they land.
 
 ## Consequences
 
