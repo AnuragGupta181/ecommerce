@@ -1,6 +1,6 @@
 # 0003. Move the backend from Express 5 to Fastify 5
 
-- Status: Proposed
+- Status: Deferred (owner decision 2026-10-30: stay on Express 5 for now; revisit when type-safe routes or Fastify features are needed)
 - Date: 2026-10-30
 - Deciders: repository owner
 
