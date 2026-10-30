@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+const paise = z.number().int().min(0).max(100_000_000);
+const discountSchema = z.object({ type: z.enum(["FLAT", "PERCENT"]), value: z.number().int().min(0).max(100_000_000) }).refine((d) => d.type === "FLAT" || d.value <= 10_000, {
+  message: "A percent discount is at most 100%",
+  path: ["value"],
+});
+
+const billLines = {
+  branchId: z.string().min(1),
+  items: z
+    .array(
+      z.object({
+        listingId: z.string().min(1),
+        /** Pieces, or grams for loose goods. */
+        quantity: z.number().int().min(1).max(1_000_000),
+        /** Cashier's price per piece (or per kg); never above MRP. */
+        price: paise.optional(),
+        discount: discountSchema.optional(),
+      }),
+    )
+    .max(200)
+    .default([]),
+  extras: z.array(z.object({ extraId: z.string().min(1), quantity: z.number().int().min(1).max(100).default(1) })).max(20).default([]),
+  billDiscount: discountSchema.optional(),
+};
+
+/** Live total while the bag fills; nothing is saved. */
+export const counterQuoteSchema = z.object(billLines);
+
+/** A counter bill. Without `payments`, `method` takes the whole total (older portal form). */
+export const counterSaleSchema = z
+  .object({
+    ...billLines,
+    payments: z.array(z.object({ mode: z.enum(["CASH", "UPI", "OTHER"]), amount: paise.min(1), reference: z.string().trim().max(60).optional() })).max(4).optional(),
+    method: z.enum(["CASH", "UPI", "OTHER"]).default("CASH"),
+    cashTendered: paise.optional(),
+    customerName: z.string().trim().max(80).optional(),
+    customerPhone: z.string().trim().max(20).optional(),
+    /** Unique per bill from the billing device: a retry or an offline re-sync is stored once. */
+    clientId: z.string().trim().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
+    /** Billing device series (e.g. "C1"), its own bill number sequence. */
+    series: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/).optional(),
+    /** The total the cashier showed; a different server total fails with PRICE_CHANGED. */
+    expectedTotal: paise.optional(),
+  })
+  .refine((bill) => bill.items.length + bill.extras.length > 0, { message: "Add at least one item", path: ["items"] });
+
+export const posCatalogQuery = z.object({ branchId: z.string().min(1) });
+export const posLookupQuery = z.object({ branchId: z.string().min(1), code: z.string().trim().min(1).max(64) });
+
+export type CounterQuoteInput = z.infer<typeof counterQuoteSchema>;
+export type CounterSaleInput = z.infer<typeof counterSaleSchema>;

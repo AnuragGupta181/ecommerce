@@ -111,3 +111,81 @@ describe("shop setup", () => {
     expect(summary.body.data.stockValue).toBe(255_000 + 19 * 18_000);
   });
 });
+
+describe("counter bills", () => {
+  let bagId: string;
+  const bill = (body: object) => api().post("/api/v1/vendor/counter-sales").set(vendor.auth).send({ branchId: vendor.branchId, ...body });
+  const quote = (body: object) => api().post("/api/v1/vendor/pos/quote").set(vendor.auth).send({ branchId: vendor.branchId, ...body });
+  const bag = () => ({
+    items: [
+      { listingId: packetListingId, quantity: 2 },
+      { listingId: looseListingId, quantity: 500, discount: { type: "PERCENT", value: 1_000 } },
+    ],
+    extras: [{ extraId: bagId }],
+    billDiscount: { type: "FLAT", value: 5_000 },
+  });
+
+  beforeAll(async () => {
+    const extras = await api().get("/api/v1/vendor/extras").set(vendor.auth).expect(200);
+    bagId = extras.body.data.find((row: { name: string }) => row.name === "Cloth bag").id;
+  });
+
+  it("finds items by printed barcode, shop code or SKU from the counter catalog", async () => {
+    const catalog = await api().get(`/api/v1/vendor/pos/catalog?branchId=${vendor.branchId}`).set(vendor.auth).expect(200);
+    expect(catalog.body.data.find((row: { listingId: string }) => row.listingId === packetListingId)).toMatchObject({ unit: "PIECE", gstRateBps: 500, codes: expect.arrayContaining([PACKET_BARCODE]) });
+    const hit = await api().get(`/api/v1/vendor/pos/lookup?branchId=${vendor.branchId}&code=${PACKET_BARCODE}`).set(vendor.auth).expect(200);
+    expect(hit.body.data.listingId).toBe(packetListingId);
+    expect((await api().get(`/api/v1/vendor/pos/lookup?branchId=${vendor.branchId}&code=NOPE123`).set(vendor.auth)).status).toBe(404);
+  });
+
+  it("prices the bag live: weight, discounts, extras, GST and round off", async () => {
+    const res = await quote(bag());
+    expect(res.status).toBe(200);
+    const data = res.body.data;
+    // 2 × ₹220 + 500 g at ₹800/kg less 10%, less ₹50 shared, + ₹15 bag.
+    expect(data.itemsGross).toBe(44_000 + 40_000);
+    expect(data.lineDiscount).toBe(4_000);
+    expect(data.billDiscount).toBe(5_000);
+    expect(data.extrasTotal).toBe(1_500);
+    expect(data.total).toBe(Math.round((84_000 - 4_000 - 5_000 + 1_500) / 100) * 100);
+    expect(data.cgst).toBeGreaterThan(0);
+    expect(data.taxable + data.cgst + data.sgst).toBe(84_000 - 9_000 + 1_500);
+    expect(data.lines[1]).toMatchObject({ unit: "WEIGHT", quantity: 500, parts: [{ quantity: 500, price: 80_000, mrp: 100_000 }] });
+  });
+
+  it("saves a split cash and UPI bill once, takes stock and gives change", async () => {
+    const total = (await quote(bag())).body.data.total as number;
+    const body = { ...bag(), clientId: unique("bill_"), expectedTotal: total, payments: [{ mode: "UPI", amount: 50_000 }, { mode: "CASH", amount: total - 50_000 }], cashTendered: total - 50_000 + 2_000, customerPhone: "9876500000" };
+    const first = await bill(body);
+    expect(first.status).toBe(201);
+    expect(first.body.data).toMatchObject({ total, changeDue: 2_000, gstScheme: "REGULAR", method: "UPI" });
+    expect(first.body.data.payments).toHaveLength(2);
+    expect(first.body.data.items.map((row: { kind: string }) => row.kind)).toEqual(["ITEM", "ITEM", "EXTRA"]);
+    const again = await bill(body);
+    expect(again.body.data.id).toBe(first.body.data.id);
+
+    expect((await prisma.branchVariantStock.findUniqueOrThrow({ where: { id: looseListingId } })).stock).toBe(4_250 - 500);
+    const moves = await prisma.branchStockMovement.count({ where: { counterSaleId: first.body.data.id } });
+    expect(moves).toBe(2);
+  });
+
+  it("refuses a stale total, an unbalanced payment and a price above MRP", async () => {
+    expect((await bill({ ...bag(), expectedTotal: 1 })).body.error.code).toBe("PRICE_CHANGED");
+    expect((await bill({ ...bag(), payments: [{ mode: "CASH", amount: 100 }] })).status).toBe(400);
+    expect((await bill({ items: [{ listingId: packetListingId, quantity: 1, price: 26_000 }] })).status).toBe(400);
+    expect((await bill({ items: [{ listingId: looseListingId, quantity: 99_000 }] })).body.error.code).toBe("OUT_OF_STOCK");
+  });
+
+  it("numbers bills from a device on their own series", async () => {
+    const res = await bill({ items: [{ listingId: packetListingId, quantity: 1 }], series: "C1" });
+    expect(res.status).toBe(201);
+    expect(res.body.data.number).toMatch(/^KAJU1\/\d{4}-\d{2}\/C1-000001$/);
+  });
+
+  it("builds the bill PDF with GST", async () => {
+    const sale = await prisma.counterSale.findFirstOrThrow({ where: { vendorId: vendor.vendorId, series: "C1" } });
+    const pdf = await api().get(`/api/v1/documents/bill/${sale.id}`).set(vendor.auth);
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers["content-type"]).toContain("pdf");
+  });
+});

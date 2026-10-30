@@ -8,6 +8,7 @@ export type ListingStockChange = {
   reason?: string;
   orderId?: string;
   subscriptionDeliveryId?: string;
+  counterSaleId?: string;
   actorId?: string;
 };
 

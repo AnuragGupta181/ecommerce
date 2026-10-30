@@ -29,8 +29,17 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
    no driver.
 5. **Extras** (`VendorExtra`): carry bags and other non-stock bill lines, with price (0 = FREE)
    and GST rate.
-6. Later phases of this decision (POS screen, stock in/out, counter coins, pickup orders, offline
-   queue, records) are recorded in the sections below as they land.
+6. **Counter bills** are priced by `priceCounterBill()` in `pricing.ts`: FEFO tiers (or the
+   cashier's price, never above MRP), line discounts, the bill discount shared over lines by value
+   (largest remainder, so GST stays right per line), GST, extras, round off to the rupee. Saving
+   locks the listings first, re-prices, checks `expectedTotal`, and verifies the batches taken
+   match the tiers priced. `clientId` makes a save idempotent. Payments are split rows; their sum
+   must equal the total and cash tendered must cover the cash part.
+7. **The POS screen** keeps parked bags in `localStorage` and renders client-only. Totals always
+   come from the server quote. The UPI QR is drawn in the browser with `qrcode` (new portal
+   dependency) from `upi://pay`; payment is confirmed by the cashier, as there is no gateway yet.
+8. Later phases (stock in/out, counter coins, pickup orders, offline queue, records) are recorded
+   below as they land.
 
 ## Consequences
 

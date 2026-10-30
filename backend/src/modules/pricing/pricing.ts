@@ -154,3 +154,184 @@ export function gstSplit(inclusive: number, rateBps: number): GstSplit {
   const cgst = Math.floor(tax / 2);
   return { taxable, tax, cgst, sgst: tax - cgst };
 }
+
+// ───────────────────────── counter bills ─────────────────────────
+
+/** FLAT is paise; PERCENT is basis points (1000 = 10%). */
+export type Discount = { type: "FLAT" | "PERCENT"; value: number };
+
+export function discountAmount(discount: Discount | undefined, base: number): number {
+  if (!discount || base <= 0) return 0;
+  const raw = discount.type === "FLAT" ? discount.value : Math.floor((base * discount.value) / 10_000);
+  return Math.max(0, Math.min(raw, base));
+}
+
+/** Splits `amount` over `weights` in proportion, largest remainder first, so the parts sum exactly. */
+export function allocate(amount: number, weights: number[]): number[] {
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  if (amount <= 0 || total <= 0) return weights.map(() => 0);
+  const exact = weights.map((weight) => (amount * weight) / total);
+  const parts = exact.map(Math.floor);
+  let left = amount - parts.reduce((sum, part) => sum + part, 0);
+  const order = exact.map((value, index) => ({ index, rest: value - Math.floor(value) })).sort((a, b) => b.rest - a.rest || a.index - b.index);
+  for (const { index } of order) {
+    if (left === 0) break;
+    parts[index]! += 1;
+    left -= 1;
+  }
+  return parts;
+}
+
+export type CounterLine = {
+  key: string;
+  unit: SellUnitName;
+  /** Pieces, or grams for loose goods. */
+  quantity: number;
+  /** Sellable stock in sell order (FEFO) as tiers. */
+  stock: PriceTier[];
+  gstRateBps: number;
+  /** Cashier's price per piece (or per kg) for the whole line; never above MRP. */
+  priceOverride?: number;
+  discount?: Discount;
+};
+
+export type CounterExtra = { key: string; price: number; quantity: number; gstRateBps: number };
+
+export type PricedCounterLine = {
+  key: string;
+  /** Units by price in sell order; empty when the line has an error. */
+  parts: PriceTier[];
+  gross: number;
+  mrpTotal: number;
+  lineDiscount: number;
+  /** Share of the bill discount. */
+  billDiscount: number;
+  total: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  error: string | null;
+};
+
+export type PricedCounterExtra = { key: string; total: number; taxable: number; cgst: number; sgst: number };
+
+export type CounterBill = {
+  lines: PricedCounterLine[];
+  extras: PricedCounterExtra[];
+  itemsGross: number;
+  itemsMrp: number;
+  lineDiscount: number;
+  billDiscount: number;
+  extrasTotal: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  roundOff: number;
+  total: number;
+  savings: number;
+  /** True when any line could not be priced; such a bill cannot be saved. */
+  hasErrors: boolean;
+};
+
+const taxOf = (amount: number, rateBps: number, showGst: boolean) =>
+  showGst ? gstSplit(amount, rateBps) : { taxable: amount, tax: 0, cgst: 0, sgst: 0 };
+
+/**
+ * Prices a counter bill. Order: units take FEFO price tiers (or the cashier's override), line
+ * discounts, then the bill discount shared over lines by value, then GST on what is left (only
+ * shown for REGULAR shops), extras, and a round off to the whole rupee.
+ */
+export function priceCounterBill({ lines, extras = [], billDiscount, showGst }: { lines: CounterLine[]; extras?: CounterExtra[]; billDiscount?: Discount; showGst: boolean }): CounterBill {
+  const priced = lines.map((line) => {
+    const taken = takeTiers(line.stock, line.quantity);
+    if (!taken) {
+      const left = line.stock.reduce((sum, tier) => sum + tier.quantity, 0);
+      return { line, parts: [] as PriceTier[], gross: 0, mrpTotal: 0, lineDiscount: 0, error: `Only ${left}${line.unit === "WEIGHT" ? " g" : ""} left` };
+    }
+    const lowestMrp = Math.min(...taken.map((tier) => tier.mrp));
+    if (line.priceOverride !== undefined && line.priceOverride > lowestMrp) {
+      return { line, parts: [] as PriceTier[], gross: 0, mrpTotal: 0, lineDiscount: 0, error: "Price cannot be above MRP" };
+    }
+    const parts = line.priceOverride === undefined ? taken : priceTiers(taken.map((tier) => ({ ...tier, price: line.priceOverride! })));
+    const gross = parts.reduce((sum, part) => sum + amountFor(part.price, part.quantity, line.unit), 0);
+    const mrpTotal = parts.reduce((sum, part) => sum + amountFor(part.mrp, part.quantity, line.unit), 0);
+    return { line, parts, gross, mrpTotal, lineDiscount: discountAmount(line.discount, gross), error: null as string | null };
+  });
+
+  const afterLine = priced.map((row) => (row.error ? 0 : row.gross - row.lineDiscount));
+  const billCut = discountAmount(billDiscount, afterLine.reduce((sum, value) => sum + value, 0));
+  const shares = allocate(billCut, afterLine);
+
+  const pricedLines: PricedCounterLine[] = priced.map((row, index) => {
+    const total = afterLine[index]! - shares[index]!;
+    const tax = taxOf(total, row.line.gstRateBps, showGst);
+    return {
+      key: row.line.key,
+      parts: row.parts,
+      gross: row.gross,
+      mrpTotal: row.mrpTotal,
+      lineDiscount: row.error ? 0 : row.lineDiscount,
+      billDiscount: shares[index]!,
+      total,
+      taxable: tax.taxable,
+      cgst: tax.cgst,
+      sgst: tax.sgst,
+      error: row.error,
+    };
+  });
+  const pricedExtras: PricedCounterExtra[] = extras.map((extra) => {
+    const total = extra.price * extra.quantity;
+    const tax = taxOf(total, extra.gstRateBps, showGst);
+    return { key: extra.key, total, taxable: tax.taxable, cgst: tax.cgst, sgst: tax.sgst };
+  });
+
+  const sum = <T>(rows: T[], pick: (row: T) => number) => rows.reduce((acc, row) => acc + pick(row), 0);
+  const ok = pricedLines.filter((line) => !line.error);
+  const beforeRound = sum(ok, (line) => line.total) + sum(pricedExtras, (extra) => extra.total);
+  const total = Math.round(beforeRound / 100) * 100;
+  const itemsMrp = sum(ok, (line) => line.mrpTotal);
+  return {
+    lines: pricedLines,
+    extras: pricedExtras,
+    itemsGross: sum(ok, (line) => line.gross),
+    itemsMrp,
+    lineDiscount: sum(ok, (line) => line.lineDiscount),
+    billDiscount: billCut,
+    extrasTotal: sum(pricedExtras, (extra) => extra.total),
+    taxable: sum(ok, (line) => line.taxable) + sum(pricedExtras, (extra) => extra.taxable),
+    cgst: sum(ok, (line) => line.cgst) + sum(pricedExtras, (extra) => extra.cgst),
+    sgst: sum(ok, (line) => line.sgst) + sum(pricedExtras, (extra) => extra.sgst),
+    roundOff: total - beforeRound,
+    total,
+    savings: Math.max(0, itemsMrp - sum(ok, (line) => line.total)),
+    hasErrors: pricedLines.some((line) => line.error !== null),
+  };
+}
+
+export type PaymentPart = { mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number };
+
+/**
+ * Checks a split payment against the bill: the parts must add up to the total exactly, and cash
+ * handed over must cover the cash part. Returns the change to give back.
+ */
+export function settlePayments(total: number, payments: PaymentPart[], cashTendered?: number): { changeDue: number | null; primary: PaymentPart["mode"] } | { error: string } {
+  if (payments.some((part) => part.amount <= 0)) return { error: "Every payment must be more than zero" };
+  const paid = payments.reduce((sum, part) => sum + part.amount, 0);
+  if (paid !== total) return { error: `Payments add up to ₹${paid / 100}, the bill is ₹${total / 100}` };
+  const cash = payments.filter((part) => part.mode === "CASH").reduce((sum, part) => sum + part.amount, 0);
+  if (cashTendered !== undefined && cashTendered < cash) return { error: "Cash received is less than the cash part" };
+  const primary = [...payments].sort((a, b) => b.amount - a.amount)[0]?.mode ?? "CASH";
+  return { changeDue: cashTendered === undefined ? null : cashTendered - cash, primary };
+}
+
+/** Sellable stock left after the first `quantity` units are taken, so a second bag line for the same item sees what remains. */
+export function withoutFirst(stock: PriceTier[], quantity: number): PriceTier[] {
+  const left: PriceTier[] = [];
+  let skip = quantity;
+  for (const tier of stock) {
+    const taken = Math.min(tier.quantity, skip);
+    skip -= taken;
+    if (tier.quantity > taken) left.push({ ...tier, quantity: tier.quantity - taken });
+  }
+  return left;
+}

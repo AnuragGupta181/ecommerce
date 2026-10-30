@@ -31,6 +31,8 @@ export type Vendor = {
   expiryAlertDays: number;
   gstScheme: GstScheme;
   billPrefix: string | null;
+  /** UPI id for counter QR codes; payoutUpi is used when empty. */
+  counterUpi: string | null;
   approvedAt: string | null;
   createdAt: string;
 };
@@ -116,6 +118,7 @@ export type VendorProfileInput = {
   expiryAlertDays?: number;
   gstScheme?: GstScheme;
   billPrefix?: string | null;
+  counterUpi?: string | null;
 };
 
 /** REGULAR: tax invoice with GST; COMPOSITION: bill of supply; UNREGISTERED: plain bill. */
@@ -494,3 +497,107 @@ export type BatchReceiveInput = {
   hold: boolean;
 };
 
+
+// ───────────────────────── counter POS ─────────────────────────
+
+/** One sellable item in the counter catalog (backend posCatalog). */
+export type PosItem = {
+  listingId: string;
+  productName: string;
+  variantLabel: string;
+  sku: string;
+  /** Scan codes: the shop's own, the printed barcode, the SKU. */
+  codes: string[];
+  unit: "PIECE" | "WEIGHT";
+  price: number;
+  mrp: number;
+  stock: number;
+  gstRateBps: number;
+  hsnCode: string | null;
+  imageUrl: string | null;
+};
+
+export type PriceTierView = { quantity: number; price: number; mrp: number };
+
+/** The server-priced bill for the bag on screen; the counter shows only these numbers. */
+export type CounterQuote = {
+  gstScheme: GstScheme;
+  lines: {
+    key: string;
+    listingId: string;
+    unit: "PIECE" | "WEIGHT";
+    productName: string;
+    variantLabel: string;
+    quantity: number;
+    parts: PriceTierView[];
+    gross: number;
+    mrpTotal: number;
+    lineDiscount: number;
+    billDiscount: number;
+    total: number;
+    error: string | null;
+  }[];
+  extras: { key: string; extraId: string; name: string; total: number }[];
+  itemsGross: number;
+  itemsMrp: number;
+  lineDiscount: number;
+  billDiscount: number;
+  extrasTotal: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  roundOff: number;
+  total: number;
+  savings: number;
+  hasErrors: boolean;
+};
+
+export type CounterBillItem = {
+  id: string;
+  kind: "ITEM" | "EXTRA";
+  unit: "PIECE" | "WEIGHT";
+  productName: string;
+  variantLabel: string;
+  hsnCode: string | null;
+  gstRateBps: number;
+  price: number;
+  mrp: number | null;
+  tiers: PriceTierView[];
+  discount: number;
+  taxable: number;
+  tax: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+export type CounterBill = {
+  id: string;
+  number: string;
+  createdAt: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  gstScheme: GstScheme;
+  itemsGross: number;
+  itemsMrp: number;
+  lineDiscount: number;
+  billDiscount: number;
+  extrasTotal: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  roundOff: number;
+  total: number;
+  cashTendered: number | null;
+  changeDue: number | null;
+  items: CounterBillItem[];
+  payments: { id: string; mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference: string | null }[];
+  vendor: { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme };
+  branch: { name: string; address: string; city: string; pincode: string } | null;
+};
+
+export type CounterBillInput = {
+  branchId: string;
+  items: { listingId: string; quantity: number; price?: number; discount?: { type: "FLAT" | "PERCENT"; value: number } }[];
+  extras: { extraId: string; quantity: number }[];
+  billDiscount?: { type: "FLAT" | "PERCENT"; value: number };
+};

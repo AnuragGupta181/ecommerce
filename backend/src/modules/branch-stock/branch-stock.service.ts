@@ -81,7 +81,13 @@ async function assertNoExpiryNeeded(db: Db, listingId: string) {
 async function putIntoBatches(db: Db, change: ListingStockChange, costPrice: number | null): Promise<BatchPart[]> {
   const parts: BatchPart[] = [];
   let rest = change.delta;
-  const source = change.orderId ? { orderId: change.orderId } : change.subscriptionDeliveryId ? { subscriptionDeliveryId: change.subscriptionDeliveryId } : null;
+  const source = change.orderId
+    ? { orderId: change.orderId }
+    : change.subscriptionDeliveryId
+      ? { subscriptionDeliveryId: change.subscriptionDeliveryId }
+      : change.counterSaleId
+        ? { counterSaleId: change.counterSaleId }
+        : null;
   if (source && (change.type === "CANCEL" || change.type === "RETURN")) {
     const moves = await db.branchStockMovement.findMany({
       where: { branchStockId: change.listingId, ...source, batchId: { not: null } },
@@ -137,6 +143,7 @@ export async function applyListingStockChange(db: Db, change: ListingStockChange
         reason: change.reason,
         orderId: change.orderId,
         subscriptionDeliveryId: change.subscriptionDeliveryId,
+        counterSaleId: change.counterSaleId,
         createdById: change.actorId,
       };
     }),

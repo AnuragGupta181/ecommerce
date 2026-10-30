@@ -1,29 +1,4 @@
-import {
-  BarChart3,
-  Bell,
-  Boxes,
-  CalendarCheck,
-  ClipboardList,
-  FolderTree,
-  History,
-  Image,
-  LayoutDashboard,
-  LifeBuoy,
-  MessageSquare,
-  Package,
-  Receipt,
-  Repeat,
-  Settings,
-  ShieldCheck,
-  Star,
-  Store,
-  Tag,
-  TicketPercent,
-  Truck,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type Portal = "admin" | "vendor";
 export type NavItem = { href: string; label: string; icon: LucideIcon; superAdminOnly?: boolean };
@@ -82,6 +57,7 @@ const vendorNav: NavGroup[] = [
     label: "Sell",
     items: [
       { href: "/vendor/orders", label: "Orders", icon: ClipboardList },
+      { href: "/vendor/pos", label: "Counter (POS)", icon: ScanLine },
       { href: "/vendor/counter", label: "Counter bills", icon: Receipt },
       { href: "/vendor/stock", label: "Products & stock", icon: Boxes },
       { href: "/vendor/riders", label: "Riders", icon: Truck },

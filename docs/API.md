@@ -246,7 +246,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 
 | Method | Path | Notes |
 |---|---|---|
-| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning; `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED; `billPrefix` 2-10 letters/digits for bill numbers) |
+| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning; `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED; `billPrefix` 2-10 letters/digits for bill numbers; `counterUpi` for the counter QR, else `payoutUpi`) |
 | GET | `/profile/dashboard?days=` | today's to-dos, period sales and earnings, stock, unread chats, open tickets, series |
 | GET / POST / DELETE | `/staff`, `/staff/:id` | staff logins (owner only) |
 | GET / POST / PATCH | `/branches`, `/branches/:id` | location, hours (`opensAt`/`closesAt`), radius, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove` |
@@ -269,7 +269,10 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |
 | CRUD | `/riders`, `/riders/:id`; POST `/riders/:id/link` | own delivery partners |
-| GET / POST | `/counter-sales`, `/counter-sales/:id` | in-shop bills; stock leaves like an online order. Loose goods: `quantity` in grams, price per kg. Numbers are `PREFIX/2026-27/000123` |
+| GET / POST | `/counter-sales`, `/counter-sales/:id` | in-shop bills; stock leaves like an online order, first expiry first. Body `{ branchId, items: [{ listingId, quantity, price?, discount? }], extras?: [{ extraId, quantity }], billDiscount?, payments?: [{ mode: CASH\|UPI\|OTHER, amount, reference? }], method?, cashTendered?, customerName?, customerPhone?, clientId?, series?, expectedTotal? }`. Loose goods: `quantity` in grams, `price` per kg. `discount` is `{ type: FLAT, value: paise }` or `{ type: PERCENT, value: basis points }`. Without `payments`, `method` takes the whole total. A repeated `clientId` returns the first bill. 409 `PRICE_CHANGED` when `expectedTotal` differs, 409 `OUT_OF_STOCK`, 400 for a price above MRP or payments that do not add up. Numbers are `PREFIX/2026-27/000123` or `PREFIX/2026-27/C1-000045` with a `series`. The bill carries `items` (with `tiers`, `taxable`, `tax`), `payments`, discounts, GST, `roundOff`, `changeDue` |
+| GET | `/pos/catalog?branchId=` | every listing of the branch for scanning: `{ listingId, productName, variantLabel, sku, codes[], unit, price, mrp, stock, gstRateBps, hsnCode, imageUrl }` |
+| GET | `/pos/lookup?branchId=&code=` | one item by shop barcode, printed barcode or SKU; 404 when none |
+| POST | `/pos/quote` | `{ branchId, items, extras?, billDiscount? }` → priced bill (lines with `parts`, `error`; totals, GST, `roundOff`, `total`, `savings`, `hasErrors`). Saves nothing |
 | GET / POST / PATCH / DELETE | `/extras`, `/extras/:id` | bill add-ons `{ name, price (0 = FREE), gstRateBps, hsnCode?, isActive, sortOrder }`; `gstRateBps` must be in settings |
 | GET / POST | `/messages…` | the chat endpoints from the shop's side |
 | GET / POST / PATCH / DELETE | `/plans`, `/plans/:id` | `{ listingId, name, quantityPerDelivery, slots[], capacity?, prices: [{ period, pricePerDelivery, deliveryFee, deliveryFeeMode: PER_DELIVERY \| PER_PERIOD }] }` |

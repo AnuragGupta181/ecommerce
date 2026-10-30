@@ -26,6 +26,8 @@ export const vendorProfileSchema = z.object({
   idProofUrl: z.string().trim().max(500).nullish(),
   payoutUpi: z.string().trim().max(100).nullish(),
   payoutDetails: z.string().trim().max(500).nullish(),
+  /** UPI id shown as a QR at the counter; payoutUpi when empty. */
+  counterUpi: z.string().trim().regex(/^[\w.-]{2,}@[a-zA-Z]{2,}$/, "Enter a UPI id like shop@okicici").nullish(),
   /** First warning this many days before a batch expires. No default, so a partial update never resets it. */
   expiryAlertDays: z.number().int().min(1).max(90).optional(),
   gstScheme: z.enum(["REGULAR", "COMPOSITION", "UNREGISTERED"]).optional(),

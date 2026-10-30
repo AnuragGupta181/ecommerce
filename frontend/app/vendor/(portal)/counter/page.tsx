@@ -1,6 +1,7 @@
-import { FileText, Receipt } from "lucide-react";
+import { FileText, Receipt, ScanLine } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { controlClass } from "@/components/ui/field";
@@ -39,7 +40,14 @@ async function CounterContent({ searchParams }: { searchParams: Promise<SearchPa
       <PageHeader
         title="Counter bills"
         description="Sales at your shop counter. Stock leaves the same way as an online order."
-        actions={<CounterBillButton branches={branches.map((branch) => ({ id: branch.id, name: branch.name }))} />}
+        actions={
+          <>
+            <CounterBillButton branches={branches.map((branch) => ({ id: branch.id, name: branch.name }))} />
+            <ButtonLink href="/vendor/pos">
+              <ScanLine size={16} /> Open counter (POS)
+            </ButtonLink>
+          </>
+        }
       />
       <Card>
         <FilterBar action="/vendor/counter">

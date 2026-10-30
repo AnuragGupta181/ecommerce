@@ -859,6 +859,7 @@ model BranchStockMovement {
   reason                 String?
   orderId                String?
   subscriptionDeliveryId String?
+  counterSaleId          String?
   /// The batch this movement touched. Null on movements written before batches existed.
   batchId                String?
   /// Signed change to the batch's qtyLeft. Differs from `quantity` when the batch is not
@@ -874,6 +875,7 @@ model BranchStockMovement {
   @@index([branchStockId, createdAt])
   @@index([orderId])
   @@index([subscriptionDeliveryId])
+  @@index([counterSaleId])
   @@index([batchId])
 }
 
@@ -981,6 +983,8 @@ model Vendor {
   /// Where payouts go: UPI id and/or bank details as free text.
   payoutUpi            String?
   payoutDetails        String?
+  /// UPI id customers pay at the counter (QR on the bill screen); falls back to payoutUpi.
+  counterUpi           String?
   /// Turns on the daily-needs / subscription section for this shop.
   subscriptionsEnabled Boolean      @default(false)
   /// Days before expiry the shop is first warned about a batch.
@@ -1369,7 +1373,20 @@ model VendorExtra {
   @@index([vendorId])
 }
 
+enum PaymentMode {
+  CASH
+  UPI
+  COINS
+  OTHER
+}
+
+enum CounterLineKind {
+  ITEM
+  EXTRA
+}
+
 /// A bill for an in-shop (offline) sale; stock is reduced the same way as online orders.
+/// Every amount is paise and was computed by pricing.ts `priceCounterBill`.
 model CounterSale {
   id            String           @id @default(cuid())
   number        String           @unique
@@ -1377,30 +1394,83 @@ model CounterSale {
   branchId      String
   customerName  String?
   customerPhone String?
+  /// Payable after discounts and round off.
   total         Int
+  /// The payment mode that took the most; `payments` has the split.
   method        CollectionMethod @default(CASH)
+  /// Client-made key: a retried or re-synced bill is stored once.
+  clientId      String?
+  /// Billing device series, so offline devices number bills without colliding.
+  series        String?
+  gstScheme     GstScheme        @default(UNREGISTERED)
+  /// Goods at their selling prices before any discount.
+  itemsGross    Int              @default(0)
+  lineDiscount  Int              @default(0)
+  billDiscount  Int              @default(0)
+  extrasTotal   Int              @default(0)
+  /// Sum of printed MRPs, for "you saved".
+  itemsMrp      Int              @default(0)
+  taxable       Int              @default(0)
+  cgst          Int              @default(0)
+  sgst          Int              @default(0)
+  /// Signed paise added to reach a whole rupee.
+  roundOff      Int              @default(0)
+  cashTendered  Int?
+  changeDue     Int?
   createdById   String?
   createdAt     DateTime         @default(now())
 
-  vendor Vendor            @relation(fields: [vendorId], references: [id], onDelete: Restrict)
-  items  CounterSaleItem[]
+  vendor   Vendor               @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  items    CounterSaleItem[]
+  payments CounterSalePayment[]
 
+  @@unique([vendorId, clientId])
   @@index([vendorId, createdAt])
   @@index([branchId, createdAt])
+  @@index([vendorId, customerPhone])
+}
+
+model CounterSalePayment {
+  id        String      @id @default(cuid())
+  saleId    String
+  mode      PaymentMode
+  amount    Int
+  /// UPI reference or a note.
+  reference String?
+
+  sale CounterSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
 }
 
 model CounterSaleItem {
-  id           String @id @default(cuid())
+  id           String          @id @default(cuid())
   saleId       String
-  listingId    String
+  kind         CounterLineKind @default(ITEM)
+  /// Null for extras (carry bags).
+  listingId    String?
+  extraId      String?
+  unit         SellUnit        @default(PIECE)
   productName  String
   variantLabel String
+  hsnCode      String?
+  gstRateBps   Int             @default(0)
+  /// Price per piece (or per kg): the first tier's, or the cashier's override.
   price        Int
+  mrp          Int?
+  /// Units by price when the line spans batches: [{ quantity, price, mrp }].
+  tiers        Json            @default("[]")
+  /// Line and share of bill discount, paise.
+  discount     Int             @default(0)
+  taxable      Int             @default(0)
+  tax          Int             @default(0)
   /// Cost per unit, for display: costTotal / quantity, rounded.
   costPrice    Int?
   /// Exact cost of the units sold, summed over their batches (paise).
   costTotal    Int?
+  /// Pieces, or grams for loose goods.
   quantity     Int
+  /// After discounts, GST included.
   lineTotal    Int
 
   sale CounterSale @relation(fields: [saleId], references: [id], onDelete: Cascade)

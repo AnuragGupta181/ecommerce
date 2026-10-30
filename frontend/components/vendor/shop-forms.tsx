@@ -30,6 +30,7 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     subscriptionsEnabled: vendor.subscriptionsEnabled,
     expiryAlertDays: String(vendor.expiryAlertDays),
     billPrefix: vendor.billPrefix ?? "",
+    counterUpi: vendor.counterUpi ?? "",
   });
   const [gstScheme, setGstScheme] = useState<GstScheme>(vendor.gstScheme);
   const { pending, fieldErrors, run } = useAction();
@@ -50,6 +51,7 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
       expiryAlertDays: Number(input.expiryAlertDays) || 7,
       gstScheme,
       billPrefix: blankToNull(input.billPrefix),
+      counterUpi: blankToNull(input.counterUpi),
     };
     run(() => saveShopProfile(payload), { success: "Shop details saved" });
   }
@@ -81,6 +83,9 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
         </div>
         <Field label="UPI ID for payouts" htmlFor="shop-payoutUpi" error={fieldErrors.payoutUpi}>
           <Input {...text("payoutUpi")} placeholder="shop@upi" />
+        </Field>
+        <Field label="UPI id for the counter QR" htmlFor="shop-counterUpi" error={fieldErrors.counterUpi} hint="Blank uses the payout UPI id">
+          <Input {...text("counterUpi")} placeholder="shop@okicici" />
         </Field>
         <Field label="Bank details (optional)" htmlFor="shop-payoutDetails">
           <Input {...text("payoutDetails")} placeholder="A/c, IFSC" />

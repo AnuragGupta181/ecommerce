@@ -313,7 +313,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 ## Phase 18 — Counter POS (ADR 0005)
 
 - [x] 1. Foundations: loose goods (`unit` WEIGHT, grams, per-kg prices, counter-only), GST rate/HSN with inclusive split, vendor GST scheme, financial-year bill numbers with device series, barcodes, bill extras; portal forms
-- [ ] 2. POS sell screen: scan/search, live weight pricing, park bills, line and bill discounts, extras, split cash/UPI with QR, round off, 80 mm GST bill
+- [x] 2. POS sell screen (`/vendor/pos`): scan/search from the branch catalog, grams with live server pricing, parked bags in the browser, line price/discount and bill discount, extras, cash / UPI QR / split with change, round off, idempotent save with `PRICE_CHANGED`, 80 mm GST receipt (`/vendor/receipt/:id`), A4 PDF; F2 pay, F4 new bag
 - [ ] 3. POS stock in / stock out
 - [ ] 4. Coins at the counter
 - [ ] 5. Pickup orders

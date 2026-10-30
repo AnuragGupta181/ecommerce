@@ -138,22 +138,50 @@ export async function payoutStatement(payoutId: string, scope: DocumentScope) {
   return { filename: `${payout.number}.pdf`, buffer: await pdf.toBuffer() };
 }
 
+const billTitle = { REGULAR: "Tax invoice", COMPOSITION: "Bill of supply", UNREGISTERED: "Bill" } as const;
+const qtyText = (quantity: number, unit: "PIECE" | "WEIGHT") => (unit === "WEIGHT" ? `${(quantity / 1000).toFixed(3)} kg` : String(quantity));
+
 export async function counterBill(saleId: string, scope: DocumentScope) {
-  const sale = await prisma.counterSale.findUnique({ where: { id: saleId }, include: { items: true, vendor: { select: { shopName: true, address: true, phone: true, gstin: true } } } });
+  const sale = await prisma.counterSale.findUnique({
+    where: { id: saleId },
+    include: { items: { orderBy: [{ kind: "asc" }, { id: "asc" }] }, payments: true, vendor: { select: { shopName: true, address: true, phone: true, gstin: true } } },
+  });
   if (!sale || !(scope.admin || scope.vendorId === sale.vendorId)) throw AppError.notFound("Bill");
-  const pdf = new PdfWriter().heading(`Bill ${sale.number}`, sale.vendor.shopName, [
+  const showGst = sale.gstScheme === "REGULAR";
+  const pdf = new PdfWriter().heading(`${billTitle[sale.gstScheme]} ${sale.number}`, sale.vendor.shopName, [
     ["Date", dateText(sale.createdAt)],
-    ["Payment", sale.method.toLowerCase()],
+    ["Payment", sale.payments.map((part) => `${part.mode.toLowerCase()} ${rs(part.amount)}`).join(" + ") || sale.method.toLowerCase()],
     ["Customer", sale.customerName ?? "-"],
     ["Phone", sale.customerPhone ?? "-"],
   ]);
   pdf.block("Shop", [sale.vendor.address, sale.vendor.phone, sale.vendor.gstin ? `GSTIN ${sale.vendor.gstin}` : null]);
   pdf.table(
-    [{ label: "Item", width: 280 }, { label: "Qty", width: 60, align: "right" }, { label: "Price", width: 80, align: "right" }, { label: "Total", width: 79, align: "right" }],
-    sale.items.map((item) => [`${item.productName}${item.variantLabel !== "Default" ? ` (${item.variantLabel})` : ""}`, String(item.quantity), rs(item.price), rs(item.lineTotal)]),
+    [
+      { label: "Item", width: showGst ? 200 : 260 },
+      ...(showGst ? [{ label: "HSN / GST", width: 80 }] : []),
+      { label: "Qty", width: 60, align: "right" as const },
+      { label: "Rate", width: showGst ? 70 : 80, align: "right" as const },
+      { label: "Amount", width: showGst ? 89 : 99, align: "right" as const },
+    ],
+    sale.items.map((item) => [
+      `${item.productName}${item.variantLabel && item.variantLabel !== "Default" ? ` (${item.variantLabel})` : ""}${item.discount ? ` · less ${rs(item.discount)}` : ""}`,
+      ...(showGst ? [`${item.hsnCode ?? "-"} / ${item.gstRateBps / 100}%`] : []),
+      qtyText(item.quantity, item.unit),
+      item.kind === "EXTRA" && item.price === 0 ? "FREE" : `${rs(item.price)}${item.unit === "WEIGHT" ? "/kg" : ""}`,
+      item.lineTotal === 0 ? "FREE" : rs(item.lineTotal),
+    ]),
   );
-  pdf.totals([["Total", rs(sale.total), true]]);
-  return { filename: `${sale.number}.pdf`, buffer: await pdf.toBuffer() };
+  const discount = sale.lineDiscount + sale.billDiscount;
+  pdf.totals([
+    ["Items", rs(sale.itemsGross)],
+    ...(discount ? ([["Discount", `-${rs(discount)}`]] as [string, string][]) : []),
+    ...(sale.extrasTotal ? ([["Extras", rs(sale.extrasTotal)]] as [string, string][]) : []),
+    ...(showGst ? ([["Taxable value", rs(sale.taxable)], ["CGST", rs(sale.cgst)], ["SGST", rs(sale.sgst)]] as [string, string][]) : []),
+    ...(sale.roundOff ? ([["Round off", `${sale.roundOff > 0 ? "" : "-"}${rs(Math.abs(sale.roundOff))}`]] as [string, string][]) : []),
+    ["Total", rs(sale.total), true],
+    ...(sale.itemsMrp > sale.total ? ([["You saved", rs(sale.itemsMrp - sale.total + sale.extrasTotal)]] as [string, string][]) : []),
+  ]);
+  return { filename: `${sale.number.replaceAll("/", "-")}.pdf`, buffer: await pdf.toBuffer() };
 }
 
 const builders: Record<DocumentKind, (id: string, scope: DocumentScope) => Promise<{ filename: string; buffer: Buffer }>> = {
