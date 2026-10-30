@@ -9,9 +9,9 @@
   "scripts": {
     "postinstall": "prisma generate --no-hints",
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "build": "prisma generate --no-hints && tsc -p tsconfig.build.json",
+    "build": "prisma generate --no-hints && node node_modules/typescript7/bin/tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
@@ -63,6 +63,7 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.1",
+    "typescript7": "npm:typescript@7.0.2",
     "vitest": "^5.0.3"
   }
 }

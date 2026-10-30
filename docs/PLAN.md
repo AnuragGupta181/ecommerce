@@ -293,7 +293,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] `shared/` (errors, http, utils, middleware, types), `integrations/` (one file per provider), `infra/` (db, logging), `bootstrap/` (security, http, shutdown)
 - [ ] Per-feature `<feature>.types.ts`, starting with `orders` and `products`; move `lib/numbering.ts` and `lib/referral-code.ts` into their modules
 - [ ] Redis (`infra/cache`), Typesense (`infra/search`, `modules/search`)
-- [ ] TypeScript 7 for typecheck and build (lint stays on TS 6 until typescript-eslint supports 7.1)
+- [x] TypeScript 7 for backend typecheck and build (`typescript7` alias; lint stays on TS 6 until typescript-eslint supports 7). Frontend and mobile still on TS 5 and 6.
 - [ ] Fastify 5 (own ADR first)
 
 ## TODO
