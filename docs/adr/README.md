@@ -55,5 +55,3 @@ What we will do. One short paragraph.
 | No. | Title | Status |
 |---|---|---|
 | [0001](0001-backend-feature-structure.md) | Backend feature-based structure | Proposed |
-| [0002](0002-step-2-baseline-report.md) | Step 2 baseline report | Accepted |
-| [0003](0003-fastify-migration.md) | Move the backend from Express 5 to Fastify 5 | Deferred |
