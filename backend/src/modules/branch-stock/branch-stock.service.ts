@@ -11,7 +11,7 @@ import { addDays, todayIST } from "../pricing/subscription.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
 import type { BatchListQuery, BatchPriceInput, BatchReceiveInput, BatchRecallInput, BatchWriteOffInput, ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
 import type { ListingStockChange, StockChangeResult } from "./branch-stock.types.js";
-import { daysUntil, fefoOrder, isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "./fefo.js";
+import { batchCostTotal, daysUntil, fefoOrder, isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "./fefo.js";
 
 /**
  * The only place a listing's stock changes. Online orders, cancellations, returns,
@@ -257,55 +257,71 @@ export async function assertListingFitsBatches(db: Db, listingId: string, listin
 }
 
 export async function receiveBatch(vendorId: string, listingId: string, input: BatchReceiveInput, actor: AuditActor) {
+  return prisma.$transaction((tx) => receiveBatchIn(tx, vendorId, listingId, input, actor));
+}
+
+/** Receives one batch inside the caller's transaction (the POS stock-in takes a whole invoice at once). */
+export async function receiveBatchIn(tx: Db, vendorId: string, listingId: string, input: BatchReceiveInput, actor: AuditActor) {
   if (input.expiryDate && isExpiredOn(input.expiryDate, todayIST())) throw AppError.badRequest("This batch is already past its expiry date");
-  return prisma.$transaction(async (tx) => {
-    await vendorListing(tx, vendorId, listingId);
-    if (!input.expiryDate) await assertNoExpiryNeeded(tx, listingId);
-    await lockListing(tx, listingId);
-    const listing = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { price: true, mrp: true, costPrice: true } });
-    if (!input.hold) assertBatchWithinMrp({ batchNo: input.batchNo, salePrice: input.salePrice ?? null, mrp: input.mrp ?? null }, listing);
-    const batch = await tx.stockBatch.create({
-      data: {
-        branchStockId: listingId,
-        batchNo: input.batchNo,
-        mfgDate: input.mfgDate ? toDbDate(input.mfgDate) : null,
-        expiryDate: input.expiryDate ? toDbDate(input.expiryDate) : null,
-        costPrice: input.costPrice ?? listing.costPrice,
-        mrp: input.mrp,
-        salePrice: input.salePrice,
-        qtyReceived: input.quantity,
-        qtyLeft: input.quantity,
-        status: input.hold ? "ON_HOLD" : "ACTIVE",
-        supplier: input.supplier,
-        invoiceNo: input.invoiceNo,
-        note: input.note,
-        createdById: actor.id,
-      },
-    });
-    const sellable = input.hold ? 0 : input.quantity;
-    const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
-    await tx.branchStockMovement.create({
-      data: {
-        branchStockId: listingId,
-        type: "IN",
-        quantity: sellable,
-        stockAfter: after.stock,
-        batchId: batch.id,
-        batchDelta: input.quantity,
-        reason: input.note ?? (input.hold ? "Received batch, on hold" : "Received batch"),
-        createdById: actor.id,
-      },
-    });
-    await audit(tx, actor, {
-      action: "stock.batch.receive",
-      entity: "stock_batch",
-      entityId: batch.id,
-      vendorId,
-      data: { listingId, quantity: input.quantity, batchNo: input.batchNo ?? null, expiryDate: input.expiryDate ?? null, costPrice: batch.costPrice, salePrice: batch.salePrice, hold: input.hold },
-    });
-    await refreshOffer(tx, listingId);
-    return { batch: toBatchRow(batch, { includeCost: true }), stock: after.stock };
+  await vendorListing(tx, vendorId, listingId);
+  if (!input.expiryDate) await assertNoExpiryNeeded(tx, listingId);
+  await lockListing(tx, listingId);
+  const listing = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { price: true, mrp: true, costPrice: true } });
+  if (!input.hold) assertBatchWithinMrp({ batchNo: input.batchNo, salePrice: input.salePrice ?? null, mrp: input.mrp ?? null }, listing);
+  const batch = await tx.stockBatch.create({
+    data: {
+      branchStockId: listingId,
+      batchNo: input.batchNo,
+      mfgDate: input.mfgDate ? toDbDate(input.mfgDate) : null,
+      expiryDate: input.expiryDate ? toDbDate(input.expiryDate) : null,
+      costPrice: input.costPrice ?? listing.costPrice,
+      mrp: input.mrp,
+      salePrice: input.salePrice,
+      qtyReceived: input.quantity,
+      qtyLeft: input.quantity,
+      status: input.hold ? "ON_HOLD" : "ACTIVE",
+      supplier: input.supplier,
+      invoiceNo: input.invoiceNo,
+      note: input.note,
+      createdById: actor.id,
+    },
   });
+  const sellable = input.hold ? 0 : input.quantity;
+  const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
+  await tx.branchStockMovement.create({
+    data: {
+      branchStockId: listingId,
+      type: "IN",
+      quantity: sellable,
+      stockAfter: after.stock,
+      batchId: batch.id,
+      batchDelta: input.quantity,
+      reason: input.note ?? (input.hold ? "Received batch, on hold" : "Received batch"),
+      createdById: actor.id,
+    },
+  });
+  await audit(tx, actor, {
+    action: "stock.batch.receive",
+    entity: "stock_batch",
+    entityId: batch.id,
+    vendorId,
+    data: { listingId, quantity: input.quantity, batchNo: input.batchNo ?? null, expiryDate: input.expiryDate ?? null, costPrice: batch.costPrice, salePrice: batch.salePrice, hold: input.hold },
+  });
+  await refreshOffer(tx, listingId);
+  return { batch: toBatchRow(batch, { includeCost: true }), stock: after.stock };
+}
+
+/**
+ * Removes units for good, first expiry first, from what is on sale (damage, own use, a return to
+ * the supplier). Returns the loss at batch cost; null when a batch has no cost.
+ */
+export async function removeStockIn(tx: Db, vendorId: string, listingId: string, quantity: number, reason: string, actor: AuditActor) {
+  await vendorListing(tx, vendorId, listingId);
+  const change = await applyListingStockChange(tx, { listingId, delta: -quantity, type: "WRITE_OFF", reason, actorId: actor.id });
+  const unit = await listingUnit(tx, listingId);
+  const loss = batchCostTotal(change?.batches ?? [], unit);
+  await audit(tx, actor, { action: "stock.write_off", entity: "listing", entityId: listingId, vendorId, data: { quantity, reason, loss, batches: (change?.batches ?? []).map((split) => ({ batchId: split.batchId, quantity: split.quantity })) } });
+  return { stock: change?.stockAfter ?? 0, loss, crossedLow: change?.crossedLow ?? false, change };
 }
 
 /** Takes a batch off sale (it stays counted) or puts a held batch on sale. */
@@ -387,22 +403,24 @@ async function lockedVendorBatch(tx: Db, vendorId: string, listingId: string, ba
 
 /** Units leave for good: expired, damaged, sent back to the supplier. The loss is valued at the batch's cost. */
 export async function writeOffBatch(vendorId: string, listingId: string, batchId: string, input: BatchWriteOffInput, actor: AuditActor) {
-  return prisma.$transaction(async (tx) => {
-    const batch = await lockedVendorBatch(tx, vendorId, listingId, batchId);
-    const quantity = input.quantity ?? batch.qtyLeft;
-    if (quantity === 0 || quantity > batch.qtyLeft) throw AppError.badRequest(`This batch has ${batch.qtyLeft} left`);
-    const sellable = batch.status === "ACTIVE" ? -quantity : 0;
-    const updated = await tx.stockBatch.update({ where: { id: batchId }, data: { qtyLeft: { decrement: quantity } } });
-    const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
-    await tx.branchStockMovement.create({
-      data: { branchStockId: listingId, type: "WRITE_OFF", quantity: sellable, stockAfter: after.stock, batchId, batchDelta: -quantity, reason: input.reason, createdById: actor.id },
-    });
-    const unit = await listingUnit(tx, listingId);
-    const loss = batch.costPrice === null ? null : amountFor(batch.costPrice, quantity, unit);
-    await audit(tx, actor, { action: "stock.batch.write_off", entity: "stock_batch", entityId: batchId, vendorId, data: { listingId, quantity, reason: input.reason, loss } });
-    await refreshOffer(tx, listingId);
-    return { batch: toBatchRow(updated, { includeCost: true }), stock: after.stock, loss };
+  return prisma.$transaction((tx) => writeOffBatchIn(tx, vendorId, listingId, batchId, input, actor));
+}
+
+export async function writeOffBatchIn(tx: Db, vendorId: string, listingId: string, batchId: string, input: BatchWriteOffInput, actor: AuditActor) {
+  const batch = await lockedVendorBatch(tx, vendorId, listingId, batchId);
+  const quantity = input.quantity ?? batch.qtyLeft;
+  if (quantity === 0 || quantity > batch.qtyLeft) throw AppError.badRequest(`This batch has ${batch.qtyLeft} left`);
+  const sellable = batch.status === "ACTIVE" ? -quantity : 0;
+  const updated = await tx.stockBatch.update({ where: { id: batchId }, data: { qtyLeft: { decrement: quantity } } });
+  const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
+  await tx.branchStockMovement.create({
+    data: { branchStockId: listingId, type: "WRITE_OFF", quantity: sellable, stockAfter: after.stock, batchId, batchDelta: -quantity, reason: input.reason, createdById: actor.id },
   });
+  const unit = await listingUnit(tx, listingId);
+  const loss = batch.costPrice === null ? null : amountFor(batch.costPrice, quantity, unit);
+  await audit(tx, actor, { action: "stock.batch.write_off", entity: "stock_batch", entityId: batchId, vendorId, data: { listingId, quantity, reason: input.reason, loss } });
+  await refreshOffer(tx, listingId);
+  return { batch: toBatchRow(updated, { includeCost: true }), stock: after.stock, loss };
 }
 
 /** Orders that received units of a batch, newest first, so the shop can reach the customers. */

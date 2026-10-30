@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { batchReceiveSchema } from "../branch-stock/branch-stock.schema.js";
+import { barcodeSchema } from "../products/products.schema.js";
 
 const paise = z.number().int().min(0).max(100_000_000);
 const discountSchema = z.object({ type: z.enum(["FLAT", "PERCENT"]), value: z.number().int().min(0).max(100_000_000) }).refine((d) => d.type === "FLAT" || d.value <= 10_000, {
@@ -51,3 +53,32 @@ export const posLookupQuery = z.object({ branchId: z.string().min(1), code: z.st
 
 export type CounterQuoteInput = z.infer<typeof counterQuoteSchema>;
 export type CounterSaleInput = z.infer<typeof counterSaleSchema>;
+
+/** A supplier delivery at the counter: every line becomes a batch, all in one transaction. */
+export const stockInSchema = z.object({
+  branchId: z.string().min(1),
+  supplier: z.string().trim().min(1).max(120).optional(),
+  invoiceNo: z.string().trim().min(1).max(60).optional(),
+  note: z.string().trim().min(1).max(200).optional(),
+  lines: z.array(batchReceiveSchema.and(z.object({ listingId: z.string().min(1) }))).min(1).max(200),
+});
+
+export const stockOutReasons = ["DAMAGED", "EXPIRED", "OWN_USE", "SUPPLIER_RETURN", "OTHER"] as const;
+
+/** Units leaving for good. A line names a batch, or takes first expiry first from what is on sale. */
+export const stockOutSchema = z.object({
+  branchId: z.string().min(1),
+  reason: z.enum(stockOutReasons),
+  note: z.string().trim().max(200).optional(),
+  lines: z
+    .array(z.object({ listingId: z.string().min(1), quantity: z.number().int().min(1).max(1_000_000), batchId: z.string().min(1).optional() }))
+    .min(1)
+    .max(200),
+});
+
+/** Teaches the counter an unknown scan: the code becomes the listing's shop barcode. */
+export const linkBarcodeSchema = z.object({ branchId: z.string().min(1), listingId: z.string().min(1), code: barcodeSchema });
+
+export type StockInInput = z.infer<typeof stockInSchema>;
+export type StockOutInput = z.infer<typeof stockOutSchema>;
+export type LinkBarcodeInput = z.infer<typeof linkBarcodeSchema>;

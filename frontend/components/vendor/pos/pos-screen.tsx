@@ -10,7 +10,16 @@ import { Thumb } from "@/components/ui/thumb";
 import { formatINR, formatQuantity, paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { CounterBillInput, CounterQuote, PosItem, VendorExtra } from "@/lib/marketplace-types";
 import { addToBag, freshState, loadBags, newBag, saveBags, type Bag, type BagLine, type BagState, type Discount } from "@/lib/pos-bag";
+import { LinkCodeDialog } from "./link-code-dialog";
 import { PaymentDialog, type PaymentChoice } from "./payment-dialog";
+import { StockPanel } from "./stock-panel";
+
+type Mode = "SELL" | "IN" | "OUT";
+const modes: { value: Mode; label: string }[] = [
+  { value: "SELL", label: "Sell" },
+  { value: "IN", label: "Stock in" },
+  { value: "OUT", label: "Stock out" },
+];
 
 type Branch = { id: string; name: string };
 
@@ -43,6 +52,8 @@ function billInput(branchId: string, bag: Bag): { input: CounterBillInput; lineI
 
 export function PosScreen({ branches, extras, upiId, shopName }: { branches: Branch[]; extras: VendorExtra[]; upiId: string | null; shopName: string }) {
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const [mode, setMode] = useState<Mode>("SELL");
+  const [unknown, setUnknown] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<PosItem[]>([]);
   // Rendered only in the browser (see pos-client.tsx), so the parked bags can be read up front.
   const [state, setState] = useState<BagState>(() => (branchId ? loadBags(branchId) : freshState()));
@@ -57,10 +68,14 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   const bag = state.bags.find((row) => row.id === state.activeId) ?? state.bags[0]!;
   const itemById = useMemo(() => new Map(catalog.map((item) => [item.listingId, item])), [catalog]);
 
-  useEffect(() => {
-    if (!branchId) return;
-    void loadPosCatalog(branchId).then((result) => (result.ok ? setCatalog(result.data) : toast.error(result.message)));
+  const reloadCatalog = useCallback(() => {
+    if (branchId) void loadPosCatalog(branchId).then((result) => (result.ok ? setCatalog(result.data) : toast.error(result.message)));
   }, [branchId]);
+
+  useEffect(reloadCatalog, [reloadCatalog]);
+
+  /** A code linked from a scan is usable at once, before the catalog reloads. */
+  const learned = (item: PosItem) => setCatalog((current) => current.map((row) => (row.listingId === item.listingId ? item : row)));
 
   useEffect(() => {
     if (branchId) saveBags(branchId, state);
@@ -118,7 +133,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
     const exact = catalog.find((item) => item.codes.some((value) => value.toLowerCase() === code));
     if (exact) return add(exact);
     if (matches.length === 1) return add(matches[0]!);
-    if (matches.length === 0) toast.error(`No item for "${query.trim()}". Add the barcode on the product or the listing.`);
+    if (matches.length === 0) setUnknown(query.trim());
   }
 
   const setLine = (lineId: string, change: Partial<BagLine>) => updateBag((current) => ({ ...current, lines: current.lines.map((line) => (line.id === lineId ? { ...line, ...change } : line)) }));
@@ -146,6 +161,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   // F2 pay, F4 park this bag and open a new one, Esc clears the scan box.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (mode !== "SELL") return;
       if (event.key === "F2") {
         event.preventDefault();
         if (canPay) setPaying(true);
@@ -159,7 +175,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canPay, newTab, paying]);
+  }, [canPay, newTab, paying, mode]);
 
   function pay(choice: PaymentChoice) {
     if (!quote) return;
@@ -177,7 +193,7 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
       closeTab(bag.id);
       toast.success(`Bill ${result.data.number} saved`);
       window.open(`/vendor/receipt/${result.data.id}?print=1`, "_blank", "noopener,width=420,height=720");
-      void loadPosCatalog(branchId).then((fresh) => fresh.ok && setCatalog(fresh.data));
+      reloadCatalog();
       scanRef.current?.focus();
     });
   }
@@ -188,8 +204,47 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
   };
   const bill = bagEmpty ? undefined : quote?.bill;
 
+  const modeBar = (
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex rounded-control border border-line bg-surface p-1" role="tablist" aria-label="Counter mode">
+        {modes.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={mode === option.value}
+            onClick={() => setMode(option.value)}
+            className={`rounded-control px-4 py-2 font-semibold ${mode === option.value ? "bg-brand-500 text-ink-900" : "text-ink-700 hover:bg-brand-50"}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <span className="flex-1" />
+      {branches.length > 1 ? (
+        <Select aria-label="Branch" value={branchId} onChange={(event) => switchBranch(event.target.value)} className="w-auto">
+          {branches.map((branch) => (
+            <option key={branch.id} value={branch.id}>
+              {branch.name}
+            </option>
+          ))}
+        </Select>
+      ) : null}
+    </div>
+  );
+
+  if (mode !== "SELL") {
+    return (
+      <div className="flex flex-col gap-4">
+        {modeBar}
+        <StockPanel key={`${mode}-${branchId}`} kind={mode === "IN" ? "in" : "out"} branchId={branchId} catalog={catalog} onSaved={reloadCatalog} onLinked={learned} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
+      {modeBar}
       <div className="flex flex-wrap items-center gap-2">
         {state.bags.map((row) => (
           <span key={row.id} className={`inline-flex items-center rounded-full border ${row.id === bag.id ? "border-brand-600 bg-brand-500 text-ink-900" : "border-line bg-surface"}`}>
@@ -205,16 +260,6 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
         <Button size="sm" variant="outline" onClick={newTab}>
           <Plus size={14} /> New bag (F4)
         </Button>
-        <span className="flex-1" />
-        {branches.length > 1 ? (
-          <Select aria-label="Branch" value={branchId} onChange={(event) => switchBranch(event.target.value)} className="w-auto">
-            {branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.name}
-              </option>
-            ))}
-          </Select>
-        ) : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
@@ -418,6 +463,17 @@ export function PosScreen({ branches, extras, upiId, shopName }: { branches: Bra
         </section>
       </div>
 
+      <LinkCodeDialog
+        code={unknown}
+        branchId={branchId}
+        catalog={catalog}
+        onClose={() => setUnknown(null)}
+        onLinked={(item) => {
+          setUnknown(null);
+          learned(item);
+          add(item);
+        }}
+      />
       <PaymentDialog
         key={paying ? `${bag.id}-paying` : "closed"}
         open={paying}

@@ -247,6 +247,7 @@ export async function posCatalog(vendorId: string, branchId: string) {
       offerPrice: true,
       offerMrp: true,
       offerQty: true,
+      costPrice: true,
       stock: true,
       barcode: true,
       variant: {
@@ -255,7 +256,7 @@ export async function posCatalog(vendorId: string, branchId: string) {
           barcode: true,
           label: true,
           unit: true,
-          product: { select: { name: true, gstRateBps: true, hsnCode: true, images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } },
+          product: { select: { name: true, gstRateBps: true, hsnCode: true, tracksExpiry: true, images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } } },
         },
       },
     },
@@ -273,6 +274,9 @@ export async function posCatalog(vendorId: string, branchId: string) {
     stock: row.stock,
     gstRateBps: row.variant.product.gstRateBps,
     hsnCode: row.variant.product.hsnCode,
+    /** Perishable: stock in needs an expiry date. */
+    tracksExpiry: row.variant.product.tracksExpiry,
+    costPrice: row.costPrice,
     imageUrl: row.variant.product.images[0]?.url ?? null,
   }));
 }

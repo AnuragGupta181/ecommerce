@@ -189,3 +189,68 @@ describe("counter bills", () => {
     expect(pdf.headers["content-type"]).toContain("pdf");
   });
 });
+
+describe("counter stock in and out", () => {
+  const stockOf = async (id: string) => (await prisma.branchVariantStock.findUniqueOrThrow({ where: { id } })).stock;
+  const post = (path: string, body: object) => api().post(`/api/v1/vendor/pos/${path}`).set(vendor.auth).send({ branchId: vendor.branchId, ...body });
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+  it("receives a whole supplier invoice as batches in one go", async () => {
+    const packsBefore = await stockOf(packetListingId);
+    const looseBefore = await stockOf(looseListingId);
+    const res = await post("stock-in", {
+      supplier: "Agarwal Dry Fruits",
+      invoiceNo: "INV-77",
+      lines: [
+        { listingId: packetListingId, quantity: 10, batchNo: "P-9", expiryDate: inDays(120), costPrice: 18_500 },
+        { listingId: looseListingId, quantity: 2_000, costPrice: 62_000 },
+      ],
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.data.lines).toHaveLength(2);
+    expect(await stockOf(packetListingId)).toBe(packsBefore + 10);
+    expect(await stockOf(looseListingId)).toBe(looseBefore + 2_000);
+    const batch = await prisma.stockBatch.findUniqueOrThrow({ where: { id: res.body.data.lines[0].batchId } });
+    expect(batch).toMatchObject({ supplier: "Agarwal Dry Fruits", invoiceNo: "INV-77", batchNo: "P-9", costPrice: 18_500 });
+  });
+
+  it("saves nothing when one line is wrong, and names the line", async () => {
+    const before = await stockOf(packetListingId);
+    const res = await post("stock-in", {
+      lines: [
+        { listingId: packetListingId, quantity: 5 },
+        { listingId: packetListingId, quantity: 5, expiryDate: inDays(-3) },
+      ],
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/^Line 2:/);
+    expect(await stockOf(packetListingId)).toBe(before);
+  });
+
+  it("removes damaged stock first expiry first and reports the loss", async () => {
+    const before = await stockOf(packetListingId);
+    const res = await post("stock-out", { reason: "DAMAGED", note: "Rats", lines: [{ listingId: packetListingId, quantity: 2 }] });
+    expect(res.status).toBe(200);
+    expect(res.body.data.lossKnown).toBe(true);
+    expect(res.body.data.loss).toBeGreaterThan(0);
+    expect(await stockOf(packetListingId)).toBe(before - 2);
+    const move = await prisma.branchStockMovement.findFirstOrThrow({ where: { branchStockId: packetListingId, type: "WRITE_OFF" }, orderBy: { createdAt: "desc" } });
+    expect(move.reason).toBe("Damaged: Rats");
+  });
+
+  it("removes from a chosen batch", async () => {
+    const batch = await prisma.stockBatch.findFirstOrThrow({ where: { branchStockId: looseListingId, status: "ACTIVE", qtyLeft: { gt: 100 } } });
+    const res = await post("stock-out", { reason: "OWN_USE", lines: [{ listingId: looseListingId, quantity: 100, batchId: batch.id }] });
+    expect(res.status).toBe(200);
+    expect((await prisma.stockBatch.findUniqueOrThrow({ where: { id: batch.id } })).qtyLeft).toBe(batch.qtyLeft - 100);
+    expect(res.body.data.loss).toBe(Math.round(((batch.costPrice ?? 0) * 100) / 1000));
+  });
+
+  it("links an unknown scan to an item, once per shop", async () => {
+    const code = `SHOP${Date.now().toString().slice(-8)}`;
+    expect((await post("link-barcode", { listingId: looseListingId, code })).status).toBe(200);
+    const hit = await api().get(`/api/v1/vendor/pos/lookup?branchId=${vendor.branchId}&code=${code}`).set(vendor.auth).expect(200);
+    expect(hit.body.data.listingId).toBe(looseListingId);
+    expect((await post("link-barcode", { listingId: packetListingId, code })).status).toBe(409);
+  });
+});

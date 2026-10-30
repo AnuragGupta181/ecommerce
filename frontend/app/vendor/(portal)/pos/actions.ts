@@ -35,3 +35,41 @@ export async function saveBill(input: SaveBillInput) {
     return bill;
   });
 }
+
+export type StockInLine = {
+  listingId: string;
+  quantity: number;
+  batchNo?: string;
+  mfgDate?: string;
+  expiryDate?: string;
+  costPrice?: number;
+  mrp?: number;
+  salePrice?: number;
+  hold: boolean;
+};
+
+export async function saveStockIn(input: { branchId: string; supplier?: string; invoiceNo?: string; note?: string; lines: StockInLine[] }) {
+  await requireVendor();
+  return runAction(async () => {
+    const result = await api.post<{ lines: { listingId: string; batchId: string; quantity: number }[] }>("/vendor/pos/stock-in", input);
+    revalidatePath("/vendor/stock");
+    return result;
+  });
+}
+
+export type StockOutReason = "DAMAGED" | "EXPIRED" | "OWN_USE" | "SUPPLIER_RETURN" | "OTHER";
+
+export async function saveStockOut(input: { branchId: string; reason: StockOutReason; note?: string; lines: { listingId: string; quantity: number; batchId?: string }[] }) {
+  await requireVendor();
+  return runAction(async () => {
+    const result = await api.post<{ loss: number; lossKnown: boolean }>("/vendor/pos/stock-out", input);
+    revalidatePath("/vendor/stock");
+    return result;
+  });
+}
+
+export async function linkCode(input: { branchId: string; listingId: string; code: string }) {
+  await requireVendor();
+  return runAction(() => api.post<{ listingId: string; barcode: string }>("/vendor/pos/link-barcode", input));
+}
+

@@ -514,6 +514,10 @@ export type PosItem = {
   stock: number;
   gstRateBps: number;
   hsnCode: string | null;
+  /** Perishable: stock in needs an expiry date. */
+  tracksExpiry: boolean;
+  /** The listing's default cost, prefilled on stock in. */
+  costPrice: number | null;
   imageUrl: string | null;
 };
 

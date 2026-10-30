@@ -2,7 +2,8 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { vendorOnly } from "../../shared/middleware/auth.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
-import { counterQuoteSchema, counterSaleSchema, posCatalogQuery, posLookupQuery } from "./counter-sales.schema.js";
+import { counterQuoteSchema, counterSaleSchema, linkBarcodeSchema, posCatalogQuery, posLookupQuery, stockInSchema, stockOutSchema } from "./counter-sales.schema.js";
+import { linkBarcode, stockIn, stockOut } from "./pos-stock.service.js";
 import { counterSaleListQuery, listCounterSales } from "./counter-sales.service.js";
 import { createCounterBill, getCounterSale, posCatalog, posLookup, quoteCounterBill } from "./pos.service.js";
 
@@ -49,3 +50,16 @@ vendorPosRouter.get("/lookup", async (req: Request, res: Response) => {
 vendorPosRouter.post("/quote", async (req: Request, res: Response) => {
   res.json(ok(await quoteCounterBill(requireVendorId(req), counterQuoteSchema.parse(req.body))));
 });
+
+vendorPosRouter.post("/stock-in", async (req: Request, res: Response) => {
+  res.status(201).json(ok(await stockIn(requireVendorId(req), stockInSchema.parse(req.body), actorOf(req))));
+});
+
+vendorPosRouter.post("/stock-out", async (req: Request, res: Response) => {
+  res.json(ok(await stockOut(requireVendorId(req), stockOutSchema.parse(req.body), actorOf(req))));
+});
+
+vendorPosRouter.post("/link-barcode", async (req: Request, res: Response) => {
+  res.json(ok(await linkBarcode(requireVendorId(req), linkBarcodeSchema.parse(req.body), actorOf(req))));
+});
+

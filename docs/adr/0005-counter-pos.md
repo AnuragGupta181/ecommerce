@@ -38,8 +38,12 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
 7. **The POS screen** keeps parked bags in `localStorage` and renders client-only. Totals always
    come from the server quote. The UPI QR is drawn in the browser with `qrcode` (new portal
    dependency) from `upi://pay`; payment is confirmed by the cashier, as there is no gateway yet.
-8. Later phases (stock in/out, counter coins, pickup orders, offline queue, records) are recorded
-   below as they land.
+8. **Stock in / stock out** at the counter reuse the batch functions inside one transaction
+   (`receiveBatchIn`, `writeOffBatchIn`, `removeStockIn`), listings locked in id order first. A
+   failing line rolls back the whole session and is named in the error. An unknown scan becomes
+   the listing's shop barcode.
+9. Later phases (counter coins, pickup orders, offline queue, records) are recorded below as they
+   land.
 
 ## Consequences
 
