@@ -22,6 +22,9 @@ export default defineConfig({
       JWT_REFRESH_SECRET: "test-refresh-secret-minimum-32-characters-long",
       SMTP_HOST: "",
       WHATSAPP_PROVIDER: "log",
+      // Never touch a real Upstash database from tests, even when .env carries keys.
+      UPSTASH_REDIS_REST_URL: "",
+      UPSTASH_REDIS_REST_TOKEN: "",
     },
   },
 });

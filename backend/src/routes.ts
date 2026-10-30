@@ -1,4 +1,7 @@
 import { Router } from "express";
+import { cacheHealth, pingCache } from "./infra/cache/cache.js";
+import { adminOnly } from "./shared/middleware/auth.js";
+import { ok } from "./shared/http/http.js";
 import { addressesRouter } from "./modules/addresses/addresses.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { adminBannersRouter, bannersRouter } from "./modules/banners/banners.routes.js";
@@ -41,8 +44,9 @@ import { adminVendorsRouter, vendorProfileRouter, vendorsRouter, vendorStaffRout
 
 export const apiRouter = Router();
 
+// No network calls here: uptime probes hit it often, and every Redis command is billed.
 apiRouter.get("/health", (_req, res) => {
-  res.json({ data: { status: "ok", time: new Date().toISOString() } });
+  res.json(ok({ status: "ok", cache: cacheHealth(), time: new Date().toISOString() }));
 });
 
 // Public (guest-browsable) and customer routes
@@ -117,4 +121,7 @@ admin.use("/tickets", adminTicketsRouter);
 admin.use("/payouts", adminPayoutsRouter);
 admin.use("/reports", adminReportsRouter);
 admin.use("/admins", adminAdminsRouter);
+admin.get("/health/deep", ...adminOnly, async (_req, res) => {
+  res.json(ok({ cache: await pingCache() }));
+});
 apiRouter.use("/admin", admin);

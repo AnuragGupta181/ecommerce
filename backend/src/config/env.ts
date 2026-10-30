@@ -70,6 +70,12 @@ const envSchema = z.object({
   ORS_API_KEY: optionalString,
   CRON_SECRET: optionalString,
   PORTAL_URL: z.url().default("http://localhost:3000"),
+
+  /** Shared cache and rate limits across serverless instances. Unset → per-process memory store. */
+  UPSTASH_REDIS_REST_URL: optionalString,
+  UPSTASH_REDIS_REST_TOKEN: optionalString,
+  /** Set to "1" by Vercel at runtime; selects Vercel's client-IP header for rate limits. */
+  VERCEL: booleanString,
 });
 
 export type Env = z.infer<typeof envSchema>;
