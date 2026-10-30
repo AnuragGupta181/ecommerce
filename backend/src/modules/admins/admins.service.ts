@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "../../shared/errors/app-error.js";
 import { hashPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
+import { clearRevoked, markRevoked } from "../../infra/cache/revocation.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
@@ -42,6 +43,7 @@ export async function removeAdmin(id: string, actor: AuditActor) {
     await tx.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     await audit(tx, actor, { action: "admin.remove", entity: "user", entityId: id });
   });
+  await markRevoked(id);
 }
 
 export async function restoreAdmin(id: string, actor: AuditActor) {
@@ -51,4 +53,5 @@ export async function restoreAdmin(id: string, actor: AuditActor) {
     await tx.user.update({ where: { id }, data: { isBlocked: false } });
     await audit(tx, actor, { action: "admin.restore", entity: "user", entityId: id });
   });
+  await clearRevoked(id);
 }

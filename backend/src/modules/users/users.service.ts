@@ -2,6 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { toE164 } from "../../shared/utils/phone.js";
+import { clearRevoked, markRevoked } from "../../infra/cache/revocation.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { toPublicUser } from "./user.presenter.js";
 import type { CustomerListQuery, ProfileUpdate } from "./users.schema.js";
@@ -98,5 +99,6 @@ export async function setBlocked(id: string, isBlocked: boolean) {
     // Blocking signs the customer out everywhere.
     ...(isBlocked ? [prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } })] : []),
   ]);
+  await (isBlocked ? markRevoked(id) : clearRevoked(id));
   return { id, isBlocked };
 }

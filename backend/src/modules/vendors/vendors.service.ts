@@ -4,6 +4,9 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { hashPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
+import { bumpVersion, cached } from "../../infra/cache/cached.js";
+import { markRevoked } from "../../infra/cache/revocation.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
@@ -96,7 +99,12 @@ export async function updateVendorProfile(vendorId: string, input: VendorProfile
 
 /** Approved vendors can trade; pending ones can set up their shop; rejected and suspended ones cannot act. */
 export async function assertVendorCanTrade(vendorId: string) {
-  const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { status: true } });
+  // Checked on every vendor write. Staleness: a status change bites within seconds via the version bump, 60 s at worst.
+  const vendor = await cached(
+    cacheKeys.data("vendor-status", vendorId),
+    { ttlSeconds: 60, l1Seconds: 5, versions: [`vendor:${vendorId}`] },
+    () => prisma.vendor.findUnique({ where: { id: vendorId }, select: { status: true } }),
+  );
   if (!vendor) throw AppError.notFound("Vendor");
   if (vendor.status === "SUSPENDED") throw AppError.forbidden("Your shop is suspended. Contact the platform admin.");
   if (vendor.status === "REJECTED") throw AppError.forbidden("Your shop application was not approved.");
@@ -138,6 +146,7 @@ export async function removeStaff(vendorId: string, userId: string, actor: Audit
     await tx.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
     await audit(tx, actor, { action: "vendor.staff.remove", entity: "user", entityId: userId, vendorId });
   });
+  await markRevoked(userId);
 }
 
 async function isOwner(userId: string, vendorId: string) {
@@ -237,6 +246,8 @@ export async function setVendorStatus(id: string, { action, reason }: VendorStat
     });
     await audit(tx, actor, { action: `vendor.${action}`, entity: "vendor", entityId: id, vendorId: id, data: { from: vendor.status, to: rule.to, reason: reason ?? null } });
   });
+  // Status decides both what the vendor may do and whether shoppers see the shop.
+  await bumpVersion(`vendor:${id}`, "shops");
 
   const copy = {
     approve: { subject: "Your shop is live", heading: `${vendor.shopName} is approved`, line: "Customers near you can now see your shop and order from it." },

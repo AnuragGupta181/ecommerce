@@ -188,6 +188,30 @@ describe("shopping → order → delivery", () => {
     expect(again.status).toBe(409);
   });
 
+  it("creates one order for a double-submitted checkout with the same Idempotency-Key", async () => {
+    const key = unique("checkout-");
+    const body = { addressId, paymentMethod: "COD", items: [{ variantId, quantity: 1 }] };
+    const send = () => api().post("/api/v1/orders").set(customer.auth).set("Idempotency-Key", key).send(body);
+
+    const [first, second] = await Promise.all([send(), send()]);
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body.data.id).toBe(first.body.data.id);
+    expect(await prisma.order.count({ where: { userId: customer.user.id, idempotencyKey: key } })).toBe(1);
+    expect(await stockOf()).toBe(2);
+
+    const retry = await send();
+    expect(retry.body.data.orderNumber).toBe(first.body.data.orderNumber);
+
+    const reused = await api()
+      .post("/api/v1/orders")
+      .set(customer.auth)
+      .set("Idempotency-Key", key)
+      .send({ ...body, paymentMethod: "UPI_ON_DELIVERY" });
+    expect(reused.status).toBe(422);
+    expect(reused.body.error.code).toBe("IDEMPOTENCY_KEY_REUSED");
+  });
+
   it("shows the dashboard to admins", async () => {
     const res = await api().get("/api/v1/admin/dashboard?days=7").set(admin.auth);
     expect(res.status).toBe(200);

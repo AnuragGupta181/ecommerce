@@ -1,5 +1,5 @@
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
-import { randomDigits } from "../../shared/utils/crypto.js";
+import { randomDigits, sha256 } from "../../shared/utils/crypto.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
@@ -64,7 +64,32 @@ export async function quote(userId: string, input: QuoteInput, browsing: Point |
   return { shop, items: lines, summary, deliverable };
 }
 
-export async function placeOrder(userId: string, input: PlaceOrderInput, browsing: Point | null) {
+type OrderReceipt = { id: string; orderNumber: string; payable: number; coinsToEarn: number; status: OrderStatus };
+
+const receipt = ({ id, orderNumber, payable, coinsToEarn, status }: OrderReceipt): OrderReceipt => ({ id, orderNumber, payable, coinsToEarn, status });
+
+/** The order an earlier request with this key created, or null. A different body under the same key is a client bug. */
+async function replayOrder(userId: string, idempotencyKey: string, requestHash: string) {
+  const previous = await prisma.order.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
+  if (!previous) return null;
+  if (previous.requestHash !== requestHash) {
+    throw new AppError("IDEMPOTENCY_KEY_REUSED", "This checkout key was already used for a different order");
+  }
+  return receipt(previous);
+}
+
+/**
+ * Places an order. With an idempotency key, a retry (double tap, network timeout) returns the
+ * first order instead of creating another; the unique index on (userId, idempotencyKey) makes
+ * that hold even for two requests in flight at once.
+ */
+export async function placeOrder(userId: string, input: PlaceOrderInput, browsing: Point | null, idempotencyKey?: string) {
+  const requestHash = sha256(JSON.stringify(input));
+  if (idempotencyKey) {
+    const previous = await replayOrder(userId, idempotencyKey, requestHash);
+    if (previous) return previous;
+  }
+
   const [settings, address] = await Promise.all([
     getSettings(),
     prisma.address.findFirst({ where: { id: input.addressId, userId } }),
@@ -77,126 +102,136 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
   const point = addressPoint(address) ?? (await customerPoint(prisma, userId, browsing));
 
   const lowStock: StockChangeResult[] = [];
-  const order = await prisma.$transaction(async (tx) => {
-    const { branchId, lines: requested, fromCart } = await checkoutLines(tx, userId, input, point);
-    if (requested.length === 0) throw AppError.badRequest("Your cart is empty");
+  let order;
+  try {
+    order = await prisma.$transaction(async (tx) => {
+      const { branchId, lines: requested, fromCart } = await checkoutLines(tx, userId, input, point);
+      if (requested.length === 0) throw AppError.badRequest("Your cart is empty");
 
-    const branch = await loadShop(tx, branchId);
-    const lines = await loadLines(tx, branchId, requested);
-    const unavailable = lines.find((line) => !line.available);
-    if (unavailable || lines.length !== requested.length) {
-      throw new AppError("OUT_OF_STOCK", unavailable ? `${unavailable.product.name}: ${unavailable.unavailableReason}` : "Some items are no longer available");
-    }
+      const branch = await loadShop(tx, branchId);
+      const lines = await loadLines(tx, branchId, requested);
+      const unavailable = lines.find((line) => !line.available);
+      if (unavailable || lines.length !== requested.length) {
+        throw new AppError("OUT_OF_STOCK", unavailable ? `${unavailable.product.name}: ${unavailable.unavailableReason}` : "Some items are no longer available");
+      }
 
-    const { summary, coupon, shop, distanceKm, deliverable } = await buildQuote(tx, userId, branch, point, lines, input, true);
-    if (!shop.isOpen) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} is closed right now${shop.statusMessage ? ` (${shop.statusMessage})` : ""}`);
-    if (!deliverable) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not deliver this far. Choose a nearer shop.`);
+      const { summary, coupon, shop, distanceKm, deliverable } = await buildQuote(tx, userId, branch, point, lines, input, true);
+      if (!shop.isOpen) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} is closed right now${shop.statusMessage ? ` (${shop.statusMessage})` : ""}`);
+      if (!deliverable) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not deliver this far. Choose a nearer shop.`);
 
-    const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true } });
-    const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
-    const costs = await tx.branchVariantStock.findMany({
-      where: { branchId, variantId: { in: lines.map((line) => line.variant.id) } },
-      select: { variantId: true, costPrice: true },
-    });
-    const costOf = new Map(costs.map((row) => [row.variantId, row.costPrice]));
+      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true } });
+      const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
+      const costs = await tx.branchVariantStock.findMany({
+        where: { branchId, variantId: { in: lines.map((line) => line.variant.id) } },
+        select: { variantId: true, costPrice: true },
+      });
+      const costOf = new Map(costs.map((row) => [row.variantId, row.costPrice]));
 
-    const created = await tx.order.create({
-      data: {
-        orderNumber: generateOrderNumber(),
-        invoiceNumber: await nextNumber(tx, "INV"),
-        userId,
-        branchId,
-        vendorId: shop.vendorId,
-        paymentMethod: input.paymentMethod,
-        shippingAddress: {
-          name: address.name,
-          phone: address.phone,
-          line1: address.line1,
-          line2: address.line2,
-          landmark: address.landmark,
-          city: address.city,
-          state: address.state,
-          pincode: address.pincode,
-          type: address.type,
-          lat: point?.lat ?? null,
-          lng: point?.lng ?? null,
+      const created = await tx.order.create({
+        data: {
+          orderNumber: generateOrderNumber(),
+          invoiceNumber: await nextNumber(tx, "INV"),
+          userId,
+          branchId,
+          vendorId: shop.vendorId,
+          paymentMethod: input.paymentMethod,
+          shippingAddress: {
+            name: address.name,
+            phone: address.phone,
+            line1: address.line1,
+            line2: address.line2,
+            landmark: address.landmark,
+            city: address.city,
+            state: address.state,
+            pincode: address.pincode,
+            type: address.type,
+            lat: point?.lat ?? null,
+            lng: point?.lng ?? null,
+          },
+          itemsMrp: summary.itemsMrp,
+          itemsTotal: summary.itemsTotal,
+          couponId: coupon?.id,
+          couponCode: coupon?.code,
+          couponDiscount: summary.couponDiscount,
+          coinsUsed: summary.coinsUsed,
+          deliveryFee: summary.deliveryFee,
+          payable: summary.payable,
+          coinsToEarn: summary.coinsToEarn,
+          distanceKm,
+          commissionBps: vendor.commissionBps,
+          commissionAmount,
+          // Coupons and coins are platform-funded, so they never reduce what the vendor earns.
+          vendorEarning: summary.itemsTotal - commissionAmount + summary.deliveryFee,
+          customerNote: input.note,
+          idempotencyKey,
+          requestHash: idempotencyKey ? requestHash : undefined,
+          items: {
+            create: lines.map((line) => ({
+              productId: line.product.id,
+              variantId: line.variant.id,
+              productName: line.product.name,
+              variantLabel: line.variant.label,
+              sku: line.variant.sku,
+              imageUrl: line.product.imageUrl,
+              mrp: line.variant.mrp,
+              price: line.variant.price,
+              costPrice: costOf.get(line.variant.id) ?? null,
+              quantity: line.quantity,
+              lineTotal: line.lineTotal,
+            })),
+          },
+          history: { create: { status: "PLACED", actorId: userId, actorRole: "CUSTOMER" } },
         },
-        itemsMrp: summary.itemsMrp,
-        itemsTotal: summary.itemsTotal,
-        couponId: coupon?.id,
-        couponCode: coupon?.code,
-        couponDiscount: summary.couponDiscount,
-        coinsUsed: summary.coinsUsed,
-        deliveryFee: summary.deliveryFee,
-        payable: summary.payable,
-        coinsToEarn: summary.coinsToEarn,
-        distanceKm,
-        commissionBps: vendor.commissionBps,
-        commissionAmount,
-        // Coupons and coins are platform-funded, so they never reduce what the vendor earns.
-        vendorEarning: summary.itemsTotal - commissionAmount + summary.deliveryFee,
-        customerNote: input.note,
-        items: {
-          create: lines.map((line) => ({
-            productId: line.product.id,
-            variantId: line.variant.id,
-            productName: line.product.name,
-            variantLabel: line.variant.label,
-            sku: line.variant.sku,
-            imageUrl: line.product.imageUrl,
-            mrp: line.variant.mrp,
-            price: line.variant.price,
-            costPrice: costOf.get(line.variant.id) ?? null,
-            quantity: line.quantity,
-            lineTotal: line.lineTotal,
-          })),
-        },
-        history: { create: { status: "PLACED", actorId: userId, actorRole: "CUSTOMER" } },
-      },
+      });
+
+      for (const line of lines) {
+        const change = await applyListingStockChange(tx, {
+          listingId: line.listingId!,
+          delta: -line.quantity,
+          type: "SALE",
+          reason: `Order ${created.orderNumber}`,
+          orderId: created.id,
+          actorId: userId,
+        });
+        if (change?.crossedLow) lowStock.push(change);
+        await tx.product.update({ where: { id: line.product.id }, data: { soldCount: { increment: line.quantity } } });
+      }
+
+      if (coupon) {
+        // Conditional increment enforces the global usage limit under concurrency.
+        const { count } = await tx.coupon.updateMany({
+          where: { id: coupon.id, ...(coupon.usageLimit !== null ? { usedCount: { lt: coupon.usageLimit } } : {}) },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (count === 0) throw new AppError("COUPON_INVALID", "This coupon has just been fully redeemed");
+        await tx.couponRedemption.create({
+          data: { couponId: coupon.id, userId, orderId: created.id, discount: summary.couponDiscount },
+        });
+      }
+
+      if (summary.coinsUsed > 0) {
+        await changeCoins(tx, {
+          userId,
+          amount: -summary.coinsUsed,
+          type: "REDEEM",
+          orderId: created.id,
+          note: `Redeemed on ${created.orderNumber}`,
+        });
+      }
+
+      if (fromCart) await tx.cartItem.deleteMany({ where: { userId, variantId: { in: lines.map((line) => line.variant.id) } } });
+      return created;
     });
-
-    for (const line of lines) {
-      const change = await applyListingStockChange(tx, {
-        listingId: line.listingId!,
-        delta: -line.quantity,
-        type: "SALE",
-        reason: `Order ${created.orderNumber}`,
-        orderId: created.id,
-        actorId: userId,
-      });
-      if (change?.crossedLow) lowStock.push(change);
-      await tx.product.update({ where: { id: line.product.id }, data: { soldCount: { increment: line.quantity } } });
-    }
-
-    if (coupon) {
-      // Conditional increment enforces the global usage limit under concurrency.
-      const { count } = await tx.coupon.updateMany({
-        where: { id: coupon.id, ...(coupon.usageLimit !== null ? { usedCount: { lt: coupon.usageLimit } } : {}) },
-        data: { usedCount: { increment: 1 } },
-      });
-      if (count === 0) throw new AppError("COUPON_INVALID", "This coupon has just been fully redeemed");
-      await tx.couponRedemption.create({
-        data: { couponId: coupon.id, userId, orderId: created.id, discount: summary.couponDiscount },
-      });
-    }
-
-    if (summary.coinsUsed > 0) {
-      await changeCoins(tx, {
-        userId,
-        amount: -summary.coinsUsed,
-        type: "REDEEM",
-        orderId: created.id,
-        note: `Redeemed on ${created.orderNumber}`,
-      });
-    }
-
-    if (fromCart) await tx.cartItem.deleteMany({ where: { userId, variantId: { in: lines.map((line) => line.variant.id) } } });
-    return created;
-  });
+  } catch (error) {
+    // A concurrent request with the same key committed first; ours waited on the unique index and failed.
+    const previous = idempotencyKey ? await replayOrder(userId, idempotencyKey, requestHash) : null;
+    if (previous) return previous;
+    throw error;
+  }
 
   inBackground(() => notifyOrderPlaced(order.id));
   inBackground(() => onOrderPlaced(order.id, lowStock));
-  return { id: order.id, orderNumber: order.orderNumber, payable: order.payable, coinsToEarn: order.coinsToEarn, status: order.status };
+  return receipt(order);
 }
 
 const statusFilter: Record<NonNullable<CustomerOrderListQuery["status"]>, OrderStatus[]> = {

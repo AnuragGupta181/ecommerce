@@ -5,21 +5,34 @@ import { createInAppNotification, sendNotice } from "../../integrations/notify/i
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { toDbDate } from "../subscriptions/subscription-dates.js";
+import { claimRun, failRun, finishRun, runStep } from "./cron-run.js";
 
 /**
- * The once-a-day job (Vercel Cron, 18:00 IST). Each part is independent and idempotent per day,
- * so a retry or a manual run never double-charges anything; at worst a reminder repeats.
+ * The once-a-day job (Vercel Cron, 18:00 IST). Runs at most once per IST day across every
+ * instance and retry (CronRun row). Parts run one by one and are recorded as they finish, so a
+ * retry after a crash resumes at the failed part instead of repeating reminders.
  */
 export async function runDaily(now = new Date()) {
   const today = todayIST(now);
   const tomorrow = addDays(today, 1);
-  const [reminders, stockWarnings, instalmentReminders, completed] = await Promise.all([
-    remindTomorrowsDeliveries(tomorrow),
-    warnStockForTomorrow(tomorrow),
-    remindInstalments(tomorrow),
-    completeFinishedSubscriptions(today),
-  ]);
-  return { today, tomorrow, reminders, stockWarnings, instalmentReminders, completed };
+  const run = await claimRun("daily", today, now);
+  if (!run) return { today, tomorrow, skipped: "Already done today or running elsewhere" };
+
+  try {
+    const result = {
+      today,
+      tomorrow,
+      reminders: await runStep(run, "reminders", () => remindTomorrowsDeliveries(tomorrow)),
+      stockWarnings: await runStep(run, "stockWarnings", () => warnStockForTomorrow(tomorrow)),
+      instalmentReminders: await runStep(run, "instalmentReminders", () => remindInstalments(tomorrow)),
+      completed: await runStep(run, "completed", () => completeFinishedSubscriptions(today)),
+    };
+    await finishRun(run, result);
+    return result;
+  } catch (error) {
+    await failRun(run, error);
+    throw error;
+  }
 }
 
 async function remindTomorrowsDeliveries(tomorrow: string) {

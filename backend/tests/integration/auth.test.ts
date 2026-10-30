@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { sha256 } from "../../src/shared/utils/crypto.js";
 import { prisma } from "../../src/infra/db/prisma.js";
 import { flushNotifications } from "../../src/integrations/notify/index.js";
+import { clearRevoked, markRevoked } from "../../src/infra/cache/revocation.js";
 import { LOGIN_MAX_FAILURES } from "../../src/modules/auth/login-lockout.js";
 import { api, createUserSession, TEST_PASSWORD, unique } from "../helpers.js";
 
@@ -110,6 +111,15 @@ describe("auth", () => {
     await api().post("/api/v1/auth/password/forgot").send({ email: session.user.email }).expect(200);
     await api().post("/api/v1/auth/password/forgot").send({ email: session.user.email }).expect(200);
     expect(await prisma.passwordReset.count({ where: { userId: session.user.id } })).toBe(1);
+  });
+
+  it("refuses a removed admin's still-valid token at once", async () => {
+    const admin = await createUserSession("ADMIN");
+    await api().get("/api/v1/admin/dashboard?days=7").set(admin.auth).expect(200);
+    await markRevoked(admin.user.id);
+    await api().get("/api/v1/admin/dashboard?days=7").set(admin.auth).expect(401);
+    await clearRevoked(admin.user.id);
+    await api().get("/api/v1/admin/dashboard?days=7").set(admin.auth).expect(200);
   });
 
   it("locks an account after repeated wrong passwords, even with the right one", async () => {

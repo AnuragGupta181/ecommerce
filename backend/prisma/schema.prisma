@@ -476,6 +476,10 @@ model Order {
   returnReason    String?
   customerNote    String?
   adminNote       String?
+  /// Client-chosen key per checkout attempt; a retry with the same key returns this order.
+  idempotencyKey  String?
+  /// sha256 of the request body, so a reused key with a different cart is rejected.
+  requestHash     String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -501,6 +505,7 @@ model Order {
   @@index([vendorId, status, createdAt])
   @@index([payoutId])
   @@index([createdAt])
+  @@unique([userId, idempotencyKey])
 }
 
 model OrderItem {
@@ -1276,4 +1281,29 @@ model AuditLog {
   @@index([createdAt])
   @@index([vendorId, createdAt])
   @@index([actorId, createdAt])
+}
+
+enum CronRunStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// One row per scheduled job per IST day: the single-run guard for Vercel Cron, retries and the in-process scheduler.
+model CronRun {
+  id         String        @id @default(cuid())
+  job        String
+  /// IST calendar day, YYYY-MM-DD.
+  runDate    String
+  status     CronRunStatus @default(RUNNING)
+  /// Parts already finished, so a retry resumes instead of repeating them.
+  steps      String[]      @default([])
+  result     Json?
+  error      String?
+  /// A RUNNING row past this time is treated as crashed and may be claimed again.
+  leaseUntil DateTime
+  startedAt  DateTime      @default(now())
+  finishedAt DateTime?
+
+  @@unique([job, runDate])
 }

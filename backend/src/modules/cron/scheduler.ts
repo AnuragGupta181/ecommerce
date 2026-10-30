@@ -7,8 +7,9 @@ const RUN_AT_MINUTE_IST = 18 * 60;
 const CHECK_EVERY_MS = 60_000;
 
 /**
- * For a single long-running server (Render, EC2): runs the daily job once per IST day at 18:00.
- * Serverless hosts use the /cron/daily endpoint instead. With several instances, keep this on one.
+ * For long-running servers (Render, EC2): runs the daily job once per IST day at 18:00.
+ * Serverless hosts use the /cron/daily endpoint instead. Several instances may run this; the
+ * CronRun claim in runDaily lets only one of them do the work.
  */
 export function startScheduler() {
   let lastRunDay: string | null = null;

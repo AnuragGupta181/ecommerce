@@ -12,6 +12,7 @@ import {
   assignRiderSchema,
   cancelOrderSchema,
   customerOrderListQuery,
+  idempotencyKeyHeader,
   placeOrderSchema,
   quoteSchema,
   returnRequestSchema,
@@ -27,7 +28,10 @@ ordersRouter.post("/quote", async (req: Request, res: Response) => {
 });
 
 ordersRouter.post("/", orderLimiter, async (req: Request, res: Response) => {
-  res.status(201).json(ok(await service.placeOrder(requireUser(req).userId, placeOrderSchema.parse(req.body), requestPoint(req))));
+  const idempotencyKey = idempotencyKeyHeader.parse(req.header("idempotency-key"));
+  res
+    .status(201)
+    .json(ok(await service.placeOrder(requireUser(req).userId, placeOrderSchema.parse(req.body), requestPoint(req), idempotencyKey)));
 });
 
 ordersRouter.get("/", async (req: Request, res: Response) => {

@@ -39,6 +39,13 @@ export const placeOrderSchema = z.object({
   note: z.string().trim().max(300).optional(),
 });
 
+/** `Idempotency-Key` header: one value per checkout attempt, reused on retry. Optional for older app builds. */
+export const idempotencyKeyHeader = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{8,100}$/, "Idempotency-Key must be 8-100 letters, digits, '-' or '_'")
+  .optional();
+
 export const cancelOrderSchema = z.object({ reason: z.string().trim().min(3).max(300) });
 export const returnRequestSchema = z.object({ reason: z.string().trim().min(5).max(500) });
 
