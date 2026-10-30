@@ -1,29 +1,29 @@
 import type { Settings } from "../../generated/prisma/client.js";
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
+import { bumpVersion, cached } from "../../infra/cache/cached.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import type { UpdateSettingsInput } from "./settings.schema.js";
 
 const SETTINGS_ID = 1;
 
-/**
- * Settings are read on almost every pricing call but change rarely. A short per-instance cache
- * saves a database round trip each time; saves through updateSettings refresh it immediately,
- * and other server instances pick the change up within the TTL.
- */
-const CACHE_TTL_MS = 30_000;
-let cached: { value: Settings; expiresAt: number } | null = null;
-
-function remember(value: Settings): Settings {
-  cached = { value, expiresAt: Date.now() + CACHE_TTL_MS };
-  return value;
+async function readSettings(db: Db): Promise<Settings> {
+  // Read first; only a brand-new database needs the row created.
+  return (await db.settings.findUnique({ where: { id: SETTINGS_ID } })) ?? (await db.settings.upsert({ where: { id: SETTINGS_ID }, update: {}, create: { id: SETTINGS_ID } }));
 }
 
+/**
+ * Settings are read on almost every pricing call but change rarely, so they are shared through
+ * Redis (60 s, the worst-case staleness) with a 5 s in-process copy; updateSettings bumps the
+ * version so every instance sees a save within seconds. A caller passing its own transaction
+ * (placeOrder) always reads the database, so an order is priced on committed settings.
+ */
 export async function getSettings(db: Db = prisma): Promise<Settings> {
-  // Only the shared client is cached; a caller passing its own transaction reads what it sees.
-  const shared = db === prisma;
-  if (shared && cached && cached.expiresAt > Date.now()) return cached.value;
-  // Read first; only a brand-new database needs the row created.
-  const row = (await db.settings.findUnique({ where: { id: SETTINGS_ID } })) ?? (await db.settings.upsert({ where: { id: SETTINGS_ID }, update: {}, create: { id: SETTINGS_ID } }));
-  return shared ? remember(row) : row;
+  if (db !== prisma) return readSettings(db);
+  return cached(
+    cacheKeys.data("settings"),
+    { ttlSeconds: 60, l1Seconds: 5, versions: ["settings"], revive: (raw) => ({ ...raw, updatedAt: new Date(raw.updatedAt) }) },
+    () => readSettings(prisma),
+  );
 }
 
 /** Settings safe to expose to shoppers. */
@@ -47,11 +47,11 @@ export async function getPublicSettings() {
 }
 
 export async function updateSettings(input: UpdateSettingsInput) {
-  return remember(
-    await prisma.settings.upsert({
-      where: { id: SETTINGS_ID },
-      update: input,
-      create: { id: SETTINGS_ID, ...input },
-    }),
-  );
+  const settings = await prisma.settings.upsert({
+    where: { id: SETTINGS_ID },
+    update: input,
+    create: { id: SETTINGS_ID, ...input },
+  });
+  await bumpVersion("settings");
+  return settings;
 }

@@ -33,7 +33,7 @@ async function createVendorWithOwner(input: NewVendor, actor: AuditActor | null)
   const slug = await uniqueSlug(slugify(input.shop.shopName), vendorSlugTaken);
   const passwordHash = await hashPassword(input.owner.password);
 
-  return prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     await assertLoginFree(tx, ownerEmail, ownerPhone);
     const vendor = await tx.vendor.create({
       data: {
@@ -53,6 +53,8 @@ async function createVendorWithOwner(input: NewVendor, actor: AuditActor | null)
     await audit(tx, actor, { action: "vendor.create", entity: "vendor", entityId: vendor.id, vendorId: vendor.id, data: { status: input.status } });
     return vendor;
   });
+  if (created.status === "APPROVED") await bumpVersion("shops");
+  return created;
 }
 
 /** Self-service signup: the shop waits for the admin's approval before customers can see it. */
@@ -90,11 +92,14 @@ export async function getVendorProfile(vendorId: string) {
 }
 
 export async function updateVendorProfile(vendorId: string, input: VendorProfileUpdate, actor: AuditActor) {
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     const vendor = await tx.vendor.update({ where: { id: vendorId }, data: { ...input, phone: input.phone ? toE164(input.phone) : undefined } });
     await audit(tx, actor, { action: "vendor.profile", entity: "vendor", entityId: vendorId, vendorId, data: input });
     return vendor;
   });
+  // Shop name and logo appear in the cached shop list.
+  await bumpVersion("shops");
+  return updated;
 }
 
 /** Approved vendors can trade; pending ones can set up their shop; rejected and suspended ones cannot act. */
@@ -218,6 +223,7 @@ export async function updateVendorAdmin(id: string, input: AdminVendorUpdate, ac
       data: { ...input, previousCommissionBps: before.commissionBps },
     });
   });
+  await bumpVersion("shops");
   return getVendorAdmin(id);
 }
 

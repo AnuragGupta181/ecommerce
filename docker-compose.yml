@@ -17,6 +17,26 @@ services:
       interval: 5s
       retries: 10
 
+  # Local stand-in for Upstash: plain Redis plus Upstash's REST proxy, so the app uses the same
+  # @upstash/redis client in dev and production. In backend/.env set
+  #   UPSTASH_REDIS_REST_URL=http://localhost:8079
+  #   UPSTASH_REDIS_REST_TOKEN=local-dev-token
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  redis-http:
+    image: hiett/serverless-redis-http:latest
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: local-dev-token
+      SRH_CONNECTION_STRING: redis://redis:6379
+    ports:
+      - "8079:80"
+    depends_on:
+      - redis
+
   mailpit:
     image: axllent/mailpit:latest
     ports:

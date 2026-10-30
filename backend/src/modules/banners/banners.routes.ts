@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok } from "../../shared/http/http.js";
+import { idParam, ok, publicCache } from "../../shared/http/http.js";
 import { adminOnly } from "../../shared/middleware/auth.js";
 import { bannerInputSchema, bannerUpdateSchema } from "./banners.schema.js";
 import * as service from "./banners.service.js";
@@ -9,6 +9,8 @@ export const bannersRouter = Router();
 
 bannersRouter.get("/", async (req: Request, res: Response) => {
   const { placement } = z.object({ placement: z.enum(["HOME_CAROUSEL", "HOME_STRIP"]).optional() }).parse(req.query);
+  // Short CDN life: banners start and end on a schedule.
+  publicCache(res, 60);
   res.json(ok(await service.listLiveBanners(placement)));
 });
 

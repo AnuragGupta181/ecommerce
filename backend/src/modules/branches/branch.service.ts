@@ -1,4 +1,6 @@
 import { AppError } from "../../shared/errors/app-error.js";
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
+import { bumpVersion, cached } from "../../infra/cache/cached.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
@@ -34,26 +36,30 @@ export async function listVendorBranches(vendorId: string) {
 
 export async function createVendorBranch(vendorId: string, input: BranchInput, actor: AuditActor) {
   const vendor = await prisma.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { slug: true } });
-  return prisma.$transaction(async (tx) => {
+  const created = await prisma.$transaction(async (tx) => {
     const branch = await createBranchFor(tx, vendorId, vendor.slug, input);
     await audit(tx, actor, { action: "branch.create", entity: "branch", entityId: branch.id, vendorId });
     return branch;
   });
+  await bumpVersion("shops");
+  return created;
 }
 
 export async function updateVendorBranch(vendorId: string, branchId: string, input: BranchUpdate, actor: AuditActor) {
   await ownBranch(vendorId, branchId);
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     const branch = await tx.branch.update({ where: { id: branchId }, data: input });
     await audit(tx, actor, { action: "branch.update", entity: "branch", entityId: branchId, vendorId, data: input });
     return branch;
   });
+  await bumpVersion("shops");
+  return updated;
 }
 
 /** The vendor's working switch. Closed shops stay visible to customers but take no orders. */
 export async function setBranchOnline(vendorId: string, branchId: string, input: SetOnlineInput, actor: AuditActor) {
   await ownBranch(vendorId, branchId);
-  return prisma.$transaction(async (tx) => {
+  const updated = await prisma.$transaction(async (tx) => {
     const branch = await tx.branch.update({
       where: { id: branchId },
       data: { isOnline: input.isOnline, ...(input.offlineMessage !== undefined ? { offlineMessage: input.offlineMessage } : {}) },
@@ -62,6 +68,8 @@ export async function setBranchOnline(vendorId: string, branchId: string, input:
     await audit(tx, actor, { action: input.isOnline ? "branch.online" : "branch.offline", entity: "branch", entityId: branchId, vendorId, data: { reason: input.reason ?? null } });
     return branch;
   });
+  await bumpVersion("shops");
+  return updated;
 }
 
 // ───────────────────────── admin (read-only) ─────────────────────────
@@ -78,7 +86,11 @@ export async function listAllBranches() {
 
 /** Shops near a point, open ones first, for "Shops near you" and the location picker. */
 export async function nearbyShops(point: Point | null, limit: number) {
-  const branches = await prisma.branch.findMany({ where: { isActive: true, vendor: { status: "APPROVED" } }, select: offerBranchSelect });
+  // The shop list is cached, not the answer: distance, delivery range and open hours are worked
+  // out per request from the exact point and clock. Branch and vendor edits bump `shops`.
+  const branches = await cached(cacheKeys.data("active-branches"), { ttlSeconds: 120, l1Seconds: 10, versions: ["shops"] }, () =>
+    prisma.branch.findMany({ where: { isActive: true, vendor: { status: "APPROVED" } }, select: offerBranchSelect }),
+  );
   return branches
     .map((branch) => describeShop(branch, point))
     .filter((shop) => shop.deliverable)

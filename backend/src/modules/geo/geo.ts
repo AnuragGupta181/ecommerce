@@ -1,5 +1,7 @@
 import type { Request } from "express";
 import { env } from "../../config/env.js";
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
+import { tryCache } from "../../infra/cache/cache.js";
 import { logger } from "../../infra/logging/logger.js";
 import type { Point } from "./geo.types.js";
 
@@ -45,8 +47,15 @@ export function requestPoint(req: Request): Point | null {
 
 // ───────────────────────── road distance (optional) ─────────────────────────
 
+/** Roads rarely move; a week keeps ORS calls (and their free-tier quota) low across every instance. */
+const ROAD_KM_TTL_SECONDS = 7 * 24 * 60 * 60;
 const roadCache = new Map<string, number>();
 const cacheKey = (from: Point, to: Point) => [from.lat, from.lng, to.lat, to.lng].map((n) => n.toFixed(4)).join(",");
+
+function rememberRoadKm(key: string, km: number) {
+  if (roadCache.size > 5000) roadCache.clear();
+  roadCache.set(key, km);
+}
 
 /**
  * Road distance from OpenRouteService when `ORS_API_KEY` is set; the approximation otherwise
@@ -55,8 +64,13 @@ const cacheKey = (from: Point, to: Point) => [from.lat, from.lng, to.lat, to.lng
 export async function deliveryDistanceKm(from: Point, to: Point): Promise<number> {
   if (!env.ORS_API_KEY) return approxRoadKm(from, to);
   const key = cacheKey(from, to);
-  const cached = roadCache.get(key);
-  if (cached !== undefined) return cached;
+  const local = roadCache.get(key);
+  if (local !== undefined) return local;
+  const shared = await tryCache("road-km", (kv) => kv.get<number>(cacheKeys.roadKm(key)), null);
+  if (shared !== null) {
+    rememberRoadKm(key, shared);
+    return shared;
+  }
   try {
     const url = `https://api.openrouteservice.org/v2/directions/driving-car?start=${from.lng},${from.lat}&end=${to.lng},${to.lat}`;
     const res = await fetch(url, { headers: { Authorization: env.ORS_API_KEY }, signal: AbortSignal.timeout(3000) });
@@ -65,8 +79,8 @@ export async function deliveryDistanceKm(from: Point, to: Point): Promise<number
     const meters = json.features?.[0]?.properties?.summary?.distance;
     if (typeof meters !== "number") throw new Error("ORS: no distance");
     const km = round1(meters / 1000);
-    if (roadCache.size > 5000) roadCache.clear();
-    roadCache.set(key, km);
+    rememberRoadKm(key, km);
+    await tryCache("road-km", (kv) => kv.set(cacheKeys.roadKm(key), km, ROAD_KM_TTL_SECONDS), undefined);
     return km;
   } catch (error) {
     logger.warn({ err: error }, "Road distance unavailable; using approximation");
