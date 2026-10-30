@@ -100,9 +100,11 @@ export function rankOffers(offers: Offer[]): Offer[] {
   );
 }
 
-/** Listings customers may see: available listings of approved vendors' active shops. */
+/** Listings customers may see: available pack listings of approved vendors' active shops. */
 export const visibleListingWhere: Prisma.BranchVariantStockWhereInput = {
   isAvailable: true,
+  // Loose goods (sold by weight) are counter-only; online sells packs.
+  variant: { unit: "PIECE" },
   branch: { isActive: true, vendor: { status: "APPROVED" } },
 };
 

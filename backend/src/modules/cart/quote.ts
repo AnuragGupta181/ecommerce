@@ -19,6 +19,7 @@ const variantSelect = {
   sku: true,
   label: true,
   isActive: true,
+  unit: true,
   product: {
     select: {
       id: true,
@@ -61,7 +62,9 @@ export async function loadLines(db: Db, branchId: string, requested: RequestedLi
     const stock = Math.min(listing?.stock ?? 0, sellable.reduce((sum, tier) => sum + tier.quantity, 0));
     const unavailableReason = !variant.isActive || !variant.product.isActive
       ? "No longer available"
-      : !listing || !listing.isAvailable
+      : variant.unit !== "PIECE"
+        ? "Sold loose at the shop counter only"
+        : !listing || !listing.isAvailable
         ? "Not sold at this shop"
         : stock <= 0
           ? "Out of stock"

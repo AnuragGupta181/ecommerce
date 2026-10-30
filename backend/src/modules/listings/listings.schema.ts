@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
-import { productInputSchema, variantInputSchema } from "../products/products.schema.js";
+import { barcodeSchema, productInputSchema, variantInputSchema } from "../products/products.schema.js";
 
 const paise = z.number().int().min(0);
 
@@ -12,6 +12,8 @@ const listingTerms = {
   costPrice: paise.nullish(),
   lowStockThreshold: z.number().int().min(0).max(100_000).default(5),
   isAvailable: z.boolean().default(true),
+  /** The shop's own code for goods without a printed barcode. */
+  barcode: barcodeSchema.nullish(),
 };
 
 const priceWithinMrp = (value: { price?: number; mrp?: number }) => value.price === undefined || value.mrp === undefined || value.price <= value.mrp;
@@ -28,6 +30,7 @@ export const listingUpdateSchema = z
     costPrice: listingTerms.costPrice,
     lowStockThreshold: z.number().int().min(0).max(100_000).optional(),
     isAvailable: z.boolean().optional(),
+    barcode: barcodeSchema.nullish(),
   })
   .refine(priceWithinMrp, { message: "Price cannot exceed MRP", path: ["price"] });
 

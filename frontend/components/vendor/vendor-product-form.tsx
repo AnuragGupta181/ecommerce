@@ -9,17 +9,19 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ImagePicker } from "@/components/ui/image-picker";
 import { Switch } from "@/components/ui/switch";
+import { GstFields } from "@/components/products/gst-fields";
+import type { SellUnit } from "@/lib/types";
 import { rupeesToPaise } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 
 type Option = { id: string; name: string };
-type VariantDraft = { key: number; label: string; sku: string; mrp: string; price: string; costPrice: string; stock: string };
+type VariantDraft = { key: number; label: string; sku: string; barcode: string; unit: SellUnit; mrp: string; price: string; costPrice: string; stock: string };
 
 let nextKey = 1;
-const blankVariant = (): VariantDraft => ({ key: nextKey++, label: "", sku: "", mrp: "", price: "", costPrice: "", stock: "0" });
+const blankVariant = (): VariantDraft => ({ key: nextKey++, label: "", sku: "", barcode: "", unit: "PIECE", mrp: "", price: "", costPrice: "", stock: "0" });
 
 /** A product that is not in the Haat catalog yet, listed at one of the shop's branches in the same step. */
-export function VendorProductForm({ branches, categories, brands }: { branches: Option[]; categories: Option[]; brands: Option[] }) {
+export function VendorProductForm({ branches, categories, brands, gstRates }: { branches: Option[]; categories: Option[]; brands: Option[]; gstRates: number[] }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [name, setName] = useState("");
@@ -28,6 +30,8 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
   const [brandId, setBrandId] = useState("");
   const [image, setImage] = useState("");
   const [tracksExpiry, setTracksExpiry] = useState(false);
+  const [gstRateBps, setGstRateBps] = useState(gstRates[0] ?? 0);
+  const [hsnCode, setHsnCode] = useState("");
   const [variants, setVariants] = useState<VariantDraft[]>([blankVariant()]);
   const { pending, fieldErrors, run } = useAction();
 
@@ -43,10 +47,14 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
           categoryId,
           brandId: brandId || null,
           tracksExpiry,
+          gstRateBps,
+          hsnCode: hsnCode || null,
           images: image ? [{ url: image }] : [],
           variants: variants.map((row) => ({
             label: row.label.trim() || "Default",
             sku: row.sku.trim(),
+            barcode: row.barcode.trim() || null,
+            unit: row.unit,
             mrp: rupeesToPaise(row.mrp || "0"),
             price: rupeesToPaise(row.price || "0"),
             costPrice: row.costPrice.trim() ? rupeesToPaise(row.costPrice) : null,
@@ -110,6 +118,18 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
             <Switch checked={tracksExpiry} onChange={setTracksExpiry} label="Perishable (milk, curd, bread, medicine)" />
+          </div>
+          <GstFields
+            rates={gstRates}
+            rateBps={gstRateBps}
+            hsnCode={hsnCode}
+            errors={fieldErrors}
+            onChange={(change) => {
+              if (change.rateBps !== undefined) setGstRateBps(change.rateBps);
+              if (change.hsnCode !== undefined) setHsnCode(change.hsnCode);
+            }}
+          />
+          <div className="sm:col-span-2">
             {tracksExpiry ? <p className="text-xs text-ink-500">Opening stock is skipped. Add stock from Batches → Receive stock with its expiry date.</p> : null}
           </div>
         </div>
@@ -126,23 +146,32 @@ export function VendorProductForm({ branches, categories, brands }: { branches: 
         <div className="flex flex-col gap-4 p-5">
           {fieldErrors.variants ? <p className="text-xs text-danger">{fieldErrors.variants}</p> : null}
           {variants.map((row, index) => (
-            <div key={row.key} className="grid items-end gap-3 rounded-control border border-line p-3 sm:grid-cols-7">
+            <div key={row.key} className="grid items-end gap-3 rounded-control border border-line p-3 sm:grid-cols-9">
               <Field label="Size / pack" htmlFor={`v-${row.key}-label`}>
                 <Input id={`v-${row.key}-label`} placeholder="500 ml" value={row.label} onChange={(event) => patchVariant(row.key, { label: event.target.value })} />
               </Field>
               <Field label="SKU" htmlFor={`v-${row.key}-sku`} error={fieldErrors[`variants.${index}.sku`]}>
                 <Input id={`v-${row.key}-sku`} value={row.sku} onChange={(event) => patchVariant(row.key, { sku: event.target.value })} />
               </Field>
-              <Field label="MRP (₹)" htmlFor={`v-${row.key}-mrp`} error={fieldErrors[`variants.${index}.mrp`]}>
+              <Field label="Sold as" htmlFor={`v-${row.key}-unit`}>
+                <Select id={`v-${row.key}-unit`} value={row.unit} onChange={(event) => patchVariant(row.key, { unit: event.target.value as SellUnit })}>
+                  <option value="PIECE">Pack</option>
+                  <option value="WEIGHT">Loose (kg)</option>
+                </Select>
+              </Field>
+              <Field label="Barcode" htmlFor={`v-${row.key}-barcode`} error={fieldErrors[`variants.${index}.barcode`]}>
+                <Input id={`v-${row.key}-barcode`} value={row.barcode} placeholder="Scan" onChange={(event) => patchVariant(row.key, { barcode: event.target.value.trim() })} />
+              </Field>
+              <Field label={row.unit === "WEIGHT" ? "MRP /kg (₹)" : "MRP (₹)"} htmlFor={`v-${row.key}-mrp`} error={fieldErrors[`variants.${index}.mrp`]}>
                 <Input id={`v-${row.key}-mrp`} inputMode="decimal" value={row.mrp} onChange={(event) => patchVariant(row.key, { mrp: event.target.value })} />
               </Field>
-              <Field label="Price (₹)" htmlFor={`v-${row.key}-price`} error={fieldErrors[`variants.${index}.price`]}>
+              <Field label={row.unit === "WEIGHT" ? "Price /kg (₹)" : "Price (₹)"} htmlFor={`v-${row.key}-price`} error={fieldErrors[`variants.${index}.price`]}>
                 <Input id={`v-${row.key}-price`} inputMode="decimal" value={row.price} onChange={(event) => patchVariant(row.key, { price: event.target.value })} />
               </Field>
-              <Field label="Cost (₹)" htmlFor={`v-${row.key}-cost`}>
+              <Field label={row.unit === "WEIGHT" ? "Cost /kg (₹)" : "Cost (₹)"} htmlFor={`v-${row.key}-cost`}>
                 <Input id={`v-${row.key}-cost`} inputMode="decimal" value={row.costPrice} onChange={(event) => patchVariant(row.key, { costPrice: event.target.value })} />
               </Field>
-              <Field label="Stock" htmlFor={`v-${row.key}-stock`}>
+              <Field label={row.unit === "WEIGHT" ? "Stock (g)" : "Stock"} htmlFor={`v-${row.key}-stock`}>
                 <Input id={`v-${row.key}-stock`} inputMode="numeric" value={row.stock} onChange={(event) => patchVariant(row.key, { stock: event.target.value.replace(/\D/g, "") })} />
               </Field>
               <Button variant="ghost" disabled={variants.length === 1} aria-label="Remove size" onClick={() => setVariants((rows) => rows.filter((item) => item.key !== row.key))}>

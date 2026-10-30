@@ -132,3 +132,25 @@ export function billLines<T extends { quantity: number; unitPrice: number; unitM
   }
   return lines;
 }
+
+/** How many stock units make the unit a price is quoted in: 1 piece, or 1000 g per kg. */
+export const UNIT_BASE = { PIECE: 1, WEIGHT: 1000 } as const;
+export type SellUnitName = keyof typeof UNIT_BASE;
+
+/** Money for `quantity` stock units at `unitPrice` (per piece, or per kg for loose goods), in paise. */
+export function amountFor(unitPrice: number, quantity: number, unit: SellUnitName = "PIECE"): number {
+  return Math.round((unitPrice * quantity) / UNIT_BASE[unit]);
+}
+
+export type GstSplit = { taxable: number; tax: number; cgst: number; sgst: number };
+
+/**
+ * Splits a GST-inclusive amount into taxable value and tax at `rateBps` (500 = 5%). Sales inside
+ * the shop's own state carry CGST and SGST in equal halves; an odd paisa goes to SGST.
+ */
+export function gstSplit(inclusive: number, rateBps: number): GstSplit {
+  const taxable = Math.round((inclusive * 10_000) / (10_000 + rateBps));
+  const tax = inclusive - taxable;
+  const cgst = Math.floor(tax / 2);
+  return { taxable, tax, cgst, sgst: tax - cgst };
+}

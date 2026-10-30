@@ -4,7 +4,7 @@ import { ProductForm } from "@/components/products/product-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/server/api";
-import type { Brand, Category } from "@/lib/types";
+import type { Brand, Category, Settings } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Add product" };
 
@@ -20,6 +20,6 @@ export default function NewProductPage() {
 }
 
 async function NewProductForm() {
-  const [categories, brands] = await Promise.all([api.get<Category[]>("/admin/categories"), api.get<Brand[]>("/admin/brands")]);
-  return <ProductForm categories={categories} brands={brands} product={null} />;
+  const [categories, brands, settings] = await Promise.all([api.get<Category[]>("/admin/categories"), api.get<Brand[]>("/admin/brands"), api.get<Settings>("/admin/settings")]);
+  return <ProductForm categories={categories} brands={brands} product={null} gstRates={settings.gstRatesBps} />;
 }

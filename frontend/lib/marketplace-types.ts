@@ -29,6 +29,8 @@ export type Vendor = {
   subscriptionsEnabled: boolean;
   /** First warning this many days before a batch expires. */
   expiryAlertDays: number;
+  gstScheme: GstScheme;
+  billPrefix: string | null;
   approvedAt: string | null;
   createdAt: string;
 };
@@ -112,7 +114,14 @@ export type VendorProfileInput = {
   payoutDetails: string | null;
   subscriptionsEnabled?: boolean;
   expiryAlertDays?: number;
+  gstScheme?: GstScheme;
+  billPrefix?: string | null;
 };
+
+/** REGULAR: tax invoice with GST; COMPOSITION: bill of supply; UNREGISTERED: plain bill. */
+export type GstScheme = "REGULAR" | "COMPOSITION" | "UNREGISTERED";
+
+export type VendorExtra = { id: string; name: string; price: number; gstRateBps: number; hsnCode: string | null; isActive: boolean; sortOrder: number };
 
 export type VendorDashboard = {
   shop: { shopName: string; status: VendorStatus; rejectionReason: string | null; subscriptionsEnabled: boolean; commissionBps: number };
@@ -138,11 +147,14 @@ export type Listing = {
   stock: number;
   lowStockThreshold: number;
   isAvailable: boolean;
+  /** The shop's own code for goods without a printed barcode. */
+  barcode: string | null;
   status: StockStatus;
   updatedAt: string;
   branch: { id: string; name: string };
   vendor: { id: string; slug: string; shopName: string };
-  variant: { id: string; sku: string; label: string };
+  /** WEIGHT: stock is grams, prices per kg, counter-only. */
+  variant: { id: string; sku: string; label: string; unit: "PIECE" | "WEIGHT" };
   product: { id: string; name: string; slug: string; isActive: boolean; category: string; imageUrl: string | null; ownedByVendor: boolean };
 };
 
@@ -153,6 +165,8 @@ export type ListingSummary = {
   totalUnits: number;
   /** Received but held off sale. */
   heldUnits: number;
+  /** Loose goods on sale, in grams. */
+  looseGrams: number;
   /** On sale and held, at each batch's cost (selling price where a batch has none). */
   stockValue: number;
 };

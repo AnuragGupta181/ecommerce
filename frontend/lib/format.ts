@@ -37,3 +37,10 @@ export function titleCase(value: string): string {
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
+
+/** Stock in its own unit: "12" packs, or "4.25 kg" for loose goods counted in grams. */
+export function formatQuantity(quantity: number, unit: "PIECE" | "WEIGHT" = "PIECE"): string {
+  if (unit === "PIECE") return formatCount(quantity);
+  return quantity >= 1000 || quantity === 0 ? `${(quantity / 1000).toLocaleString("en-IN", { maximumFractionDigits: 3 })} kg` : `${quantity} g`;
+}
+

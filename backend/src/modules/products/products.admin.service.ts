@@ -5,6 +5,7 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
+import { getSettings } from "../settings/settings.service.js";
 import type { AdminProductListQuery, ProductInput, ProductUpdate, VariantInput } from "./products.schema.js";
 
 /** Keeps the denormalised listing columns in sync with the cheapest active variant. */
@@ -27,18 +28,32 @@ export async function recomputeProductSummary(db: Db, productId: string) {
 const slugTaken = (excludeId?: string) => async (slug: string) =>
   (await prisma.product.count({ where: { slug, id: excludeId ? { not: excludeId } : undefined } })) > 0;
 
-async function assertReferences(db: Db, categoryId?: string, brandId?: string | null) {
+async function assertReferences(db: Db, categoryId?: string, brandId?: string | null, gstRateBps?: number) {
   if (categoryId && !(await db.category.count({ where: { id: categoryId } }))) {
     throw AppError.badRequest("Category not found");
   }
   if (brandId && !(await db.brand.count({ where: { id: brandId } }))) {
     throw AppError.badRequest("Brand not found");
   }
+  if (gstRateBps !== undefined) {
+    const { gstRatesBps } = await getSettings(db);
+    if (!gstRatesBps.includes(gstRateBps)) throw new AppError("VALIDATION_ERROR", "Choose one of the GST rates in settings", [{ path: "gstRateBps", message: `Allowed: ${gstRatesBps.map((rate) => `${rate / 100}%`).join(", ")}` }]);
+  }
+}
+
+/** Grams and pieces cannot be swapped under stock that is already counted in the other unit. */
+async function assertUnitChangeAllowed(db: Db, variantId: string, unit: VariantInput["unit"]) {
+  const current = await db.productVariant.findUniqueOrThrow({ where: { id: variantId }, select: { unit: true, label: true } });
+  if (current.unit === unit) return;
+  const stocked = await db.stockBatch.count({ where: { qtyLeft: { gt: 0 }, branchStock: { variantId } } });
+  if (stocked > 0) throw AppError.badRequest(`${current.label} still has shop stock counted in ${current.unit === "WEIGHT" ? "grams" : "pieces"}; sell or write it off before changing the unit`);
 }
 
 function variantData(variant: VariantInput, index: number) {
   return {
     sku: variant.sku,
+    barcode: variant.barcode ?? null,
+    unit: variant.unit,
     label: variant.label,
     attributes: variant.attributes,
     mrp: variant.mrp,
@@ -82,6 +97,7 @@ async function syncVariants(db: Db, productId: string, variants: VariantInput[],
 
   for (const [index, variant] of variants.entries()) {
     if (variant.id && keptIds.has(variant.id)) {
+      await assertUnitChangeAllowed(db, variant.id, variant.unit);
       await db.productVariant.update({ where: { id: variant.id }, data: variantData(variant, index) });
     } else {
       await createVariant(db, productId, variant, index, actorId);
@@ -95,7 +111,7 @@ export async function createProduct(input: ProductInput, actorId: string, extend
   const { images, variants, ...fields } = input;
 
   const id = await prisma.$transaction(async (tx) => {
-    await assertReferences(tx, fields.categoryId, fields.brandId);
+    await assertReferences(tx, fields.categoryId, fields.brandId, fields.gstRateBps);
     const product = await tx.product.create({
       data: {
         ...fields,
@@ -121,7 +137,7 @@ export async function updateProduct(id: string, input: ProductUpdate, actorId: s
   const slug = requestedSlug ? await uniqueSlug(requestedSlug, slugTaken(id)) : undefined;
 
   await prisma.$transaction(async (tx) => {
-    await assertReferences(tx, fields.categoryId, fields.brandId);
+    await assertReferences(tx, fields.categoryId, fields.brandId, fields.gstRateBps);
     await tx.product.update({ where: { id }, data: { ...fields, slug } });
 
     if (images) {

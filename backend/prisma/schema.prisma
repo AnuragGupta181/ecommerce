@@ -173,6 +173,9 @@ model Product {
   isFeatured        Boolean  @default(false)
   /// Perishable goods: every batch received must carry an expiry date.
   tracksExpiry      Boolean  @default(false)
+  /// GST rate in basis points (500 = 5%); prices are inclusive of it.
+  gstRateBps        Int      @default(0)
+  hsnCode           String?
   /// Vendor that added this catalog product (null = added by the platform).
   createdByVendorId String?
 
@@ -216,10 +219,20 @@ model ProductImage {
   @@index([productId, sortOrder])
 }
 
+/// PIECE sells by the unit. WEIGHT is loose goods sold only at the shop counter: stock and
+/// quantities are grams, prices and costs are per kg (paise). See docs/adr/0005-counter-pos.md.
+enum SellUnit {
+  PIECE
+  WEIGHT
+}
+
 model ProductVariant {
   id                String   @id @default(cuid())
   productId         String
   sku               String   @unique
+  /// Barcode printed on the pack (EAN/UPC), shared by every shop.
+  barcode           String?  @unique
+  unit              SellUnit @default(PIECE)
   label             String   @default("Default")
   /// e.g. { "size": "M", "color": "Red" }
   attributes        Json     @default("{}")
@@ -745,6 +758,8 @@ model Settings {
   referralEnabled       Boolean  @default(true)
   referralReferrerCoins Int      @default(50)
   referralRefereeCoins  Int      @default(25)
+  /// GST rates (basis points) a product may use; kept as data so a rate change needs no release.
+  gstRatesBps           Int[]    @default([0, 500, 1800, 4000])
   updatedAt             DateTime @updatedAt
 }
 
@@ -817,6 +832,8 @@ model BranchVariantStock {
   lowStockThreshold Int      @default(5)
   /// Admin can hide a variant from this branch's catalog without removing stock.
   isAvailable       Boolean  @default(true)
+  /// The shop's own code for goods without a printed barcode (loose items, own packs).
+  barcode           String?
   updatedAt         DateTime @updatedAt
 
   branch         Branch                @relation(fields: [branchId], references: [id], onDelete: Cascade)
@@ -826,6 +843,7 @@ model BranchVariantStock {
   batches        StockBatch[]
 
   @@unique([branchId, variantId])
+  @@unique([branchId, barcode])
   @@index([branchId, stock])
   @@index([variantId])
 }
@@ -935,6 +953,14 @@ enum VendorStatus {
 }
 
 /// A shop owner's business on the platform. Customers buy from its branches.
+/// REGULAR issues tax invoices with GST shown; COMPOSITION issues a bill of supply (no GST
+/// shown); UNREGISTERED a plain bill.
+enum GstScheme {
+  REGULAR
+  COMPOSITION
+  UNREGISTERED
+}
+
 model Vendor {
   id                   String       @id @default(cuid())
   slug                 String       @unique
@@ -959,6 +985,9 @@ model Vendor {
   subscriptionsEnabled Boolean      @default(false)
   /// Days before expiry the shop is first warned about a batch.
   expiryAlertDays      Int          @default(7)
+  gstScheme            GstScheme    @default(UNREGISTERED)
+  /// Start of the shop's bill numbers: SHARMA/2026-27/000123. Defaults to the slug.
+  billPrefix           String?
   approvedAt           DateTime?
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt
@@ -974,6 +1003,7 @@ model Vendor {
   tickets       Ticket[]
   conversations Conversation[]
   counterSales  CounterSale[]
+  extras        VendorExtra[]
 
   @@index([status])
 }
@@ -1321,6 +1351,23 @@ model Counter {
 }
 
 // ───────────────────────────── Counter sales ─────────────────────────────
+
+/// Something a counter bill can add that is not stock: a carry bag, packing. Price may be 0 (free).
+model VendorExtra {
+  id         String   @id @default(cuid())
+  vendorId   String
+  name       String
+  price      Int      @default(0)
+  gstRateBps Int      @default(0)
+  hsnCode    String?
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+}
 
 /// A bill for an in-shop (offline) sale; stock is reduced the same way as online orders.
 model CounterSale {

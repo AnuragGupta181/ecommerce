@@ -14,15 +14,16 @@ import type { CatalogProduct, Listing, ListingMovement } from "@/lib/marketplace
 import { useAction } from "@/lib/use-action";
 
 /** Form state keeps rupees as text so typing "12.5" never loses precision; it becomes paise on save. */
-type TermsDraft = { price: string; mrp: string; costPrice: string; lowStockThreshold: string; isAvailable: boolean };
+type TermsDraft = { price: string; mrp: string; costPrice: string; lowStockThreshold: string; isAvailable: boolean; barcode: string };
 
-function draftOf(terms: { price: number; mrp: number; costPrice?: number | null; lowStockThreshold: number; isAvailable: boolean }): TermsDraft {
+function draftOf(terms: { price: number; mrp: number; costPrice?: number | null; lowStockThreshold: number; isAvailable: boolean; barcode?: string | null }): TermsDraft {
   return {
     price: paiseToRupees(terms.price),
     mrp: paiseToRupees(terms.mrp),
     costPrice: terms.costPrice != null ? paiseToRupees(terms.costPrice) : "",
     lowStockThreshold: String(terms.lowStockThreshold),
     isAvailable: terms.isAvailable,
+    barcode: terms.barcode ?? "",
   };
 }
 
@@ -33,11 +34,12 @@ function termsOf(draft: TermsDraft): ListingTerms {
     costPrice: draft.costPrice.trim() ? rupeesToPaise(draft.costPrice) : null,
     lowStockThreshold: Number(draft.lowStockThreshold) || 0,
     isAvailable: draft.isAvailable,
+    barcode: draft.barcode.trim() || null,
   };
 }
 
 function TermsFields({ draft, onChange, errors, idPrefix }: { draft: TermsDraft; onChange: (draft: TermsDraft) => void; errors: Record<string, string>; idPrefix: string }) {
-  const field = (key: "price" | "mrp" | "costPrice" | "lowStockThreshold") => ({
+  const field = (key: "price" | "mrp" | "costPrice" | "lowStockThreshold" | "barcode") => ({
     id: `${idPrefix}-${key}`,
     value: draft[key],
     inputMode: "decimal" as const,
@@ -56,6 +58,9 @@ function TermsFields({ draft, onChange, errors, idPrefix }: { draft: TermsDraft;
       </Field>
       <Field label="Warn me below" htmlFor={`${idPrefix}-lowStockThreshold`} error={errors.lowStockThreshold} hint="Low stock alert at this many units">
         <Input {...field("lowStockThreshold")} inputMode="numeric" />
+      </Field>
+      <Field label="Shop barcode (optional)" htmlFor={`${idPrefix}-barcode`} error={errors.barcode} hint="For goods without a printed barcode">
+        <Input {...field("barcode")} inputMode="text" />
       </Field>
       <Switch checked={draft.isAvailable} onChange={(isAvailable) => onChange({ ...draft, isAvailable })} label="Available to customers" />
     </div>

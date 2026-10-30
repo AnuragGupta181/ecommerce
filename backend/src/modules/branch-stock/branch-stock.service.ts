@@ -5,7 +5,7 @@ import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/p
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
-import { batchTerms, currentOffer, withinMrp } from "../pricing/pricing.js";
+import { amountFor, batchTerms, currentOffer, withinMrp } from "../pricing/pricing.js";
 import type { PriceTier } from "../pricing/pricing.types.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
@@ -363,6 +363,12 @@ export async function setBatchPrice(vendorId: string, listingId: string, batchId
   });
 }
 
+/** Loose goods count grams and price per kg; everything else counts pieces. */
+export async function listingUnit(db: Db, listingId: string) {
+  const listing = await db.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { variant: { select: { unit: true } } } });
+  return listing.variant.unit;
+}
+
 /** A vendor's batch under the listing's lock, or 404. */
 async function lockedVendorBatch(tx: Db, vendorId: string, listingId: string, batchId: string) {
   await vendorListing(tx, vendorId, listingId);
@@ -384,7 +390,8 @@ export async function writeOffBatch(vendorId: string, listingId: string, batchId
     await tx.branchStockMovement.create({
       data: { branchStockId: listingId, type: "WRITE_OFF", quantity: sellable, stockAfter: after.stock, batchId, batchDelta: -quantity, reason: input.reason, createdById: actor.id },
     });
-    const loss = batch.costPrice === null ? null : batch.costPrice * quantity;
+    const unit = await listingUnit(tx, listingId);
+    const loss = batch.costPrice === null ? null : amountFor(batch.costPrice, quantity, unit);
     await audit(tx, actor, { action: "stock.batch.write_off", entity: "stock_batch", entityId: batchId, vendorId, data: { listingId, quantity, reason: input.reason, loss } });
     await refreshOffer(tx, listingId);
     return { batch: toBatchRow(updated, { includeCost: true }), stock: after.stock, loss };
@@ -525,6 +532,7 @@ const listingSelect = {
   stock: true,
   lowStockThreshold: true,
   isAvailable: true,
+  barcode: true,
   updatedAt: true,
   branch: { select: { id: true, name: true, vendor: { select: { id: true, slug: true, shopName: true } } } },
   variant: {
@@ -532,6 +540,7 @@ const listingSelect = {
       id: true,
       sku: true,
       label: true,
+      unit: true,
       product: {
         select: {
           id: true,
@@ -564,7 +573,8 @@ export function toListingRow(row: ListingRow, { includeCost }: { includeCost: bo
     updatedAt: row.updatedAt,
     branch: { id: row.branch.id, name: row.branch.name },
     vendor: row.branch.vendor,
-    variant: { id: row.variant.id, sku: row.variant.sku, label: row.variant.label },
+    barcode: row.barcode,
+    variant: { id: row.variant.id, sku: row.variant.sku, label: row.variant.label, unit: row.variant.unit },
     product: {
       id: row.variant.product.id,
       name: row.variant.product.name,
@@ -630,11 +640,12 @@ export async function listListingMovements(scope: { vendorId?: string }, listing
 export async function stockValueByListing(db: Db, listings: Prisma.BranchVariantStockWhereInput): Promise<Map<string, number>> {
   const batches = await db.stockBatch.findMany({
     where: { status: { in: ["ACTIVE", "ON_HOLD"] }, qtyLeft: { gt: 0 }, branchStock: listings },
-    select: { branchStockId: true, qtyLeft: true, costPrice: true, branchStock: { select: { price: true } } },
+    select: { branchStockId: true, qtyLeft: true, costPrice: true, branchStock: { select: { price: true, variant: { select: { unit: true } } } } },
   });
   const value = new Map<string, number>();
   for (const batch of batches) {
-    value.set(batch.branchStockId, (value.get(batch.branchStockId) ?? 0) + batch.qtyLeft * (batch.costPrice ?? batch.branchStock.price));
+    const amount = amountFor(batch.costPrice ?? batch.branchStock.price, batch.qtyLeft, batch.branchStock.variant.unit);
+    value.set(batch.branchStockId, (value.get(batch.branchStockId) ?? 0) + amount);
   }
   return value;
 }
@@ -645,18 +656,21 @@ export async function stockSummary(scope: { vendorId?: string; branchId?: string
     ...(scope.vendorId ? { branch: { vendorId: scope.vendorId } } : {}),
     ...(scope.branchId ? { branchId: scope.branchId } : {}),
   };
-  const [low, out, units, held, value] = await Promise.all([
+  const [low, out, units, loose, held, value] = await Promise.all([
     prisma.branchVariantStock.count({ where: { ...base, stock: { gt: 0, lte: prisma.branchVariantStock.fields.lowStockThreshold } } }),
     prisma.branchVariantStock.count({ where: { ...base, stock: 0 } }),
-    prisma.branchVariantStock.aggregate({ where: base, _sum: { stock: true } }),
+    prisma.branchVariantStock.aggregate({ where: { ...base, variant: { unit: "PIECE" } }, _sum: { stock: true } }),
+    prisma.branchVariantStock.aggregate({ where: { ...base, variant: { unit: "WEIGHT" } }, _sum: { stock: true } }),
     prisma.stockBatch.aggregate({ where: { status: "ON_HOLD", branchStock: base }, _sum: { qtyLeft: true } }),
     stockValueByListing(prisma, base),
   ]);
   return {
     lowStock: low,
     outOfStock: out,
-    /** On sale. */
+    /** Packs on sale. */
     totalUnits: units._sum.stock ?? 0,
+    /** Loose goods on sale, in grams. */
+    looseGrams: loose._sum.stock ?? 0,
     /** Received but held off sale. */
     heldUnits: held._sum.qtyLeft ?? 0,
     /** On sale and held, at each batch's cost. */
@@ -670,7 +684,7 @@ export async function stockSummary(scope: { vendorId?: string; branchId?: string
  */
 export async function syncProductPricing(db: Db, productId: string) {
   const listings = await db.branchVariantStock.findMany({
-    where: { isAvailable: true, variant: { productId, isActive: true }, branch: { isActive: true, vendor: { status: "APPROVED" } } },
+    where: { isAvailable: true, variant: { productId, isActive: true, unit: "PIECE" }, branch: { isActive: true, vendor: { status: "APPROVED" } } },
     select: { price: true, mrp: true, offerPrice: true, offerMrp: true },
   });
   if (listings.length === 0) return;

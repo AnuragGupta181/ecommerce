@@ -43,6 +43,7 @@ export async function getPublicSettings() {
     referralEnabled: s.referralEnabled,
     referralReferrerCoins: s.referralReferrerCoins,
     referralRefereeCoins: s.referralRefereeCoins,
+    gstRatesBps: s.gstRatesBps,
   };
 }
 

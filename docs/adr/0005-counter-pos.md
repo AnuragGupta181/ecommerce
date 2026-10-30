@@ -1,0 +1,45 @@
+# 0005. Counter POS: loose goods, GST bills, coins and pickup
+
+- Status: Proposed
+- Date: 2026-11-05
+- Deciders: repository owner
+
+## Context
+
+Shops sell over the counter as well as online. The counter needs fast scanning, loose goods sold
+by weight, GST bills printed on an 80 mm printer, split cash and UPI payments, coins, parked bills,
+returns, cash closing, and it must keep billing through a short internet drop. Customers also want
+to order online and collect from the shop. Builds on stock batches (ADR 0003).
+
+## Decision
+
+1. **Units.** `ProductVariant.unit` is `PIECE` or `WEIGHT`. Loose (`WEIGHT`) goods are counter-only:
+   stock, batches and quantities are grams; price, MRP and cost are paise per kg; money is
+   `amountFor(price, grams, "WEIGHT") = round(price × grams / 1000)`. `visibleListingWhere` excludes
+   them, so the online catalog, offers, cart and checkout only ever see packs.
+2. **GST.** `Product.gstRateBps` (one of `Settings.gstRatesBps`, data not code) and `hsnCode`.
+   Prices are inclusive; `gstSplit()` backs out the taxable value and halves the tax into CGST and
+   SGST (an odd paisa to SGST). `Vendor.gstScheme`: REGULAR prints a tax invoice, COMPOSITION a
+   bill of supply, UNREGISTERED a plain bill. Discounts come off before tax. All in `pricing.ts`.
+3. **Bill numbers** are per shop and financial year (IST, from 1 April):
+   `PREFIX/2026-27/000123`, with an optional device series (`PREFIX/2026-27/C1-000045`) so devices
+   billing offline never collide.
+4. **Barcodes.** `ProductVariant.barcode` (printed EAN, unique) and `BranchVariantStock.barcode`
+   (the shop's own code, unique per branch). USB scanners type like a keyboard, so the POS needs
+   no driver.
+5. **Extras** (`VendorExtra`): carry bags and other non-stock bill lines, with price (0 = FREE)
+   and GST rate.
+6. Later phases of this decision (POS screen, stock in/out, counter coins, pickup orders, offline
+   queue, records) are recorded in the sections below as they land.
+
+## Consequences
+
+- Good: one stock and pricing path for online and counter; GST and units are pure and tested.
+- Bad or risky: grams and pieces must never mix, so a stocked variant cannot change unit; any
+  code that multiplies price by quantity must use `amountFor`.
+- Follow-up tasks: see PLAN.md, Counter POS.
+
+## Alternatives considered
+
+- Decimal kg quantities: floats for stock break the integer rule; grams keep every count exact.
+- GST-exclusive prices: Indian retail prints inclusive MRPs, so inclusive is what shops type.

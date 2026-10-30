@@ -6,7 +6,7 @@ import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
 
-export type ListingTerms = { price: number; mrp: number; costPrice: number | null; lowStockThreshold: number; isAvailable: boolean };
+export type ListingTerms = { price: number; mrp: number; costPrice: number | null; lowStockThreshold: number; isAvailable: boolean; barcode: string | null };
 
 function refresh() {
   revalidatePath("/vendor/stock");
@@ -63,8 +63,10 @@ export type VendorProductInput = {
   categoryId: string;
   brandId: string | null;
   tracksExpiry: boolean;
+  gstRateBps: number;
+  hsnCode: string | null;
   images: { url: string }[];
-  variants: { sku: string; label: string; mrp: number; price: number; costPrice: number | null; stock: number; lowStockThreshold: number }[];
+  variants: { sku: string; barcode: string | null; unit: "PIECE" | "WEIGHT"; label: string; mrp: number; price: number; costPrice: number | null; stock: number; lowStockThreshold: number }[];
 };
 
 export async function createVendorProduct(input: VendorProductInput) {

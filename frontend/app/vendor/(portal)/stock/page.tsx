@@ -15,7 +15,7 @@ import { Thumb } from "@/components/ui/thumb";
 import { BatchesButton } from "@/components/vendor/batch-dialog";
 import { AddFromCatalogButton, ListingEditButton, StockAdjustButton } from "@/components/vendor/listing-dialogs";
 import { expiryBadge } from "@/lib/batch-dates";
-import { formatCount, formatDate, formatINR } from "@/lib/format";
+import { formatCount, formatDate, formatINR, formatQuantity } from "@/lib/format";
 import type { Branch, ExpiringBatch, Listing, ListingSummary } from "@/lib/marketplace-types";
 import { batchStatus } from "@/lib/status-tones";
 import { pageParam, param, type SearchParams } from "@/lib/search-params";
@@ -59,7 +59,11 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
         }
       />
       <div className="grid gap-4 sm:grid-cols-4">
-        <StatCard label="Units in stock" value={formatCount(summary.totalUnits)} footnote={summary.heldUnits > 0 ? `+ ${formatCount(summary.heldUnits)} on hold` : undefined} />
+        <StatCard
+          label="Units in stock"
+          value={formatCount(summary.totalUnits)}
+          footnote={[summary.looseGrams > 0 ? `+ ${formatQuantity(summary.looseGrams, "WEIGHT")} loose` : "", summary.heldUnits > 0 ? `${formatCount(summary.heldUnits)} on hold` : ""].filter(Boolean).join(" · ") || undefined}
+        />
         <StatCard label="Stock value" value={formatINR(summary.stockValue)} footnote="at batch cost, held stock included" />
         <StatCard label="Low stock" value={formatCount(summary.lowStock)} />
         <StatCard label="Out of stock" value={formatCount(summary.outOfStock)} />
@@ -108,6 +112,7 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
                           <span className="line-clamp-1 font-semibold">{row.product.name}</span>
                           <span className="text-xs text-ink-500">
                             {row.variant.label} · {row.variant.sku}
+                            {row.variant.unit === "WEIGHT" ? " · loose, per kg, counter only" : ""}
                             {branches.length > 1 ? ` · ${row.branch.name}` : ""}
                             {!row.isAvailable ? " · hidden" : ""}
                           </span>
@@ -127,7 +132,7 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
                       {row.costPrice != null ? formatINR(row.costPrice) : "—"}
                     </Td>
                     <Td numeric>
-                      <span className="text-base font-bold">{formatCount(row.stock)}</span>
+                      <span className="text-base font-bold">{formatQuantity(row.stock, row.variant.unit)}</span>
                       <span className="block text-xs text-ink-500">alert at {row.lowStockThreshold}</span>
                     </Td>
                     <Td>

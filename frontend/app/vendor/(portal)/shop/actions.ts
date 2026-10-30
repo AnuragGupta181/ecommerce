@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { BranchInput, VendorProfileInput } from "@/lib/marketplace-types";
+import type { BranchInput, VendorExtra, VendorProfileInput } from "@/lib/marketplace-types";
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
@@ -52,3 +52,21 @@ export async function removeStaff(id: string) {
     refresh();
   });
 }
+
+export async function saveExtra(id: string | null, input: Partial<Omit<VendorExtra, "id">>) {
+  await requireVendor();
+  return runAction(async () => {
+    if (id) await api.patch(`/vendor/extras/${id}`, input);
+    else await api.post("/vendor/extras", input);
+    refresh();
+  });
+}
+
+export async function deleteExtra(id: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.delete(`/vendor/extras/${id}`);
+    refresh();
+  });
+}
+

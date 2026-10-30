@@ -6,17 +6,20 @@ import { useState } from "react";
 import { deleteProduct, saveProduct } from "@/app/(dashboard)/products/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { GstFields } from "@/components/products/gst-fields";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ImagePicker } from "@/components/ui/image-picker";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
-import type { Brand, Category, ProductDetail, ProductInput } from "@/lib/types";
+import type { Brand, Category, ProductDetail, ProductInput, SellUnit } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 
 type VariantDraft = {
   id?: string;
   sku: string;
+  barcode: string;
+  unit: SellUnit;
   label: string;
   attributes: string;
   mrp: string;
@@ -27,7 +30,7 @@ type VariantDraft = {
   existingStock?: number;
 };
 
-const emptyVariant = (): VariantDraft => ({ sku: "", label: "Default", attributes: "", mrp: "", price: "", stock: "0", lowStockThreshold: "5", isActive: true });
+const emptyVariant = (): VariantDraft => ({ sku: "", barcode: "", unit: "PIECE", label: "Default", attributes: "", mrp: "", price: "", stock: "0", lowStockThreshold: "5", isActive: true });
 
 /** "Colour: Black, Storage: 128 GB" ⇄ { Colour: "Black", Storage: "128 GB" } */
 function parseAttributes(text: string): Record<string, string> {
@@ -46,7 +49,7 @@ function lines(text: string): string[] {
     .filter(Boolean);
 }
 
-export function ProductForm({ product, categories, brands }: { product: ProductDetail | null; categories: Category[]; brands: Brand[] }) {
+export function ProductForm({ product, categories, brands, gstRates }: { product: ProductDetail | null; categories: Category[]; brands: Brand[]; gstRates: number[] }) {
   const router = useRouter();
   const { pending, fieldErrors, run } = useAction();
 
@@ -57,6 +60,8 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
   const [tracksExpiry, setTracksExpiry] = useState(product?.tracksExpiry ?? false);
+  const [gstRateBps, setGstRateBps] = useState(product?.gstRateBps ?? gstRates[0] ?? 0);
+  const [hsnCode, setHsnCode] = useState(product?.hsnCode ?? "");
   const [highlights, setHighlights] = useState((product?.highlights ?? []).join("\n"));
   const [tags, setTags] = useState((product?.tags ?? []).join(", "));
   const [specs, setSpecs] = useState(product?.specs ?? []);
@@ -65,6 +70,8 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
     product?.variants.map((variant) => ({
       id: variant.id,
       sku: variant.sku,
+      barcode: variant.barcode ?? "",
+      unit: variant.unit,
       label: variant.label,
       attributes: Object.entries(variant.attributes ?? {})
         .map(([key, value]) => `${key}: ${value}`)
@@ -90,6 +97,8 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
       isActive,
       isFeatured,
       tracksExpiry,
+      gstRateBps,
+      hsnCode: hsnCode || null,
       highlights: lines(highlights),
       tags: tags
         .split(",")
@@ -100,6 +109,8 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
       variants: variants.map((variant) => ({
         id: variant.id,
         sku: variant.sku,
+        barcode: variant.barcode.trim() || null,
+        unit: variant.unit,
         label: variant.label || "Default",
         attributes: parseAttributes(variant.attributes),
         mrp: rupeesToPaise(variant.mrp || "0"),
@@ -152,15 +163,24 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
                 <Field label="Label" htmlFor={`label-${index}`}>
                   <Input id={`label-${index}`} value={variant.label} onChange={(event) => updateVariant(index, { label: event.target.value })} />
                 </Field>
+                <Field label="Sold as" htmlFor={`unit-${index}`} hint={variant.unit === "WEIGHT" ? "Counter only. Prices per kg, stock in grams" : undefined}>
+                  <Select id={`unit-${index}`} value={variant.unit} onChange={(event) => updateVariant(index, { unit: event.target.value as SellUnit })}>
+                    <option value="PIECE">Pack / piece</option>
+                    <option value="WEIGHT">Loose, by weight</option>
+                  </Select>
+                </Field>
+                <Field label="Barcode" htmlFor={`barcode-${index}`} error={fieldErrors[`variants.${index}.barcode`]}>
+                  <Input id={`barcode-${index}`} value={variant.barcode} onChange={(event) => updateVariant(index, { barcode: event.target.value.trim() })} placeholder="Scan or type" />
+                </Field>
                 <div className="sm:col-span-2">
                   <Field label="Attributes" htmlFor={`attrs-${index}`} hint="e.g. Colour: Black, Size: M">
                     <Input id={`attrs-${index}`} value={variant.attributes} onChange={(event) => updateVariant(index, { attributes: event.target.value })} />
                   </Field>
                 </div>
-                <Field label="MRP (₹)" htmlFor={`mrp-${index}`} error={fieldErrors[`variants.${index}.mrp`]}>
+                <Field label={variant.unit === "WEIGHT" ? "MRP per kg (₹)" : "MRP (₹)"} htmlFor={`mrp-${index}`} error={fieldErrors[`variants.${index}.mrp`]}>
                   <Input id={`mrp-${index}`} inputMode="decimal" value={variant.mrp} onChange={(event) => updateVariant(index, { mrp: event.target.value })} required />
                 </Field>
-                <Field label="Price (₹)" htmlFor={`price-${index}`} error={fieldErrors[`variants.${index}.price`]}>
+                <Field label={variant.unit === "WEIGHT" ? "Price per kg (₹)" : "Price (₹)"} htmlFor={`price-${index}`} error={fieldErrors[`variants.${index}.price`]}>
                   <Input id={`price-${index}`} inputMode="decimal" value={variant.price} onChange={(event) => updateVariant(index, { price: event.target.value })} required />
                 </Field>
                 <Field label={variant.id ? "Stock" : "Opening stock"} htmlFor={`stock-${index}`} hint={variant.id ? "Change in Inventory" : undefined}>
@@ -225,6 +245,16 @@ export function ProductForm({ product, categories, brands }: { product: ProductD
             <Switch checked={isActive} onChange={setIsActive} label="Visible in the store" />
             <Switch checked={isFeatured} onChange={setIsFeatured} label="Featured on home" />
             <Switch checked={tracksExpiry} onChange={setTracksExpiry} label="Perishable: shops must enter an expiry date for every batch" />
+            <GstFields
+              rates={gstRates}
+              rateBps={gstRateBps}
+              hsnCode={hsnCode}
+              errors={fieldErrors}
+              onChange={(change) => {
+                if (change.rateBps !== undefined) setGstRateBps(change.rateBps);
+                if (change.hsnCode !== undefined) setHsnCode(change.hsnCode);
+              }}
+            />
           </div>
         </Card>
 

@@ -15,3 +15,27 @@ export async function nextNumber(db: Db, series: DocumentSeries, now = new Date(
   });
   return `${key}-${String(counter.value).padStart(6, "0")}`;
 }
+
+/** Indian financial year (1 April to 31 March, IST) as "2026-27". */
+export function financialYear(now = new Date()): string {
+  const ist = new Date(now.getTime() + 330 * 60_000);
+  const year = ist.getUTCMonth() >= 3 ? ist.getUTCFullYear() : ist.getUTCFullYear() - 1;
+  return `${year}-${String((year + 1) % 100).padStart(2, "0")}`;
+}
+
+/** The start of a shop's bill numbers: its chosen prefix, else its slug in capitals. */
+export function billPrefixOf(vendor: { slug: string; billPrefix: string | null }): string {
+  return vendor.billPrefix ?? (vendor.slug.replace(/[^a-z0-9]/gi, "").slice(0, 10).toUpperCase() || "BILL");
+}
+
+/**
+ * A shop's next counter bill number, sequential within the financial year as GST rules expect:
+ * SHARMA/2026-27/000123. A `series` (one per billing device, e.g. "C1") gets its own sequence
+ * so devices that bill offline never collide: SHARMA/2026-27/C1-000045.
+ */
+export async function nextBillNumber(db: Db, vendor: { id: string; slug: string; billPrefix: string | null }, series = "", now = new Date()): Promise<string> {
+  const fy = financialYear(now);
+  const key = `BILL:${vendor.id}:${fy}${series ? `:${series}` : ""}`;
+  const counter = await db.counter.upsert({ where: { key }, update: { value: { increment: 1 } }, create: { key, value: 1 } });
+  return `${billPrefixOf(vendor)}/${fy}/${series ? `${series}-` : ""}${String(counter.value).padStart(6, "0")}`;
+}

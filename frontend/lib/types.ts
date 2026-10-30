@@ -96,9 +96,14 @@ export type ProductRow = {
   totalStock: number;
 };
 
+/** PIECE sells by the pack; WEIGHT is loose goods sold by the gram at the counter, priced per kg. */
+export type SellUnit = "PIECE" | "WEIGHT";
+
 export type Variant = {
   id: string;
   sku: string;
+  barcode: string | null;
+  unit: SellUnit;
   label: string;
   attributes: Record<string, string>;
   mrp: number;
@@ -122,6 +127,9 @@ export type ProductDetail = {
   isFeatured: boolean;
   /** Perishable: every shop batch must carry an expiry date. */
   tracksExpiry: boolean;
+  /** Basis points (500 = 5%), GST included in prices. */
+  gstRateBps: number;
+  hsnCode: string | null;
   images: { id: string; url: string; alt: string | null }[];
   variants: Variant[];
 };
@@ -363,4 +371,6 @@ export type Settings = {
   referralEnabled: boolean;
   referralReferrerCoins: number;
   referralRefereeCoins: number;
+  /** GST rates products may use, in basis points. */
+  gstRatesBps: number[];
 };

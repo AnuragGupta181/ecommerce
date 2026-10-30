@@ -19,6 +19,8 @@ export const updateSettingsSchema = z
     referralEnabled: z.boolean(),
     referralReferrerCoins: z.number().int().min(0),
     referralRefereeCoins: z.number().int().min(0),
+    /** Allowed GST rates in basis points (500 = 5%). */
+    gstRatesBps: z.array(z.number().int().min(0).max(10_000)).min(1).max(12),
   })
   .partial();
 

@@ -27,10 +27,11 @@ export default function NewVendorProductPage() {
 }
 
 async function FormLoader() {
-  const [branches, tree, brands] = await Promise.all([
+  const [branches, tree, brands, settings] = await Promise.all([
     api.get<Branch[]>("/vendor/branches"),
     api.get<CategoryNode[]>("/categories"),
     api.get<{ id: string; name: string }[]>("/brands"),
+    api.get<{ gstRatesBps: number[] }>("/settings"),
   ]);
   // Products belong in leaf categories ("Grocery › Vegetables").
   const categories = tree.flatMap((parent) =>
@@ -41,6 +42,7 @@ async function FormLoader() {
       branches={branches.map((branch) => ({ id: branch.id, name: branch.name }))}
       categories={categories}
       brands={brands.map((brand) => ({ id: brand.id, name: brand.name }))}
+      gstRates={settings.gstRatesBps}
     />
   );
 }

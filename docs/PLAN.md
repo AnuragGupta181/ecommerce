@@ -310,6 +310,18 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [ ] Phase 6 (optional): suppliers and purchase entry, invoice photo, physical stock count, batch reports
 - [x] Docs: `DATABASE.md`, `API.md`, `MARKETPLACE.md` (allowlist widened in ADR 0004)
 
+## Phase 18 — Counter POS (ADR 0005)
+
+- [x] 1. Foundations: loose goods (`unit` WEIGHT, grams, per-kg prices, counter-only), GST rate/HSN with inclusive split, vendor GST scheme, financial-year bill numbers with device series, barcodes, bill extras; portal forms
+- [ ] 2. POS sell screen: scan/search, live weight pricing, park bills, line and bill discounts, extras, split cash/UPI with QR, round off, 80 mm GST bill
+- [ ] 3. POS stock in / stock out
+- [ ] 4. Coins at the counter
+- [ ] 5. Pickup orders
+- [ ] 6. Offline queue
+- [ ] 7. Records: POS dashboard, bills, cash closing, returns, GST report
+- [ ] 8. Staff PIN and limits, shelf labels, shortcuts
+- [ ] 9. Hardware: ESC/POS print, cash drawer, scale
+
 ## TODO
 
 - [x] **Redis (Upstash)**, ADR 0002:

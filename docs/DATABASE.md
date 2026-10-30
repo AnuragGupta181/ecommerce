@@ -54,8 +54,8 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `Address` | address book | `isDefault` (one per user, enforced in the service), `lat`/`lng` delivery point |
 | `Category` | 2-level tree | `parentId`, `sortOrder`, `isActive` |
 | `Brand` | — | `slug` unique |
-| `Product` | catalog item | `specs` JSON `[{label,value}]`, `highlights[]`, `tags[]`. Denormalised: `minPrice`, `minMrp`, `discountPercent` (cheapest active variant), `ratingAvg`, `ratingCount`, `soldCount`. `tracksExpiry`: perishable, every batch must carry an expiry date |
-| `ProductVariant` | catalog unit (SKU) | `mrp`, `price` are **reference** values; shop prices and stock live on listings. `stock` only matters for orders from before shops |
+| `Product` | catalog item | `specs` JSON `[{label,value}]`, `highlights[]`, `tags[]`. Denormalised: `minPrice`, `minMrp`, `discountPercent` (cheapest active variant), `ratingAvg`, `ratingCount`, `soldCount`. `tracksExpiry`: perishable, every batch must carry an expiry date. `gstRateBps` (prices include GST), `hsnCode?` |
+| `ProductVariant` | catalog unit (SKU) | `mrp`, `price` are **reference** values; shop prices and stock live on listings. `stock` only matters for orders from before shops. `barcode?` (printed EAN, unique), `unit` PIECE\|WEIGHT (WEIGHT = loose, counter-only: stock in grams, prices and costs per kg; [ADR 0005](adr/0005-counter-pos.md)) |
 | `StockMovement` | inventory audit | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN, signed `quantity`, `stockAfter`, `orderId?` |
 | `CartItem` | cart line | unique (`userId`, `variantId`), `branchId` (every line of a user's cart shares one shop) |
 | `WishlistItem` | — | PK (`userId`, `productId`) |
@@ -72,11 +72,11 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `Banner` | merchandising | `placement` HOME_CAROUSEL\|HOME_STRIP, `linkType` NONE\|PRODUCT\|CATEGORY\|SEARCH\|URL, window |
 | `Notification` | in-app inbox | `type` ORDER\|PROMO\|SYSTEM, `data` JSON (e.g. `orderId`), `readAt` |
 | `NotificationLog` | email/WhatsApp delivery log | `channel`, `recipientType`, `status` SENT\|FAILED\|SKIPPED, `error`. OTP bodies are redacted |
-| `Settings` | store config | fees, thresholds, coin rules, referral rules (`referralEnabled`, `referralReferrerCoins`, `referralRefereeCoins`), return window, payment toggles, admin contacts |
+| `Settings` | store config | fees, thresholds, coin rules, referral rules (`referralEnabled`, `referralReferrerCoins`, `referralRefereeCoins`), return window, payment toggles, admin contacts, `gstRatesBps[]` (allowed GST rates) |
 | `SearchTerm` | trending searches | `count` |
-| `Vendor` | a shop owner's business | `status` PENDING\|APPROVED\|REJECTED\|SUSPENDED, `commissionBps` (1000 = 10%), `subscriptionsEnabled`, `expiryAlertDays` (default 7: first warning before a batch expires), payout and ID-proof details |
+| `Vendor` | a shop owner's business | `status` PENDING\|APPROVED\|REJECTED\|SUSPENDED, `commissionBps` (1000 = 10%), `subscriptionsEnabled`, `expiryAlertDays` (default 7: first warning before a batch expires), `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED, `billPrefix?`, payout and ID-proof details |
 | `Branch` | a shop location | `vendorId`, `lat`/`lng`, `deliveryRadiusKm`, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove`, `opensAt`/`closesAt` (IST "HH:MM"), `isOnline`, `offlineMessage` |
-| `BranchVariantStock` | a **listing**: one shop selling one variant | `price`, `mrp`, `costPrice` (private), `offerPrice?` / `offerMrp?` / `offerQty` (the first sellable batch's terms when they differ from the listing's, denormalised by `branch-stock`), `stock`, `lowStockThreshold`, `isAvailable`; unique (`branchId`, `variantId`) |
+| `BranchVariantStock` | a **listing**: one shop selling one variant | `price`, `mrp`, `costPrice` (private), `offerPrice?` / `offerMrp?` / `offerQty` (the first sellable batch's terms when they differ from the listing's, denormalised by `branch-stock`), `barcode?` (shop's own code, unique per branch), `stock`, `lowStockThreshold`, `isAvailable`; unique (`branchId`, `variantId`) |
 | `BranchStockMovement` | listing stock log, one row per batch touched | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN\|SUBSCRIPTION\|COUNTER_SALE\|HOLD\|RELEASE\|EXPIRE\|WRITE_OFF\|RECALL, signed `quantity` (change to sellable stock), `stockAfter`, `batchId?`, `batchDelta?` (change to the batch's `qtyLeft`), `orderId?`, `subscriptionDeliveryId?`, `createdById` |
 | `StockBatch` | one delivery of a listing's goods ([ADR 0003](adr/0003-stock-batches.md)) | `batchNo?`, `mfgDate?`, `expiryDate?` (DATE, last sellable IST day), `costPrice?` (private), `mrp?` (printed on the batch), `salePrice?` (offer for this batch only, never above its MRP), `qtyReceived`, `qtyLeft` (CHECK ≥ 0), `status` ACTIVE\|ON_HOLD\|EXPIRED\|RECALLED, `supplier?`, `invoiceNo?`, `note?`, `receivedAt` |
 | `SubscriptionPlan` / `SubscriptionPlanPrice` | a vendor's recurring offer | plan: `listingId`, `quantityPerDelivery`, `slots[]`, `capacity`; price per `period` WEEKLY\|MONTHLY: `pricePerDelivery`, `deliveryFee`, `deliveryFeeMode` PER_DELIVERY\|PER_PERIOD |
@@ -84,7 +84,8 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `SubscriptionDelivery` | one drop | unique (`subscriptionId`, `date`), `status` SCHEDULED\|SKIPPED\|DELIVERED\|MISSED\|CANCELLED, `quantity` (listing units), `goodsAmount`, `deliveryFee`, `costTotal?` (batch cost of the units, set when marked Sent), `payoutId?` |
 | `SubscriptionPause` / `SubscriptionInstalment` / `SubscriptionPayment` | schedule and money | pause date range; instalment `dueDate` + `amount` (recomputed when the schedule changes); payment `receiptNumber` (`RCPT-…`), signed `amount` (negative = refund), `method` CASH\|UPI\|OTHER |
 | `Payout` | settlement with a vendor | `number` (`PAY-…`), period, counts, `grossAmount`, `commissionAmount`, `netAmount` (> 0 platform pays vendor), `status` PENDING\|PAID, `reference` |
-| `CounterSale` / `CounterSaleItem` | in-shop bill | `number` (`BILL-…`), `total`, `method`; items snapshot `price`, `costTotal` (exact batch cost), `costPrice` (per unit, display), `quantity` |
+| `VendorExtra` | bill add-on that is not stock (carry bag) | `name`, `price` (0 = FREE), `gstRateBps`, `hsnCode?`, `isActive`, `sortOrder` |
+| `CounterSale` / `CounterSaleItem` | in-shop bill | `number` (`PREFIX/2026-27/000123`, per shop and financial year; older bills `BILL-…`), `total`, `method`; items snapshot `price`, `costTotal` (exact batch cost), `costPrice` (per unit, display), `quantity` |
 | `Ticket` / `TicketMessage` | support | `number` (`TKT-…`), `category`, `level` MINOR (shop) \| MAJOR (platform), `status`, `orderId?`, `subscriptionId?`, `vendorId?`; messages with `authorRole` CUSTOMER\|VENDOR\|ADMIN\|SYSTEM |
 | `Conversation` / `ChatMessage` | customer ↔ shop chat | unique (`userId`, `vendorId`), unread counters per side; messages may reference an `orderId` |
 | `AuditLog` | who did what | `actorId`, `actorRole`, `vendorId`, `action` (e.g. `vendor.approve`, `stock.adjust`), `entity`, `entityId`, `data` JSON |

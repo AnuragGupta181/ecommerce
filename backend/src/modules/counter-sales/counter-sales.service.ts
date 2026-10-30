@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { nextNumber } from "../documents/numbering.js";
+import { nextBillNumber } from "../documents/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground } from "../../integrations/notify/index.js";
@@ -10,6 +10,7 @@ import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { batchCostTotal, unitCost } from "../branch-stock/fefo.js";
+import { amountFor } from "../pricing/pricing.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { optionalDayRange } from "../../shared/utils/day-range.js";
 
@@ -19,7 +20,8 @@ export const counterSaleSchema = z.object({
     .array(
       z.object({
         listingId: z.string().min(1),
-        quantity: z.number().int().min(1).max(10_000),
+        /** Pieces, or grams for loose goods. */
+        quantity: z.number().int().min(1).max(1_000_000),
         /** Override for a negotiated price at the counter; defaults to the listing price. */
         price: z.number().int().min(0).optional(),
       }),
@@ -48,7 +50,7 @@ export async function createCounterSale(vendorId: string, input: CounterSaleInpu
   const sale = await prisma.$transaction(async (tx) => {
     const listings = await tx.branchVariantStock.findMany({
       where: { id: { in: input.items.map((item) => item.listingId) }, branchId: input.branchId },
-      select: { id: true, price: true, variant: { select: { label: true, product: { select: { name: true } } } } },
+      select: { id: true, price: true, variant: { select: { label: true, unit: true, product: { select: { name: true } } } } },
     });
     const byId = new Map(listings.map((listing) => [listing.id, listing]));
     const lines = input.items.map((item) => {
@@ -57,16 +59,19 @@ export async function createCounterSale(vendorId: string, input: CounterSaleInpu
       const price = item.price ?? listing.price;
       return {
         listingId: listing.id,
+        unit: listing.variant.unit,
         productName: listing.variant.product.name,
         variantLabel: listing.variant.label,
         price,
         quantity: item.quantity,
-        lineTotal: price * item.quantity,
+        // Loose goods: quantity is grams and price is per kg.
+        lineTotal: amountFor(price, item.quantity, listing.variant.unit),
       };
     });
 
     // Stock leaves first so each line's cost comes from the batches it was taken from.
-    const number = await nextNumber(tx, "BILL");
+    const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { id: true, slug: true, billPrefix: true } });
+    const number = await nextBillNumber(tx, vendor);
     const items = [];
     for (const line of lines) {
       const change = await applyListingStockChange(tx, {
@@ -77,8 +82,9 @@ export async function createCounterSale(vendorId: string, input: CounterSaleInpu
         actorId: actor.id,
       });
       if (change?.crossedLow) lowStock.push(change);
-      const costTotal = batchCostTotal(change?.batches ?? []);
-      items.push({ ...line, costPrice: unitCost(costTotal, line.quantity), costTotal });
+      const { unit, ...item } = line;
+      const costTotal = batchCostTotal(change?.batches ?? [], unit);
+      items.push({ ...item, costPrice: unitCost(costTotal, line.quantity, unit), costTotal });
     }
 
     const created = await tx.counterSale.create({

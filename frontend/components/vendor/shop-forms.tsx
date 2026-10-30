@@ -2,16 +2,16 @@
 
 import { Pencil, Plus, UserPlus } from "lucide-react";
 import { useState } from "react";
-import { addStaff, saveBranch, saveShopProfile, setBranchOnline } from "@/app/vendor/(portal)/shop/actions";
+import { addStaff, deleteExtra, saveBranch, saveExtra, saveShopProfile, setBranchOnline } from "@/app/vendor/(portal)/shop/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ImagePicker } from "@/components/ui/image-picker";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
-import type { Branch, BranchInput, Vendor, VendorProfileInput } from "@/lib/marketplace-types";
+import type { Branch, BranchInput, GstScheme, Vendor, VendorExtra, VendorProfileInput } from "@/lib/marketplace-types";
 import { useAction } from "@/lib/use-action";
 
 const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
@@ -29,7 +29,9 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     payoutDetails: vendor.payoutDetails ?? "",
     subscriptionsEnabled: vendor.subscriptionsEnabled,
     expiryAlertDays: String(vendor.expiryAlertDays),
+    billPrefix: vendor.billPrefix ?? "",
   });
+  const [gstScheme, setGstScheme] = useState<GstScheme>(vendor.gstScheme);
   const { pending, fieldErrors, run } = useAction();
   const text = (key: Exclude<keyof typeof input, "subscriptionsEnabled">) => ({
     id: `shop-${key}`,
@@ -46,6 +48,8 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
       payoutUpi: blankToNull(input.payoutUpi),
       payoutDetails: blankToNull(input.payoutDetails),
       expiryAlertDays: Number(input.expiryAlertDays) || 7,
+      gstScheme,
+      billPrefix: blankToNull(input.billPrefix),
     };
     run(() => saveShopProfile(payload), { success: "Shop details saved" });
   }
@@ -80,6 +84,16 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
         </Field>
         <Field label="Bank details (optional)" htmlFor="shop-payoutDetails">
           <Input {...text("payoutDetails")} placeholder="A/c, IFSC" />
+        </Field>
+        <Field label="GST" htmlFor="shop-gstScheme" error={fieldErrors.gstScheme} hint={gstScheme === "REGULAR" ? "Bills are tax invoices with GST shown" : gstScheme === "COMPOSITION" ? "Bills are bills of supply, GST not shown" : "Plain bills"}>
+          <Select id="shop-gstScheme" value={gstScheme} disabled={!canEdit} onChange={(event) => setGstScheme(event.target.value as GstScheme)}>
+            <option value="REGULAR">Registered (regular GST)</option>
+            <option value="COMPOSITION">Composition scheme</option>
+            <option value="UNREGISTERED">Not registered</option>
+          </Select>
+        </Field>
+        <Field label="Bill number prefix" htmlFor="shop-billPrefix" error={fieldErrors.billPrefix} hint={`Bills look like ${(input.billPrefix || vendor.slug.replace(/[^a-z0-9]/gi, "").slice(0, 10)).toUpperCase()}/2026-27/000123`}>
+          <Input {...text("billPrefix")} placeholder="SHARMA" />
         </Field>
         <Field label="Warn me before expiry (days)" htmlFor="shop-expiryAlertDays" error={fieldErrors.expiryAlertDays} hint="First email this many days before a batch expires, then at 3 days, 1 day and the last day">
           <Input {...text("expiryAlertDays")} inputMode="numeric" />
@@ -352,3 +366,69 @@ export function AddStaffButton() {
     </>
   );
 }
+
+/** Bill add-ons that are not stock (carry bag, polythene). A price of 0 prints as FREE. */
+export function ExtrasCard({ extras, gstRates, canEdit }: { extras: VendorExtra[]; gstRates: number[]; canEdit: boolean }) {
+  const [draft, setDraft] = useState({ name: "", price: "", gstRateBps: gstRates[0] ?? 0 });
+  const save = useAction();
+  const remove = useAction();
+  return (
+    <Card title="Bill extras">
+      <div className="flex flex-col gap-4 p-5">
+        <p className="text-ink-700">Carry bags and other add-ons the counter can put on a bill with one click. Set the price to 0 to show it as FREE.</p>
+        {extras.length === 0 ? <p className="text-ink-500">No extras yet.</p> : null}
+        <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
+          {extras.map((extra) => (
+            <li key={extra.id} className="flex items-center justify-between gap-3 px-3 py-2">
+              <span>
+                <span className="font-semibold">{extra.name}</span>
+                <span className="text-ink-700"> · {extra.price === 0 ? "FREE" : `₹${paiseToRupees(extra.price)}`}</span>
+                {extra.gstRateBps ? <span className="text-xs text-ink-500"> · GST {extra.gstRateBps / 100}%</span> : null}
+              </span>
+              {canEdit ? (
+                <span className="flex items-center gap-2">
+                  <Switch checked={extra.isActive} onChange={(isActive) => save.run(() => saveExtra(extra.id, { isActive }))} label="Shown" />
+                  <Button size="sm" variant="ghost" pending={remove.pending} onClick={() => remove.run(() => deleteExtra(extra.id), { success: "Removed" })}>
+                    Remove
+                  </Button>
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {canEdit ? (
+          <div className="grid items-end gap-3 sm:grid-cols-4">
+            <Field label="Name" htmlFor="extra-name" error={save.fieldErrors.name}>
+              <Input id="extra-name" value={draft.name} placeholder="Cloth bag" onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+            </Field>
+            <Field label="Price (₹)" htmlFor="extra-price" error={save.fieldErrors.price}>
+              <Input id="extra-price" inputMode="decimal" value={draft.price} placeholder="0 = free" onChange={(event) => setDraft({ ...draft, price: event.target.value })} />
+            </Field>
+            <Field label="GST" htmlFor="extra-gst" error={save.fieldErrors.gstRateBps}>
+              <Select id="extra-gst" value={draft.gstRateBps} onChange={(event) => setDraft({ ...draft, gstRateBps: Number(event.target.value) })}>
+                {gstRates.map((rate) => (
+                  <option key={rate} value={rate}>
+                    {rate / 100}%
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Button
+              pending={save.pending}
+              disabled={draft.name.trim().length < 2}
+              onClick={() =>
+                save.run(() => saveExtra(null, { name: draft.name.trim(), price: rupeesToPaise(draft.price || "0"), gstRateBps: draft.gstRateBps }), {
+                  success: "Extra added",
+                  onSuccess: () => setDraft({ name: "", price: "", gstRateBps: gstRates[0] ?? 0 }),
+                })
+              }
+            >
+              <Plus size={14} /> Add
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+

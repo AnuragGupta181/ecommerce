@@ -86,7 +86,7 @@ export async function getCartCoupons(userId: string) {
 
 async function assertListingStock(branchId: string, variantId: string, quantity: number) {
   const listing = await prisma.branchVariantStock.findFirst({
-    where: { ...visibleListingWhere, branchId, variantId, variant: { isActive: true, product: { isActive: true } } },
+    where: { ...visibleListingWhere, branchId, variantId, variant: { unit: "PIECE", isActive: true, product: { isActive: true } } },
     select: { stock: true },
   });
   if (!listing) throw AppError.notFound("This item at this shop");

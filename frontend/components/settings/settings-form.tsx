@@ -21,6 +21,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     referralEnabled: settings.referralEnabled ?? true,
     referralReferrerCoins: String(settings.referralReferrerCoins ?? 50),
     referralRefereeCoins: String(settings.referralRefereeCoins ?? 25),
+    gstRatesBps: (settings.gstRatesBps ?? []).map((rate) => rate / 100).join(", "),
   });
   const { pending, fieldErrors, run } = useAction();
   type Form = typeof form;
@@ -42,6 +43,8 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           referralEnabled: Boolean(form.referralEnabled),
           referralReferrerCoins: Number(form.referralReferrerCoins) || 0,
           referralRefereeCoins: Number(form.referralRefereeCoins) || 0,
+          // "0, 5, 18, 40" → basis points; 0.25% stays exact.
+          gstRatesBps: [...new Set(form.gstRatesBps.split(",").map((part) => part.trim()).filter(Boolean).map((part) => Math.round(Number(part) * 100)))].filter((rate) => Number.isFinite(rate)),
         }),
       { success: "Settings saved" },
     );
@@ -91,6 +94,11 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           <Field label="Return window (days)" htmlFor="s-returnWindowDays" error={fieldErrors.returnWindowDays}>
             <Input {...text("returnWindowDays")} inputMode="numeric" />
           </Field>
+          <div className="sm:col-span-3">
+            <Field label="GST rates (%)" htmlFor="s-gstRatesBps" error={fieldErrors.gstRatesBps} hint="Comma separated, e.g. 0, 5, 18, 40. Products pick one of these.">
+              <Input {...text("gstRatesBps")} />
+            </Field>
+          </div>
         </div>
       </Card>
 

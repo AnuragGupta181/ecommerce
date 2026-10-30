@@ -1,3 +1,5 @@
+import { amountFor, UNIT_BASE, type SellUnitName } from "../pricing/pricing.js";
+
 /**
  * Pure batch maths for branch-stock.service.ts: which batches a sale takes from and where
  * returned units go. Dates are IST calendar days as YYYY-MM-DD strings.
@@ -62,18 +64,22 @@ export function planReturn(owed: BatchTake[], quantity: number): { puts: BatchTa
   return { puts, rest: remaining };
 }
 
-/** Exact cost of the units across their batches; null if any batch has no cost, since a partial sum would overstate profit. */
-export function batchCostTotal(splits: { quantity: number; costPrice: number | null }[]): number | null {
+/**
+ * Exact cost of the units across their batches; null if any batch has no cost, since a partial
+ * sum would overstate profit. Loose goods are costed per kg over grams.
+ */
+export function batchCostTotal(splits: { quantity: number; costPrice: number | null }[], unit: SellUnitName = "PIECE"): number | null {
   let total = 0;
   for (const split of splits) {
     if (split.costPrice === null) return null;
-    total += split.quantity * split.costPrice;
+    total += amountFor(split.costPrice, split.quantity, unit);
   }
   return total;
 }
 
-/** Cost per unit for display; reports use the exact total. */
-export const unitCost = (total: number | null, quantity: number) => (total === null || quantity === 0 ? null : Math.round(total / quantity));
+/** Cost per piece (or per kg for loose goods) for display; reports use the exact total. */
+export const unitCost = (total: number | null, quantity: number, unit: SellUnitName = "PIECE") =>
+  total === null || quantity === 0 ? null : Math.round((total * UNIT_BASE[unit]) / quantity);
 
 /** Whole days from `today` to the expiry day; 0 is the last day the goods may be sold. */
 export function daysUntil(expiryDate: string, today: string): number {

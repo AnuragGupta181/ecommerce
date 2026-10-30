@@ -119,7 +119,7 @@ export async function getProductDetail(slug: string, userId?: string, point: Poi
       },
       images: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, alt: true } },
       variants: {
-        where: { isActive: true },
+        where: { isActive: true, unit: "PIECE" },
         orderBy: [{ sortOrder: "asc" }, { price: "asc" }],
         select: { id: true, sku: true, label: true, attributes: true, mrp: true, price: true, stock: true },
       },

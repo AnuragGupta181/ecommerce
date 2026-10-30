@@ -157,7 +157,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/dashboard?days=30` | KPIs with % change, daily series, status breakdown, top products, recent orders |
-| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`) / create. `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
+| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`) / create. `gstRateBps` (one of settings `gstRatesBps`, else 422) and `hsnCode?`; variants take `barcode?` and `unit: PIECE\|WEIGHT` (WEIGHT is counter-only, priced per kg; a variant with shop stock cannot change unit). `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
 | GET/PATCH/DELETE | `/products/:id` | detail / update (variants upserted; stock **not** editable here) / delete (archives if ordered) |
 | GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive }` |
 | PATCH/DELETE | `/categories/:id` | delete blocked while it has products or children |
@@ -246,13 +246,13 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 
 | Method | Path | Notes |
 |---|---|---|
-| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning) |
+| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning; `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED; `billPrefix` 2-10 letters/digits for bill numbers) |
 | GET | `/profile/dashboard?days=` | today's to-dos, period sales and earnings, stock, unread chats, open tickets, series |
 | GET / POST / DELETE | `/staff`, `/staff/:id` | staff logins (owner only) |
 | GET / POST / PATCH | `/branches`, `/branches/:id` | location, hours (`opensAt`/`closesAt`), radius, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove` |
 | PATCH | `/branches/:id/online` | `{ isOnline, reason?, offlineMessage? }` |
 | GET | `/listings?branchId=&categoryId=&status=&sort=name\|stock&q=` | own stock with cost prices. Each row has `offer: { price, mrp, quantity } \| null` when a batch with its own price is next to sell |
-| GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary / catalog search to list existing products |
+| GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary (`totalUnits` packs, `looseGrams` loose goods, `heldUnits`, `stockValue`) / catalog search to list existing products |
 | POST / PATCH / DELETE | `/listings`, `/listings/:id` | `{ branchId, variantId, price, mrp, costPrice?, stock, lowStockThreshold, isAvailable }`. A PATCH of `price`/`mrp` is 400 if any batch on sale without its own offer would then sell above its printed MRP (the message names the batch) |
 | POST | `/listings/:id/adjust` | `{ mode: IN \| OUT \| SET, quantity, reason }` (manual change, logged). IN adds a new batch at the listing's cost; OUT takes first expiry first |
 | GET | `/listings/:id/movements` | every change: SALE, CANCEL, RETURN, SUBSCRIPTION, COUNTER_SALE, IN, OUT, SET, HOLD, RELEASE. One row per batch touched, with `batchId` and `batchDelta` |
@@ -269,7 +269,8 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |
 | CRUD | `/riders`, `/riders/:id`; POST `/riders/:id/link` | own delivery partners |
-| GET / POST | `/counter-sales`, `/counter-sales/:id` | in-shop bills; stock leaves like an online order |
+| GET / POST | `/counter-sales`, `/counter-sales/:id` | in-shop bills; stock leaves like an online order. Loose goods: `quantity` in grams, price per kg. Numbers are `PREFIX/2026-27/000123` |
+| GET / POST / PATCH / DELETE | `/extras`, `/extras/:id` | bill add-ons `{ name, price (0 = FREE), gstRateBps, hsnCode?, isActive, sortOrder }`; `gstRateBps` must be in settings |
 | GET / POST | `/messages…` | the chat endpoints from the shop's side |
 | GET / POST / PATCH / DELETE | `/plans`, `/plans/:id` | `{ listingId, name, quantityPerDelivery, slots[], capacity?, prices: [{ period, pricePerDelivery, deliveryFee, deliveryFeeMode: PER_DELIVERY \| PER_PERIOD }] }` |
 | GET | `/subscriptions`, `/subscriptions/:id` | subscribers with balance / detail with ledger |

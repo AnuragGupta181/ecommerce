@@ -38,10 +38,16 @@ export const suggestionsQuery = z.object({ q: z.string().trim().min(1).max(100) 
 
 const paise = z.number().int().min(0);
 
+export const barcodeSchema = z.string().trim().regex(/^[A-Za-z0-9-]{4,32}$/, "Barcode is 4 to 32 letters or digits");
+
 export const variantInputSchema = z
   .object({
     id: z.string().optional(),
     sku: z.string().trim().min(1).max(64),
+    /** EAN/UPC printed on the pack. */
+    barcode: barcodeSchema.nullish(),
+    /** WEIGHT: loose goods sold by the gram at the counter; prices are per kg. */
+    unit: z.enum(["PIECE", "WEIGHT"]).default("PIECE"),
     label: z.string().trim().min(1).max(60).default("Default"),
     attributes: z.record(z.string(), z.string()).default({}),
     mrp: paise.min(1),
@@ -69,6 +75,9 @@ export const productInputSchema = z.object({
   isFeatured: z.boolean().default(false),
   /** Perishable: every batch must carry an expiry date. */
   tracksExpiry: z.boolean().default(false),
+  /** Basis points (500 = 5%), one of Settings.gstRatesBps. Prices include it. */
+  gstRateBps: z.number().int().min(0).max(10_000).default(0),
+  hsnCode: z.string().trim().regex(/^\d{4,8}$/, "HSN is 4 to 8 digits").nullish(),
   images: z
     .array(z.object({ url: z.string().trim().min(1), alt: z.string().trim().max(160).nullish() }))
     .max(10)

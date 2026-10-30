@@ -30,6 +30,7 @@ import { adminAuditRouter } from "./modules/audit/audit.routes.js";
 import { adminBranchesRouter, branchesRouter, vendorBranchesRouter } from "./modules/branches/branch.routes.js";
 import { chatRouter, vendorChatRouter } from "./modules/chat/chat.routes.js";
 import { vendorCounterSalesRouter } from "./modules/counter-sales/counter-sales.routes.js";
+import { vendorExtrasRouter } from "./modules/extras/extras.routes.js";
 import { adminInventoryRouter, offersRouter, vendorListingsRouter, vendorProductsRouter } from "./modules/listings/listings.routes.js";
 import { cronRouter } from "./modules/cron/cron.routes.js";
 import {
@@ -88,6 +89,7 @@ vendor.use("/products", vendorProductsRouter);
 vendor.use("/orders", vendorOrdersRouter);
 vendor.use("/riders", vendorRidersRouter);
 vendor.use("/counter-sales", vendorCounterSalesRouter);
+vendor.use("/extras", vendorExtrasRouter);
 vendor.use("/messages", vendorChatRouter);
 vendor.use("/plans", vendorPlansRouter);
 vendor.use("/subscriptions", vendorSubscriptionsRouter);

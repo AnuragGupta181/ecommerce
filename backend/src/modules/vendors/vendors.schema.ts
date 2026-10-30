@@ -28,6 +28,9 @@ export const vendorProfileSchema = z.object({
   payoutDetails: z.string().trim().max(500).nullish(),
   /** First warning this many days before a batch expires. No default, so a partial update never resets it. */
   expiryAlertDays: z.number().int().min(1).max(90).optional(),
+  gstScheme: z.enum(["REGULAR", "COMPOSITION", "UNREGISTERED"]).optional(),
+  /** Start of bill numbers, e.g. SHARMA → SHARMA/2026-27/000123. */
+  billPrefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,10}$/, "2 to 10 letters or digits").nullish(),
 });
 
 /** Public signup: the owner login, the shop and its first branch. Starts PENDING. */
