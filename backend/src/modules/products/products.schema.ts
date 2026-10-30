@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 
 const csv = z
@@ -66,8 +67,8 @@ export const productInputSchema = z.object({
   brandId: z.string().min(1).nullish(),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
-  /** Perishable: every batch must carry an expiry date. No default, so a partial update never resets it. */
-  tracksExpiry: z.boolean().optional(),
+  /** Perishable: every batch must carry an expiry date. */
+  tracksExpiry: z.boolean().default(false),
   images: z
     .array(z.object({ url: z.string().trim().min(1), alt: z.string().trim().max(160).nullish() }))
     .max(10)
@@ -81,7 +82,7 @@ export const productInputSchema = z.object({
     }),
 });
 
-export const productUpdateSchema = productInputSchema.partial();
+export const productUpdateSchema = patchOf(productInputSchema);
 
 export const adminProductListQuery = paginationQuery.extend({
   q: z.string().trim().max(100).optional(),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use 24-hour HH:MM");
 
@@ -22,7 +23,7 @@ export const branchInputSchema = z.object({
   offlineMessage: z.string().trim().max(200).nullish(),
 });
 
-export const branchUpdateSchema = branchInputSchema.partial().extend({ isActive: z.boolean().optional() });
+export const branchUpdateSchema = patchOf(branchInputSchema).extend({ isActive: z.boolean().optional() });
 
 export const setOnlineSchema = z.object({
   isOnline: z.boolean(),

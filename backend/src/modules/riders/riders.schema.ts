@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { phoneSchema } from "../auth/auth.schema.js";
 
@@ -18,7 +19,7 @@ export const riderInputSchema = z.object({
   vendorId: z.string().min(1).nullish(),
 });
 
-export const riderUpdateSchema = riderInputSchema.partial();
+export const riderUpdateSchema = patchOf(riderInputSchema);
 
 export const riderListQuery = paginationQuery.extend({
   q: z.string().trim().max(100).optional(),

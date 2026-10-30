@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { productInputSchema, variantInputSchema } from "../products/products.schema.js";
 
@@ -39,7 +40,7 @@ export const vendorProductSchema = productInputSchema.extend({
     .max(50),
 });
 
-export const vendorProductUpdateSchema = productInputSchema.omit({ variants: true }).partial();
+export const vendorProductUpdateSchema = patchOf(productInputSchema.omit({ variants: true }));
 
 export const catalogSearchQuery = paginationQuery.extend({
   q: z.string().trim().min(1).max(100),

@@ -305,7 +305,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] Phase 3: batch offer price (`salePrice`) in `pricing.ts`, quote tiers and one order line per price, listing offer shown in offers and catalog price, listing price checked against batch MRP, app shows the split and the limited offer (no cache change needed: prices are never cached, ADR 0002)
 - [ ] Later: counter bills default to the batch price instead of the listing price
 - [x] Phase 4: daily expiry job (mark `EXPIRED`, near-expiry alerts at window / 3 / 1 / 0 days), write-off with loss at cost, recall with affected orders, `Product.tracksExpiry`, `Vendor.expiryAlertDays`, report write-off rows
-- [ ] Bug: `productUpdateSchema = productInputSchema.partial()` keeps Zod defaults, so a PATCH without `isActive`/`isFeatured` resets them (Zod 4)
+- [x] Bug: Zod 4 `.partial()` kept field defaults, so a PATCH without `isActive`/`isFeatured`/`images`/`tags`… reset or wiped them. Every PATCH schema now uses `patchOf()` (`shared/utils/patch-schema.ts`)
 - [ ] Phase 5: portal batch screens (receive, hold, release, expiring soon) and app badges (portal movement type already knows `HOLD` / `RELEASE`)
 - [ ] Phase 6 (optional): suppliers and purchase entry, invoice photo, physical stock count, batch reports
 - [x] Docs: `DATABASE.md`, `API.md`, `MARKETPLACE.md` (allowlist widened in ADR 0004)

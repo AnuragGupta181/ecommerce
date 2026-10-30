@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 
 const bannerBase = z.object({
   title: z.string().trim().min(2).max(80),
@@ -22,7 +23,7 @@ const linkRule = (banner: BannerShape, ctx: z.RefinementCtx) => {
 };
 
 export const bannerInputSchema = bannerBase.superRefine(linkRule);
-export const bannerUpdateSchema = bannerBase.partial().superRefine(linkRule);
+export const bannerUpdateSchema = patchOf(bannerBase).superRefine(linkRule);
 
 export type BannerInput = z.infer<typeof bannerInputSchema>;
 export type BannerUpdate = z.infer<typeof bannerUpdateSchema>;

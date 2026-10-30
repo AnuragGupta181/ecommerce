@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { passwordSchema, phoneSchema } from "../auth/auth.schema.js";
 import { branchInputSchema } from "../branches/branch.schema.js";
@@ -42,7 +43,7 @@ export const adminCreateVendorSchema = vendorSignupSchema.extend({
   subscriptionsEnabled: z.boolean().default(false),
 });
 
-export const vendorProfileUpdateSchema = vendorProfileSchema.partial().extend({
+export const vendorProfileUpdateSchema = patchOf(vendorProfileSchema).extend({
   subscriptionsEnabled: z.boolean().optional(),
 });
 

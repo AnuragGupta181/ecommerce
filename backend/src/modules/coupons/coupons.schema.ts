@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 
 export const couponCodeSchema = z
@@ -34,7 +35,7 @@ const couponRules = (coupon: CouponShape, ctx: z.RefinementCtx) => {
 };
 
 export const couponInputSchema = couponBase.superRefine(couponRules);
-export const couponUpdateSchema = couponBase.partial().superRefine(couponRules);
+export const couponUpdateSchema = patchOf(couponBase).superRefine(couponRules);
 
 export const adminCouponListQuery = paginationQuery.extend({
   q: z.string().trim().optional(),

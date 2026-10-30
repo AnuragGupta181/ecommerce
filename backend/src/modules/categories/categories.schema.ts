@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 
 export const categoryInputSchema = z.object({
   name: z.string().trim().min(2).max(60),
@@ -9,7 +10,7 @@ export const categoryInputSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-export const categoryUpdateSchema = categoryInputSchema.partial();
+export const categoryUpdateSchema = patchOf(categoryInputSchema);
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type CategoryUpdate = z.infer<typeof categoryUpdateSchema>;

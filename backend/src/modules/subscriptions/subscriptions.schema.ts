@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { isIsoDate } from "../pricing/subscription.js";
 
@@ -29,7 +30,7 @@ export const planInputSchema = z.object({
     .refine((rows) => new Set(rows.map((row) => row.period)).size === rows.length, "One price per period"),
 });
 
-export const planUpdateSchema = planInputSchema.partial();
+export const planUpdateSchema = patchOf(planInputSchema);
 
 export const subscribeSchema = z.object({
   planId: z.string().min(1),

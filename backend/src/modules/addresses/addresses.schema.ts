@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { patchOf } from "../../shared/utils/patch-schema.js";
 import { phoneSchema } from "../auth/auth.schema.js";
 
 export const addressInputSchema = z.object({
@@ -17,7 +18,7 @@ export const addressInputSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
-export const addressUpdateSchema = addressInputSchema.partial();
+export const addressUpdateSchema = patchOf(addressInputSchema);
 
 export type AddressInput = z.infer<typeof addressInputSchema>;
 export type AddressUpdate = z.infer<typeof addressUpdateSchema>;

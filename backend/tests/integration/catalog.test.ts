@@ -92,6 +92,21 @@ describe("catalog admin + public browsing", () => {
     expect(suggestions.body.data.products.length).toBeGreaterThan(0);
   });
 
+  it("keeps every field a PATCH leaves out", async () => {
+    // Regression: Zod 4 partial schemas filled defaults, so renaming a product wiped its
+    // images, highlights and tags and reset isFeatured.
+    const created = (await api().post("/api/v1/admin/products").set(admin.auth).send(productBody({ isFeatured: true, tracksExpiry: true }))).body.data;
+    const res = await api().patch(`/api/v1/admin/products/${created.id}`).set(admin.auth).send({ name: unique("Renamed Earbuds ") });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ description: "Great sound", highlights: ["20h battery"], tags: ["audio"], isFeatured: true, isActive: true, tracksExpiry: true });
+    expect(res.body.data.images).toHaveLength(1);
+
+    const hidden = await api().patch(`/api/v1/admin/products/${created.id}`).set(admin.auth).send({ isActive: false });
+    const renamed = await api().patch(`/api/v1/admin/products/${created.id}`).set(admin.auth).send({ name: unique("Hidden Earbuds ") });
+    expect(hidden.body.data.isActive).toBe(false);
+    expect(renamed.body.data.isActive).toBe(false);
+  });
+
   it("updates variants, keeps stock untouched and recomputes price", async () => {
     const created = (await api().post("/api/v1/admin/products").set(admin.auth).send(productBody())).body.data;
     const [black] = created.variants;
