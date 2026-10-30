@@ -4,7 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../lib/prisma.js";
-import { createInAppNotification, inBackground, sendNotice } from "../../services/notify/index.js";
+import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";

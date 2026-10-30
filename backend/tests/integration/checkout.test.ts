@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../src/lib/prisma.js";
-import { flushNotifications } from "../../src/services/notify/index.js";
+import { flushNotifications } from "../../src/integrations/notify/index.js";
 import { api, createUserSession, createVendorSession, listAtShop, TEST_POINT, unique } from "../helpers.js";
 
 type Session = Awaited<ReturnType<typeof createUserSession>>;

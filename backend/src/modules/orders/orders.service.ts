@@ -3,7 +3,7 @@ import { randomDigits } from "../../shared/utils/crypto.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../lib/prisma.js";
-import { inBackground, notifyOrderPlaced } from "../../services/notify/index.js";
+import { inBackground, notifyOrderPlaced } from "../../integrations/notify/index.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";
 import { buildQuote, loadLines, loadShop, type RequestedLine } from "../cart/quote.js";

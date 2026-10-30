@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { sha256 } from "../../src/shared/utils/crypto.js";
 import { prisma } from "../../src/lib/prisma.js";
-import { flushNotifications } from "../../src/services/notify/index.js";
+import { flushNotifications } from "../../src/integrations/notify/index.js";
 import { api, createUserSession, unique } from "../helpers.js";
 
 afterAll(() => prisma.$disconnect());

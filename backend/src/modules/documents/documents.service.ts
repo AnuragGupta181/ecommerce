@@ -5,7 +5,7 @@ import { prisma } from "../../lib/prisma.js";
 import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";
-import { dateText, PdfWriter, rs } from "./pdf.js";
+import { dateText, PdfWriter, rs } from "../../integrations/pdf/pdf.js";
 
 export type DocumentKind = "invoice" | "statement" | "receipt" | "payout" | "bill";
 /** Who is asking: limits every document to the people it belongs to. */
