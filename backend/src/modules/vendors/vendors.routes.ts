@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser, requireVendorId } from "../../lib/http.js";
-import { adminOnly, optionalAuth, vendorOnly } from "../../middleware/auth.js";
-import { authLimiter } from "../../middleware/rate-limit.js";
+import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
+import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
+import { authLimiter } from "../../shared/middleware/rate-limit.js";
 import { requestPoint } from "../geo/geo.js";
 import {
   adminCreateVendorSchema,

@@ -1,4 +1,4 @@
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../lib/prisma.js";
 import { listCouponsForUser } from "../coupons/coupons.service.js";
 import { customerPoint } from "../geo/customer-point.js";

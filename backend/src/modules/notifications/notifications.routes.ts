@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { paginationQuery } from "../../lib/pagination.js";
-import { adminOnly, authenticate } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
+import { adminOnly, authenticate } from "../../shared/middleware/auth.js";
 import * as service from "./notifications.service.js";
 
 export const notificationsRouter = Router();

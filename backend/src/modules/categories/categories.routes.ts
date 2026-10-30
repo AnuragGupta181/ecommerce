@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, publicCache } from "../../lib/http.js";
-import { adminOnly } from "../../middleware/auth.js";
+import { idParam, ok, publicCache } from "../../shared/http/http.js";
+import { adminOnly } from "../../shared/middleware/auth.js";
 import { categoryInputSchema, categoryUpdateSchema } from "./categories.schema.js";
 import * as service from "./categories.service.js";
 

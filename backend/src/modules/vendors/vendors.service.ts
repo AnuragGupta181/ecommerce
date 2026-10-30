@@ -1,12 +1,12 @@
 import type { Prisma, VendorStatus } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
-import { pageMeta, toSkipTake } from "../../lib/pagination.js";
-import { hashPassword } from "../../lib/password.js";
-import { toE164 } from "../../lib/phone.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
+import { hashPassword } from "../../shared/utils/password.js";
+import { toE164 } from "../../shared/utils/phone.js";
 import { prisma, type Db } from "../../lib/prisma.js";
-import { slugify } from "../../lib/slug.js";
-import { uniqueSlug } from "../../lib/unique-slug.js";
+import { slugify } from "../../shared/utils/slug.js";
+import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { inBackground, sendNotice } from "../../services/notify/index.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { createBranchFor } from "../branches/branch.service.js";

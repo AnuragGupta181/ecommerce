@@ -1,5 +1,5 @@
 import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../lib/prisma.js";
 import { inBackground, notifyOrderStatus } from "../../services/notify/index.js";
 import { changeCoins } from "../coins/coins.service.js";

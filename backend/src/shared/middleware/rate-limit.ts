@@ -1,5 +1,5 @@
 import { rateLimit } from "express-rate-limit";
-import { isTest } from "../config/env.js";
+import { isTest } from "../../config/env.js";
 
 const rateLimited = { error: { code: "RATE_LIMITED", message: "Too many requests, try again later" } };
 

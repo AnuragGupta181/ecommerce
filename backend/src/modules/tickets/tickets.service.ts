@@ -1,8 +1,8 @@
 import type { MessageAuthor, Prisma, TicketStatus } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
-import { AppError } from "../../lib/errors.js";
+import { AppError } from "../../shared/errors/app-error.js";
 import { nextNumber } from "../../lib/numbering.js";
-import { pageMeta, toSkipTake, type PaginationQuery } from "../../lib/pagination.js";
+import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../lib/prisma.js";
 import { createInAppNotification, inBackground, sendNotice } from "../../services/notify/index.js";
 import { getSettings } from "../settings/settings.service.js";

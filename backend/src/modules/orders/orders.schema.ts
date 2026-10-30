@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 import { couponCodeSchema } from "../coupons/coupons.schema.js";
 import { MAX_QTY_PER_LINE } from "../cart/quote.js";
-import { optionalDayRange } from "../../lib/day-range.js";
+import { optionalDayRange } from "../../shared/utils/day-range.js";
 
 const orderStatus = z.enum([
   "PLACED",

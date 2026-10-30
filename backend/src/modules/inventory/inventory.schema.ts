@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 
 export const adjustStockSchema = z.object({
   mode: z.enum(["IN", "OUT", "SET"]),

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { adminOnly } from "../../middleware/auth.js";
+import { adminOnly } from "../../shared/middleware/auth.js";
 import * as controller from "./settings.controller.js";
 
 export const settingsRouter = Router();

@@ -1,7 +1,7 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
-import { env } from "../config/env.js";
-import type { Role } from "../generated/prisma/enums.js";
-import { AppError } from "./errors.js";
+import { env } from "../../config/env.js";
+import type { Role } from "../../generated/prisma/enums.js";
+import { AppError } from "../errors/app-error.js";
 
 /** `vid`: the vendor a VENDOR user works for; `sa`: super admin. */
 export type AccessPayload = { sub: string; role: Role; vid?: string; sa?: boolean };

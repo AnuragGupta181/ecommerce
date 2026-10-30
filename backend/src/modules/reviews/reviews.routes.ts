@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { adminOnly, authenticate } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { adminOnly, authenticate } from "../../shared/middleware/auth.js";
 import { adminReviewListQuery, productReviewQuery, reviewInputSchema } from "./reviews.schema.js";
 import * as service from "./reviews.service.js";
 

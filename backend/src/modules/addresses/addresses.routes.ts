@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { authenticate } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { authenticate } from "../../shared/middleware/auth.js";
 import { addressInputSchema, addressUpdateSchema } from "./addresses.schema.js";
 import * as service from "./addresses.service.js";
 

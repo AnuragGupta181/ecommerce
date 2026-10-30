@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireUser } from "../../lib/http.js";
-import { superAdminOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireUser } from "../../shared/http/http.js";
+import { superAdminOnly } from "../../shared/middleware/auth.js";
 import { adminInputSchema, createAdmin, listAdmins, removeAdmin, restoreAdmin } from "./admins.service.js";
 
 const actorOf = (req: Request) => {

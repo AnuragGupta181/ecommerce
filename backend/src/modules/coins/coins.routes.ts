@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
-import { ok, requireUser } from "../../lib/http.js";
-import { paginationQuery } from "../../lib/pagination.js";
-import { authenticate } from "../../middleware/auth.js";
+import { ok, requireUser } from "../../shared/http/http.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
+import { authenticate } from "../../shared/middleware/auth.js";
 import * as service from "./coins.service.js";
 
 export const coinsRouter = Router();

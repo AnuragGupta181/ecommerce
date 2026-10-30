@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery } from "../../lib/pagination.js";
+import { paginationQuery } from "../../shared/utils/pagination.js";
 import { isIsoDate } from "../pricing/subscription.js";
 
 const isoDate = z.string().refine(isIsoDate, "Use a YYYY-MM-DD date");

@@ -1,10 +1,10 @@
 import { env } from "../../config/env.js";
 import type { User } from "../../generated/prisma/client.js";
-import { randomDigits, randomToken, sha256 } from "../../lib/crypto.js";
-import { AppError } from "../../lib/errors.js";
-import { signAccessToken } from "../../lib/jwt.js";
-import { hashPassword, verifyPassword } from "../../lib/password.js";
-import { toE164 } from "../../lib/phone.js";
+import { randomDigits, randomToken, sha256 } from "../../shared/utils/crypto.js";
+import { AppError } from "../../shared/errors/app-error.js";
+import { signAccessToken } from "../../shared/utils/jwt.js";
+import { hashPassword, verifyPassword } from "../../shared/utils/password.js";
+import { toE164 } from "../../shared/utils/phone.js";
 import { prisma } from "../../lib/prisma.js";
 import { ensureUniqueReferralCode } from "../../lib/referral-code.js";
 import { inBackground, sendPasswordResetOtp } from "../../services/notify/index.js";

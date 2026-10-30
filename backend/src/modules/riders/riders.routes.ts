@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
-import { idParam, ok, requireVendorId } from "../../lib/http.js";
-import { adminOnly, vendorOnly } from "../../middleware/auth.js";
+import { idParam, ok, requireVendorId } from "../../shared/http/http.js";
+import { adminOnly, vendorOnly } from "../../shared/middleware/auth.js";
 import { riderInputSchema, riderListQuery, riderUpdateSchema } from "./riders.schema.js";
 import * as service from "./riders.service.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
