@@ -8,7 +8,8 @@
       ".cursor/hooks.json",
       "AGENTS.md",
       "docs/PROJECT-CONTEXT.md",
-      "docs/adr/**"
+      "docs/adr/**",
+      ".github/workflows/**"
     ],
     "deny": [
       ".env",

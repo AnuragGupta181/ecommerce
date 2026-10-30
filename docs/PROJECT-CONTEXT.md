@@ -60,6 +60,7 @@ Current write allowlist:
 | `AGENTS.md` |
 | `docs/PROJECT-CONTEXT.md` |
 | `docs/adr/**` |
+| `.github/workflows/**` (added in step 3, owner approved CI work) |
 
 Everything else is blocked, including `frontend/`, `mobile/`, `docs/PLAN.md` and other docs, root config and CI files.
 Delete is blocked for every path. `.env` files are never writable (`.env.example` is).

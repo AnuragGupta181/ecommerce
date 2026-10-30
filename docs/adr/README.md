@@ -54,4 +54,5 @@ What we will do. One short paragraph.
 
 | No. | Title | Status |
 |---|---|---|
-| none yet | | |
+| [0001](0001-backend-feature-structure.md) | Backend feature-based structure | Proposed |
+| [0002](0002-step-2-baseline-report.md) | Step 2 baseline report | Accepted |
