@@ -165,6 +165,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/inventory?vendorId=&branchId=&categoryId=&status=all\|in\|low\|out&sort=name\|stock&q=` | **read-only** shop stock (no cost prices); stock belongs to vendors. `sort` defaults to `name`; `stock` lists lowest first. A parent `categoryId` includes its sub-categories |
 | GET | `/inventory/summary?vendorId=&branchId=` | `{ lowStock, outOfStock, totalUnits, stockValue }` |
 | GET | `/inventory/listings/:id/movements` | stock log of one listing |
+| GET | `/inventory/listings/:id/batches?include=open\|all` | a listing's batches in sell order, **without** cost prices |
 | GET | `/orders?q=&status=&riderId=&vendorId=&branchId=&from=&to=` | includes `vendor`, `branch` |
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
 | GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `whatsappLinks`, `notificationLogs` |
@@ -252,8 +253,12 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/listings?branchId=&categoryId=&status=&sort=name\|stock&q=` | own stock with cost prices |
 | GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary / catalog search to list existing products |
 | POST / PATCH / DELETE | `/listings`, `/listings/:id` | `{ branchId, variantId, price, mrp, costPrice?, stock, lowStockThreshold, isAvailable }` |
-| POST | `/listings/:id/adjust` | `{ mode: IN \| OUT \| SET, quantity, reason }` (manual change, logged) |
-| GET | `/listings/:id/movements` | every change: SALE, CANCEL, RETURN, SUBSCRIPTION, COUNTER_SALE, IN, OUT, SET |
+| POST | `/listings/:id/adjust` | `{ mode: IN \| OUT \| SET, quantity, reason }` (manual change, logged). IN adds a new batch at the listing's cost; OUT takes first expiry first |
+| GET | `/listings/:id/movements` | every change: SALE, CANCEL, RETURN, SUBSCRIPTION, COUNTER_SALE, IN, OUT, SET, HOLD, RELEASE. One row per batch touched, with `batchId` and `batchDelta` |
+| GET | `/listings/:id/batches?include=open\|all` | batches in the order they sell: on sale (first expiry first), then on hold, then expired or recalled; `open` (default) hides empty ones |
+| POST | `/listings/:id/batches` | receive goods `{ quantity, batchNo?, mfgDate?, expiryDate?, costPrice?, mrp?, supplier?, invoiceNo?, note?, hold? }` (dates `YYYY-MM-DD`) → 201 `{ batch, stock }`. 400 if already expired, or if `mrp` is below the listing price and `hold` is false. `costPrice` defaults to the listing's |
+| POST | `/listings/:id/batches/:batchId/hold` | take an ACTIVE batch off sale; it stays counted → `{ batch, stock }` |
+| POST | `/listings/:id/batches/:batchId/release` | put an ON_HOLD batch on sale → `{ batch, stock }`. 400 if expired or its MRP is below the listing price |
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |

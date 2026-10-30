@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/auth.js";
-import { listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
+import { batchListQuery, batchParams, batchReceiveSchema, listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
 import * as stock from "../branch-stock/branch-stock.service.js";
 import { requestPoint } from "../geo/geo.js";
 import { catalogSearchQuery, listingCreateSchema, listingUpdateSchema, offersQuery, vendorProductSchema, vendorProductUpdateSchema } from "./listings.schema.js";
@@ -67,6 +67,26 @@ vendorListingsRouter.get("/:id/movements", async (req: Request, res: Response) =
   res.json(ok(items, meta));
 });
 
+vendorListingsRouter.get("/:id/batches", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await stock.listBatches({ vendorId: requireVendorId(req) }, id, batchListQuery.parse(req.query), { includeCost: true })));
+});
+
+vendorListingsRouter.post("/:id/batches", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.status(201).json(ok(await stock.receiveBatch(requireVendorId(req), id, batchReceiveSchema.parse(req.body), actorOf(req))));
+});
+
+vendorListingsRouter.post("/:id/batches/:batchId/hold", async (req: Request, res: Response) => {
+  const { id, batchId } = batchParams.parse(req.params);
+  res.json(ok(await stock.setBatchHold(requireVendorId(req), id, batchId, true, actorOf(req))));
+});
+
+vendorListingsRouter.post("/:id/batches/:batchId/release", async (req: Request, res: Response) => {
+  const { id, batchId } = batchParams.parse(req.params);
+  res.json(ok(await stock.setBatchHold(requireVendorId(req), id, batchId, false, actorOf(req))));
+});
+
 /** Vendor portal: /vendor/products (catalog products the shop created itself) */
 export const vendorProductsRouter = Router();
 vendorProductsRouter.use(vendorOnly);
@@ -105,4 +125,9 @@ adminInventoryRouter.get("/listings/:id/movements", async (req: Request, res: Re
   const { id } = idParam.parse(req.params);
   const { items, meta } = await stock.listListingMovements({}, id, paginationQuery.parse(req.query));
   res.json(ok(items, meta));
+});
+
+adminInventoryRouter.get("/listings/:id/batches", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await stock.listBatches({}, id, batchListQuery.parse(req.query), { includeCost: false })));
 });

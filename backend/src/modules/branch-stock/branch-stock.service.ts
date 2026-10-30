@@ -5,50 +5,124 @@ import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/p
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
-import type { ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
+import { todayIST } from "../pricing/subscription.js";
+import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
+import type { BatchListQuery, BatchReceiveInput, ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
 import type { ListingStockChange, StockChangeResult } from "./branch-stock.types.js";
+import { fefoOrder, isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "./fefo.js";
 
 /**
  * The only place a listing's stock changes. Online orders, cancellations, returns,
  * subscription drops and counter bills all come through here, as do the vendor's
  * manual corrections, so every unit is accounted for in BranchStockMovement.
+ *
+ * Stock is held in batches (StockBatch). The listing's `stock` column is the sum of its ACTIVE
+ * batches and every function here changes both in the same transaction, under the listing's
+ * row lock. See docs/adr/0003-stock-batches.md.
  */
+
+/** Row lock on the listing. Every stock or batch write takes it first, so they run one at a time per listing. */
+async function lockListing(db: Db, listingId: string) {
+  // A no-op update takes the same row lock as SELECT ... FOR UPDATE, without raw SQL that would
+  // miss the connection's schema.
+  const { count } = await db.branchVariantStock.updateMany({ where: { id: listingId }, data: { stock: { increment: 0 } } });
+  if (count === 0) throw AppError.notFound("Listing");
+}
+
+type BatchPart = { batchId: string; batchDelta: number; sellable: boolean };
+
+const toSellable = (batch: { id: string; qtyLeft: number; expiryDate: Date | null; receivedAt: Date }): SellableBatch => ({
+  id: batch.id,
+  qtyLeft: batch.qtyLeft,
+  expiryDate: batch.expiryDate ? fromDbDate(batch.expiryDate) : null,
+  receivedAt: batch.receivedAt,
+});
+
+async function takeFromBatches(db: Db, listingId: string, quantity: number): Promise<BatchPart[]> {
+  const batches = await db.stockBatch.findMany({
+    where: { branchStockId: listingId, status: "ACTIVE", qtyLeft: { gt: 0 } },
+    select: { id: true, qtyLeft: true, expiryDate: true, receivedAt: true },
+  });
+  const plan = planTake(batches.map(toSellable), quantity, todayIST());
+  // The listing count can still include batches past expiry that the daily job has not retired yet.
+  if (!plan) throw new AppError("OUT_OF_STOCK", "Not enough stock", { listingId });
+  for (const take of plan) {
+    await db.stockBatch.update({ where: { id: take.batchId }, data: { qtyLeft: { decrement: take.quantity } } });
+  }
+  return plan.map((take) => ({ batchId: take.batchId, batchDelta: -take.quantity, sellable: true }));
+}
+
+/**
+ * Cancelled and returned units go back to the batches they were sold from, so cost and expiry
+ * stay true. Anything else (restock, opening stock, a return no batch is owed) becomes a new batch.
+ */
+async function putIntoBatches(db: Db, change: ListingStockChange, costPrice: number | null): Promise<BatchPart[]> {
+  const parts: BatchPart[] = [];
+  let rest = change.delta;
+  const source = change.orderId ? { orderId: change.orderId } : change.subscriptionDeliveryId ? { subscriptionDeliveryId: change.subscriptionDeliveryId } : null;
+  if (source && (change.type === "CANCEL" || change.type === "RETURN")) {
+    const moves = await db.branchStockMovement.findMany({
+      where: { branchStockId: change.listingId, ...source, batchId: { not: null } },
+      orderBy: { createdAt: "asc" },
+      select: { batchId: true, batchDelta: true },
+    });
+    const owed = outstandingByBatch(moves.flatMap((move) => (move.batchId && move.batchDelta !== null ? [{ batchId: move.batchId, batchDelta: move.batchDelta }] : [])));
+    const plan = planReturn(owed, rest);
+    for (const put of plan.puts) {
+      const batch = await db.stockBatch.update({ where: { id: put.batchId }, data: { qtyLeft: { increment: put.quantity } }, select: { status: true } });
+      // A return into an expired or held batch is counted but not put back on sale.
+      parts.push({ batchId: put.batchId, batchDelta: put.quantity, sellable: batch.status === "ACTIVE" });
+    }
+    rest = plan.rest;
+  }
+  if (rest > 0) {
+    const batch = await db.stockBatch.create({
+      data: { branchStockId: change.listingId, qtyReceived: rest, qtyLeft: rest, costPrice, note: change.reason ?? null, createdById: change.actorId ?? null },
+    });
+    parts.push({ batchId: batch.id, batchDelta: rest, sellable: true });
+  }
+  return parts;
+}
 
 export async function applyListingStockChange(db: Db, change: ListingStockChange): Promise<StockChangeResult | null> {
   if (change.delta === 0) return null;
-  // Conditional decrement: concurrent orders can never take stock below zero.
-  const guard = change.delta < 0 ? { stock: { gte: -change.delta } } : {};
-  const { count } = await db.branchVariantStock.updateMany({
-    where: { id: change.listingId, ...guard },
-    data: { stock: { increment: change.delta } },
-  });
-  if (count === 0) {
-    const exists = await db.branchVariantStock.count({ where: { id: change.listingId } });
-    if (!exists) throw AppError.notFound("Listing");
-    throw new AppError("OUT_OF_STOCK", "Not enough stock", { listingId: change.listingId });
-  }
+  await lockListing(db, change.listingId);
   const listing = await db.branchVariantStock.findUniqueOrThrow({
     where: { id: change.listingId },
-    select: { stock: true, lowStockThreshold: true },
+    select: { stock: true, lowStockThreshold: true, costPrice: true },
   });
-  await db.branchStockMovement.create({
-    data: {
-      branchStockId: change.listingId,
-      type: change.type,
-      quantity: change.delta,
-      stockAfter: listing.stock,
-      reason: change.reason,
-      orderId: change.orderId,
-      subscriptionDeliveryId: change.subscriptionDeliveryId,
-      createdById: change.actorId,
-    },
+  if (listing.stock + change.delta < 0) throw new AppError("OUT_OF_STOCK", "Not enough stock", { listingId: change.listingId });
+
+  const parts = change.delta < 0 ? await takeFromBatches(db, change.listingId, -change.delta) : await putIntoBatches(db, change, listing.costPrice);
+  const sellableDelta = parts.reduce((sum, part) => sum + (part.sellable ? part.batchDelta : 0), 0);
+  const stockAfter = listing.stock + sellableDelta;
+  if (sellableDelta !== 0) {
+    await db.branchVariantStock.update({ where: { id: change.listingId }, data: { stock: { increment: sellableDelta } } });
+  }
+  let running = listing.stock;
+  await db.branchStockMovement.createMany({
+    data: parts.map((part) => {
+      const quantity = part.sellable ? part.batchDelta : 0;
+      running += quantity;
+      return {
+        branchStockId: change.listingId,
+        type: change.type,
+        quantity,
+        stockAfter: running,
+        batchId: part.batchId,
+        batchDelta: part.batchDelta,
+        reason: change.reason,
+        orderId: change.orderId,
+        subscriptionDeliveryId: change.subscriptionDeliveryId,
+        createdById: change.actorId,
+      };
+    }),
   });
-  const before = listing.stock - change.delta;
   return {
     listingId: change.listingId,
-    stockAfter: listing.stock,
+    stockAfter,
     lowStockThreshold: listing.lowStockThreshold,
-    crossedLow: change.delta < 0 && before > listing.lowStockThreshold && listing.stock <= listing.lowStockThreshold,
+    crossedLow: sellableDelta < 0 && listing.stock > listing.lowStockThreshold && stockAfter <= listing.lowStockThreshold,
   };
 }
 
@@ -62,23 +136,142 @@ export async function vendorListing(db: Db, vendorId: string, listingId: string)
 /** Manual correction by the vendor (restock, damage, in-shop sale without a bill). */
 export async function adjustListingStock(vendorId: string, listingId: string, input: StockAdjustInput, actor: AuditActor) {
   return prisma.$transaction(async (tx) => {
-    const listing = await vendorListing(tx, vendorId, listingId);
-    const delta = input.mode === "IN" ? input.quantity : input.mode === "OUT" ? -input.quantity : input.quantity - listing.stock;
-    if (delta === 0) return { stock: listing.stock, crossedLow: false };
-    if (input.mode === "SET") {
-      // Optimistic: abort if an order changed stock between the read and this write.
-      const { count } = await tx.branchVariantStock.updateMany({ where: { id: listingId, stock: listing.stock }, data: { stock: input.quantity } });
-      if (count === 0) throw AppError.conflict("Stock changed while you were editing; refresh and try again");
-      await tx.branchStockMovement.create({
-        data: { branchStockId: listingId, type: "SET", quantity: delta, stockAfter: input.quantity, reason: input.reason, createdById: actor.id },
-      });
-    } else {
-      await applyListingStockChange(tx, { listingId, delta, type: input.mode, reason: input.reason, actorId: actor.id });
-    }
+    await vendorListing(tx, vendorId, listingId);
+    await lockListing(tx, listingId);
+    // Read under the lock, so SET lands on exactly the count the vendor typed.
+    const { stock } = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { stock: true } });
+    const delta = input.mode === "IN" ? input.quantity : input.mode === "OUT" ? -input.quantity : input.quantity - stock;
+    if (delta === 0) return { stock, crossedLow: false };
+    const change = await applyListingStockChange(tx, { listingId, delta, type: input.mode, reason: input.reason, actorId: actor.id });
     await audit(tx, actor, { action: "stock.adjust", entity: "listing", entityId: listingId, vendorId, data: { mode: input.mode, quantity: input.quantity, delta, reason: input.reason } });
-    const after = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { stock: true } });
-    return { stock: after.stock, crossedLow: false };
+    return { stock: change?.stockAfter ?? stock, crossedLow: false };
   });
+}
+
+type BatchRecord = Prisma.StockBatchGetPayload<object>;
+
+export function toBatchRow(batch: BatchRecord, { includeCost }: { includeCost: boolean }) {
+  const expiryDate = batch.expiryDate ? fromDbDate(batch.expiryDate) : null;
+  return {
+    id: batch.id,
+    batchNo: batch.batchNo,
+    mfgDate: batch.mfgDate ? fromDbDate(batch.mfgDate) : null,
+    expiryDate,
+    isExpired: isExpiredOn(expiryDate, todayIST()),
+    costPrice: includeCost ? batch.costPrice : undefined,
+    mrp: batch.mrp,
+    qtyReceived: batch.qtyReceived,
+    qtyLeft: batch.qtyLeft,
+    status: batch.status,
+    supplier: batch.supplier,
+    invoiceNo: batch.invoiceNo,
+    note: batch.note,
+    receivedAt: batch.receivedAt,
+  };
+}
+
+/** Selling a batch above its printed MRP is illegal, so it cannot go on sale while the listing price is higher. */
+function assertSellableAtPrice(batch: { mrp: number | null }, listingPrice: number) {
+  if (batch.mrp !== null && listingPrice > batch.mrp) {
+    throw AppError.badRequest("The listing price is above this batch's MRP. Lower the price first, or receive it on hold.");
+  }
+}
+
+export async function receiveBatch(vendorId: string, listingId: string, input: BatchReceiveInput, actor: AuditActor) {
+  if (input.expiryDate && isExpiredOn(input.expiryDate, todayIST())) throw AppError.badRequest("This batch is already past its expiry date");
+  return prisma.$transaction(async (tx) => {
+    await vendorListing(tx, vendorId, listingId);
+    await lockListing(tx, listingId);
+    const listing = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { price: true, costPrice: true } });
+    if (!input.hold) assertSellableAtPrice({ mrp: input.mrp ?? null }, listing.price);
+    const batch = await tx.stockBatch.create({
+      data: {
+        branchStockId: listingId,
+        batchNo: input.batchNo,
+        mfgDate: input.mfgDate ? toDbDate(input.mfgDate) : null,
+        expiryDate: input.expiryDate ? toDbDate(input.expiryDate) : null,
+        costPrice: input.costPrice ?? listing.costPrice,
+        mrp: input.mrp,
+        qtyReceived: input.quantity,
+        qtyLeft: input.quantity,
+        status: input.hold ? "ON_HOLD" : "ACTIVE",
+        supplier: input.supplier,
+        invoiceNo: input.invoiceNo,
+        note: input.note,
+        createdById: actor.id,
+      },
+    });
+    const sellable = input.hold ? 0 : input.quantity;
+    const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: sellable } }, select: { stock: true } });
+    await tx.branchStockMovement.create({
+      data: {
+        branchStockId: listingId,
+        type: "IN",
+        quantity: sellable,
+        stockAfter: after.stock,
+        batchId: batch.id,
+        batchDelta: input.quantity,
+        reason: input.note ?? (input.hold ? "Received batch, on hold" : "Received batch"),
+        createdById: actor.id,
+      },
+    });
+    await audit(tx, actor, {
+      action: "stock.batch.receive",
+      entity: "stock_batch",
+      entityId: batch.id,
+      vendorId,
+      data: { listingId, quantity: input.quantity, batchNo: input.batchNo ?? null, expiryDate: input.expiryDate ?? null, costPrice: batch.costPrice, hold: input.hold },
+    });
+    return { batch: toBatchRow(batch, { includeCost: true }), stock: after.stock };
+  });
+}
+
+/** Takes a batch off sale (it stays counted) or puts a held batch on sale. */
+export async function setBatchHold(vendorId: string, listingId: string, batchId: string, hold: boolean, actor: AuditActor) {
+  return prisma.$transaction(async (tx) => {
+    await vendorListing(tx, vendorId, listingId);
+    await lockListing(tx, listingId);
+    const batch = await tx.stockBatch.findFirst({ where: { id: batchId, branchStockId: listingId } });
+    if (!batch) throw AppError.notFound("Batch");
+    if (hold && batch.status !== "ACTIVE") throw AppError.badRequest("Only a batch that is on sale can be put on hold");
+    if (!hold) {
+      if (batch.status !== "ON_HOLD") throw AppError.badRequest("This batch is not on hold");
+      if (isExpiredOn(batch.expiryDate ? fromDbDate(batch.expiryDate) : null, todayIST())) throw AppError.badRequest("This batch is past its expiry date");
+      const listing = await tx.branchVariantStock.findUniqueOrThrow({ where: { id: listingId }, select: { price: true } });
+      assertSellableAtPrice(batch, listing.price);
+    }
+    const updated = await tx.stockBatch.update({ where: { id: batchId }, data: { status: hold ? "ON_HOLD" : "ACTIVE" } });
+    const delta = hold ? -batch.qtyLeft : batch.qtyLeft;
+    const after = await tx.branchVariantStock.update({ where: { id: listingId }, data: { stock: { increment: delta } }, select: { stock: true } });
+    await tx.branchStockMovement.create({
+      data: {
+        branchStockId: listingId,
+        type: hold ? "HOLD" : "RELEASE",
+        quantity: delta,
+        stockAfter: after.stock,
+        batchId,
+        batchDelta: 0,
+        reason: hold ? "Batch put on hold" : "Batch released for sale",
+        createdById: actor.id,
+      },
+    });
+    await audit(tx, actor, { action: hold ? "stock.batch.hold" : "stock.batch.release", entity: "stock_batch", entityId: batchId, vendorId, data: { listingId, quantity: batch.qtyLeft } });
+    return { batch: toBatchRow(updated, { includeCost: true }), stock: after.stock };
+  });
+}
+
+const STATUS_RANK = { ACTIVE: 0, ON_HOLD: 1, EXPIRED: 2, RECALLED: 3 } as const;
+
+/** A listing's batches in the order they will sell: on-sale FEFO first, then held, then retired, then empty. */
+export async function listBatches(scope: { vendorId?: string }, listingId: string, query: BatchListQuery, { includeCost }: { includeCost: boolean }) {
+  if (scope.vendorId) await vendorListing(prisma, scope.vendorId, listingId);
+  const batches = await prisma.stockBatch.findMany({
+    where: { branchStockId: listingId, ...(query.include === "open" ? { qtyLeft: { gt: 0 } } : {}) },
+  });
+  const sorted = batches.sort(
+    (a, b) => Number(a.qtyLeft === 0) - Number(b.qtyLeft === 0) || STATUS_RANK[a.status] - STATUS_RANK[b.status] || fefoOrder(toSellable(a), toSellable(b)),
+  );
+  return sorted.map((batch) => toBatchRow(batch, { includeCost }));
 }
 
 const listingSelect = {

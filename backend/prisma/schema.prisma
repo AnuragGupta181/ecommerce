@@ -249,6 +249,9 @@ enum StockMovementType {
   RETURN
   SUBSCRIPTION
   COUNTER_SALE
+  /// A batch moved out of (HOLD) or back into (RELEASE) sellable stock; no units moved.
+  HOLD
+  RELEASE
 }
 
 model StockMovement {
@@ -783,6 +786,7 @@ model BranchVariantStock {
   variant        ProductVariant        @relation(fields: [variantId], references: [id], onDelete: Cascade)
   stockMovements BranchStockMovement[]
   plans          SubscriptionPlan[]
+  batches        StockBatch[]
 
   @@unique([branchId, variantId])
   @@index([branchId, stock])
@@ -800,13 +804,63 @@ model BranchStockMovement {
   reason                 String?
   orderId                String?
   subscriptionDeliveryId String?
+  /// The batch this movement touched. Null on movements written before batches existed.
+  batchId                String?
+  /// Signed change to the batch's qtyLeft. Differs from `quantity` when the batch is not
+  /// sellable (a return into an expired batch moves units but not sellable stock) or when
+  /// a HOLD/RELEASE changes sellable stock without moving units.
+  batchDelta             Int?
   createdById            String?
   createdAt              DateTime          @default(now())
 
   branchStock BranchVariantStock @relation(fields: [branchStockId], references: [id], onDelete: Cascade)
+  batch       StockBatch?        @relation(fields: [batchId], references: [id], onDelete: SetNull)
 
   @@index([branchStockId, createdAt])
   @@index([orderId])
+  @@index([subscriptionDeliveryId])
+  @@index([batchId])
+}
+
+/// Only ACTIVE batches are sellable. The listing's `stock` is always the sum of qtyLeft over
+/// its ACTIVE batches, kept in step inside the same transaction by branch-stock.service.ts.
+enum BatchStatus {
+  ACTIVE
+  /// Received and counted, but not shown or sold until the vendor releases it.
+  ON_HOLD
+  EXPIRED
+  RECALLED
+}
+
+/// One delivery of a listing's goods: its own batch number, dates, cost and MRP.
+/// Sales take from ACTIVE batches first-expiry-first-out. See docs/adr/0003-stock-batches.md.
+model StockBatch {
+  id            String      @id @default(cuid())
+  branchStockId String
+  batchNo       String?
+  mfgDate       DateTime?   @db.Date
+  /// Last day the goods may be sold. Null for goods that do not expire.
+  expiryDate    DateTime?   @db.Date
+  /// What the vendor paid per unit (paise); private, for profit reports.
+  costPrice     Int?
+  /// MRP printed on this batch (paise), when it differs from the listing's.
+  mrp           Int?
+  /// Offer price for this batch only (paise). Not yet applied at checkout.
+  salePrice     Int?
+  qtyReceived   Int
+  qtyLeft       Int
+  status        BatchStatus @default(ACTIVE)
+  supplier      String?
+  invoiceNo     String?
+  note          String?
+  receivedAt    DateTime    @default(now())
+  createdById   String?
+  updatedAt     DateTime    @updatedAt
+
+  branchStock BranchVariantStock    @relation(fields: [branchStockId], references: [id], onDelete: Cascade)
+  movements   BranchStockMovement[]
+
+  @@index([branchStockId, status, expiryDate])
 }
 
 /// Many-to-many: riders assigned to branches.

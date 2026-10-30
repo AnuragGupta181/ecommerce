@@ -118,7 +118,8 @@ describe("catalog admin + public browsing", () => {
     expect(tooMany.status).toBe(409);
 
     const history = await api().get(`/api/v1/vendor/listings/${listingId}/movements`).set(vendor.auth);
-    expect(history.body.data.map((m: { type: string }) => m.type)).toEqual(["SET", "OUT", "IN", "IN"]);
+    // One row per batch touched: the count of 4 took the last 7 opening units and 1 of the restock.
+    expect(history.body.data.map((m: { type: string }) => m.type)).toEqual(["SET", "SET", "OUT", "IN", "IN"]);
 
     const low = await api().get(`/api/v1/vendor/listings?status=low&q=${created.variants[0].sku}`).set(vendor.auth);
     expect(low.body.data).toHaveLength(1);

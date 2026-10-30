@@ -1,0 +1,63 @@
+/**
+ * Pure batch maths for branch-stock.service.ts: which batches a sale takes from and where
+ * returned units go. Dates are IST calendar days as YYYY-MM-DD strings.
+ */
+
+export type SellableBatch = { id: string; qtyLeft: number; expiryDate: string | null; receivedAt: Date };
+export type BatchTake = { batchId: string; quantity: number };
+
+/** Goods are sellable through their expiry day and not after it. */
+export const isExpiredOn = (expiryDate: string | null, today: string) => expiryDate !== null && expiryDate < today;
+
+/** First expiry, first out; goods without an expiry go last, oldest delivery first. */
+export function fefoOrder(a: SellableBatch, b: SellableBatch): number {
+  if (a.expiryDate !== b.expiryDate) {
+    if (a.expiryDate === null) return 1;
+    if (b.expiryDate === null) return -1;
+    return a.expiryDate < b.expiryDate ? -1 : 1;
+  }
+  const byReceipt = a.receivedAt.getTime() - b.receivedAt.getTime();
+  return byReceipt !== 0 ? byReceipt : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/**
+ * Splits `quantity` across the batches in FEFO order, skipping any already past expiry.
+ * Returns null when the batches cannot cover it, so the caller fails the whole sale.
+ */
+export function planTake(batches: SellableBatch[], quantity: number, today: string): BatchTake[] | null {
+  const takes: BatchTake[] = [];
+  let remaining = quantity;
+  for (const batch of [...batches].sort(fefoOrder)) {
+    if (remaining === 0) break;
+    if (batch.qtyLeft <= 0 || isExpiredOn(batch.expiryDate, today)) continue;
+    const take = Math.min(batch.qtyLeft, remaining);
+    takes.push({ batchId: batch.id, quantity: take });
+    remaining -= take;
+  }
+  return remaining === 0 ? takes : null;
+}
+
+export type BatchMove = { batchId: string; batchDelta: number };
+
+/**
+ * Units each batch still owes back for one order or drop: the net of its earlier movements
+ * (sales negative, returns positive). Batches already fully returned drop out.
+ */
+export function outstandingByBatch(moves: BatchMove[]): BatchTake[] {
+  const net = new Map<string, number>();
+  for (const move of moves) net.set(move.batchId, (net.get(move.batchId) ?? 0) - move.batchDelta);
+  return [...net].filter(([, owed]) => owed > 0).map(([batchId, owed]) => ({ batchId, quantity: owed }));
+}
+
+/** Puts `quantity` back into the batches it came from; `rest` is what no batch is owed. */
+export function planReturn(owed: BatchTake[], quantity: number): { puts: BatchTake[]; rest: number } {
+  const puts: BatchTake[] = [];
+  let remaining = quantity;
+  for (const entry of owed) {
+    if (remaining === 0) break;
+    const put = Math.min(entry.quantity, remaining);
+    puts.push({ batchId: entry.batchId, quantity: put });
+    remaining -= put;
+  }
+  return { puts, rest: remaining };
+}

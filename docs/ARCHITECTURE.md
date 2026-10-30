@@ -112,7 +112,7 @@ in-memory driver with read-through off unless a test turns it on.
 | `uploads` | image upload |
 | `dashboard` | admin analytics |
 | `vendors` / `branches` | shop signup and approval, profile, staff, branches with hours, radius and delivery rates |
-| `listings` / `branch-stock` | a shop's price and stock for a catalog variant; `branch-stock` is the only writer of shop stock |
+| `listings` / `branch-stock` | a shop's price and stock for a catalog variant, held in batches sold first-expiry-first-out (ADR 0003); `branch-stock` is the only writer of shop stock and batches |
 | `geo` | `X-Location` parsing (`requestPoint`) and distances |
 | `counter-sales` | walk-in bills that take shop stock |
 | `chat` | customer ↔ shop conversations (polled, no sockets) |

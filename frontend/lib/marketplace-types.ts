@@ -145,9 +145,13 @@ export type ListingSummary = { lowStock: number; outOfStock: number; totalUnits:
 
 export type ListingMovement = {
   id: string;
-  type: "IN" | "OUT" | "SET" | "SALE" | "CANCEL" | "RETURN" | "SUBSCRIPTION" | "COUNTER_SALE";
+  type: "IN" | "OUT" | "SET" | "SALE" | "CANCEL" | "RETURN" | "SUBSCRIPTION" | "COUNTER_SALE" | "HOLD" | "RELEASE";
+  /** Change to sellable stock. */
   quantity: number;
   stockAfter: number;
+  batchId: string | null;
+  /** Change to the batch's units; differs from `quantity` for HOLD/RELEASE and returns into a held batch. */
+  batchDelta: number | null;
   reason: string | null;
   createdAt: string;
 };

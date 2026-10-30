@@ -51,8 +51,12 @@ Vendor (business: approval, commission, payouts, staff)
 | Subscription delivery marked **Sent** | − quantity | `SUBSCRIPTION` |
 | Vendor sells in the shop (**counter bill**) | − quantity per line, bill saved with number and payment method | `COUNTER_SALE` |
 | Vendor restocks or corrects | ± manual adjust with a reason | `IN` / `OUT` / `SET` |
+| Vendor receives a batch | + quantity, or 0 if received on hold | `IN` |
+| Vendor holds or releases a batch | − / + the batch's units (no units move) | `HOLD` / `RELEASE` |
 
 Every change writes a `BranchStockMovement` row recording who made it, why, and the order or delivery it belongs to. Stock is changed only by `branch-stock.service.ts`.
+
+**Batches** ([ADR 0003](adr/0003-stock-batches.md)): each delivery of goods is a `StockBatch` with its own batch number, manufacturing and expiry dates (optional), cost and printed MRP. Only ACTIVE batches are sold, first expiry first; goods without an expiry sell last, oldest first. A new delivery can be received **on hold**, so it is counted in inventory but customers keep buying the old stock until the vendor releases it. A cancel or return goes back to the batch it was sold from. A batch past its expiry is never sold, and a batch whose MRP is below the listing price cannot go on sale.
 
 ## 4. Location, distance and delivery cost
 

@@ -297,6 +297,16 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] TypeScript 7 for backend typecheck and build (`typescript7` alias; lint stays on TS 6 until typescript-eslint supports 7). Frontend and mobile still on TS 5 and 6.
 - [ ] Fastify 5: deferred, staying on Express 5 for now (the migration plan was removed from the repo; see git history, PR 10)
 
+## Phase 17 — Stock batches, expiry and cost (ADR 0003)
+
+- [x] Phase 1: `StockBatch` model, opening-stock migration, FEFO in `branch-stock`, returns to the source batch, receive / hold / release endpoints, unit and integration tests
+- [ ] Phase 2: `OrderItemBatch` (per-batch price and cost), `OrderItem.costPrice` as batch total, counter-sale cost per batch, `PRICE_CHANGED` quote check at order placement
+- [ ] Phase 3: batch offer price (`salePrice`) in `pricing.ts`, bill split per batch, listing price checked against batch MRP, catalog cache invalidation
+- [ ] Phase 4: daily expiry job (mark `EXPIRED`, near-expiry alerts), write-off and recall, per-product expiry tracking flag
+- [ ] Phase 5: portal batch screens (receive, hold, release, expiring soon) and app badges (portal movement type already knows `HOLD` / `RELEASE`)
+- [ ] Phase 6 (optional): suppliers and purchase entry, invoice photo, physical stock count, batch reports
+- [x] Docs: `DATABASE.md`, `API.md`, `MARKETPLACE.md` (allowlist widened in ADR 0004)
+
 ## TODO
 
 - [x] **Redis (Upstash)**, ADR 0002:

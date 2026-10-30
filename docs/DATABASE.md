@@ -27,6 +27,7 @@ Settings (single row, id = 1)    Banner    SearchTerm
 
 Vendor ─┬─< User (VENDOR: OWNER / STAFF)
         ├─< Branch (shop) ─┬─< BranchVariantStock (listing: price, mrp, costPrice, stock) >── ProductVariant
+        │                  │        ├─< StockBatch ─< BranchStockMovement
         │                  │        └─< BranchStockMovement
         │                  ├─< CartItem (one shop per cart)
         │                  ├─< Order (vendorId, commission snapshot, payoutId)
@@ -75,7 +76,8 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `Vendor` | a shop owner's business | `status` PENDING\|APPROVED\|REJECTED\|SUSPENDED, `commissionBps` (1000 = 10%), `subscriptionsEnabled`, payout and ID-proof details |
 | `Branch` | a shop location | `vendorId`, `lat`/`lng`, `deliveryRadiusKm`, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove`, `opensAt`/`closesAt` (IST "HH:MM"), `isOnline`, `offlineMessage` |
 | `BranchVariantStock` | a **listing**: one shop selling one variant | `price`, `mrp`, `costPrice` (private), `stock`, `lowStockThreshold`, `isAvailable`; unique (`branchId`, `variantId`) |
-| `BranchStockMovement` | listing stock log | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN\|SUBSCRIPTION\|COUNTER_SALE, signed `quantity`, `stockAfter`, `orderId?`, `subscriptionDeliveryId?`, `createdById` |
+| `BranchStockMovement` | listing stock log, one row per batch touched | `type` IN\|OUT\|SET\|SALE\|CANCEL\|RETURN\|SUBSCRIPTION\|COUNTER_SALE\|HOLD\|RELEASE, signed `quantity` (change to sellable stock), `stockAfter`, `batchId?`, `batchDelta?` (change to the batch's `qtyLeft`), `orderId?`, `subscriptionDeliveryId?`, `createdById` |
+| `StockBatch` | one delivery of a listing's goods ([ADR 0003](adr/0003-stock-batches.md)) | `batchNo?`, `mfgDate?`, `expiryDate?` (DATE, last sellable IST day), `costPrice?` (private), `mrp?` (printed on the batch), `salePrice?` (not yet applied), `qtyReceived`, `qtyLeft` (CHECK ≥ 0), `status` ACTIVE\|ON_HOLD\|EXPIRED\|RECALLED, `supplier?`, `invoiceNo?`, `note?`, `receivedAt` |
 | `SubscriptionPlan` / `SubscriptionPlanPrice` | a vendor's recurring offer | plan: `listingId`, `quantityPerDelivery`, `slots[]`, `capacity`; price per `period` WEEKLY\|MONTHLY: `pricePerDelivery`, `deliveryFee`, `deliveryFeeMode` PER_DELIVERY\|PER_PERIOD |
 | `Subscription` | a customer's plan | `number` (`SUB-…`), `startDate`/`endDate` (DATE), `weekdays` bitmask (Mon=1…Sun=64), `slot`, locked terms, `paymentPlan` UPFRONT\|TWO_INSTALMENTS\|END_OF_PERIOD, `riderId`, `shippingAddress` snapshot |
 | `SubscriptionDelivery` | one drop | unique (`subscriptionId`, `date`), `status` SCHEDULED\|SKIPPED\|DELIVERED\|MISSED\|CANCELLED, `quantity` (listing units), `goodsAmount`, `deliveryFee`, `payoutId?` |
@@ -91,7 +93,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 ## Integrity rules (enforced in services)
 
 - **Stock never goes negative.** It is changed with a conditional `UPDATE … WHERE stock >= n`, which is safe under concurrent checkouts.
-- **Listing stock changes only in `branch-stock.service.ts`**, always with a `BranchStockMovement` row. Online orders, cancels, returns, subscription drops and counter bills deduct automatically; vendors correct manually with a reason. Admins can read stock but never change it.
+- **Listing stock changes only in `branch-stock.service.ts`**, always with a `BranchStockMovement` row. `BranchVariantStock.stock` always equals the sum of `qtyLeft` over the listing's ACTIVE batches; both change in one transaction under the listing's row lock. Sales take from batches first-expiry-first-out and skip any past expiry; cancels and returns go back to the batch they came from. Migration `20261101000000_stock_batches` turned existing stock into one ACTIVE "Opening stock" batch per listing. Online orders, cancels, returns, subscription drops and counter bills deduct automatically; vendors correct manually with a reason. Admins can read stock but never change it.
 - **A sale is settled once:** creating a payout links its orders and drops (`payoutId`) with a conditional update.
 - **Subscriptions lock their terms** (price, fee, mode) when created; plan price changes apply to new subscribers only.
 - **The coin balance never goes negative.** It uses the same conditional update and writes a ledger row in the same transaction.

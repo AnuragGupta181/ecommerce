@@ -55,3 +55,6 @@ What we will do. One short paragraph.
 | No. | Title | Status |
 |---|---|---|
 | [0001](0001-backend-feature-structure.md) | Backend feature-based structure | Proposed |
+| [0002](0002-redis-upstash.md) | Redis (Upstash) as an optional shared cache | Proposed |
+| [0003](0003-stock-batches.md) | Shop stock held in batches (FEFO) | Proposed |
+| [0004](0004-allow-docs-and-frontend-writes.md) | Agents may write docs and the portal | Accepted |
