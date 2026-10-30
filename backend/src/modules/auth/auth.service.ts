@@ -11,9 +11,13 @@ import { inBackground, sendPasswordResetOtp } from "../../integrations/notify/in
 import { createReferralRecord, validateReferralAttribution } from "../referrals/referrals.service.js";
 import { toPublicUser } from "../users/user.presenter.js";
 import type { LoginInput, RegisterInput } from "./auth.schema.js";
+import { assertLoginAllowed, clearLoginFailures, recordLoginFailure } from "./login-lockout.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
+/** Each OTP costs an email or WhatsApp message; the first code stays valid meanwhile. */
+const OTP_RESEND_GAP_MS = 60 * 1000;
+const OTP_MAX_PER_HOUR = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Parallel requests from one client (e.g. route prefetches) race to rotate the same token; a reuse this soon after rotation is that race, not theft. */
 const ROTATION_GRACE_MS = 10_000;
@@ -91,14 +95,16 @@ export async function register(input: RegisterInput, userAgent?: string) {
 
 export async function login({ identifier, password }: LoginInput, userAgent?: string) {
   const isEmail = identifier.includes("@");
-  const user = await prisma.user.findUnique({
-    where: isEmail ? { email: identifier.toLowerCase() } : { phone: toE164(identifier) },
-  });
+  const account = isEmail ? identifier.trim().toLowerCase() : toE164(identifier);
+  const priorFailures = await assertLoginAllowed(account);
+  const user = await prisma.user.findUnique({ where: isEmail ? { email: account } : { phone: account } });
   // Same message for unknown user and bad password to avoid account enumeration.
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    await recordLoginFailure(account);
     throw AppError.unauthorized("Invalid credentials");
   }
   if (user.isBlocked) throw AppError.forbidden("Your account has been blocked. Contact support.");
+  if (priorFailures > 0) await clearLoginFailures(account);
   return issueSession(user, userAgent);
 }
 
@@ -149,10 +155,24 @@ export async function me(userId: string) {
   return toPublicUser(user);
 }
 
+async function otpRecentlySent(userId: string): Promise<boolean> {
+  const now = Date.now();
+  const recent = await prisma.passwordReset.findMany({
+    where: { userId, createdAt: { gt: new Date(now - 60 * 60 * 1000) } },
+    select: { createdAt: true },
+    orderBy: { createdAt: "desc" },
+    take: OTP_MAX_PER_HOUR,
+  });
+  const latest = recent[0];
+  return recent.length >= OTP_MAX_PER_HOUR || (latest !== undefined && now - latest.createdAt.getTime() < OTP_RESEND_GAP_MS);
+}
+
 /** Always resolves, so callers cannot probe which emails are registered. */
 export async function forgotPassword(email: string) {
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || user.isBlocked) return;
+  // Throttled silently: an error here would reveal that the email is registered.
+  if (await otpRecentlySent(user.id)) return;
 
   const otp = randomDigits(6);
   await prisma.passwordReset.create({

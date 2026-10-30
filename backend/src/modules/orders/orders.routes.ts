@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
+import { orderLimiter } from "../../shared/middleware/rate-limit.js";
 import { requireTradingVendor } from "../vendors/vendor-guard.js";
 import { requestPoint } from "../geo/geo.js";
 import * as adminService from "./orders.admin.service.js";
@@ -25,7 +26,7 @@ ordersRouter.post("/quote", async (req: Request, res: Response) => {
   res.json(ok(await service.quote(requireUser(req).userId, quoteSchema.parse(req.body), requestPoint(req))));
 });
 
-ordersRouter.post("/", async (req: Request, res: Response) => {
+ordersRouter.post("/", orderLimiter, async (req: Request, res: Response) => {
   res.status(201).json(ok(await service.placeOrder(requireUser(req).userId, placeOrderSchema.parse(req.body), requestPoint(req))));
 });
 

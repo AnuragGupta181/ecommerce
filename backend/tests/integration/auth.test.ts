@@ -2,7 +2,8 @@ import { afterAll, describe, expect, it } from "vitest";
 import { sha256 } from "../../src/shared/utils/crypto.js";
 import { prisma } from "../../src/infra/db/prisma.js";
 import { flushNotifications } from "../../src/integrations/notify/index.js";
-import { api, createUserSession, unique } from "../helpers.js";
+import { LOGIN_MAX_FAILURES } from "../../src/modules/auth/login-lockout.js";
+import { api, createUserSession, TEST_PASSWORD, unique } from "../helpers.js";
 
 afterAll(() => prisma.$disconnect());
 
@@ -102,5 +103,24 @@ describe("auth", () => {
 
     const log = await prisma.notificationLog.findFirst({ where: { template: "password_reset", recipient: session.user.email } });
     expect(log?.body).toBe("[redacted]");
+  });
+
+  it("sends at most one reset code a minute, without revealing it", async () => {
+    const session = await createUserSession();
+    await api().post("/api/v1/auth/password/forgot").send({ email: session.user.email }).expect(200);
+    await api().post("/api/v1/auth/password/forgot").send({ email: session.user.email }).expect(200);
+    expect(await prisma.passwordReset.count({ where: { userId: session.user.id } })).toBe(1);
+  });
+
+  it("locks an account after repeated wrong passwords, even with the right one", async () => {
+    const session = await createUserSession();
+    for (let i = 0; i < LOGIN_MAX_FAILURES; i += 1) {
+      await api().post("/api/v1/auth/login").send({ identifier: session.user.email, password: "wrong" }).expect(401);
+    }
+    const locked = await api()
+      .post("/api/v1/auth/login")
+      .send({ identifier: session.user.email.toUpperCase(), password: TEST_PASSWORD });
+    expect(locked.status).toBe(429);
+    expect(locked.body.error.code).toBe("RATE_LIMITED");
   });
 });

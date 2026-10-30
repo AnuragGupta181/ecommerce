@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { idParam, ok, requireUser } from "../../shared/http/http.js";
 import { adminOnly, optionalAuth } from "../../shared/middleware/auth.js";
+import { searchLimiter } from "../../shared/middleware/rate-limit.js";
 import { requestPoint } from "../geo/geo.js";
 import * as adminService from "./products.admin.service.js";
 import {
@@ -27,7 +28,7 @@ productsRouter.get("/facets", async (req: Request, res: Response) => {
   res.json(ok(await service.getFacets(productListQuery.parse(req.query))));
 });
 
-productsRouter.get("/suggestions", async (req: Request, res: Response) => {
+productsRouter.get("/suggestions", searchLimiter, async (req: Request, res: Response) => {
   const { q } = suggestionsQuery.parse(req.query);
   res.json(ok(await service.getSuggestions(q)));
 });
