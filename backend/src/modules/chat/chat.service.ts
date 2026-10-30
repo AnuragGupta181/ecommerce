@@ -3,9 +3,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
-
-/** Who is reading or writing: the customer side or the vendor side of a conversation. */
-export type ChatSide = { kind: "CUSTOMER"; userId: string } | { kind: "VENDOR"; vendorId: string; userId: string };
+import type { ChatSide } from "./chat.types.js";
 
 const PREVIEW_LENGTH = 120;
 

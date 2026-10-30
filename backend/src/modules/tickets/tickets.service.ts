@@ -10,9 +10,7 @@ import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";
 import { levelFor, vendorCanSee } from "./ticket-routing.js";
 import type { CreateTicketInput, TicketListQuery } from "./tickets.schema.js";
-
-/** Whose view of the ticket: the customer who raised it, the shop, or the platform. */
-export type TicketSide = { kind: "CUSTOMER"; userId: string } | { kind: "VENDOR"; vendorId: string; userId: string } | { kind: "ADMIN"; userId: string };
+import type { TicketSide } from "./tickets.types.js";
 
 function scopeWhere(side: TicketSide): Prisma.TicketWhereInput {
   if (side.kind === "CUSTOMER") return { userId: side.userId };

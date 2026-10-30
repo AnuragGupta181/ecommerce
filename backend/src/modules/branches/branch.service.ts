@@ -2,8 +2,9 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
-import type { Point } from "../geo/geo.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
+import type { Point } from "../geo/geo.types.js";
 import { describeShop, offerBranchSelect } from "../listings/offers.service.js";
 import type { BranchInput, BranchUpdate, SetOnlineInput } from "./branch.schema.js";
 

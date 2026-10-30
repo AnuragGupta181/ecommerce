@@ -1,18 +1,10 @@
-import type { Prisma, StockMovementType } from "../../generated/prisma/client.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import type { AdjustStockInput, InventoryListQuery } from "./inventory.schema.js";
-
-type StockChange = {
-  variantId: string;
-  /** Signed quantity: negative removes stock. */
-  delta: number;
-  type: StockMovementType;
-  reason?: string;
-  orderId?: string;
-  actorId?: string;
-};
+import type { StockChange } from "./inventory.types.js";
 
 /**
  * Applies a stock delta atomically and records the movement.

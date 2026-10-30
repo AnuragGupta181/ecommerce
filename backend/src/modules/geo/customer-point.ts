@@ -1,5 +1,6 @@
 import type { Db } from "../../infra/db/prisma.js";
-import { isPoint, type Point } from "./geo.js";
+import { isPoint } from "./geo.js";
+import type { Point } from "./geo.types.js";
 
 /** Where to deliver: the location the app sent, else the customer's default address. */
 export async function customerPoint(db: Db, userId: string, browsing: Point | null): Promise<Point | null> {

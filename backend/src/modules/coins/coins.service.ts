@@ -1,16 +1,8 @@
-import type { CoinTransactionType } from "../../generated/prisma/client.js";
+
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-
-type CoinChange = {
-  userId: string;
-  /** Signed: positive credits, negative debits. */
-  amount: number;
-  type: CoinTransactionType;
-  orderId?: string;
-  note?: string;
-};
+import type { CoinChange } from "./coins.types.js";
 
 /** Updates the balance atomically (never below zero) and writes a ledger row. */
 export async function changeCoins(db: Db, change: CoinChange) {

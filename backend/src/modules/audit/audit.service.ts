@@ -1,17 +1,9 @@
-import type { Prisma, Role } from "../../generated/prisma/client.js";
-import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+
+import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
+
 import { prisma, type Db } from "../../infra/db/prisma.js";
-
-export type AuditActor = { id: string; role: Role; vendorId?: string };
-
-export type AuditEntry = {
-  action: string;
-  entity: string;
-  entityId?: string;
-  /** Target vendor, so a vendor's history can be filtered even when an admin acted. */
-  vendorId?: string | null;
-  data?: Prisma.InputJsonValue;
-};
+import type { AuditActor, AuditEntry, AuditQuery } from "./audit.types.js";
 
 /** Records who did what. Call inside the business transaction so the log matches what committed. */
 export async function audit(db: Db, actor: AuditActor | null, entry: AuditEntry) {
@@ -27,8 +19,6 @@ export async function audit(db: Db, actor: AuditActor | null, entry: AuditEntry)
     },
   });
 }
-
-export type AuditQuery = PaginationQuery & { vendorId?: string; actorId?: string; entity?: string; from?: Date; to?: Date };
 
 export async function listAudit(query: AuditQuery) {
   const where: Prisma.AuditLogWhereInput = {

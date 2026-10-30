@@ -6,9 +6,11 @@ import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
 import { settle } from "./settlement.js";
 import { dayRange } from "../../shared/utils/day-range.js";
+import type { Period } from "./payouts.types.js";
 
 const fromBeforeTo = (value: { from: Date; to: Date }) => value.from <= value.to;
 
@@ -18,8 +20,6 @@ export const createPayoutSchema = z
   .refine(fromBeforeTo, "From must be before To");
 export const markPaidSchema = z.object({ reference: z.string().trim().min(2).max(120), note: z.string().trim().max(300).optional() });
 export const payoutListQuery = paginationQuery.extend({ vendorId: z.string().optional(), status: z.enum(["PENDING", "PAID"]).optional() });
-
-type Period = { from: Date; to: Date };
 
 /** Delivered, not yet settled orders and subscription drops in the period. */
 async function unsettled(db: Db, vendorId: string, { from, to }: Period) {

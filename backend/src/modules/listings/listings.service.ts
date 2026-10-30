@@ -1,7 +1,8 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange, syncProductPricing, vendorListing } from "../branch-stock/branch-stock.service.js";
 import { createProduct, getProductAdmin, updateProduct } from "../products/products.admin.service.js";
 import type { CatalogSearchQuery, ListingCreate, ListingUpdate, VendorProductInput, VendorProductUpdate } from "./listings.schema.js";

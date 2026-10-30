@@ -1,6 +1,6 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../infra/db/prisma.js";
-import type { Point } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { productCardSelect, toProductCards } from "../products/products.presenter.js";
 
 /** Returns which of `productIds` the user has wishlisted (empty for guests). */

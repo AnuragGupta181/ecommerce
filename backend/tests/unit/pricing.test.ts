@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calculatePricing, type PricingCoupon, type PricingSettings } from "../../src/modules/pricing/pricing.js";
+import { calculatePricing } from "../../src/modules/pricing/pricing.js";
+import type { PricingCoupon, PricingSettings } from "../../src/modules/pricing/pricing.types.js";
 
 const settings: PricingSettings = {
   deliveryFee: 4_000,

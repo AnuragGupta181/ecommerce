@@ -1,3 +1,5 @@
+import type { PriceSummary, PricingCoupon, PricingInput } from "./pricing.types.js";
+
 /**
  * Pure price calculation shared by cart preview and order placement.
  * All amounts are integer paise; 1 coin = ₹1 = 100 paise.
@@ -6,55 +8,6 @@
  */
 
 export const PAISE_PER_COIN = 100;
-
-export type PricingLine = { mrp: number; price: number; quantity: number };
-
-export type PricingCoupon = {
-  code: string;
-  type: "PERCENT" | "FLAT";
-  value: number;
-  maxDiscount: number | null;
-  minOrderValue: number;
-};
-
-export type PricingSettings = {
-  deliveryFee: number;
-  freeDeliveryThreshold: number;
-  coinEarnPer100: number;
-  coinMaxRedeemPercent: number;
-};
-
-export type PricingInput = {
-  lines: PricingLine[];
-  coupon?: PricingCoupon | null;
-  coinBalance: number;
-  useCoins: boolean;
-  settings: PricingSettings;
-  /**
-   * The shop's distance-based fee (see delivery.ts). When given it replaces the store-wide
-   * flat fee; `freeAbove` is the shop's own free-delivery threshold.
-   */
-  delivery?: { fee: number; freeAbove: number | null } | null;
-};
-
-export type PriceSummary = {
-  itemCount: number;
-  itemsMrp: number;
-  itemsTotal: number;
-  mrpDiscount: number;
-  couponCode: string | null;
-  couponDiscount: number;
-  couponError: string | null;
-  coinsAvailable: number;
-  coinsRedeemable: number;
-  coinsUsed: number;
-  coinsDiscount: number;
-  deliveryFee: number;
-  amountForFreeDelivery: number;
-  payable: number;
-  totalSavings: number;
-  coinsToEarn: number;
-};
 
 export function couponDiscountFor(coupon: PricingCoupon, itemsTotal: number): number {
   const raw = coupon.type === "PERCENT" ? Math.floor((itemsTotal * coupon.value) / 100) : coupon.value;

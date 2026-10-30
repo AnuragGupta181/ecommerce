@@ -2,15 +2,16 @@ import type { Coupon } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import type { Db } from "../../infra/db/prisma.js";
 import { resolveCoupon, toPricingCoupon } from "../coupons/coupons.service.js";
-import { deliveryDistanceKm, type Point } from "../geo/geo.js";
+import { deliveryDistanceKm } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { describeShop, offerBranchSelect, type OfferBranch, type ShopView } from "../listings/offers.service.js";
 import { quoteDelivery, termsOf } from "../pricing/delivery.js";
-import { calculatePricing, type PriceSummary } from "../pricing/pricing.js";
+import { calculatePricing } from "../pricing/pricing.js";
+import type { PriceSummary } from "../pricing/pricing.types.js";
 import { getSettings } from "../settings/settings.service.js";
+import type { QuoteOptions, RequestedLine } from "./cart.types.js";
 
 export const MAX_QTY_PER_LINE = 10;
-
-export type RequestedLine = { variantId: string; quantity: number; cartItemId?: string };
 
 const variantSelect = {
   id: true,
@@ -91,8 +92,6 @@ export async function loadShop(db: Db, branchId: string): Promise<OfferBranch> {
   if (!branch) throw AppError.notFound("Shop");
   return branch;
 }
-
-export type QuoteOptions = { couponCode?: string; useCoins?: boolean };
 
 export type Quote = {
   lines: QuoteLine[];

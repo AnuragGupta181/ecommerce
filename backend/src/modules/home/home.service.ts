@@ -1,6 +1,6 @@
 import { listLiveBanners } from "../banners/banners.service.js";
 import { getCategoryTree } from "../categories/categories.service.js";
-import type { Point } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { nearbyShops } from "../branches/branch.service.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { loadOffers } from "../listings/offers.service.js";

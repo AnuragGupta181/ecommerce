@@ -1,28 +1,18 @@
-import type { Prisma, StockMovementType } from "../../generated/prisma/client.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
 import type { ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
+import type { ListingStockChange, StockChangeResult } from "./branch-stock.types.js";
 
 /**
  * The only place a listing's stock changes. Online orders, cancellations, returns,
  * subscription drops and counter bills all come through here, as do the vendor's
  * manual corrections, so every unit is accounted for in BranchStockMovement.
  */
-
-export type ListingStockChange = {
-  listingId: string;
-  /** Signed: negative removes stock. */
-  delta: number;
-  type: StockMovementType;
-  reason?: string;
-  orderId?: string;
-  subscriptionDeliveryId?: string;
-  actorId?: string;
-};
-
-export type StockChangeResult = { listingId: string; stockAfter: number; lowStockThreshold: number; crossedLow: boolean };
 
 export async function applyListingStockChange(db: Db, change: ListingStockChange): Promise<StockChangeResult | null> {
   if (change.delta === 0) return null;

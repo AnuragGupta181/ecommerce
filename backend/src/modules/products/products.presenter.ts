@@ -1,6 +1,6 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../infra/db/prisma.js";
-import type { Point } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { loadOffers, rankOffers, type Offer } from "../listings/offers.service.js";
 
 /** Minimal shape needed to render a product tile anywhere in the apps. */

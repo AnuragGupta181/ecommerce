@@ -8,14 +8,17 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
-import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
+import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
+import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { todayIST } from "../pricing/subscription.js";
 import { loadLedger } from "./ledger.js";
 import { fromDbDate, toDbDate } from "./subscription-dates.js";
 import { presentSubscription, subscriptionDetailInclude } from "./subscriptions.service.js";
 import type { PaymentInput, VendorSubscriptionQuery } from "./subscriptions.schema.js";
+import type { DeliveryActor } from "./subscriptions.types.js";
 
 export async function listVendorSubscriptions(vendorId: string, query: VendorSubscriptionQuery) {
   const where: Prisma.SubscriptionWhereInput = {
@@ -135,8 +138,6 @@ export async function deliveriesForDate(vendorId: string, date = todayIST(), bra
     },
   };
 }
-
-export type DeliveryActor = { id?: string; label: string };
 
 /**
  * "Today's delivery sent": deducts the plan's stock and marks the drop delivered.

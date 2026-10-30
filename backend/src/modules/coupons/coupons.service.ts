@@ -3,7 +3,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { formatINR } from "../../shared/utils/money.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import type { PricingCoupon } from "../pricing/pricing.js";
+import type { PricingCoupon } from "../pricing/pricing.types.js";
 import type { AdminCouponListQuery, CouponInput, CouponUpdate } from "./coupons.schema.js";
 
 const NON_CANCELLED = { notIn: ["CANCELLED" as const] };

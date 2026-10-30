@@ -3,7 +3,7 @@ import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/htt
 import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import { createTicketSchema, replySchema, ticketLevelSchema, ticketListQuery, ticketStatusSchema } from "./tickets.schema.js";
 import * as service from "./tickets.service.js";
-import type { TicketSide } from "./tickets.service.js";
+import type { TicketSide } from "./tickets.types.js";
 
 /** The same thread endpoints for all three sides; who you are decides what you can see. */
 function threadRoutes(sideOf: (req: Request) => TicketSide) {

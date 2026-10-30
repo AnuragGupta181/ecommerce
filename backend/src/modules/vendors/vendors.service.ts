@@ -8,12 +8,14 @@ import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
-import { audit, type AuditActor } from "../audit/audit.service.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
 import { createBranchFor } from "../branches/branch.service.js";
-import type { Point } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { describeShop, offerBranchSelect } from "../listings/offers.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import type { AdminCreateVendorInput, AdminVendorUpdate, StaffInput, VendorListQuery, VendorProfileUpdate, VendorSignupInput, VendorStatusAction } from "./vendors.schema.js";
+import type { NewVendor } from "./vendors.types.js";
 
 const vendorSlugTaken = async (slug: string) => (await prisma.vendor.count({ where: { slug } })) > 0;
 
@@ -21,8 +23,6 @@ async function assertLoginFree(db: Db, email: string, phone: string) {
   const clash = await db.user.findFirst({ where: { OR: [{ email }, { phone }] }, select: { email: true } });
   if (clash) throw AppError.conflict(clash.email === email ? "An account with this email already exists" : "An account with this phone number already exists");
 }
-
-type NewVendor = VendorSignupInput & { status: VendorStatus; commissionBps?: number; subscriptionsEnabled?: boolean };
 
 async function createVendorWithOwner(input: NewVendor, actor: AuditActor | null) {
   const ownerEmail = input.owner.email;

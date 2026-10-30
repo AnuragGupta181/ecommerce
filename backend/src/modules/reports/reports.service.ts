@@ -7,6 +7,7 @@ import { commissionOn } from "../payouts/settlement.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
 import { optionalDayRange } from "../../shared/utils/day-range.js";
+import type { ReportRange } from "./reports.types.js";
 
 export const reportQuery = z.object({
   preset: z.enum(["this_week", "this_month", "last_month", "custom"]).default("this_month"),
@@ -15,8 +16,6 @@ export const reportQuery = z.object({
 
 /** The IST calendar day of an instant, as YYYY-MM-DD. */
 const istDay = (date: Date) => new Date(date.getTime() + 330 * 60_000).toISOString().slice(0, 10);
-
-export type ReportRange = { from: Date; to: Date; label: string };
 
 /** Ranges are whole IST days; `to` is inclusive. */
 export function resolveRange(query: z.infer<typeof reportQuery>, now = new Date()): ReportRange {

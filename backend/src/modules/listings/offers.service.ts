@@ -1,11 +1,10 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { approxRoadKm, type Point } from "../geo/geo.js";
+import { approxRoadKm } from "../geo/geo.js";
+import type { Point } from "../geo/geo.types.js";
 import { shopHoursOf, shopStatus } from "../branches/shop-status.js";
 import { quoteDelivery, termsOf } from "../pricing/delivery.js";
-
-/** Why a shop can or cannot take this item right now, most useful first. */
-export type OfferLabel = "AVAILABLE" | "OUT_OF_STOCK" | "CLOSED" | "TOO_FAR";
+import type { OfferLabel } from "./listings.types.js";
 
 const SCARCE = 5;
 
