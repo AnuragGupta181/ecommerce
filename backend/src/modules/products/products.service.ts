@@ -1,8 +1,8 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { logger } from "../../lib/logger.js";
+import { logger } from "../../infra/logging/logger.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { categoryWithDescendantIds } from "../categories/categories.service.js";
 import { listPublicCoupons } from "../coupons/coupons.service.js";
 import { wishlistedIds } from "../wishlist/wishlist.service.js";

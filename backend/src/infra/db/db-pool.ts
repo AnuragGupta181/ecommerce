@@ -1,5 +1,5 @@
 import pg from "pg";
-import { logger } from "./logger.js";
+import { logger } from "../logging/logger.js";
 
 const CONNECT_ATTEMPTS = 3;
 

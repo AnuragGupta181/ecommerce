@@ -3,7 +3,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { randomToken } from "../../shared/utils/crypto.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { ACTIVE_STATUSES } from "../orders/order-status.js";
 import type { RiderInput, RiderListQuery, RiderUpdate } from "./riders.schema.js";
 

@@ -4,7 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { hashPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";

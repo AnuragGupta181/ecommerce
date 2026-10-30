@@ -1,8 +1,8 @@
 import dns from "node:dns";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { env } from "../config/env.js";
+import { env } from "../../config/env.js";
 import { RetryingPool } from "./db-pool.js";
-import { PrismaClient, type Prisma } from "../generated/prisma/client.js";
+import { PrismaClient, type Prisma } from "../../generated/prisma/client.js";
 
 // Neon resolves to IPv6 and IPv4, and some networks silently drop one family (IPv4 on one dev
 // machine, IPv6 on another). pg connects to the first address only, so the order is a setting.

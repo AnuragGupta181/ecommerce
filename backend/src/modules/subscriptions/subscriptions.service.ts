@@ -4,7 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { formatINR } from "../../shared/utils/money.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { addressPoint } from "../geo/customer-point.js";
 import { describeShop } from "../listings/offers.service.js";

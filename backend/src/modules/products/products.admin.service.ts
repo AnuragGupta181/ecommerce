@@ -2,7 +2,7 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { discountPercent } from "../../shared/utils/money.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
 import type { AdminProductListQuery, ProductInput, ProductUpdate, VariantInput } from "./products.schema.js";

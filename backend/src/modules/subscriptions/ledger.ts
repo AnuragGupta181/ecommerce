@@ -1,4 +1,4 @@
-import type { Db } from "../../lib/prisma.js";
+import type { Db } from "../../infra/db/prisma.js";
 import { buildLedger, instalmentPlan, todayIST, type Ledger } from "../pricing/subscription.js";
 import { fromDbDate, toDbDate } from "./subscription-dates.js";
 

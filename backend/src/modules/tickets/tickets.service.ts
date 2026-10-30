@@ -3,7 +3,7 @@ import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";

@@ -4,8 +4,8 @@ import type {
   OrderStatus,
   RecipientType,
 } from "../../generated/prisma/enums.js";
-import { logger } from "../../lib/logger.js";
-import { prisma } from "../../lib/prisma.js";
+import { logger } from "../../infra/logging/logger.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { getSettings } from "../../modules/settings/settings.service.js";
 import { sendEmail } from "../email/email.js";
 import { templates, type NotifyOrder, type NotifyRider, type Rendered, type ShippingAddress } from "./templates.js";

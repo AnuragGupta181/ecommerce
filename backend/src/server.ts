@@ -1,7 +1,7 @@
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
-import { logger } from "./lib/logger.js";
-import { pool, prisma } from "./lib/prisma.js";
+import { logger } from "./infra/logging/logger.js";
+import { pool, prisma } from "./infra/db/prisma.js";
 import { startScheduler } from "./modules/cron/scheduler.js";
 import { flushNotifications } from "./integrations/notify/index.js";
 
@@ -17,7 +17,7 @@ async function shutdown(signal: string) {
   server.close(async () => {
     await flushNotifications();
     await prisma.$disconnect();
-    // The pool is ours (lib/prisma.ts), so Prisma does not close it.
+    // The pool is ours (infra/db/prisma.ts), so Prisma does not close it.
     await pool.end();
     process.exit(0);
   });

@@ -1,4 +1,4 @@
-import type { Db } from "./prisma.js";
+import type { Db } from "../infra/db/prisma.js";
 
 export type DocumentSeries = "INV" | "RCPT" | "SUB" | "TKT" | "PAY" | "BILL";
 

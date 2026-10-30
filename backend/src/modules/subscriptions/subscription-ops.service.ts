@@ -6,7 +6,7 @@ import { formatINR } from "../../shared/utils/money.js";
 import { nextNumber } from "../../lib/numbering.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";
 import { applyListingStockChange, type StockChangeResult } from "../branch-stock/branch-stock.service.js";

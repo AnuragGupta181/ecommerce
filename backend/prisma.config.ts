@@ -5,7 +5,7 @@ import { defineConfig } from "prisma/config";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
-// Same DNS order as the app (see src/lib/prisma.ts) for migrate and studio.
+// Same DNS order as the app (see src/infra/db/prisma.ts) for migrate and studio.
 const dnsOrder = process.env.DB_DNS_ORDER;
 if (dnsOrder === "ipv4first" || dnsOrder === "ipv6first" || dnsOrder === "verbatim") dns.setDefaultResultOrder(dnsOrder);
 

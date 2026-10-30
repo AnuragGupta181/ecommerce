@@ -2,7 +2,7 @@ import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, notifyRiderAssigned } from "../../integrations/notify/index.js";
 import { templates, type ShippingAddress } from "../../integrations/notify/templates.js";
 import { getSettings } from "../settings/settings.service.js";

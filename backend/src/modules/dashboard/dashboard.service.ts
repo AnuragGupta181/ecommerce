@@ -1,5 +1,5 @@
 import type { OrderStatus } from "../../generated/prisma/client.js";
-import { prisma } from "../../lib/prisma.js";
+import { prisma } from "../../infra/db/prisma.js";
 import { stockSummary } from "../branch-stock/branch-stock.service.js";
 import { ACTIVE_STATUSES } from "../orders/order-status.js";
 

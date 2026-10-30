@@ -1,5 +1,5 @@
 import { AppError } from "../../shared/errors/app-error.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { audit, type AuditActor } from "../audit/audit.service.js";

@@ -8,7 +8,7 @@
  */
 import bcrypt from "bcryptjs";
 import type { Prisma } from "../src/generated/prisma/client.js";
-import { prisma } from "../src/lib/prisma.js";
+import { prisma } from "../src/infra/db/prisma.js";
 import { addDays, buildSchedule, todayIST } from "../src/modules/pricing/subscription.js";
 
 /** Shared, public test-only password. Never use these accounts on production data. */

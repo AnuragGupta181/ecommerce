@@ -1,5 +1,5 @@
 import type { Settings } from "../../generated/prisma/client.js";
-import { prisma, type Db } from "../../lib/prisma.js";
+import { prisma, type Db } from "../../infra/db/prisma.js";
 import type { UpdateSettingsInput } from "./settings.schema.js";
 
 const SETTINGS_ID = 1;
