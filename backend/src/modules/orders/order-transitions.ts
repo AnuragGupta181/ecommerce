@@ -6,12 +6,7 @@ import { changeCoins } from "../coins/coins.service.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
 import { canTransition } from "./order-status.js";
-
-export type Actor = { id: string; role: "CUSTOMER" | "ADMIN" | "VENDOR" };
-
-type TransitionOptions = { actor: Actor; note?: string; reason?: string };
-
-type OrderWithItems = Prisma.OrderGetPayload<{ include: { items: true } }>;
+import type { Actor, OrderWithItems, TransitionOptions } from "./orders.types.js";
 
 /** Puts stock back where it came from: the selling shop, or the catalog for orders placed before shops. */
 async function restock(db: Db, order: OrderWithItems, type: "CANCEL" | "RETURN", actorId: string) {
