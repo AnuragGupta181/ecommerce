@@ -47,6 +47,8 @@ Tests never use Redis: `vitest.config.ts` blanks `UPSTASH_*`, so the in-memory c
 
 `TEST_DATABASE_URL` must carry `?schema=<name>`. Before the run the suite applies migrations to that schema (`prisma migrate deploy`) and truncates every table (see `tests/setup/global-setup.ts`). Each test file creates its own users and products with unique suffixes, so files can run in sequence without cross-talk.
 
+Tests never call real AI providers or Typesense: `vitest.config.ts` blanks `AI_*` and `TYPESENSE_*`. Search tests inject a fake provider (`setAiConfig`) and an in-memory index (`setSearchIndex(new MemorySearchIndex())`); `tests/unit/typesense-driver.test.ts` checks the HTTP calls the real driver makes. To try ranking by hand against Docker Typesense: `docker compose up -d typesense`, set `TYPESENSE_*` in `.env`, then `pnpm search:reindex`.
+
 ## 3a. Smoke test (`tests/smoke/run.mjs`)
 
 Plain Node (no dependencies). It plays guest, customer and admin against a running, seeded API:

@@ -8,6 +8,7 @@ import { expiryAlertDue } from "../branch-stock/fefo.js";
 import { sweepPickups } from "../orders/pickup.service.js";
 import { rebuildAllCustomerStats } from "../customers/customer-tags.service.js";
 import { expireMemberships } from "../memberships/memberships.service.js";
+import { nightlyReindex } from "../search/search-index.service.js";
 import { retrySearchTags } from "../search/search-profile.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { toDbDate } from "../subscriptions/subscription-dates.js";
@@ -38,6 +39,8 @@ export async function runDaily(now = new Date()) {
       memberships: await runStep(run, "memberships", () => expireMemberships(now)),
       customerStats: await runStep(run, "customerStats", () => rebuildAllCustomerStats(now)),
       searchTags: await runStep(run, "searchTags", () => retrySearchTags()),
+      // After tagging, so tonight's new tags are in the rebuilt index.
+      searchIndex: await runStep(run, "searchIndex", () => nightlyReindex()),
     };
     await finishRun(run, result);
     return result;

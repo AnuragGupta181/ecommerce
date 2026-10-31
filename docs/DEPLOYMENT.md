@@ -59,7 +59,8 @@ Mobile app ───────────────────────
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | first admin created by seed |
 | `AI_PROVIDERS`, `AI_TAG_CHAIN`, `AI_EMBED_CHAIN` | search tags and embeddings (ADR 0007). Empty = no generated tags. Chains list provider names in fallback order |
 | `<NAME>_BASE_URL`, `<NAME>_API_KEYS`, `<NAME>_CHAT_MODEL`, `<NAME>_EMBED_MODEL`, `<NAME>_EXTRA_BODY` | one set per name in `AI_PROVIDERS`. `EXTRA_BODY` is optional JSON merged into chat requests (`{"reasoning_effort":"low"}` for gpt-oss). Keys are comma separated and rotated; empty for keyless local servers. Current choice: `groq` (`openai/gpt-oss-120b`), `groq_qwen` (`qwen/qwen3.8-27b`, same Groq keys, separate rate limit), `openrouter` (`google/gemma-3-27b-it`, embeddings `baai/bge-m3`). A wrong value stops the API at boot |
-| `TYPESENSE_URL`, `TYPESENSE_API_KEY` | search index (Phase 20 step 3, not read yet). Admin key, backend only, never in a client. Local: Docker `http://localhost:8108`; production: the Typesense Cloud node URL |
+| `TYPESENSE_URL`, `TYPESENSE_API_KEY` | search index (ADR 0007). Admin key, backend only, never in a client. Empty = Postgres search. Local: `docker compose up -d typesense`, `http://localhost:8108`, key `local-typesense-key`; production: the Typesense Cloud node URL. After the first deploy run `pnpm search:reindex` once (with production env); the daily cron rebuilds it after tagging |
+| `SEARCH_EMBED_DIM` | vector size of the embedding model (default 1024 for BGE-M3). A change needs `pnpm search:reindex` |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | shared cache, rate limits, login lockout (ADR 0002). Optional: unset means a per-instance memory store. Create the database in **`ap-southeast-1`** next to the API and Neon. Locally, `docker compose up -d redis redis-http` and use `http://localhost:8079` with token `local-dev-token` |
 
 ### Admin (`frontend/.env.local`)

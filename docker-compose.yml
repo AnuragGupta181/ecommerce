@@ -37,6 +37,17 @@ services:
     depends_on:
       - redis
 
+  # Search index (ADR 0007). Same API key as backend/.env: start it with
+  #   docker compose --env-file backend/.env up -d typesense
+  # or leave TYPESENSE_API_KEY unset here and put local-typesense-key in backend/.env.
+  typesense:
+    image: typesense/typesense:30.2
+    command: ["--data-dir", "/data", "--api-key", "${TYPESENSE_API_KEY:-local-typesense-key}", "--enable-cors"]
+    ports:
+      - "8108:8108"
+    volumes:
+      - typesense:/data
+
   mailpit:
     image: axllent/mailpit:latest
     ports:
@@ -45,3 +56,4 @@ services:
 
 volumes:
   pgdata:
+  typesense:

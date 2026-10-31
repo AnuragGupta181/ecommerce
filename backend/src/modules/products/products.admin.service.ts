@@ -5,8 +5,10 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
+import { queueIndexProduct, searchProductIds } from "../search/search-index.service.js";
 import { queueSearchTags, syncSearchProfile } from "../search/search-profile.service.js";
 import { getSettings } from "../settings/settings.service.js";
+import { rankedPage } from "./ranked-page.js";
 import type { AdminProductListQuery, ProductInput, ProductUpdate, VariantInput } from "./products.schema.js";
 
 /** Keeps the denormalised listing columns in sync with the cheapest active variant. */
@@ -106,6 +108,12 @@ async function syncVariants(db: Db, productId: string, variants: VariantInput[],
   }
 }
 
+/** Searchable by name at once; new tags (and a fresh vector) follow when the model answers. */
+function afterProductSave(id: string, tagsDue: boolean) {
+  queueIndexProduct(id);
+  if (tagsDue) queueSearchTags(id);
+}
+
 /** `extend` runs inside the same transaction (vendors attach their listings there). */
 export async function createProduct(input: ProductInput, actorId: string, extend?: (tx: Db, productId: string) => Promise<void>) {
   const slug = await uniqueSlug(input.slug ?? input.name, slugTaken());
@@ -127,7 +135,7 @@ export async function createProduct(input: ProductInput, actorId: string, extend
     if (extend) await extend(tx, product.id);
     return { id: product.id, tagsDue: await syncSearchProfile(tx, product.id) };
   });
-  if (tagsDue) queueSearchTags(id);
+  afterProductSave(id, tagsDue);
   return getProductAdmin(id);
 }
 
@@ -152,7 +160,7 @@ export async function updateProduct(id: string, input: ProductUpdate, actorId: s
     await recomputeProductSummary(tx, id);
     return syncSearchProfile(tx, id);
   });
-  if (tagsDue) queueSearchTags(id);
+  afterProductSave(id, tagsDue);
   return getProductAdmin(id);
 }
 
@@ -162,9 +170,11 @@ export async function deleteProduct(id: string) {
   if (!product) throw AppError.notFound("Product");
   if (product._count.orderItems > 0) {
     await prisma.product.update({ where: { id }, data: { isActive: false } });
+    queueIndexProduct(id);
     return { archived: true };
   }
   await prisma.product.delete({ where: { id } });
+  queueIndexProduct(id);
   return { archived: false };
 }
 
@@ -184,7 +194,11 @@ export async function getProductAdmin(id: string) {
 
 export async function listProductsAdmin(query: AdminProductListQuery) {
   const and: Prisma.ProductWhereInput[] = [];
-  if (query.q) {
+  // The index also matches SKU and barcode and includes archived products; Postgres is the fallback.
+  const rank = query.q ? await searchProductIds(query.q, { admin: true }) : null;
+  if (rank?.length) {
+    and.push({ id: { in: rank } });
+  } else if (query.q) {
     and.push({
       OR: [
         { name: { contains: query.q, mode: "insensitive" } },
@@ -203,11 +217,12 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
   if (query.status === "out_of_stock") and.push({ variants: { none: { isActive: true, stock: { gt: 0 } } } });
 
   const where: Prisma.ProductWhereInput = { AND: and };
+  const byRank = rank?.length ? await rankedPage(where, rank, query) : null;
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
-      where,
+      where: byRank ? { id: { in: byRank.pageIds } } : where,
       orderBy: { updatedAt: "desc" },
-      ...toSkipTake(query),
+      ...(byRank ? {} : toSkipTake(query)),
       select: {
         id: true,
         name: true,
@@ -226,8 +241,9 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
         variants: { where: { isActive: true }, select: { stock: true } },
       },
     }),
-    prisma.product.count({ where }),
+    byRank ? byRank.total : prisma.product.count({ where }),
   ]);
+  byRank?.sortByRank(rows);
 
   return {
     items: rows.map(({ images, variants, category, brand, ...row }) => ({

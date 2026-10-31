@@ -24,7 +24,8 @@ type EnvSource = Record<string, string | undefined>;
 const csv = (value: string | undefined) =>
   (value ?? "")
     .split(",")
-    .map((part) => part.trim())
+    // Tolerates `"k1","k2"`, a common way to paste several keys into .env.
+    .map((part) => part.trim().replace(/^["']|["']$/g, "").trim())
     .filter(Boolean);
 
 const extraBodySchema = z.record(z.string(), z.unknown());

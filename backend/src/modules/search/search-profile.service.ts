@@ -4,6 +4,7 @@ import { generateJson } from "../../integrations/ai/ai.js";
 import { aiEnabled } from "../../integrations/ai/ai-config.js";
 import { inBackground } from "../../integrations/notify/index.js";
 import { sha256 } from "../../shared/utils/crypto.js";
+import { indexProduct } from "./search-index.service.js";
 import { tagPrompt, type TagSource } from "./search-tags.prompt.js";
 import { generatedTagsSchema, TAG_BUCKETS, type TagSet } from "./search-tags.schema.js";
 
@@ -82,6 +83,8 @@ export async function generateSearchTags(productId: string, options: { force?: b
     const tags = Object.fromEntries(TAG_BUCKETS.map((bucket) => [bucket, locked.has(bucket) && profile ? profile[bucket] : result.data[bucket]])) as TagSet;
     const data = { ...tags, status: "READY" as const, attempts: 0, lastError: null, sourceHash: hash, provider: result.provider, model: result.model, generatedAt: new Date() };
     await prisma.productSearchProfile.upsert({ where: { productId }, create: { productId, ...data }, update: data });
+    // New tags mean a new vector. Index trouble never fails tagging: the nightly reindex catches up.
+    await indexProduct(productId, { embed: true }).catch((error: unknown) => logger.warn({ productId, err: error }, "Indexing after tagging failed"));
     return "tagged";
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

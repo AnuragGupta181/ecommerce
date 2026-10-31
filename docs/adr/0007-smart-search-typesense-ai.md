@@ -19,8 +19,11 @@ multilingual results. Old products have no useful tags.
    Vendors can edit tags only on products they created. Existing products are backfilled by a script.
 2. **Vectors.** BGE-M3 (1024-dim, multilingual) embeds each product and long queries, served by
    OpenRouter (`baai/bge-m3`) today; any OpenAI-compatible host (HF, self-hosted TEI) is a config change.
-3. **Typesense** is the search index: keyword prefix + typo search for 2-3 characters (no AI call), hybrid
-   keyword + vector search from 4 characters, submit or voice. Docker locally, Typesense Cloud in
+3. **Typesense** is the search index: keyword prefix + typo search on every keystroke (no AI call). On
+   submit or voice, a query with fewer than 3 keyword hits is retried as hybrid keyword + vector search
+   (cosine distance under 0.5). Measured on the dev catalog: keyword search takes 10-20 ms, a query
+   embedding about 1 s from OpenRouter, and BGE-M3 is weak on short Hinglish words, so tags carry
+   the ranking and the vector is only a safety net. Docker locally, Typesense Cloud in
    production, self-host later. It is a **derived, rebuildable index**: Postgres stays the source of
    truth, and search falls back to the old Postgres query when Typesense is down. Typesense only ranks
    ids; prices, stock and offers are always read live from Postgres.

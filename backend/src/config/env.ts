@@ -74,6 +74,11 @@ const envSchema = z.object({
   /** Shared cache and rate limits across serverless instances. Unset → per-process memory store. */
   UPSTASH_REDIS_REST_URL: optionalString,
   UPSTASH_REDIS_REST_TOKEN: optionalString,
+  /** Search index (ADR 0007): Typesense node URL and admin key. Unset → Postgres search only. */
+  TYPESENSE_URL: z.url().optional().or(z.literal("").transform(() => undefined)),
+  TYPESENSE_API_KEY: optionalString,
+  /** Vector size of the AI_EMBED_CHAIN model; BGE-M3 is 1024. Changing it needs a reindex. */
+  SEARCH_EMBED_DIM: z.coerce.number().int().positive().default(1024),
   /** Set to "1" by Vercel at runtime; selects Vercel's client-IP header for rate limits. */
   VERCEL: booleanString,
 });

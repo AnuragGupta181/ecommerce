@@ -19,6 +19,12 @@ interface CallOptions {
   timeoutMs?: number;
 }
 
+/**
+ * Sent with every chat call. Without it some hosts (OpenRouter) reserve the model's whole context
+ * against the credit balance and refuse with 402; reasoning models spend part of it thinking.
+ */
+const DEFAULT_MAX_TOKENS = 2_000;
+
 /** One line per failed attempt, for logs and the final error. Never contains a key. */
 type Attempt = { provider: string; keyIndex?: number; error: string };
 
@@ -30,7 +36,10 @@ const REQUEST_ERRORS = new Set([400, 404, 405, 413, 422]);
 
 async function post(provider: ProviderConfig, path: string, body: unknown, timeoutMs: number, attempts: Attempt[]): Promise<unknown> {
   const slots = await keysToTry(provider);
-  if (slots.length === 0) throw new ProviderUnusable("every key is cooling down");
+  if (slots.length === 0) {
+    attempts.push({ provider: provider.name, error: "every key is cooling down or expired" });
+    throw new ProviderUnusable("every key is cooling down");
+  }
 
   for (const slot of slots) {
     let response: Response;
@@ -89,7 +98,7 @@ export async function generateJson<S extends z.ZodType>(
     const raw = await post(
       provider,
       "/chat/completions",
-      { temperature: 0.2, ...provider.extraBody, model, messages, response_format: { type: "json_object" } },
+      { temperature: 0.2, max_tokens: DEFAULT_MAX_TOKENS, ...provider.extraBody, model, messages, response_format: { type: "json_object" } },
       options.timeoutMs ?? 45_000,
       attempts,
     );

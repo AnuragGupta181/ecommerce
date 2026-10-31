@@ -58,6 +58,7 @@ describe("parseAiConfig", () => {
   it("reads providers by name, trims and dedupes comma separated keys", () => {
     const config = parseAiConfig({ ...baseEnv, GROQ_API_KEYS: "g1,g2,,g1" });
     expect(config.providers.get("groq")?.keys).toEqual(["g1", "g2"]);
+    expect(parseAiConfig({ ...baseEnv, GROQ_API_KEYS: `g1","g2` }).providers.get("groq")?.keys).toEqual(["g1", "g2"]);
     expect(config.providers.get("openrouter")?.baseUrl).toBe("https://or.test/v1");
     expect(config.chains.tags.map((p) => p.name)).toEqual(["groq", "openrouter"]);
   });

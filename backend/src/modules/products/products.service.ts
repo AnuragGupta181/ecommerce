@@ -8,13 +8,16 @@ import { listPublicCoupons } from "../coupons/coupons.service.js";
 import { wishlistedIds } from "../wishlist/wishlist.service.js";
 import type { Point } from "../geo/geo.types.js";
 import { loadOffers, rankOffers, visibleListingWhere } from "../listings/offers.service.js";
+import { searchProductIds } from "../search/search-index.service.js";
 import { productCardSelect, toProductCards } from "./products.presenter.js";
+import { rankedPage } from "./ranked-page.js";
 import type { ProductListQuery } from "./products.schema.js";
 import { normalizeSearchTerm } from "./search-term.js";
 
 const sellable: Prisma.ProductWhereInput = { variants: { some: { isActive: true, branchStock: { some: visibleListingWhere } } } };
 
-async function buildWhere(query: ProductListQuery): Promise<Prisma.ProductWhereInput> {
+/** `searchIds`: the index already matched `q`, so Postgres only applies the other filters. */
+async function buildWhere(query: ProductListQuery, searchIds?: string[]): Promise<Prisma.ProductWhereInput> {
   // Only items some approved shop actually lists are browsable.
   const and: Prisma.ProductWhereInput[] = [{ isActive: true }, sellable];
 
@@ -29,7 +32,9 @@ async function buildWhere(query: ProductListQuery): Promise<Prisma.ProductWhereI
   if (query.ids?.length) and.push({ id: { in: query.ids } });
   if (query.vendor) and.push({ variants: { some: { isActive: true, branchStock: { some: { ...visibleListingWhere, branch: { isActive: true, vendor: { slug: query.vendor, status: "APPROVED" } } } } } } });
 
-  if (query.q) {
+  if (searchIds) {
+    and.push({ id: { in: searchIds } });
+  } else if (query.q) {
     const q = query.q;
     and.push({
       OR: [
@@ -72,8 +77,34 @@ function recordSearchTerm(q: string) {
     .catch((error: unknown) => logger.warn({ err: error }, "Failed to record search term"));
 }
 
+/**
+ * Typesense ranks `q` (typos, Hindi, Hinglish, local names); Postgres keeps every other filter.
+ * The old Postgres match runs when the index is off, failing, or finds nothing (not indexed yet).
+ */
+async function resolveQuery(query: ProductListQuery, semantic: boolean): Promise<{ where: Prisma.ProductWhereInput; rank: string[] | null }> {
+  if (query.q) {
+    const ids = await searchProductIds(query.q, { semantic });
+    if (ids?.length) return { where: await buildWhere(query, ids), rank: ids };
+  }
+  return { where: await buildWhere(query), rank: null };
+}
+
 export async function listProducts(query: ProductListQuery, userId?: string, point: Point | null = null) {
-  const where = await buildWhere(query);
+  const { where, rank } = await resolveQuery(query, true);
+  const { rows, total } = rank && query.sort === "relevance" ? await relevancePage(where, rank, query) : await sortedPage(where, query);
+  if (query.q && query.page === 1) recordSearchTerm(query.q);
+
+  const wishlisted = await wishlistedIds(userId, rows.map((row) => row.id));
+  return { items: await toProductCards(rows, wishlisted, point, query.vendor), meta: pageMeta(query, total) };
+}
+
+async function relevancePage(where: Prisma.ProductWhereInput, rank: string[], query: ProductListQuery) {
+  const page = await rankedPage(where, rank, query);
+  const rows = await prisma.product.findMany({ where: { id: { in: page.pageIds } }, select: productCardSelect });
+  return { rows: page.sortByRank(rows), total: page.total };
+}
+
+async function sortedPage(where: Prisma.ProductWhereInput, query: ProductListQuery) {
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
       where,
@@ -83,15 +114,13 @@ export async function listProducts(query: ProductListQuery, userId?: string, poi
     }),
     prisma.product.count({ where }),
   ]);
-  if (query.q && query.page === 1) recordSearchTerm(query.q);
-
-  const wishlisted = await wishlistedIds(userId, rows.map((row) => row.id));
-  return { items: await toProductCards(rows, wishlisted, point, query.vendor), meta: pageMeta(query, total) };
+  return { rows, total };
 }
 
 /** Brands and price range available for the current category/search, for the filter sheet. */
 export async function getFacets(query: ProductListQuery) {
-  const where = await buildWhere({ ...query, brand: undefined, minPrice: undefined, maxPrice: undefined });
+  // Keyword only: the filter sheet does not need the vector, and it saves an embedding call.
+  const { where } = await resolveQuery({ ...query, brand: undefined, minPrice: undefined, maxPrice: undefined }, false);
   const [brandGroups, price] = await Promise.all([
     prisma.product.groupBy({ by: ["brandId"], where: { AND: [where, { brandId: { not: null } }] }, _count: true }),
     prisma.product.aggregate({ where, _min: { minPrice: true }, _max: { minPrice: true } }),

@@ -29,6 +29,8 @@ export default defineConfig({
       AI_PROVIDERS: "",
       AI_TAG_CHAIN: "",
       AI_EMBED_CHAIN: "",
+      TYPESENSE_URL: "",
+      TYPESENSE_API_KEY: "",
     },
   },
 });
