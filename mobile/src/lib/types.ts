@@ -342,6 +342,20 @@ export type ReferralSummary = {
 
 /* ---------- Marketplace: shop page, daily essentials, subscriptions, support, chat ---------- */
 
+/** A membership bought from the app by paying the shop's UPI; the shop confirms it. */
+export type MembershipPurchase = {
+  id: string;
+  status: "PENDING" | "CLAIMED" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+  deposit: number;
+  bonus: number;
+  reference: string | null;
+  claimedAt: string | null;
+  rejectReason: string | null;
+  createdAt: string;
+  plan: { id: string; name: string; durationDays: number };
+  vendor: { id: string; slug: string; shopName: string; upi: string | null };
+};
+
 /** A membership a shop sells at its counter (ADR 0006): deposit and bonus in paise. */
 export type MembershipPlanOffer = { id: string; name: string; deposit: number; bonus: number; durationDays: number };
 

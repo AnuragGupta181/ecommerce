@@ -1,11 +1,13 @@
+import { router } from "expo-router";
 import { BadgeIndianRupee } from "lucide-react-native";
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/state-view";
 import { Text } from "@/components/ui/text";
-import { useMemberships } from "@/hooks/use-account";
+import { useMembershipPurchases, useMemberships } from "@/hooks/use-account";
 import { formatDate, formatINR } from "@/lib/format";
+import { purchaseStatus } from "@/lib/membership";
 import { colors, radius, spacing } from "@/lib/theme";
 
 const ENTRY_LABEL = { JOIN: "Joined", SPEND: "Spent", RETURN: "Back from an order", REFUND: "Refunded", EXPIRE: "Bonus expired" } as const;
@@ -13,6 +15,8 @@ const ENTRY_LABEL = { JOIN: "Joined", SPEND: "Spent", RETURN: "Back from an orde
 /** Memberships the customer bought at shops; each one works only at its own shop. */
 export default function MembershipsScreen() {
   const memberships = useMemberships();
+  const purchases = useMembershipPurchases();
+  const waiting = purchases.data?.filter((purchase) => purchase.status === "PENDING" || purchase.status === "CLAIMED") ?? [];
 
   return (
     <Screen backdrop="offers">
@@ -27,7 +31,27 @@ export default function MembershipsScreen() {
           data={memberships.data}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<EmptyState icon={BadgeIndianRupee} title="No memberships yet" description="Ask your shop about a membership. It is linked to the phone number on your account." />}
+          ListHeaderComponent={
+            waiting.length ? (
+              <View style={styles.waiting}>
+                {waiting.map((purchase) => {
+                  const status = purchaseStatus(purchase);
+                  return (
+                    <Pressable key={purchase.id} accessibilityRole="button" accessibilityLabel={status.title} onPress={() => router.push(`/membership/${purchase.id}`)} style={styles.waitingCard}>
+                      <Text variant="small" color={colors.ink700}>
+                        {purchase.vendor.shopName} · {purchase.plan.name}
+                      </Text>
+                      <Text variant="h3">{status.title}</Text>
+                      <Text variant="small" color={colors.ink700}>
+                        {status.body}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={<EmptyState icon={BadgeIndianRupee} title="No memberships yet" description="Buy one from a shop's page, or ask at the shop. It is linked to the phone number on your account." />}
           renderItem={({ item }) => (
             <View style={styles.card}>
               <Text variant="small" color={colors.ink700}>
@@ -63,6 +87,8 @@ export default function MembershipsScreen() {
 
 const styles = StyleSheet.create({
   list: { padding: spacing.lg, gap: spacing.md },
+  waiting: { gap: spacing.md, marginBottom: spacing.md },
+  waitingCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: spacing.lg, gap: spacing.xs },
   card: { backgroundColor: colors.brand100, borderRadius: radius.card, padding: spacing.xl, gap: spacing.xs },
   entry: { flexDirection: "row", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: spacing.xs },
 });

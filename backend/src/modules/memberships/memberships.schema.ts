@@ -43,3 +43,15 @@ export type SellInput = z.infer<typeof sellSchema>;
 export type RefundInput = z.infer<typeof refundSchema>;
 export type MembershipListQuery = z.infer<typeof membershipListQuery>;
 export type AdminMembershipQuery = z.infer<typeof adminMembershipQuery>;
+
+// ───────────────────────── bought from the app ─────────────────────────
+
+export const startPurchaseSchema = z.object({ planId: z.string().min(1) });
+export const claimPurchaseSchema = z.object({ reference: z.string().trim().min(3).max(60).optional() });
+export const purchaseListQuery = paginationQuery.extend({ status: z.enum(["PENDING", "CLAIMED", "CONFIRMED", "REJECTED", "CANCELLED", "OPEN"]).default("OPEN") });
+/** `branchId` is where the money is booked; the shop's first active branch when left out. */
+export const confirmPurchaseSchema = z.object({ branchId: z.string().min(1).optional(), reference: z.string().trim().max(60).optional() });
+export const rejectPurchaseSchema = z.object({ reason: z.string().trim().min(3).max(200) });
+
+export type PurchaseListQuery = z.infer<typeof purchaseListQuery>;
+export type ConfirmPurchaseInput = z.infer<typeof confirmPurchaseSchema>;

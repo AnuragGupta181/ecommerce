@@ -26,50 +26,51 @@ enum VendorMemberRole {
 }
 
 model User {
-  id           String            @id @default(cuid())
-  name         String
-  email        String            @unique
-  phone        String?           @unique
-  passwordHash String
-  role         Role              @default(CUSTOMER)
-  isBlocked    Boolean           @default(false)
-  avatarUrl    String?
-  coinBalance  Int               @default(0)
-  referralCode String?           @unique
+  id              String            @id @default(cuid())
+  name            String
+  email           String            @unique
+  phone           String?           @unique
+  passwordHash    String
+  role            Role              @default(CUSTOMER)
+  isBlocked       Boolean           @default(false)
+  avatarUrl       String?
+  coinBalance     Int               @default(0)
+  referralCode    String?           @unique
   /// Set for VENDOR users: the shop they work for.
-  vendorId     String?
-  vendorRole   VendorMemberRole?
+  vendorId        String?
+  vendorRole      VendorMemberRole?
   /// The one ADMIN who can manage other admin accounts.
-  isSuperAdmin Boolean           @default(false)
+  isSuperAdmin    Boolean           @default(false)
   /// Pay-later (COD, UPI on delivery, pay at shop) is off until then, after repeated cancels.
   /// See docs/adr/0006-customer-trust-and-membership.md.
   codBlockedUntil DateTime?
   /// An admin's call: pay-later stays off until an admin clears it. The account still works.
-  isDefaulter     Boolean   @default(false)
+  isDefaulter     Boolean           @default(false)
   defaulterReason String?
   defaulterAt     DateTime?
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
-  refreshTokens     RefreshToken[]
-  passwordResets    PasswordReset[]
-  addresses         Address[]
-  cartItems         CartItem[]
-  wishlistItems     WishlistItem[]
-  orders            Order[]
-  coinTransactions  CoinTransaction[]
-  couponRedemptions CouponRedemption[]
-  reviews           Review[]
-  notifications     Notification[]
-  referralsGiven    Referral[]         @relation("ReferrerReferrals")
-  referralReceived  Referral?          @relation("RefereeReferral")
-  vendor            Vendor?            @relation(fields: [vendorId], references: [id], onDelete: SetNull)
-  subscriptions     Subscription[]
-  tickets           Ticket[]
-  conversations     Conversation[]
-  auditLogs         AuditLog[]
-  codBlocks         VendorCodBlock[]
-  customerReports   CustomerReport[]
+  refreshTokens       RefreshToken[]
+  passwordResets      PasswordReset[]
+  addresses           Address[]
+  cartItems           CartItem[]
+  wishlistItems       WishlistItem[]
+  orders              Order[]
+  coinTransactions    CoinTransaction[]
+  couponRedemptions   CouponRedemption[]
+  reviews             Review[]
+  notifications       Notification[]
+  referralsGiven      Referral[]           @relation("ReferrerReferrals")
+  membershipPurchases MembershipPurchase[]
+  referralReceived    Referral?            @relation("RefereeReferral")
+  vendor              Vendor?              @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  subscriptions       Subscription[]
+  tickets             Ticket[]
+  conversations       Conversation[]
+  auditLogs           AuditLog[]
+  codBlocks           VendorCodBlock[]
+  customerReports     CustomerReport[]
 
   @@index([role, createdAt])
   @@index([vendorId])
@@ -199,14 +200,14 @@ model Product {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  brand           Brand?           @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  category        Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand           Brand?                @relation(fields: [brandId], references: [id], onDelete: SetNull)
   images          ProductImage[]
   variants        ProductVariant[]
   reviews         Review[]
   wishlistItems   WishlistItem[]
   orderItems      OrderItem[]
-  createdByVendor Vendor?          @relation(fields: [createdByVendorId], references: [id], onDelete: SetNull)
+  createdByVendor Vendor?               @relation(fields: [createdByVendorId], references: [id], onDelete: SetNull)
   searchProfile   ProductSearchProfile?
 
   @@index([categoryId, isActive])
@@ -556,20 +557,21 @@ model VendorCodBlock {
 /// A shop's yearly membership: the customer deposits money and gets a bonus to spend there.
 /// See docs/adr/0006-customer-trust-and-membership.md.
 model MembershipPlan {
-  id           String       @id @default(cuid())
+  id           String   @id @default(cuid())
   vendorId     String
   name         String
   /// Paise the customer pays in.
   deposit      Int
   /// Paise the shop adds on top; expires with the membership.
   bonus        Int
-  durationDays Int          @default(365)
-  isActive     Boolean      @default(true)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  durationDays Int      @default(365)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  vendor      Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendor      Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   memberships Membership[]
+  purchases   MembershipPurchase[]
 
   @@index([vendorId, isActive])
 }
@@ -609,6 +611,46 @@ model Membership {
   @@index([vendorId, status])
   @@index([phone])
   @@index([status, endsAt])
+}
+
+enum MembershipPurchaseStatus {
+  /// Started in the app; the customer has not said they paid yet.
+  PENDING
+  /// The customer says they paid the shop's UPI; the shop checks and confirms.
+  CLAIMED
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+/// A membership bought from the app by paying the shop's UPI. Confirming it sells the plan
+/// through the same code as the counter, so the ledger and the JOIN entry are identical.
+model MembershipPurchase {
+  id           String                   @id @default(cuid())
+  vendorId     String
+  planId       String
+  userId       String
+  /// E.164, from the customer's account; a membership is found by phone.
+  phone        String
+  /// What was shown and paid, so a later plan edit cannot change it.
+  deposit      Int
+  bonus        Int
+  status       MembershipPurchaseStatus @default(PENDING)
+  reference    String?
+  claimedAt    DateTime?
+  decidedAt    DateTime?
+  decidedById  String?
+  rejectReason String?
+  membershipId String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  vendor Vendor         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  plan   MembershipPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, status])
+  @@index([userId, status])
 }
 
 enum MembershipEntryType {
@@ -1293,22 +1335,23 @@ model Vendor {
   createdAt                DateTime     @default(now())
   updatedAt                DateTime     @updatedAt
 
-  members       User[]
-  branches      Branch[]
-  orders        Order[]
-  riders        Rider[]
-  products      Product[]
-  plans         SubscriptionPlan[]
-  subscriptions Subscription[]
-  payouts       Payout[]
-  tickets       Ticket[]
-  conversations Conversation[]
-  counterSales  CounterSale[]
-  extras        VendorExtra[]
-  codBlocks       VendorCodBlock[]
-  customerReports CustomerReport[]
-  membershipPlans MembershipPlan[]
-  memberships     Membership[]
+  members             User[]
+  branches            Branch[]
+  orders              Order[]
+  riders              Rider[]
+  products            Product[]
+  plans               SubscriptionPlan[]
+  subscriptions       Subscription[]
+  payouts             Payout[]
+  tickets             Ticket[]
+  conversations       Conversation[]
+  counterSales        CounterSale[]
+  extras              VendorExtra[]
+  codBlocks           VendorCodBlock[]
+  customerReports     CustomerReport[]
+  membershipPlans     MembershipPlan[]
+  memberships         Membership[]
+  membershipPurchases MembershipPurchase[]
 
   @@index([status])
 }

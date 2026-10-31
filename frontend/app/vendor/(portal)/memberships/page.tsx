@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PlanButton, SellMembershipButton } from "@/components/vendor/membership-forms";
+import { MembershipRequests } from "@/components/vendor/membership-requests";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -16,7 +17,7 @@ import { formatCount, formatDate, formatINR } from "@/lib/format";
 import type { Branch } from "@/lib/marketplace-types";
 import { pageParam, param, type SearchParams } from "@/lib/search-params";
 import { api } from "@/lib/server/api";
-import type { Membership, MembershipPlan, MembershipsMeta } from "@/lib/types";
+import type { Membership, MembershipPlan, MembershipPurchase, MembershipsMeta } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Memberships" };
 
@@ -33,10 +34,11 @@ export default function MembershipsPage({ searchParams }: PageProps<"/vendor/mem
 async function MembershipsContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const filters = { q: param(params, "q"), status: param(params, "status") };
-  const [plans, branches, { items, meta }] = await Promise.all([
+  const [plans, branches, { items, meta }, requests] = await Promise.all([
     api.get<MembershipPlan[]>("/vendor/membership-plans"),
     api.get<Branch[]>("/vendor/branches"),
     api.list<Membership>("/vendor/memberships", { ...filters, page: pageParam(params), limit: 20 }),
+    api.list<MembershipPurchase>("/vendor/membership-purchases", { limit: 50 }),
   ]);
   const held = (meta as unknown as MembershipsMeta).held;
   const counters = branches.map((branch) => ({ id: branch.id, name: branch.name }));
@@ -53,6 +55,12 @@ async function MembershipsContent({ searchParams }: { searchParams: Promise<Sear
         <StatCard label="Deposits you hold" value={formatINR(held.deposits)} footnote="Customers' money, refundable on request" />
         <StatCard label="Bonus promised" value={formatINR(held.bonuses)} footnote="Expires with each membership" />
       </div>
+
+      {requests.items.length ? (
+        <Card title={`Requests from the app (${requests.items.length})`}>
+          <MembershipRequests requests={requests.items} />
+        </Card>
+      ) : null}
 
       <Card title="Plans" actions={<PlanButton />}>
         {plans.length === 0 ? (

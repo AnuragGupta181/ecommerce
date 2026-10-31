@@ -13,6 +13,7 @@ import { ErrorState, Loading } from "@/components/ui/state-view";
 import { Text } from "@/components/ui/text";
 import { useProducts } from "@/hooks/use-catalog";
 import { useVendorPage } from "@/hooks/use-marketplace";
+import { useStartMembershipPurchase } from "@/hooks/use-account";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { usePlans } from "@/hooks/use-subscriptions";
 import { useOpenChat } from "@/hooks/use-support";
@@ -28,6 +29,7 @@ export default function ShopScreen() {
   const plans = usePlans({ vendor: slug });
   const openChat = useOpenChat();
   const { guard } = useRequireAuth();
+  const startPurchase = useStartMembershipPurchase();
 
   if (shop.isPending) {
     return (
@@ -99,7 +101,17 @@ export default function ShopScreen() {
 
         {plans.data?.length ? <DailyEssentials plans={plans.data} /> : null}
 
-        <MembershipPlans plans={s.membershipPlans ?? []} shopName={s.shopName} />
+        <MembershipPlans
+          plans={s.membershipPlans ?? []}
+          shopName={s.shopName}
+          busyId={startPurchase.isPending ? startPurchase.variables : null}
+          onSelect={(plan) =>
+            guard(
+              () => startPurchase.mutate(plan.id, { onSuccess: (purchase) => router.push(`/membership/${purchase.id}`), onError: (error) => Alert.alert("Couldn't start", errorMessage(error)) }),
+              "Login to buy a membership",
+            )
+          }
+        />
 
         {items.length ? (
           <ProductRail title="From this shop" products={items.slice(0, 12)} onSeeAll={() => openListing({ vendor: slug }, s.shopName)} />

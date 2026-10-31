@@ -2,7 +2,8 @@ import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
 import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
-import { adminMembershipQuery, membershipListQuery, membershipLookupQuery, planPatchSchema, planSchema, refundSchema, sellSchema } from "./memberships.schema.js";
+import * as purchases from "./membership-purchase.service.js";
+import { adminMembershipQuery, claimPurchaseSchema, confirmPurchaseSchema, membershipListQuery, membershipLookupQuery, planPatchSchema, planSchema, purchaseListQuery, refundSchema, rejectPurchaseSchema, sellSchema, startPurchaseSchema } from "./memberships.schema.js";
 import * as service from "./memberships.service.js";
 
 const actorOf = (req: Request) => {
@@ -71,4 +72,42 @@ customerMembershipsRouter.use(authenticate);
 
 customerMembershipsRouter.get("/", async (req: Request, res: Response) => {
   res.json(ok(await service.customerMemberships(requireUser(req).userId)));
+});
+
+customerMembershipsRouter.get("/purchases", async (req: Request, res: Response) => {
+  res.json(ok(await purchases.myPurchases(requireUser(req).userId)));
+});
+
+customerMembershipsRouter.post("/purchases", async (req: Request, res: Response) => {
+  res.status(201).json(ok(await purchases.startPurchase(requireUser(req).userId, startPurchaseSchema.parse(req.body).planId)));
+});
+
+customerMembershipsRouter.post("/purchases/:id/claim", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await purchases.claimPurchase(requireUser(req).userId, id, claimPurchaseSchema.parse(req.body ?? {}).reference)));
+});
+
+customerMembershipsRouter.post("/purchases/:id/cancel", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await purchases.cancelPurchase(requireUser(req).userId, id)));
+});
+
+/** Vendor portal: /vendor/membership-purchases — memberships customers paid for from the app. */
+export const vendorMembershipPurchasesRouter = Router();
+vendorMembershipPurchasesRouter.use(vendorOnly);
+vendorMembershipPurchasesRouter.use(tradingForWrites);
+
+vendorMembershipPurchasesRouter.get("/", async (req: Request, res: Response) => {
+  const { items, meta } = await purchases.listPurchases(requireVendorId(req), purchaseListQuery.parse(req.query));
+  res.json(ok(items, meta));
+});
+
+vendorMembershipPurchasesRouter.post("/:id/confirm", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await purchases.confirmPurchase(requireVendorId(req), id, confirmPurchaseSchema.parse(req.body ?? {}), actorOf(req))));
+});
+
+vendorMembershipPurchasesRouter.post("/:id/reject", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await purchases.rejectPurchase(requireVendorId(req), id, rejectPurchaseSchema.parse(req.body).reason, actorOf(req))));
 });

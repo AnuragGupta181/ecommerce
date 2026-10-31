@@ -34,3 +34,21 @@ export async function refundMembership(id: string, fields: { mode: "CASH" | "UPI
     revalidatePath("/vendor/memberships");
   });
 }
+
+/** The shop saw the customer's UPI payment: the plan is sold to their phone. */
+export async function confirmMembershipPurchase(id: string) {
+  await requireVendor();
+  return runAction(async () => {
+    const membership = await api.post<Membership>(`/vendor/membership-purchases/${id}/confirm`, {});
+    revalidatePath("/vendor/memberships");
+    return membership;
+  });
+}
+
+export async function rejectMembershipPurchase(id: string, reason: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.post(`/vendor/membership-purchases/${id}/reject`, { reason });
+    revalidatePath("/vendor/memberships");
+  });
+}

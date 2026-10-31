@@ -356,6 +356,20 @@ export type Membership = {
   entries?: MembershipEntry[];
 };
 
+/** A membership a customer paid for from the app, waiting for the shop to see the money. */
+export type MembershipPurchase = {
+  id: string;
+  status: "PENDING" | "CLAIMED" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+  deposit: number;
+  bonus: number;
+  reference: string | null;
+  claimedAt: string | null;
+  createdAt: string;
+  phone: string;
+  customerName: string;
+  plan: { id: string; name: string; durationDays: number };
+};
+
 export type MembershipsMeta = { held: { members: number; deposits: number; bonuses: number } };
 
 /** Pay-later risk (backend customer-risk.service riskSummary). */

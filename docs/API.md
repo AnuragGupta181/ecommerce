@@ -141,6 +141,8 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | POST | `/orders/:id/return` | `{ reason }`. Only for DELIVERED orders within the return window |
 | GET | `/coins` | `{ balance, lifetimeEarned, pending, history }` |
 | GET | `/memberships` | the customer's open shop memberships by the phone on their account: `{ id, status, endsAt, depositBalance, bonusBalance, plan { name }, vendor { id, slug, shopName }, entries }` |
+| GET / POST | `/memberships/purchases` | the customer's membership purchases (open first, last 20) / `{ planId }` → 201: starts paying a shop's plan, or reopens the open one. Returns `{ id, status PENDING\|CLAIMED\|CONFIRMED\|REJECTED\|CANCELLED, deposit, bonus, reference, plan, vendor { shopName, upi } }`. 400 without a phone on the account or when the shop has no UPI; 409 while a claimed payment waits for the shop |
+| POST | `/memberships/purchases/:id/claim`, `/memberships/purchases/:id/cancel` | `{ reference? }`: "I have paid" tells the shop to check its UPI (CLAIMED) / withdraw an open purchase. 404 for someone else's, 409 once decided |
 | GET | `/reviews/mine` | — |
 | POST | `/reviews` | `{ productId, rating 1-5, title?, comment? }`. Requires a delivered purchase. Upserts |
 | DELETE | `/reviews/:id` | own review |
@@ -292,6 +294,8 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST | `/memberships` | `{ planId, phone, name?, mode: CASH\|UPI, reference?, branchId, series? }` → 201: sells the plan, or renews the open membership on that phone (deposit and bonus added, end pushed out by the plan's days). The money counts in the counter's shift. WhatsApp and in-app notice |
 | GET | `/memberships/:id` | detail with `plan` and the last 100 `entries` (JOIN, SPEND, RETURN, REFUND, EXPIRE with deltas and balances after) |
 | POST | `/memberships/:id/refund` | `{ mode: CASH\|UPI, reference?, branchId, series?, ownerPin? }`: pays back the whole deposit, forfeits the bonus, closes it. Staff need the owner PIN (403 `PIN_REQUIRED`). Audited |
+| GET | `/membership-purchases?status=OPEN\|PENDING\|CLAIMED\|CONFIRMED\|REJECTED\|CANCELLED` | memberships customers paid for from the app, with `phone` and `customerName` (default OPEN, claimed first) |
+| POST | `/membership-purchases/:id/confirm`, `/membership-purchases/:id/reject` | `{ branchId?, reference? }`: the money arrived, so the plan is sold to the customer's phone exactly like `POST /memberships` (renews an open membership) → the membership; 409 if the plan changed since the customer paid. / `{ reason }` tells the customer |
 | PUT | `/customers/:id/cod-block` | `{ blocked, reason? }` (reason required to block): this customer pays by UPI first at this shop only. Only customers who ordered from the shop (else 404). Audited |
 | POST | `/customers/:id/report` | `{ reason, orderId? }` → 201: asks the admin to look at the customer; one open report per shop and customer (409) |
 | CRUD | `/riders`, `/riders/:id`; POST `/riders/:id/link` | own delivery partners |

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
-import type { Address, AddressInput, AppNotification, CartCoupon, Coins, Membership, Offer, ReferralSummary, User } from "@/lib/types";
+import type { Address, AddressInput, AppNotification, CartCoupon, Coins, Membership, MembershipPurchase, Offer, ReferralSummary, User } from "@/lib/types";
 
 const useSignedIn = () => useAuthStore((state) => state.user !== null);
 
@@ -60,6 +60,37 @@ export function useCoins() {
 export function useMemberships() {
   const signedIn = useSignedIn();
   return useQuery({ queryKey: ["memberships"], enabled: signedIn, queryFn: () => api.get<Membership[]>("/memberships") });
+}
+
+/** The customer's membership purchases, newest first. Polls while the shop has yet to confirm a payment. */
+export function useMembershipPurchases() {
+  const signedIn = useSignedIn();
+  return useQuery({
+    queryKey: ["membership-purchases"],
+    enabled: signedIn,
+    queryFn: () => api.get<MembershipPurchase[]>("/memberships/purchases"),
+    refetchInterval: (query) => (query.state.data?.some((purchase) => purchase.status === "CLAIMED") ? 20_000 : false),
+  });
+}
+
+function useRefreshMemberships() {
+  const queryClient = useQueryClient();
+  return () => Promise.all([queryClient.invalidateQueries({ queryKey: ["membership-purchases"] }), queryClient.invalidateQueries({ queryKey: ["memberships"] })]);
+}
+
+export function useStartMembershipPurchase() {
+  const refresh = useRefreshMemberships();
+  return useMutation({ mutationFn: (planId: string) => api.post<MembershipPurchase>("/memberships/purchases", { planId }), onSuccess: refresh });
+}
+
+export function useClaimMembershipPurchase() {
+  const refresh = useRefreshMemberships();
+  return useMutation({ mutationFn: ({ id, reference }: { id: string; reference?: string }) => api.post<MembershipPurchase>(`/memberships/purchases/${id}/claim`, { reference }), onSuccess: refresh });
+}
+
+export function useCancelMembershipPurchase() {
+  const refresh = useRefreshMemberships();
+  return useMutation({ mutationFn: (id: string) => api.post<MembershipPurchase>(`/memberships/purchases/${id}/cancel`), onSuccess: refresh });
 }
 
 export function usePublicCoupons() {
