@@ -227,7 +227,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 | Method | Path | Access | Notes |
 |---|---|---|---|
 | POST | `/vendors/signup` | 🌐 | `{ owner { name, email, phone, password }, shop { shopName, phone, email, address, … }, branch { name, address, city, state, pincode, lat, lng, … } }` → vendor `PENDING` |
-| GET | `/vendors/:slug` | 🌐 | shop page: branches with status and distance, listing count, plan count |
+| GET | `/vendors/:slug` | 🌐 | shop page: branches with status and distance, listing count, plan count, `membershipPlans: [{ id, name, deposit, bonus, durationDays }]` (active plans the shop sells at its counter) |
 | GET | `/branches/nearby?limit=` | 🌐 | shops that deliver to the point, open first |
 | GET | `/offers?variantId=` | 🌐 | every shop selling a variant, ranked. `price`/`mrp` are what the next unit sells at, so a batch offer shows here; `limitedOffer: { quantity, regularPrice, regularMrp } \| null` when only some units are at that price |
 | GET | `/cart/shops` | 👤 | other shops that can fill the cart: `availableItems`, `itemsTotal`, fee, distance |
@@ -280,6 +280,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/listings/:id/batches/:batchId/orders` | orders that received units of the batch: `[{ orderId, orderNumber, status, placedAt, customer, phone, quantity }]` |
 | GET | `/listings/expiring?branchId=&days=` | own batches expiring within `days` (default `expiryAlertDays`): batch row plus `daysLeft`, `listingId`, `branch`, `product`, `sku` |
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
+| POST | `/products/suggest` | `{ name }` → `{ description, highlights, tags, categoryId, perishable }`: a draft for the add-product form, written by the model from the name alone (20 per min per user). Nothing is saved; `categoryId` is always an active category or null. 503 when no AI provider answers |
 | GET/PUT | `/products/:id/search-tags` | same shape as the admin endpoint; GET works for any catalog product (`canEdit: false` unless the shop created it), PUT only for the shop's own products (403 otherwise). Audited |
 | POST | `/products/:id/search-tags/regenerate` | own products only |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |

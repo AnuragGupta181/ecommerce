@@ -74,6 +74,8 @@ export const authLimiter = sharedLimiter("auth", 15 * 60 * 1000, 30, byIp);
 export const refreshLimiter = sharedLimiter("refresh", 60 * 1000, 60, byIp);
 /** Search-as-you-type fires per keystroke; three ILIKE queries each. */
 export const searchLimiter = sharedLimiter("search", 60 * 1000, 60, byIp);
+/** Each call asks an AI model, so one vendor cannot fire them in a loop. Mount after `authenticate`. */
+export const suggestLimiter = sharedLimiter("suggest", 60 * 1000, 20, (req) => req.auth?.userId ?? byIp(req));
 /** Mount after `authenticate`. */
 export const orderLimiter = sharedLimiter("order", 60 * 1000, 10, (req) => req.auth?.userId ?? byIp(req));
 

@@ -43,6 +43,9 @@ export const vendorProductSchema = productInputSchema.extend({
     .max(50),
 });
 
+/** Just the name: the draft is built from it and never trusts client-sent categories. */
+export const productSuggestSchema = z.object({ name: z.string().trim().min(2).max(160) });
+
 export const vendorProductUpdateSchema = patchOf(productInputSchema.omit({ variants: true }));
 
 export const catalogSearchQuery = paginationQuery.extend({

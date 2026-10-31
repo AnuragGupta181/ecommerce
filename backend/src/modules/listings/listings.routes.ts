@@ -5,10 +5,12 @@ import { adminOnly, optionalAuth, vendorOnly } from "../../shared/middleware/aut
 import { batchListQuery, batchParams, batchPriceSchema, batchReceiveSchema, batchRecallSchema, batchWriteOffSchema, expiringQuery, listingStockQuery, stockAdjustSchema } from "../branch-stock/branch-stock.schema.js";
 import * as stock from "../branch-stock/branch-stock.service.js";
 import { requestPoint } from "../geo/geo.js";
-import { catalogSearchQuery, listingCreateSchema, listingUpdateSchema, offersQuery, vendorProductSchema, vendorProductUpdateSchema } from "./listings.schema.js";
+import { catalogSearchQuery, listingCreateSchema, listingUpdateSchema, offersQuery, productSuggestSchema, vendorProductSchema, vendorProductUpdateSchema } from "./listings.schema.js";
 import * as service from "./listings.service.js";
 import { offersForVariant } from "./offers.service.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
+import { suggestProduct } from "./product-suggest.js";
+import { suggestLimiter } from "../../shared/middleware/rate-limit.js";
 
 const actorOf = (req: Request) => {
   const auth = requireUser(req);
@@ -119,6 +121,11 @@ vendorProductsRouter.use(tradingForWrites);
 
 vendorProductsRouter.post("/", async (req: Request, res: Response) => {
   res.status(201).json(ok(await service.createVendorProduct(requireVendorId(req), vendorProductSchema.parse(req.body), actorOf(req))));
+});
+
+/** Draft listing text from a name (an AI call); nothing is saved. */
+vendorProductsRouter.post("/suggest", suggestLimiter, async (req: Request, res: Response) => {
+  res.json(ok(await suggestProduct(productSuggestSchema.parse(req.body).name)));
 });
 
 vendorProductsRouter.get("/:id", async (req: Request, res: Response) => {

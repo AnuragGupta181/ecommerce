@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { createVendorProduct } from "@/app/vendor/(portal)/stock/actions";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { createVendorProduct, suggestVendorProduct, type ProductSuggestion } from "@/app/vendor/(portal)/stock/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -26,6 +27,8 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [highlights, setHighlights] = useState("");
+  const [tags, setTags] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
   const [image, setImage] = useState("");
@@ -34,6 +37,39 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
   const [hsnCode, setHsnCode] = useState("");
   const [variants, setVariants] = useState<VariantDraft[]>([blankVariant()]);
   const { pending, fieldErrors, run } = useAction();
+  const [drafting, setDrafting] = useState(false);
+  const [drafted, setDrafted] = useState(false);
+  // Fields the owner typed or changed themselves; a later draft never overwrites those.
+  const touched = useRef(new Set<string>());
+  const lastDrafted = useRef("");
+
+  const edited = (field: string) => touched.current.add(field);
+
+  function applyDraft(draft: ProductSuggestion, force: boolean) {
+    const free = (field: string) => force || !touched.current.has(field);
+    if (draft.description && free("description")) setDescription(draft.description);
+    if (draft.highlights.length && free("highlights")) setHighlights(draft.highlights.join("\n"));
+    if (draft.tags.length && free("tags")) setTags(draft.tags.join(", "));
+    // A category the owner already picked is never replaced, even on a manual redraft.
+    if (draft.categoryId && !touched.current.has("category") && categories.some((category) => category.id === draft.categoryId)) setCategoryId(draft.categoryId);
+    if (!touched.current.has("perishable")) setTracksExpiry(draft.perishable);
+    setDrafted(true);
+  }
+
+  /** `quiet` is the automatic run when the name field is left: a failure there should not interrupt typing. */
+  async function draftFromName(quiet: boolean) {
+    const trimmed = name.trim();
+    if (trimmed.length < 3 || drafting || (quiet && trimmed === lastDrafted.current)) return;
+    setDrafting(true);
+    lastDrafted.current = trimmed;
+    try {
+      const result = await suggestVendorProduct(trimmed);
+      if (result.ok) applyDraft(result.data, !quiet);
+      else if (!quiet) toast.error(result.message);
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   const patchVariant = (key: number, change: Partial<VariantDraft>) => setVariants((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
@@ -44,6 +80,8 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
           branchId,
           name,
           description,
+          highlights: highlights.split("\n").map((line) => line.trim()).filter(Boolean),
+          tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean),
           categoryId,
           brandId: brandId || null,
           tracksExpiry,
@@ -72,7 +110,7 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
       <Card title="Product">
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label="Name" htmlFor="product-name" error={fieldErrors.name}>
-            <Input id="product-name" value={name} onChange={(event) => setName(event.target.value)} />
+            <Input id="product-name" value={name} onChange={(event) => setName(event.target.value)} onBlur={() => void draftFromName(true)} />
           </Field>
           {branches.length > 1 ? (
             <Field label="Sell at" htmlFor="product-branch">
@@ -88,7 +126,14 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
             <div />
           )}
           <Field label="Category" htmlFor="product-category" error={fieldErrors.categoryId}>
-            <Select id="product-category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+            <Select
+              id="product-category"
+              value={categoryId}
+              onChange={(event) => {
+                edited("category");
+                setCategoryId(event.target.value);
+              }}
+            >
               <option value="">Choose a category</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
@@ -107,17 +152,62 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
               ))}
             </Select>
           </Field>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <Button size="sm" variant="outline" pending={drafting} disabled={name.trim().length < 3} onClick={() => void draftFromName(false)}>
+              <Sparkles size={14} /> Fill details from the name
+            </Button>
+            <p className="text-xs text-ink-500">
+              {drafted ? "Drafted from the name. Check it and fix anything that is not right before you save." : "Type the name and leave the box: description, tags and category are filled in for you."}
+            </p>
+          </div>
           <div className="sm:col-span-2">
             <Field label="Description" htmlFor="product-description" error={fieldErrors.description}>
-              <Textarea id="product-description" rows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
+              <Textarea
+                id="product-description"
+                rows={3}
+                value={description}
+                onChange={(event) => {
+                  edited("description");
+                  setDescription(event.target.value);
+                }}
+              />
             </Field>
           </div>
+          <Field label="Highlights (one per line)" htmlFor="product-highlights" error={fieldErrors.highlights}>
+            <Textarea
+              id="product-highlights"
+              rows={3}
+              value={highlights}
+              onChange={(event) => {
+                edited("highlights");
+                setHighlights(event.target.value);
+              }}
+            />
+          </Field>
+          <Field label="Tags (comma separated)" htmlFor="product-tags" error={fieldErrors.tags} hint="Words customers may type to find it. Hindi and Hinglish search tags are added automatically after you save.">
+            <Textarea
+              id="product-tags"
+              rows={3}
+              value={tags}
+              onChange={(event) => {
+                edited("tags");
+                setTags(event.target.value);
+              }}
+            />
+          </Field>
           <div className="sm:col-span-2">
             <p className="mb-1.5 text-xs font-semibold text-ink-700">Photo</p>
             <ImagePicker value={image} onChange={setImage} label="Product photo" portal="vendor" />
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
-            <Switch checked={tracksExpiry} onChange={setTracksExpiry} label="Perishable (milk, curd, bread, medicine)" />
+            <Switch
+              checked={tracksExpiry}
+              onChange={(value) => {
+                edited("perishable");
+                setTracksExpiry(value);
+              }}
+              label="Perishable (milk, curd, bread, medicine)"
+            />
           </div>
           <GstFields
             rates={gstRates}

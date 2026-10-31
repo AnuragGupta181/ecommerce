@@ -57,10 +57,20 @@ export async function loadMovements(id: string) {
   return runAction(async () => (await api.list<ListingMovement>(`/vendor/listings/${id}/movements`, { limit: 50 })).items);
 }
 
+export type ProductSuggestion = { description: string; highlights: string[]; tags: string[]; categoryId: string | null; perishable: boolean };
+
+/** Drafts the listing text from a new product's name; nothing is saved until the form is submitted. */
+export async function suggestVendorProduct(name: string) {
+  await requireVendor();
+  return runAction(() => api.post<ProductSuggestion>("/vendor/products/suggest", { name }));
+}
+
 export type VendorProductInput = {
   branchId: string;
   name: string;
   description: string;
+  highlights: string[];
+  tags: string[];
   categoryId: string;
   brandId: string | null;
   tracksExpiry: boolean;

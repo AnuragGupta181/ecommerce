@@ -258,6 +258,8 @@ Build a whole phase, then test it; run the smoke test before every push.
 ## Phase 12 — Portal (Next.js): vendor + super admin
 
 - [x] Role-aware session, navigation and guards (admins at `/`, shops at `/vendor`); public shop signup (`/vendor/signup`) and rider schedule page (`/r/<token>`)
+- [x] Add product (shop portal): description, highlights, tags, category and the perishable flag are drafted from the name (`POST /vendor/products/suggest`); the owner edits before saving, and Hindi/Hinglish search tags still generate after save
+- [x] Portal password reset at `/forgot-password` (public, linked from sign-in): emails a 6-digit code, then sets a new password; uses the existing `/auth/password/forgot` and `/reset`, so shop owners and admins both get it
 - [x] Vendor: dashboard, shop settings (profile, branches, hours, delivery charges, online switch, staff), products + catalog listings, stock with log, orders, counter bills, riders + schedule links, plans, deliveries, subscribers + payments, tickets, messages (polling), payouts, Excel reports
 - [x] Admin: vendors (approve, reject, suspend, commission), payouts (preview, create, mark paid), all tickets (escalate / hand back), shop filter on orders, read-only shop stock, reports; super admin: admins and audit log
 - [x] PDFs and workbooks stream through allow-listed download routes (`/download`, `/vendor/download`)
