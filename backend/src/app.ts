@@ -1,11 +1,14 @@
 import express, { type Express } from "express";
 import { applyHttpDefaults } from "./bootstrap/http.js";
 import { applySecurity } from "./bootstrap/security.js";
+import { aiConfig } from "./integrations/ai/ai-config.js";
 import { apiRouter } from "./routes.js";
 import { errorHandler, notFoundHandler } from "./shared/middleware/error-handler.js";
 import { apiLimiter } from "./shared/middleware/rate-limit.js";
 
 export function createApp(): Express {
+  // AI provider env names are dynamic (GROQ_*, OPENROUTER_*), so env.ts cannot check them; fail at boot instead of on the first product save.
+  aiConfig();
   const app = express();
 
   applySecurity(app);

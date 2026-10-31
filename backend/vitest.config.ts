@@ -25,6 +25,10 @@ export default defineConfig({
       // Never touch a real Upstash database from tests, even when .env carries keys.
       UPSTASH_REDIS_REST_URL: "",
       UPSTASH_REDIS_REST_TOKEN: "",
+      // Same for paid AI providers: tests inject their own config.
+      AI_PROVIDERS: "",
+      AI_TAG_CHAIN: "",
+      AI_EMBED_CHAIN: "",
     },
   },
 });
