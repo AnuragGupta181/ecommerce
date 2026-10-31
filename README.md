@@ -65,7 +65,7 @@ yarn test                   # jest-expo unit tests
 adb reverse tcp:8081 tcp:8081  
 adb reverse tcp:4000 tcp:4000
 
-npx expo start --localhost -c   #then press a
+pnpx expo start --localhost -c   #then press a
 ```
 
 Emails sent in development appear in Mailpit at http://localhost:8025.
