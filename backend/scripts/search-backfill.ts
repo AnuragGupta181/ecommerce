@@ -7,7 +7,7 @@
  * rerun later and it carries on.
  */
 import { aiEnabled } from "../src/integrations/ai/ai-config.js";
-import { prisma } from "../src/infra/db/prisma.js";
+import { pool, prisma } from "../src/infra/db/prisma.js";
 import { ensureSearchProfiles, tagBatch } from "../src/modules/search/search-profile.service.js";
 
 const args = process.argv.slice(2);
@@ -50,4 +50,8 @@ main()
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  // The pg pool behind the Prisma adapter outlives $disconnect and would keep the process open.
+  .finally(async () => {
+    await prisma.$disconnect();
+    await pool.end();
+  });
