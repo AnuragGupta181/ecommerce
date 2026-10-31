@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Delete",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/home/ubuntu/Anurag/Coding/Projects/Khaira/ecommerce/.codex/hooks/write-guard.sh'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

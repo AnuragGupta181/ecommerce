@@ -20,12 +20,14 @@
 |---|---|
 | `BAD_REQUEST` | 400 |
 | `UNAUTHORIZED` | 401 |
-| `FORBIDDEN` | 403 |
+| `FORBIDDEN`, `PIN_REQUIRED` | 403 |
 | `NOT_FOUND` | 404 |
 | `CONFLICT`, `OUT_OF_STOCK`, `INVALID_TRANSITION`, `PRICE_CHANGED` | 409 |
 | `VALIDATION_ERROR`, `COUPON_INVALID`, `IDEMPOTENCY_KEY_REUSED` | 422 |
 | `RATE_LIMITED` | 429 |
 | `INTERNAL_ERROR` | 500 |
+
+`PIN_REQUIRED`: a STAFF member did an owner-only counter step (a discount above `staffMaxDiscountBps` or a lowered price on a bill, a money refund or a return after `counterReturnDays`, stock out, batch write-off, OUT/SET adjust). Send the owner's PIN as `ownerPin` in the same body; five wrong PINs lock it for 15 minutes.
 
 When the access token has expired, the `UNAUTHORIZED` response carries `details.reason = "TOKEN_EXPIRED"`.
 

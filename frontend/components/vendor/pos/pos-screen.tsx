@@ -13,7 +13,10 @@ import { gstSplit, priceOfflineBill } from "@/lib/offline-bill";
 import { cacheCatalog, cachedCatalog, enqueue, isNetworkError, loadDevice, loadQueue, noteOnlineNumber, saveDevice, saveQueue, takeOfflineNumber, type DeviceSeries, type QueueItem } from "@/lib/pos-offline";
 import { addToBag, freshState, loadBags, newBag, saveBags, type Bag, type BagLine, type BagState, type Discount } from "@/lib/pos-bag";
 import { useOwnerPin } from "@/components/vendor/owner-pin";
+import { billLines } from "@/lib/escpos-bill";
+import { loadHardware, printDirect, readScale, type HardwareSettings } from "@/lib/hardware";
 import { DeviceDialog } from "./device-dialog";
+import { HardwareDialog } from "./hardware-dialog";
 import { LinkCodeDialog } from "./link-code-dialog";
 import { OfflinePrint } from "./offline-print";
 import { PaymentDialog, type PaymentChoice } from "./payment-dialog";
@@ -147,6 +150,28 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
   const ownerPinPrompt = useOwnerPin();
   const discountRef = useRef<HTMLInputElement>(null);
   const [lastBillId, setLastBillId] = useState<string | null>(null);
+  const [hardware, setHardware] = useState<HardwareSettings>(loadHardware);
+
+  /** Straight to the thermal printer when one is set up (and the drawer on cash), else the print page. */
+  async function printBillOut(bill: CounterBill, fallback: () => void) {
+    const cash = bill.payments.some((part) => part.mode === "CASH");
+    try {
+      if (await printDirect(hardware, billLines(bill, hardware.width), { openDrawer: cash })) return;
+    } catch (error) {
+      toast.error(`${error instanceof Error ? error.message : "Printer not reachable"}. Using the print dialog.`);
+    }
+    fallback();
+  }
+
+  async function weighInto(lineId: string) {
+    try {
+      const reading = await readScale(hardware);
+      setLine(lineId, { quantity: reading.grams });
+      if (!reading.stable) toast.message("The scale had not settled; check the weight");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not read the scale");
+    }
+  }
   const [help, setHelp] = useState(false);
 
   useEffect(() => {
@@ -389,7 +414,8 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
       customerPhone: choice.customerPhone || undefined,
     };
     setQueue(enqueue(branchId, { kind: "bill", payload, label: `Bill ${taken.number} · ${formatINR(shownQuote.bill.total)}` }));
-    setPrintBill(localBill(payload, shownQuote.bill, taken.number, soldAt));
+    const local = localBill(payload, shownQuote.bill, taken.number, soldAt);
+    void printBillOut(local, () => setPrintBill(local));
     setPaying(false);
     closeTab(bag.id);
     toast.success(`Saved offline as ${taken.number}. It syncs when the internet is back.`);
@@ -471,7 +497,8 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
       if (device) rememberDevice(noteOnlineNumber(device, result.data.number));
       toast.success(`Bill ${result.data.number} saved`);
       setLastBillId(result.data.id);
-      window.open(`/vendor/receipt/${result.data.id}?print=1`, "_blank", "noopener,width=420,height=720");
+      const saved = result.data;
+      void printBillOut(saved, () => window.open(`/vendor/receipt/${saved.id}?print=1`, "_blank", "noopener,width=420,height=720"));
       reloadCatalog();
       scanRef.current?.focus();
     });
@@ -528,6 +555,7 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
       </div>
       <span className="flex-1" />
       <ShiftButton branchId={branchId} series={device?.series} online={online} />
+      <HardwareDialog settings={hardware} onChange={setHardware} />
       {device ? <span className="text-xs text-ink-500">Counter {device.series}</span> : null}
       <span className={`size-2.5 rounded-full ${online ? "bg-success" : "bg-danger"}`} aria-label={online ? "Online" : "Offline"} />
       {branches.length > 1 ? (
@@ -735,6 +763,11 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
                             }}
                           />
                           g{line.quantity >= 1000 ? ` (${formatQuantity(line.quantity, "WEIGHT")})` : ""}
+                          {hardware.scale ? (
+                            <Button size="sm" variant="outline" onClick={() => void weighInto(line.id)}>
+                              Scale
+                            </Button>
+                          ) : null}
                         </label>
                       ) : (
                         <span className="inline-flex items-center rounded-control border border-line">

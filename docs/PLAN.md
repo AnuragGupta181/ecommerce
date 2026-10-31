@@ -320,7 +320,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] 6. Offline queue: named counter (device series), POS page cached by a service worker, last catalog in the browser, offline total from `lib/offline-bill.ts` (parity-tested against the server on 500 random bills), bills numbered on the device and printed from the browser, stock in/out queued, auto-sync with retry/discard, shortfalls billed and listed as stock mismatches to reconcile
 - [x] 7. Records: counter dashboard (sales net of returns, payment split, discounts, GST, online and pickups, top items), bill search by number or phone with 80 mm reprint and A4 PDF, shifts with Z-report and cash difference, returns and exchanges with credit notes back to the same batches, monthly GST workbook, admin read-only counter numbers
 - [x] 8. Owner PIN (bcrypt, 5-try lock) for staff discounts over the limit, lowered prices, money refunds, late returns, stock out and write-offs; staff exchange within the window on their own; shelf labels (A4 sheet or 50 × 25 mm roll, CODE128 via `jsbarcode`, shop codes made on the spot); POS shortcuts F2 / F4 / F8 / + / - / Delete / Ctrl+P / Esc / ? with a help card
-- [ ] 9. Hardware: ESC/POS print, cash drawer, scale
+- [x] 9. Hardware (Chrome / Edge): ESC/POS receipts straight to a USB (WebUSB) or serial thermal printer at 58 or 80 mm, cash drawer kick on cash payments, weighing scale on a serial port filling the grams; per-laptop settings with connect / test buttons; print dialog stays the fallback. Not yet tried on real devices
 
 ## TODO
 

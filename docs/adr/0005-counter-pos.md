@@ -77,7 +77,13 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
     counts even when the action fails; five wrong tries lock it for 15 minutes. Offline bills are
     recorded, not stopped (the sale already happened); the audit marks them `OFFLINE`. Shelf
     labels print CODE128 with `jsbarcode` (new portal dependency).
-14. Later phases (hardware) are recorded below.
+14. **Hardware** is driven from the browser (Chrome / Edge) with no helper app: ESC/POS bytes
+    (`frontend/lib/escpos.ts`, pure) over WebUSB (printer class 7) or Web Serial, the cash drawer
+    kicked by the same printer (`ESC p`), and scale lines parsed by `frontend/lib/scale.ts`
+    (common `ST,GS,+ 0.750kg` style formats). Settings stay per laptop. When no device is set up
+    or one fails, the browser print page is used, so a bill always prints. Rupee signs print as
+    "Rs" because most printer code pages lack the glyph. Built against the protocols, not yet
+    tried on the shop's devices; QZ Tray stays the fallback if a printer refuses WebUSB.
 
 ## Consequences
 
