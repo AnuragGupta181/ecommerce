@@ -33,6 +33,10 @@ export type Vendor = {
   billPrefix: string | null;
   /** UPI id for counter QR codes; payoutUpi is used when empty. */
   counterUpi: string | null;
+  /** Whether the owner has set a PIN for staff approvals. */
+  pinSet?: boolean;
+  staffMaxDiscountBps: number;
+  counterReturnDays: number;
   approvedAt: string | null;
   createdAt: string;
 };
@@ -119,6 +123,8 @@ export type VendorProfileInput = {
   gstScheme?: GstScheme;
   billPrefix?: string | null;
   counterUpi?: string | null;
+  staffMaxDiscountBps?: number;
+  counterReturnDays?: number;
 };
 
 /** REGULAR: tax invoice with GST; COMPOSITION: bill of supply; UNREGISTERED: plain bill. */

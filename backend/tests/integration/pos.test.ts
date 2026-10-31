@@ -429,3 +429,56 @@ describe("counter records", () => {
     expect(res.headers["content-type"]).toContain("spreadsheetml");
   });
 });
+
+describe("owner PIN for staff", () => {
+  let staff: { auth: Record<string, string> };
+  const bill = (session: { auth: Record<string, string> }, body: object) =>
+    api().post("/api/v1/vendor/counter-sales").set(session.auth).send({ branchId: vendor.branchId, items: [{ listingId: packetListingId, quantity: 2 }], ...body });
+
+  beforeAll(async () => {
+    const email = `${unique("staff")}@test.local`;
+    const { hashPassword } = await import("../../src/shared/utils/password.js");
+    await prisma.user.create({ data: { name: "Counter Staff", email, phone: `+917${Date.now().toString().slice(-9)}`, role: "VENDOR", vendorId: vendor.vendorId, vendorRole: "STAFF", passwordHash: await hashPassword("Passw0rd!") } });
+    const login = await api().post("/api/v1/auth/login").send({ identifier: email, password: "Passw0rd!" }).expect(200);
+    staff = { auth: { Authorization: `Bearer ${login.body.data.accessToken as string}` } };
+  });
+
+  it("lets only the owner set the PIN and never shows its hash", async () => {
+    expect((await api().post("/api/v1/vendor/profile/pin").set(staff.auth).send({ pin: "1111" })).status).toBe(403);
+    await api().post("/api/v1/vendor/profile/pin").set(vendor.auth).send({ pin: "4321" }).expect(200);
+    const profile = await api().get("/api/v1/vendor/profile").set(vendor.auth).expect(200);
+    expect(profile.body.data.pinSet).toBe(true);
+    expect(profile.body.data.ownerPinHash).toBeUndefined();
+    expect((await api().patch("/api/v1/vendor/profile").set(staff.auth).send({ staffMaxDiscountBps: 5_000 })).status).toBe(403);
+  });
+
+  it("needs the PIN for a staff discount over the limit or a lowered price", async () => {
+    expect((await bill(staff, { billDiscount: { type: "PERCENT", value: 500 } })).status).toBe(201);
+    const big = await bill(staff, { billDiscount: { type: "PERCENT", value: 2_000 } });
+    expect(big.status).toBe(403);
+    expect(big.body.error.code).toBe("PIN_REQUIRED");
+    expect((await bill(staff, { items: [{ listingId: packetListingId, quantity: 1, price: 20_000 }] })).body.error.code).toBe("PIN_REQUIRED");
+    expect((await bill(staff, { billDiscount: { type: "PERCENT", value: 2_000 }, ownerPin: "4321" })).status).toBe(201);
+    expect((await bill(vendor, { billDiscount: { type: "PERCENT", value: 2_000 } })).status).toBe(201);
+  });
+
+  it("lets staff exchange on their own but not refund money or remove stock", async () => {
+    const sale = await bill(staff, {});
+    const lines = (await api().get(`/api/v1/vendor/counter-sales/${sale.body.data.id}/returnable`).set(staff.auth)).body.data.lines;
+    const back = (mode: string, pin?: string) => api().post("/api/v1/vendor/counter-sales/returns").set(staff.auth).send({ saleId: sale.body.data.id, reason: "Wrong size", refundMode: mode, ownerPin: pin, lines: [{ saleItemId: lines[0].saleItemId, quantity: 1 }] });
+    expect((await back("CASH")).body.error.code).toBe("PIN_REQUIRED");
+    expect((await back("EXCHANGE")).status).toBe(201);
+    expect((await back("CASH", "4321")).status).toBe(201);
+
+    const out = (pin?: string) => api().post("/api/v1/vendor/pos/stock-out").set(staff.auth).send({ branchId: vendor.branchId, reason: "DAMAGED", ownerPin: pin, lines: [{ listingId: packetListingId, quantity: 1 }] });
+    expect((await out()).status).toBe(403);
+    expect((await out("4321")).status).toBe(200);
+  });
+
+  it("locks the PIN after five wrong tries", async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) expect((await bill(staff, { billDiscount: { type: "PERCENT", value: 2_000 }, ownerPin: "0000" })).status).toBe(403);
+    const locked = await bill(staff, { billDiscount: { type: "PERCENT", value: 2_000 }, ownerPin: "4321" });
+    expect(locked.body.error.message).toContain("Too many wrong PINs");
+    await prisma.vendor.update({ where: { id: vendor.vendorId }, data: { pinLockedUntil: null, pinFailedCount: 0 } });
+  });
+});

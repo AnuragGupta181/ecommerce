@@ -10,6 +10,8 @@ export const stockAdjustSchema = z.object({
   mode: z.enum(["IN", "OUT", "SET"]),
   quantity: z.number().int().min(0).max(1_000_000),
   reason: z.string().trim().min(2, "Add a reason for the stock log").max(200),
+  /** Staff removing or lowering stock need the owner's PIN. */
+  ownerPin: z.string().regex(/^\d{4,6}$/).optional(),
 });
 
 export const listingStockQuery = paginationQuery.extend({
@@ -66,6 +68,7 @@ export const batchParams = z.object({ id: z.string().min(1), batchId: z.string()
 export const batchWriteOffSchema = z.object({
   quantity: z.number().int().min(1).max(1_000_000).optional(),
   reason: z.string().trim().min(2, "Say why the stock is written off").max(200),
+  ownerPin: z.string().regex(/^\d{4,6}$/).optional(),
 });
 
 export const batchRecallSchema = z.object({ reason: z.string().trim().min(5, "Say why the batch is recalled").max(500) });

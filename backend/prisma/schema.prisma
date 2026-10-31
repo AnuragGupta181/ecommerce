@@ -1045,6 +1045,12 @@ model Vendor {
   pickupPaidHoldHours      Int          @default(48)
   /// Days after a counter bill that it can be returned at the counter.
   counterReturnDays        Int          @default(7)
+  /// Owner's 4-6 digit PIN (bcrypt) that lets staff do owner-only counter actions.
+  ownerPinHash             String?
+  pinFailedCount           Int          @default(0)
+  pinLockedUntil           DateTime?
+  /// Most discount (basis points of the bill) staff may give without the owner's PIN.
+  staffMaxDiscountBps      Int          @default(1000)
   gstScheme                GstScheme    @default(UNREGISTERED)
   /// Start of the shop's bill numbers: SHARMA/2026-27/000123. Defaults to the slug.
   billPrefix               String?

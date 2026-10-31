@@ -2,6 +2,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground } from "../../integrations/notify/index.js";
 import { audit } from "../audit/audit.service.js";
+import { ownerApproval } from "../vendors/owner-pin.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { lockListings, receiveBatchIn, removeStockIn, writeOffBatchIn } from "../branch-stock/branch-stock.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
@@ -53,6 +54,7 @@ export async function stockIn(vendorId: string, input: StockInInput, actor: Audi
 }
 
 export async function stockOut(vendorId: string, input: StockOutInput, actor: AuditActor) {
+  await ownerApproval(vendorId, actor, input.ownerPin, "Removing stock");
   const lowStock: StockChangeResult[] = [];
   const result = await prisma.$transaction(async (tx) => {
     await assertBranchListings(tx, vendorId, input.branchId, input.lines.map((line) => line.listingId));

@@ -27,6 +27,7 @@ export type SaveBillInput = CounterBillInput & {
   customerName?: string;
   customerPhone?: string;
   series?: string;
+  ownerPin?: string;
 };
 
 export async function saveBill(input: SaveBillInput) {
@@ -62,7 +63,7 @@ export async function saveStockIn(input: { branchId: string; supplier?: string; 
 
 export type StockOutReason = "DAMAGED" | "EXPIRED" | "OWN_USE" | "SUPPLIER_RETURN" | "OTHER";
 
-export async function saveStockOut(input: { branchId: string; reason: StockOutReason; note?: string; lines: { listingId: string; quantity: number; batchId?: string }[] }) {
+export async function saveStockOut(input: { branchId: string; reason: StockOutReason; note?: string; ownerPin?: string; lines: { listingId: string; quantity: number; batchId?: string }[] }) {
   await requireVendor();
   return runAction(async () => {
     const result = await api.post<{ loss: number; lossKnown: boolean }>("/vendor/pos/stock-out", input);

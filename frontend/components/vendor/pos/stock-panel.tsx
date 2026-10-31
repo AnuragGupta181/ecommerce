@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { formatDate, formatINR, formatQuantity, paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { PosItem, StockBatch } from "@/lib/marketplace-types";
 import { enqueue, isNetworkError, type QueueItem } from "@/lib/pos-offline";
+import { useOwnerPin } from "@/components/vendor/owner-pin";
 import { LinkCodeDialog } from "./link-code-dialog";
 import { MismatchCard } from "./mismatch-card";
 
@@ -66,6 +67,7 @@ export function StockPanel({
   const [batches, setBatches] = useState<Record<string, StockBatch[]>>({});
   const [saving, setSaving] = useState(false);
   const scanRef = useRef<HTMLInputElement>(null);
+  const owner = useOwnerPin();
   const itemById = useMemo(() => new Map(catalog.map((item) => [item.listingId, item])), [catalog]);
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export function StockPanel({
     setSession(blank());
   }
 
-  async function save() {
+  async function save(ownerPin?: string) {
     const payload =
       kind === "in"
         ? {
@@ -136,7 +138,7 @@ export function StockPanel({
               hold: row.hold,
             })),
           }
-        : { branchId, reason: session.reason, note: optional(session.note), lines: session.outLines.map((row) => ({ listingId: row.listingId, quantity: Number(row.quantity) || 0, batchId: row.batchId || undefined })) };
+        : { branchId, reason: session.reason, note: optional(session.note), ownerPin, lines: session.outLines.map((row) => ({ listingId: row.listingId, quantity: Number(row.quantity) || 0, batchId: row.batchId || undefined })) };
     if (!online) return queueIt(payload);
     setSaving(true);
     let result: Awaited<ReturnType<typeof saveStockIn>> | Awaited<ReturnType<typeof saveStockOut>>;
@@ -148,7 +150,9 @@ export function StockPanel({
       throw error;
     }
     setSaving(false);
+    if (!result.ok && result.code === "PIN_REQUIRED") return owner.request(result.message, (pin) => void save(pin));
     if (!result.ok) return toast.error(result.message);
+    owner.close();
     if (kind === "out" && "loss" in result.data) toast.success(`Removed. Loss at cost ${result.data.lossKnown ? formatINR(result.data.loss) : `${formatINR(result.data.loss)}+ (some batches have no cost)`}`);
     else toast.success("Stock added");
     setSession(blank());
@@ -284,12 +288,13 @@ export function StockPanel({
               Clear
             </Button>
           ) : null}
-          <Button variant={kind === "out" ? "danger" : "primary"} pending={saving} disabled={lines.length === 0} onClick={save}>
+          <Button variant={kind === "out" ? "danger" : "primary"} pending={saving} disabled={lines.length === 0} onClick={() => void save()}>
             {kind === "in" ? `Add ${lines.length} line${lines.length === 1 ? "" : "s"} to stock` : `Remove ${lines.length} line${lines.length === 1 ? "" : "s"}`}
           </Button>
         </div>
       </section>
 
+      {owner.dialog}
       <LinkCodeDialog
         code={unknown}
         branchId={branchId}

@@ -7,6 +7,7 @@ import { requestPoint } from "../geo/geo.js";
 import {
   adminCreateVendorSchema,
   adminVendorUpdateSchema,
+  ownerPinSchema,
   staffInputSchema,
   vendorListQuery,
   vendorProfileUpdateSchema,
@@ -15,6 +16,7 @@ import {
 } from "./vendors.schema.js";
 import { vendorDashboard } from "./vendor-dashboard.service.js";
 import * as service from "./vendors.service.js";
+import { setOwnerPin } from "./owner-pin.service.js";
 import { tradingForWrites } from "./vendor-guard.js";
 
 const actorOf = (req: Request) => {
@@ -45,6 +47,10 @@ vendorProfileRouter.get("/", async (req: Request, res: Response) => {
 vendorProfileRouter.get("/dashboard", async (req: Request, res: Response) => {
   const { days } = z.object({ days: z.coerce.number().int().min(1).max(365).default(30) }).parse(req.query);
   res.json(ok(await vendorDashboard(requireVendorId(req), requireUser(req).userId, days)));
+});
+
+vendorProfileRouter.post("/pin", authLimiter, async (req: Request, res: Response) => {
+  res.json(ok(await setOwnerPin(requireVendorId(req), actorOf(req), ownerPinSchema.parse(req.body))));
 });
 
 vendorProfileRouter.patch("/", async (req: Request, res: Response) => {

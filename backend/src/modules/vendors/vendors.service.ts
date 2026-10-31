@@ -87,19 +87,23 @@ export async function getVendorProfile(vendorId: string) {
     include: { branches: { select: offerBranchSelect, orderBy: { createdAt: "asc" } } },
   });
   if (!vendor) throw AppError.notFound("Vendor");
-  const { branches, ...profile } = vendor;
-  return { ...profile, branches: branches.map((branch) => describeShop(branch, null)) };
+  // The PIN hash and its lock state never leave the server.
+  const { branches, ownerPinHash, pinFailedCount: _tries, pinLockedUntil: _lock, ...profile } = vendor;
+  return { ...profile, pinSet: ownerPinHash !== null, branches: branches.map((branch) => describeShop(branch, null)) };
 }
 
 export async function updateVendorProfile(vendorId: string, input: VendorProfileUpdate, actor: AuditActor) {
-  const updated = await prisma.$transaction(async (tx) => {
-    const vendor = await tx.vendor.update({ where: { id: vendorId }, data: { ...input, phone: input.phone ? toE164(input.phone) : undefined } });
+  // Staff limits are the owner's to set, or staff could lift their own.
+  if ((input.staffMaxDiscountBps !== undefined || input.counterReturnDays !== undefined) && actor.role === "VENDOR" && !(await isOwner(actor.id, vendorId))) {
+    throw AppError.forbidden("Only the owner can change staff limits");
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.vendor.update({ where: { id: vendorId }, data: { ...input, phone: input.phone ? toE164(input.phone) : undefined } });
     await audit(tx, actor, { action: "vendor.profile", entity: "vendor", entityId: vendorId, vendorId, data: input });
-    return vendor;
   });
   // Shop name and logo appear in the cached shop list.
   await bumpVersion("shops");
-  return updated;
+  return getVendorProfile(vendorId);
 }
 
 /** Approved vendors can trade; pending ones can set up their shop; rejected and suspended ones cannot act. */
@@ -177,7 +181,10 @@ export async function listVendorsAdmin(query: VendorListQuery) {
     }),
     prisma.vendor.count({ where }),
   ]);
-  return { items: rows.map(({ _count, ...vendor }) => ({ ...vendor, branchCount: _count.branches, orderCount: _count.orders, planCount: _count.plans })), meta: pageMeta(query, total) };
+  return {
+    items: rows.map(({ _count, ownerPinHash: _pin, pinFailedCount: _tries, pinLockedUntil: _lock, ...vendor }) => ({ ...vendor, branchCount: _count.branches, orderCount: _count.orders, planCount: _count.plans })),
+    meta: pageMeta(query, total),
+  };
 }
 
 export async function getVendorAdmin(id: string) {
@@ -195,9 +202,10 @@ export async function getVendorAdmin(id: string) {
     prisma.branchVariantStock.count({ where: { branch: { vendorId: id } } }),
     prisma.ticket.count({ where: { vendorId: id, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
   ]);
-  const { branches, ...rest } = vendor;
+  const { branches, ownerPinHash, pinFailedCount: _tries, pinLockedUntil: _lock, ...rest } = vendor;
   return {
     ...rest,
+    pinSet: ownerPinHash !== null,
     branches: branches.map((branch) => ({ ...describeShop(branch, null), address: branch.address, city: branch.city, lat: branch.lat, lng: branch.lng })),
     stats: {
       orders,

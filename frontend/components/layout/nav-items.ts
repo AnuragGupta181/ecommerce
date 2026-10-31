@@ -58,6 +58,7 @@ const vendorNav: NavGroup[] = [
     items: [
       { href: "/vendor/orders", label: "Orders", icon: ClipboardList },
       { href: "/vendor/pos", label: "Counter (POS)", icon: ScanLine },
+      { href: "/vendor/labels", label: "Shelf labels", icon: Tag },
       { href: "/vendor/counter", label: "Counter bills", icon: Receipt },
       { href: "/vendor/stock", label: "Products & stock", icon: Boxes },
       { href: "/vendor/riders", label: "Riders", icon: Truck },

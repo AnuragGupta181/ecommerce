@@ -4,6 +4,8 @@ import { barcodeSchema } from "../products/products.schema.js";
 import { dayRange } from "../../shared/utils/day-range.js";
 
 const paise = z.number().int().min(0).max(100_000_000);
+/** The owner's PIN when a staff member does an owner-only step. */
+const ownerPin = z.string().regex(/^\d{4,6}$/, "PIN is 4 to 6 digits").optional();
 const discountSchema = z.object({ type: z.enum(["FLAT", "PERCENT"]), value: z.number().int().min(0).max(100_000_000) }).refine((d) => d.type === "FLAT" || d.value <= 10_000, {
   message: "A percent discount is at most 100%",
   path: ["value"],
@@ -48,6 +50,7 @@ export const counterSaleSchema = z
     expectedTotal: paise.optional(),
     /** Billed with no internet and synced later: carries its own device-series `number` and `soldAt`. */
     offline: z.boolean().default(false),
+    ownerPin,
     number: z.string().trim().max(40).optional(),
     soldAt: z.coerce.date().optional(),
   })
@@ -88,6 +91,7 @@ export const stockOutSchema = z.object({
   branchId: z.string().min(1),
   reason: z.enum(stockOutReasons),
   note: z.string().trim().max(200).optional(),
+  ownerPin,
   lines: z
     .array(z.object({ listingId: z.string().min(1), quantity: z.number().int().min(1).max(1_000_000), batchId: z.string().min(1).optional() }))
     .min(1)
@@ -114,6 +118,7 @@ export const counterReturnSchema = z.object({
   saleId: z.string().min(1),
   reason: z.string().trim().min(3).max(300),
   refundMode: z.enum(["CASH", "UPI", "COINS", "EXCHANGE"]),
+  ownerPin,
   lines: z.array(z.object({ saleItemId: z.string().min(1), quantity: z.number().int().min(1).max(1_000_000) })).min(1).max(200),
 });
 

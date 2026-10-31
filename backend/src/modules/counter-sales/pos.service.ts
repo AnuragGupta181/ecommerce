@@ -12,6 +12,7 @@ import { counterCoinsEarned, counterCoinsRedeemable, PAISE_PER_COIN, priceCounte
 import { todayIST } from "../pricing/subscription.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { getSettings } from "../settings/settings.service.js";
+import { isOwner, ownerApproval } from "../vendors/owner-pin.service.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import type { PriceTier } from "../pricing/pricing.types.js";
 import type { CounterQuoteInput, CounterSaleInput } from "./counter-sales.schema.js";
@@ -21,13 +22,13 @@ import type { CounterQuoteInput, CounterSaleInput } from "./counter-sales.schema
  * checkout, and saves it as a bill. Stock leaves through branch-stock.service.ts.
  */
 
-type LineMeta = { listingId: string; unit: CounterLine["unit"]; productName: string; variantLabel: string; hsnCode: string | null; gstRateBps: number; override: boolean };
+type LineMeta = { listingId: string; unit: CounterLine["unit"]; productName: string; variantLabel: string; hsnCode: string | null; gstRateBps: number; override: boolean; lowered: boolean };
 type ExtraMeta = { extraId: string; name: string; hsnCode: string | null; gstRateBps: number; price: number };
 
 async function loadBill(db: Db, vendorId: string, input: CounterQuoteInput, { offline = false } = {}) {
   const branch = await db.branch.findFirst({ where: { id: input.branchId, vendorId }, select: { id: true } });
   if (!branch) throw AppError.notFound("Branch");
-  const vendor = await db.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { id: true, slug: true, billPrefix: true, gstScheme: true } });
+  const vendor = await db.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { id: true, slug: true, billPrefix: true, gstScheme: true, staffMaxDiscountBps: true } });
   const listingIds = [...new Set(input.items.map((item) => item.listingId))];
   const listings = await db.branchVariantStock.findMany({
     where: { id: { in: listingIds }, branchId: input.branchId },
@@ -59,6 +60,7 @@ async function loadBill(db: Db, vendorId: string, input: CounterQuoteInput, { of
       hsnCode: listing.variant.product.hsnCode,
       gstRateBps: listing.variant.product.gstRateBps,
       override: item.price !== undefined,
+      lowered: item.price !== undefined && item.price < listing.price,
     });
   });
 
@@ -102,6 +104,8 @@ async function existingBill(vendorId: string, clientId: string | undefined) {
 export async function createCounterBill(vendorId: string, input: CounterSaleInput, actor: AuditActor) {
   const previous = await existingBill(vendorId, input.clientId);
   if (previous) return previous;
+  // Checked before the transaction, so a wrong PIN is counted even though the bill is refused.
+  const approval = input.ownerPin ? await ownerApproval(vendorId, actor, input.ownerPin, "This discount") : (await isOwner(actor)) ? { approvedBy: "OWNER" as const } : null;
   const lowStock: StockChangeResult[] = [];
   let coinAlert: CoinAlert | null = null;
 
@@ -113,6 +117,11 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
       const { vendor, lines, extras, meta, extraMeta, bill, shortfall } = await loadBill(tx, vendorId, input, { offline: input.offline });
       const failed = bill.lines.find((line) => line.error);
       if (failed) throw new AppError(failed.error === "Price cannot be above MRP" ? "BAD_REQUEST" : "OUT_OF_STOCK", `${meta.get(failed.key)!.productName}: ${failed.error}`, { line: Number(failed.key.slice(1)) });
+      // Staff give discounts up to the owner's limit, and never lower a price, without the owner's PIN.
+      // An offline bill already happened at the counter, so it is recorded, not stopped.
+      const discount = bill.lineDiscount + bill.billDiscount;
+      const overLimit = discount * 10_000 > vendor.staffMaxDiscountBps * bill.itemsGross || [...meta.values()].some((line) => line.lowered);
+      if (overLimit && !approval && !input.offline) throw new AppError("PIN_REQUIRED", "This discount or price needs the owner's PIN", { needsPin: true });
       if (input.expectedTotal !== undefined && input.expectedTotal !== bill.total) {
         throw new AppError("PRICE_CHANGED", "The bill total changed. Check it and take payment again.", { total: bill.total });
       }
@@ -254,7 +263,7 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
         entity: "counter_sale",
         entityId: created.id,
         vendorId,
-        data: { number, total: bill.total, lineDiscount: bill.lineDiscount, billDiscount: bill.billDiscount, payments, coinsUsed, customerPhone: phone },
+        data: { number, total: bill.total, lineDiscount: bill.lineDiscount, billDiscount: bill.billDiscount, payments, coinsUsed, customerPhone: phone, approvedBy: overLimit ? (approval?.approvedBy ?? "OFFLINE") : null },
       });
       return created.id;
     });

@@ -42,7 +42,7 @@ export async function deleteListing(id: string) {
   });
 }
 
-export async function adjustListing(id: string, input: { mode: "IN" | "OUT" | "SET"; quantity: number; reason: string }) {
+export async function adjustListing(id: string, input: { mode: "IN" | "OUT" | "SET"; quantity: number; reason: string; ownerPin?: string }) {
   await requireVendor();
   return runAction(async () => {
     const result = await api.post<{ stock: number }>(`/vendor/listings/${id}/adjust`, input);
@@ -113,7 +113,7 @@ export async function setBatchPrice(listingId: string, batchId: string, input: {
   });
 }
 
-export async function writeOffBatch(listingId: string, batchId: string, input: { quantity?: number; reason: string }) {
+export async function writeOffBatch(listingId: string, batchId: string, input: { quantity?: number; reason: string; ownerPin?: string }) {
   await requireVendor();
   return runAction(async () => {
     const result = await api.post<{ batch: StockBatch; stock: number; loss: number | null }>(`/vendor/listings/${listingId}/batches/${batchId}/write-off`, input);

@@ -6,7 +6,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Table, THead, Td, Th, Tr } from "@/components/ui/table";
-import { AddStaffButton, BranchFormButton, BranchOnlineSwitch, ExtrasCard, ShopProfileForm } from "@/components/vendor/shop-forms";
+import { AddStaffButton, BranchFormButton, BranchOnlineSwitch, ExtrasCard, OwnerPinCard, ShopProfileForm } from "@/components/vendor/shop-forms";
 import { formatINR, titleCase } from "@/lib/format";
 import type { Branch, Vendor, VendorExtra, VendorMember } from "@/lib/marketplace-types";
 import { api } from "@/lib/server/api";
@@ -48,6 +48,7 @@ async function SettingsContent() {
 
       <ShopProfileForm vendor={vendor} canEdit={isOwner} />
       <ExtrasCard extras={extras} gstRates={settings.gstRatesBps} canEdit={isOwner} />
+      {isOwner ? <OwnerPinCard pinSet={!!vendor.pinSet} /> : null}
 
       <Card title="Branches" actions={isOwner ? <BranchFormButton branch={null} /> : undefined}>
         <Table minWidth={900}>

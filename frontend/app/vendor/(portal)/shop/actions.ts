@@ -70,3 +70,11 @@ export async function deleteExtra(id: string) {
   });
 }
 
+export async function saveOwnerPin(pin: string, currentPin?: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.post("/vendor/profile/pin", { pin, currentPin });
+    refresh();
+  });
+}
+

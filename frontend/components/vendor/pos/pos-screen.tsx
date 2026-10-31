@@ -12,6 +12,7 @@ import type { CounterBill, CounterBillInput, CounterQuote, GstScheme, PosItem, V
 import { gstSplit, priceOfflineBill } from "@/lib/offline-bill";
 import { cacheCatalog, cachedCatalog, enqueue, isNetworkError, loadDevice, loadQueue, noteOnlineNumber, saveDevice, saveQueue, takeOfflineNumber, type DeviceSeries, type QueueItem } from "@/lib/pos-offline";
 import { addToBag, freshState, loadBags, newBag, saveBags, type Bag, type BagLine, type BagState, type Discount } from "@/lib/pos-bag";
+import { useOwnerPin } from "@/components/vendor/owner-pin";
 import { DeviceDialog } from "./device-dialog";
 import { LinkCodeDialog } from "./link-code-dialog";
 import { OfflinePrint } from "./offline-print";
@@ -56,6 +57,18 @@ function billInput(branchId: string, bag: Bag): { input: CounterBillInput; lineI
     lineIds: priced.map((line) => line.id),
   };
 }
+
+const SHORTCUTS: [string, string][] = [
+  ["Enter", "Add the scanned item"],
+  ["F2", "Take payment"],
+  ["F4", "New bag (park this one)"],
+  ["F8", "Bill discount"],
+  ["+ / -", "Last item, one more / less"],
+  ["Delete", "Remove the last item"],
+  ["Ctrl+P", "Print the last bill again"],
+  ["Esc", "Back to the scan box"],
+  ["?", "Show these shortcuts"],
+];
 
 export type PosShop = { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme };
 
@@ -131,6 +144,10 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
   const [queue, setQueue] = useState<QueueItem[]>(() => (branchId ? loadQueue(branchId) : []));
   const [syncing, setSyncing] = useState(false);
   const [printBill, setPrintBill] = useState<CounterBill | null>(null);
+  const ownerPinPrompt = useOwnerPin();
+  const discountRef = useRef<HTMLInputElement>(null);
+  const [lastBillId, setLastBillId] = useState<string | null>(null);
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     const up = () => setOnline(true);
@@ -308,24 +325,46 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
   const bagEmpty = bag.lines.every((line) => line.quantity === 0) && bag.extras.length === 0;
   const canPay = !bagEmpty && !!device && !!shownQuote && !shownQuote.bill.hasErrors && bag.lines.every((line) => line.quantity > 0) && shownQuote.lineIds.length === bag.lines.length;
 
-  // F2 pay, F4 park this bag and open a new one, Esc clears the scan box.
+  // Keyboard first: see SHORTCUTS. Keys that type (+, -, Delete, ?) act only outside text boxes,
+  // except the scan box, which is the cashier's home.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (mode !== "SELL") return;
+      if (mode !== "SELL" || paying) return;
+      const target = event.target as HTMLElement | null;
+      const typing = !!target && target !== scanRef.current && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
+      const last = bag.lines[bag.lines.length - 1];
       if (event.key === "F2") {
         event.preventDefault();
         if (canPay) setPaying(true);
       } else if (event.key === "F4") {
         event.preventDefault();
         newTab();
-      } else if (event.key === "Escape" && !paying) {
+      } else if (event.key === "F8") {
+        event.preventDefault();
+        discountRef.current?.focus();
+        discountRef.current?.select();
+      } else if (event.key === "Escape") {
         setQuery("");
+        setHelp(false);
         scanRef.current?.focus();
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p" && lastBillId) {
+        event.preventDefault();
+        window.open(`/vendor/receipt/${lastBillId}?print=1`, "_blank", "noopener,width=420,height=720");
+      } else if (!typing && query === "" && last && (event.key === "+" || event.key === "-") && itemById.get(last.listingId)?.unit === "PIECE") {
+        event.preventDefault();
+        if (event.key === "+") setLine(last.id, { quantity: last.quantity + 1 });
+        else if (last.quantity > 1) setLine(last.id, { quantity: last.quantity - 1 });
+      } else if (!typing && query === "" && last && event.key === "Delete") {
+        event.preventDefault();
+        removeLine(last.id);
+      } else if (!typing && query === "" && event.key === "?") {
+        event.preventDefault();
+        setHelp((open) => !open);
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canPay, newTab, paying, mode]);
+  });
 
   /** No internet: number the bill on this device, queue it, print it from the browser. */
   function billOffline(choice: PaymentChoice) {
@@ -397,7 +436,7 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
     };
   }
 
-  function pay(choice: PaymentChoice) {
+  function pay(choice: PaymentChoice, ownerPin?: string) {
     if (!shownQuote) return;
     if (!online) return billOffline(choice);
     const quote = shownQuote;
@@ -405,7 +444,7 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
     startSaving(async () => {
       let result: Awaited<ReturnType<typeof saveBill>>;
       try {
-        result = await saveBill({ ...input, clientId: bag.clientId, series: device?.series, expectedTotal: quote.bill.total, ...choice, customerName: choice.customerName || undefined, customerPhone: choice.customerPhone || undefined });
+        result = await saveBill({ ...input, clientId: bag.clientId, series: device?.series, expectedTotal: quote.bill.total, ...choice, customerName: choice.customerName || undefined, customerPhone: choice.customerPhone || undefined, ownerPin });
       } catch (error) {
         // The connection dropped mid-save: bill it offline with the same clientId, so a save that did land is not doubled.
         if (isNetworkError(error)) {
@@ -414,6 +453,11 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
         }
         throw error;
       }
+      if (!result.ok && result.code === "PIN_REQUIRED") {
+        // A staff discount over the limit: the owner approves with the PIN and the same bill goes again.
+        ownerPinPrompt.request(result.message, (pin) => pay(choice, pin));
+        return;
+      }
       if (!result.ok) {
         toast.error(result.message);
         // The total moved (stock or price): show the new one before taking money again.
@@ -421,10 +465,12 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
         if (fresh.ok) setQuote({ bill: fresh.data, lineIds: billInput(branchId, bag).lineIds });
         return;
       }
+      ownerPinPrompt.close();
       setPaying(false);
       closeTab(bag.id);
       if (device) rememberDevice(noteOnlineNumber(device, result.data.number));
       toast.success(`Bill ${result.data.number} saved`);
+      setLastBillId(result.data.id);
       window.open(`/vendor/receipt/${result.data.id}?print=1`, "_blank", "noopener,width=420,height=720");
       reloadCatalog();
       scanRef.current?.focus();
@@ -529,6 +575,25 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
     <div className="flex flex-col gap-4">
       {modeBar}
       {banner}
+      {ownerPinPrompt.dialog}
+      {help ? (
+        <section className="rounded-card border border-line bg-surface p-4" aria-label="Keyboard shortcuts">
+          <div className="flex items-center justify-between">
+            <p className="font-semibold">Keyboard shortcuts</p>
+            <Button size="sm" variant="ghost" onClick={() => setHelp(false)}>
+              Close
+            </Button>
+          </div>
+          <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+            {SHORTCUTS.map(([key, what]) => (
+              <div key={key} className="flex gap-2">
+                <dt className="min-w-14 rounded-sm border border-line bg-canvas px-1.5 text-center font-mono text-xs leading-5">{key}</dt>
+                <dd className="text-ink-700">{what}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
       <DeviceDialog open={!device} pending={naming} onSave={(series) => void nameDevice(series)} />
       {printBill ? <OfflinePrint bill={printBill} onDone={() => setPrintBill(null)} /> : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -545,6 +610,9 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
         ))}
         <Button size="sm" variant="outline" onClick={newTab}>
           <Plus size={14} /> New bag (F4)
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setHelp((open) => !open)}>
+          Shortcuts (?)
         </Button>
       </div>
 
@@ -726,7 +794,7 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
           <div className="mt-auto flex flex-col gap-2 border-t border-line px-4 py-3">
             <label className="flex items-center justify-between gap-3 text-sm">
               <span className="font-semibold text-ink-700">Bill discount (₹ or %)</span>
-              <Input key={`${bag.id}-discount`} className="h-9 w-32 text-right" defaultValue={discountText(bag.billDiscount)} placeholder="50 or 5%" onBlur={(event) => updateBag((current) => ({ ...current, billDiscount: parseDiscount(event.target.value) }))} />
+              <Input ref={discountRef} key={`${bag.id}-discount`} className="h-9 w-32 text-right" defaultValue={discountText(bag.billDiscount)} placeholder="50 or 5%" onBlur={(event) => updateBag((current) => ({ ...current, billDiscount: parseDiscount(event.target.value) }))} />
             </label>
             {bill ? (
               <dl className="tabular flex flex-col gap-1 text-sm">

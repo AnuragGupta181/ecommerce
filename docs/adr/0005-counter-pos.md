@@ -71,7 +71,13 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
     line's refunds never exceed it; stock goes back to the bill's batches through the movements'
     `counterSaleId`. The GST workbook nets credit notes against sales by HSN and rate; online
     orders are split at the product's current rate (no rate snapshot on order items yet).
-13. Later phases (staff PIN and limits, labels, shortcuts, hardware) are recorded below.
+13. **Owner approval.** STAFF need the owner's PIN for money leaving or prices dropping: a
+    discount above `staffMaxDiscountBps`, a lowered price, a money refund, a return after the
+    window, stock out and write-offs. The PIN is checked before the transaction so a wrong try
+    counts even when the action fails; five wrong tries lock it for 15 minutes. Offline bills are
+    recorded, not stopped (the sale already happened); the audit marks them `OFFLINE`. Shelf
+    labels print CODE128 with `jsbarcode` (new portal dependency).
+14. Later phases (hardware) are recorded below.
 
 ## Consequences
 

@@ -251,7 +251,8 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 
 | Method | Path | Notes |
 |---|---|---|
-| GET / PATCH | `/profile` | shop profile (`subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning; `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED; `billPrefix` 2-10 letters/digits for bill numbers; `counterUpi` for the counter QR, else `payoutUpi`) |
+| POST | `/profile/pin` | owner only: `{ pin (4-6 digits), currentPin? }` sets the owner PIN; the profile shows `pinSet`, never the hash |
+| GET / PATCH | `/profile` | shop profile (`staffMaxDiscountBps` and `counterReturnDays` are owner-only; `subscriptionsEnabled` turns on daily needs; `expiryAlertDays` 1-90 sets the first expiry warning; `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED; `billPrefix` 2-10 letters/digits for bill numbers; `counterUpi` for the counter QR, else `payoutUpi`) |
 | GET | `/profile/dashboard?days=` | today's to-dos, period sales and earnings, stock, unread chats, open tickets, series |
 | GET / POST / DELETE | `/staff`, `/staff/:id` | staff logins (owner only) |
 | GET / POST / PATCH | `/branches`, `/branches/:id` | location, hours (`opensAt`/`closesAt`), radius, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove` |

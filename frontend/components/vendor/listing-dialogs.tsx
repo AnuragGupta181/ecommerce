@@ -11,6 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Thumb } from "@/components/ui/thumb";
 import { formatDateTime, formatINR, paiseToRupees, rupeesToPaise, titleCase } from "@/lib/format";
 import type { CatalogProduct, Listing, ListingMovement } from "@/lib/marketplace-types";
+import { toast } from "sonner";
+import { useOwnerPin } from "@/components/vendor/owner-pin";
 import { useAction } from "@/lib/use-action";
 
 /** Form state keeps rupees as text so typing "12.5" never loses precision; it becomes paise on save. */
@@ -121,6 +123,7 @@ export function StockAdjustButton({ listing }: { listing: Listing }) {
   const [reason, setReason] = useState("");
   const [movements, setMovements] = useState<ListingMovement[] | null>(null);
   const save = useAction();
+  const owner = useOwnerPin();
   const history = useAction();
 
   function openDialog() {
@@ -151,14 +154,15 @@ export function StockAdjustButton({ listing }: { listing: Listing }) {
               pending={save.pending}
               disabled={quantity === "" || reason.trim().length < 2}
               onClick={() =>
-                save.run(() => adjustListing(listing.id, { mode, quantity: Number(quantity), reason }), {
-                  success: "Stock updated",
-                  onSuccess: () => {
+                void owner.run(
+                  (ownerPin) => adjustListing(listing.id, { mode, quantity: Number(quantity), reason, ownerPin }),
+                  () => {
+                    toast.success("Stock updated");
                     setQuantity("");
                     setReason("");
                     history.run(() => loadMovements(listing.id), { onSuccess: setMovements });
                   },
-                })
+                )
               }
             >
               Save change
@@ -166,6 +170,7 @@ export function StockAdjustButton({ listing }: { listing: Listing }) {
           </>
         }
       >
+        {owner.dialog}
         <div className="flex flex-col gap-5">
           <p className="text-ink-700">
             Now <span className="text-base font-bold text-ink-900">{listing.stock}</span> in stock at {listing.branch.name}. Online orders, subscription drops and counter bills

@@ -29,7 +29,7 @@ export async function createCounterSale(input: CounterSaleInput) {
   });
 }
 
-export async function createCreditNote(input: { saleId: string; reason: string; refundMode: RefundMode; lines: { saleItemId: string; quantity: number }[] }) {
+export async function createCreditNote(input: { saleId: string; reason: string; refundMode: RefundMode; ownerPin?: string; lines: { saleItemId: string; quantity: number }[] }) {
   await requireVendor();
   return runAction(async () => {
     const credit = await api.post<CreditNote>("/vendor/counter-sales/returns", input);

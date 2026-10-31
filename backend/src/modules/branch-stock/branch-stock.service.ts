@@ -4,6 +4,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { audit } from "../audit/audit.service.js";
+import { ownerApproval } from "../vendors/owner-pin.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { amountFor, batchTerms, currentOffer, withinMrp } from "../pricing/pricing.js";
 import type { PriceTier } from "../pricing/pricing.types.js";
@@ -203,6 +204,8 @@ export async function vendorListing(db: Db, vendorId: string, listingId: string)
 
 /** Manual correction by the vendor (restock, damage, in-shop sale without a bill). */
 export async function adjustListingStock(vendorId: string, listingId: string, input: StockAdjustInput, actor: AuditActor) {
+  // Taking stock away (or overwriting the count) is the owner's call; adding stock is not.
+  if (input.mode !== "IN") await ownerApproval(vendorId, actor, input.ownerPin, "Removing or recounting stock");
   return prisma.$transaction(async (tx) => {
     await vendorListing(tx, vendorId, listingId);
     await lockListing(tx, listingId);
@@ -403,6 +406,7 @@ async function lockedVendorBatch(tx: Db, vendorId: string, listingId: string, ba
 
 /** Units leave for good: expired, damaged, sent back to the supplier. The loss is valued at the batch's cost. */
 export async function writeOffBatch(vendorId: string, listingId: string, batchId: string, input: BatchWriteOffInput, actor: AuditActor) {
+  await ownerApproval(vendorId, actor, input.ownerPin, "A write-off");
   return prisma.$transaction((tx) => writeOffBatchIn(tx, vendorId, listingId, batchId, input, actor));
 }
 

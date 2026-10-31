@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { formatINR, formatQuantity } from "@/lib/format";
 import type { RefundMode, ReturnableBill } from "@/lib/marketplace-types";
+import { toast } from "sonner";
+import { useOwnerPin } from "@/components/vendor/owner-pin";
 import { useAction } from "@/lib/use-action";
 
 const modes: { value: RefundMode; label: string }[] = [
@@ -21,6 +23,7 @@ export function ReturnForm({ bill, hasAccount }: { bill: ReturnableBill; hasAcco
   const [reason, setReason] = useState("");
   const [mode, setMode] = useState<RefundMode>("CASH");
   const save = useAction();
+  const owner = useOwnerPin();
   const lines = bill.lines
     .map((line) => ({ saleItemId: line.saleItemId, quantity: Math.min(Number(qty[line.saleItemId]) || 0, line.returnable) }))
     .filter((line) => line.quantity > 0);
@@ -70,20 +73,22 @@ export function ReturnForm({ bill, hasAccount }: { bill: ReturnableBill; hasAcco
           </Select>
         </Field>
       </div>
+      {owner.dialog}
       <div className="flex justify-end">
         <Button
           variant="danger"
           pending={save.pending}
           disabled={lines.length === 0 || reason.trim().length < 3}
           onClick={() =>
-            save.run(() => createCreditNote({ saleId: bill.sale.id, reason: reason.trim(), refundMode: mode, lines }), {
-              success: "Credit note made",
-              onSuccess: (credit) => {
+            void owner.run(
+              (ownerPin) => createCreditNote({ saleId: bill.sale.id, reason: reason.trim(), refundMode: mode, ownerPin, lines }),
+              (credit) => {
+                toast.success("Credit note made");
                 setQty({});
                 setReason("");
                 window.open(`/vendor/receipt/credit/${credit.id}?print=1`, "_blank", "noopener,width=420,height=720");
               },
-            })
+            )
           }
         >
           Take back {lines.length ? `${lines.length} line${lines.length === 1 ? "" : "s"}` : ""}

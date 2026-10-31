@@ -13,6 +13,8 @@ import { expiryBadge } from "@/lib/batch-dates";
 import { formatDate, formatDateTime, formatINR, paiseToRupees, rupeesToPaise, titleCase } from "@/lib/format";
 import type { BatchOrder, BatchReceiveInput, Listing, StockBatch } from "@/lib/marketplace-types";
 import { batchStatus } from "@/lib/status-tones";
+import { toast } from "sonner";
+import { useOwnerPin } from "@/components/vendor/owner-pin";
 import { useAction } from "@/lib/use-action";
 
 /** Rupees typed as text become paise; an empty box means "not set". */
@@ -332,6 +334,7 @@ function WriteOffPanel({ listing, batch, onCancel, onDone }: { listing: Listing;
   const [quantity, setQuantity] = useState(String(batch.qtyLeft));
   const [reason, setReason] = useState(batch.status === "EXPIRED" ? "Expired" : "");
   const save = useAction();
+  const owner = useOwnerPin();
   const units = Number(quantity) || 0;
   const loss = batch.costPrice != null ? batch.costPrice * units : null;
 
@@ -347,13 +350,22 @@ function WriteOffPanel({ listing, batch, onCancel, onDone }: { listing: Listing;
             variant="danger"
             pending={save.pending}
             disabled={units < 1 || units > batch.qtyLeft || reason.trim().length < 2}
-            onClick={() => save.run(() => writeOffBatch(listing.id, batch.id, { quantity: units, reason }), { success: "Written off", onSuccess: onDone })}
+            onClick={() =>
+              void owner.run(
+                (ownerPin) => writeOffBatch(listing.id, batch.id, { quantity: units, reason, ownerPin }),
+                () => {
+                  toast.success("Written off");
+                  onDone();
+                },
+              )
+            }
           >
             Write off {units || ""}
           </Button>
         </>
       }
     >
+      {owner.dialog}
       <p className="text-ink-700">For units that leave for good: expired, damaged, or sent back to the supplier.{loss !== null ? ` Loss at cost: ${formatINR(loss)}.` : ""}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={`Quantity (of ${batch.qtyLeft})`} htmlFor={`writeoff-${batch.id}-qty`} error={save.fieldErrors.quantity}>

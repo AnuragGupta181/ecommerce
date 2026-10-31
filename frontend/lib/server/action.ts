@@ -4,7 +4,7 @@ import { ApiError } from "./api";
 
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
-  | { ok: false; message: string; fieldErrors?: Record<string, string> };
+  | { ok: false; message: string; fieldErrors?: Record<string, string>; code?: string };
 
 function toFieldErrors(details: unknown): Record<string, string> | undefined {
   if (!Array.isArray(details)) return undefined;
@@ -22,7 +22,7 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
   } catch (error) {
     unstable_rethrow(error);
     if (error instanceof ApiError) {
-      return { ok: false, message: error.message, fieldErrors: toFieldErrors(error.details) };
+      return { ok: false, message: error.message, fieldErrors: toFieldErrors(error.details), code: error.code };
     }
     console.error(error);
     return { ok: false, message: "Something went wrong. Please try again." };

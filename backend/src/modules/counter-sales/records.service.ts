@@ -10,6 +10,7 @@ import { changeCoins } from "../coins/coins.service.js";
 import { nextBillNumber } from "../documents/numbering.js";
 import { notifyLowStock } from "../orders/order-events.js";
 import { PAISE_PER_COIN } from "../pricing/pricing.js";
+import { ownerApproval } from "../vendors/owner-pin.service.js";
 import { returnAmount, shiftExpected } from "./counter-math.js";
 import type { CounterReturnInput, ShiftCloseInput, ShiftOpenInput, PosSummaryQuery } from "./counter-sales.schema.js";
 
@@ -108,8 +109,10 @@ export async function returnableBill(vendorId: string, saleId: string) {
 export async function createReturn(vendorId: string, input: CounterReturnInput, actor: AuditActor) {
   const { sale, lines } = await returnableBill(vendorId, input.saleId);
   const vendor = await prisma.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { id: true, slug: true, billPrefix: true, counterReturnDays: true } });
-  const deadline = sale.createdAt.getTime() + vendor.counterReturnDays * 86_400_000;
-  if (Date.now() > deadline) throw AppError.badRequest(`Counter bills can be returned within ${vendor.counterReturnDays} days`);
+  // Within the return window staff may exchange on their own. Money back, or any return after the
+  // window, is the owner's call: in person, or with the owner's PIN.
+  const late = Date.now() > sale.createdAt.getTime() + vendor.counterReturnDays * 86_400_000;
+  const approval = late || input.refundMode !== "EXCHANGE" ? await ownerApproval(vendorId, actor, input.ownerPin, late ? `A return after ${vendor.counterReturnDays} days` : "A refund") : null;
   if (input.refundMode === "COINS" && !sale.customerUserId) throw AppError.badRequest("A coins refund needs the customer's Haat account on the bill");
 
   const byId = new Map(lines.map((line) => [line.item.id, line]));
@@ -160,7 +163,7 @@ export async function createReturn(vendorId: string, input: CounterReturnInput, 
     }
     await tx.counterReturn.update({ where: { id: credit.id }, data: { coinsReversed } });
     await tx.counterSale.update({ where: { id: sale.id }, data: { returnedTotal: { increment: refundTotal } } });
-    await audit(tx, actor, { action: "counter_return.create", entity: "counter_return", entityId: credit.id, vendorId, data: { number, saleNumber: sale.number, refundTotal, refundMode: input.refundMode, reason: input.reason } });
+    await audit(tx, actor, { action: "counter_return.create", entity: "counter_return", entityId: credit.id, vendorId, data: { number, saleNumber: sale.number, refundTotal, refundMode: input.refundMode, reason: input.reason, approvedBy: approval?.approvedBy ?? null, late } });
     return credit;
   });
   inBackground(() => notifyLowStock(vendorId, lowStock));

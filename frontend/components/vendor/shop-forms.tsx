@@ -2,7 +2,7 @@
 
 import { Pencil, Plus, UserPlus } from "lucide-react";
 import { useState } from "react";
-import { addStaff, deleteExtra, saveBranch, saveExtra, saveShopProfile, setBranchOnline } from "@/app/vendor/(portal)/shop/actions";
+import { addStaff, deleteExtra, saveBranch, saveExtra, saveOwnerPin, saveShopProfile, setBranchOnline } from "@/app/vendor/(portal)/shop/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -31,6 +31,8 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     expiryAlertDays: String(vendor.expiryAlertDays),
     billPrefix: vendor.billPrefix ?? "",
     counterUpi: vendor.counterUpi ?? "",
+    staffMaxDiscount: String(vendor.staffMaxDiscountBps / 100),
+    counterReturnDays: String(vendor.counterReturnDays),
   });
   const [gstScheme, setGstScheme] = useState<GstScheme>(vendor.gstScheme);
   const { pending, fieldErrors, run } = useAction();
@@ -52,6 +54,8 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
       gstScheme,
       billPrefix: blankToNull(input.billPrefix),
       counterUpi: blankToNull(input.counterUpi),
+      staffMaxDiscountBps: Math.round((Number(input.staffMaxDiscount) || 0) * 100),
+      counterReturnDays: Number(input.counterReturnDays) || 0,
     };
     run(() => saveShopProfile(payload), { success: "Shop details saved" });
   }
@@ -99,6 +103,12 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
         </Field>
         <Field label="Bill number prefix" htmlFor="shop-billPrefix" error={fieldErrors.billPrefix} hint={`Bills look like ${(input.billPrefix || vendor.slug.replace(/[^a-z0-9]/gi, "").slice(0, 10)).toUpperCase()}/2026-27/000123`}>
           <Input {...text("billPrefix")} placeholder="SHARMA" />
+        </Field>
+        <Field label="Staff may give up to (% discount)" htmlFor="shop-staffMaxDiscount" error={fieldErrors.staffMaxDiscountBps} hint="More, or a lowered price, needs your PIN">
+          <Input {...text("staffMaxDiscount")} inputMode="decimal" />
+        </Field>
+        <Field label="Counter returns within (days)" htmlFor="shop-counterReturnDays" error={fieldErrors.counterReturnDays} hint="Staff can exchange within these days; refunds need your PIN">
+          <Input {...text("counterReturnDays")} inputMode="numeric" />
         </Field>
         <Field label="Warn me before expiry (days)" htmlFor="shop-expiryAlertDays" error={fieldErrors.expiryAlertDays} hint="First email this many days before a batch expires, then at 3 days, 1 day and the last day">
           <Input {...text("expiryAlertDays")} inputMode="numeric" />
@@ -432,6 +442,34 @@ export function ExtrasCard({ extras, gstRates, canEdit }: { extras: VendorExtra[
             </Button>
           </div>
         ) : null}
+      </div>
+    </Card>
+  );
+}
+
+/** The owner's PIN: staff enter it with the owner standing by for discounts, refunds and write-offs. */
+export function OwnerPinCard({ pinSet }: { pinSet: boolean }) {
+  const [pin, setPin] = useState("");
+  const [currentPin, setCurrentPin] = useState("");
+  const { pending, fieldErrors, run } = useAction();
+  const digits = (value: string) => value.replace(/\D/g, "").slice(0, 6);
+  return (
+    <Card title="Owner PIN">
+      <div className="grid items-end gap-4 p-5 sm:grid-cols-3">
+        <p className="text-ink-700 sm:col-span-3">
+          {pinSet ? "A PIN is set." : "No PIN yet."} Staff need it for a discount over their limit, a lowered price, money refunds, write-offs and stock removal. Five wrong tries lock it for 15 minutes.
+        </p>
+        {pinSet ? (
+          <Field label="Current PIN" htmlFor="pin-current" error={fieldErrors.currentPin}>
+            <Input id="pin-current" type="password" inputMode="numeric" autoComplete="off" value={currentPin} onChange={(event) => setCurrentPin(digits(event.target.value))} />
+          </Field>
+        ) : null}
+        <Field label={pinSet ? "New PIN" : "PIN (4 to 6 digits)"} htmlFor="pin-new" error={fieldErrors.pin}>
+          <Input id="pin-new" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(event) => setPin(digits(event.target.value))} />
+        </Field>
+        <Button pending={pending} disabled={pin.length < 4} onClick={() => run(() => saveOwnerPin(pin, currentPin || undefined), { success: "PIN saved", onSuccess: () => { setPin(""); setCurrentPin(""); } })}>
+          {pinSet ? "Change PIN" : "Set PIN"}
+        </Button>
       </div>
     </Card>
   );
