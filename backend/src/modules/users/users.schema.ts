@@ -16,6 +16,8 @@ export const customerListQuery = paginationQuery.extend({
     .enum(["true", "false"])
     .optional()
     .transform((value) => (value === undefined ? undefined : value === "true")),
+  /** Pay-later risk: admin-flagged defaulters, or customers whose COD is paused. */
+  risk: z.enum(["defaulter", "cod_off"]).optional(),
 });
 
 export const coinAdjustSchema = z.object({

@@ -48,7 +48,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 
 | Model | Purpose | Notable columns |
 |---|---|---|
-| `User` | customers, admins, vendor staff | `role` CUSTOMER\|ADMIN\|VENDOR, `vendorId` + `vendorRole` OWNER\|STAFF for vendor logins, `isSuperAdmin`, `isBlocked`, `coinBalance` (denormalised, changed only via `changeCoins`), `referralCode` (unique uppercase, e.g. `HAAT4X8K`) |
+| `User` | customers, admins, vendor staff | `role` CUSTOMER\|ADMIN\|VENDOR, `vendorId` + `vendorRole` OWNER\|STAFF for vendor logins, `isSuperAdmin`, `isBlocked`, `coinBalance` (denormalised, changed only via `changeCoins`), `referralCode` (unique uppercase, e.g. `HAAT4X8K`). Pay-later risk ([ADR 0006](adr/0006-customer-trust-and-membership.md)): `codBlockedUntil?` (set by cancels, only pushed later), `isDefaulter`, `defaulterReason?`, `defaulterAt?` (admin flag: prepaid only, not blocked) |
 | `RefreshToken` | sessions | `tokenHash` (SHA-256), `revokedAt`, `rotatedAt` (set only by rotation, so a racing refresh can be told apart from logout or theft), `expiresAt` |
 | `PasswordReset` | OTP reset | `otpHash`, `attempts` (max 5), `expiresAt` (10 min) |
 | `Address` | address book | `isDefault` (one per user, enforced in the service), `lat`/`lng` delivery point |
@@ -64,7 +64,10 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `CoinTransaction` | coin ledger | `type` EARN\|REDEEM\|REFUND\|REVERSE\|ADJUST\|BONUS, signed `amount`, `balanceAfter` |
 | `Referral` | customer referral program | `referrerId`, `refereeId` (unique), `status` PENDING\|COMPLETED\|REVERSED, `orderId` (unique, first delivered order), `referrerCoins`, `refereeCoins`, timestamps |
 | `Order` | — | `orderNumber` (`HTyymmddNNNNN`), `status`, `paymentMethod`, `paymentStatus`, `shippingAddress` JSON snapshot. Price breakup: `itemsMrp`, `itemsTotal`, `couponDiscount`, `coinsUsed`, `deliveryFee`, `payable`. Also `coinsToEarn`, `coinsEarned`, `riderId`, timestamps. Marketplace: `branchId`, `vendorId`, `distanceKm`, `commissionBps`, `commissionAmount`, `vendorEarning`, `payoutId`, `invoiceNumber` (`INV-yyyy-nnnnnn`). Idempotency: `idempotencyKey` + `requestHash` (sha256 of the body), unique (`userId`, `idempotencyKey`) |
-| `Order` (pickup) | collect at the shop | `fulfilment` DELIVERY\|PICKUP, `pickupCode`, `readyAt`, `paymentClaimedAt`, `paymentReference`, `pickupReminderAt`, `pickupOverdueAt`; status `READY_FOR_PICKUP`; payment methods `PAY_AT_SHOP`, `UPI_TO_SHOP` |
+| `Order` (pickup) | collect at the shop | `fulfilment` DELIVERY\|PICKUP, `pickupCode`, `readyAt`, `paymentClaimedAt`, `paymentReference`, `pickupReminderAt`, `pickupOverdueAt`; status `READY_FOR_PICKUP`; payment methods `PAY_AT_SHOP`, `UPI_TO_SHOP` (also a delivery paid to the shop's UPI before a rider takes it) |
+| `Order` (cancel) | why it was cancelled | `cancelCause?` CUSTOMER\|REFUSED\|NOT_COLLECTED\|SHOP; the first three count towards the customer's pay-later risk; null on orders cancelled before ADR 0006 |
+| `VendorCodBlock` | a shop takes only prepaid orders from one customer | unique (`vendorId`, `userId`), `reason`, `createdById` |
+| `CustomerReport` | a shop asks the admin to look at a customer | `vendorId`, `userId`, `orderId?`, `reason`, `status` OPEN\|RESOLVED, `resolution?`, `resolvedById?`, `resolvedAt?` |
 | `OrderItem` | immutable snapshot | `productName`, `variantLabel`, `sku`, `imageUrl`, `mrp`, `price`, `costTotal` (exact cost over the batches sold, for profit; null if any batch lacks a cost), `costPrice` (`costTotal / quantity` rounded, display only), `quantity`, `lineTotal` |
 | `OrderItemBatch` | which batches filled an order line | `orderItemId`, `batchId` (Restrict: a batch with sales cannot be deleted), `quantity`, `unitPrice`, `costPrice?` |
 | `OrderStatusHistory` | timeline | `status`, `note`, `actorId`, `actorRole` |

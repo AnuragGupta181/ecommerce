@@ -21,9 +21,10 @@ import { usePlaceOrder, useQuote, type CheckoutInput } from "@/hooks/use-cart";
 import { useSettings } from "@/hooks/use-catalog";
 import { errorMessage } from "@/lib/api";
 import { tierBreakdown } from "@/lib/batch-pricing";
-import { isShopUnavailable, priceChange } from "@/lib/cart-conflict";
+import { isPrepaidOnly, isShopUnavailable, priceChange } from "@/lib/cart-conflict";
 import { formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
+import { checkoutMethods, payLaterNote } from "@/lib/payment-methods";
 import type { PaymentMethod } from "@/lib/types";
 
 type Fulfilment = "DELIVERY" | "PICKUP";
@@ -49,15 +50,8 @@ export default function CheckoutScreen() {
   const settings = useSettings();
   const place = usePlaceOrder();
 
-  const methods: { value: PaymentMethod; label: string; description: string }[] = pickup
-    ? [
-        { value: "PAY_AT_SHOP", label: "Pay at the shop", description: "Cash or UPI when you collect" },
-        { value: "UPI_TO_SHOP", label: "Pay the shop by UPI now", description: "Pay from the order page; the shop confirms it" },
-      ]
-    : [
-        ...(settings.data?.codEnabled !== false ? [{ value: "COD" as const, label: "Cash on delivery", description: "Pay in cash when your order arrives" }] : []),
-        ...(settings.data?.upiOnDeliveryEnabled !== false ? [{ value: "UPI_ON_DELIVERY" as const, label: "UPI on delivery", description: "Scan and pay the rider at your door" }] : []),
-      ];
+  const payLater = quote.data?.payLater ?? null;
+  const methods = checkoutMethods({ pickup, payLater, codEnabled: settings.data?.codEnabled !== false, upiOnDeliveryEnabled: settings.data?.upiOnDeliveryEnabled !== false });
   // A method chosen for the other fulfilment no longer applies.
   const method = payment && methods.some((m) => m.value === payment) ? payment : methods[0]?.value;
 
@@ -83,6 +77,11 @@ export default function CheckoutScreen() {
             quote.refetch();
             const now = changed.payable !== null ? ` Your total is now ${formatINR(changed.payable)} (was ${formatINR(shown)}).` : "";
             Alert.alert("Your total changed", `Prices changed while you were checking out.${now} Check the price details and place the order again.`);
+            return;
+          }
+          if (isPrepaidOnly(error)) {
+            quote.refetch();
+            Alert.alert("Pay by UPI first", errorMessage(error));
             return;
           }
           if (isShopUnavailable(error)) {
@@ -163,6 +162,7 @@ export default function CheckoutScreen() {
             />
 
             <Card title="Payment">
+              {payLater ? <Text color={colors.ink700}>{payLaterNote(payLater)}</Text> : null}
               {methods.map((m) => (
                 <OptionRow key={m.value} label={m.label} description={m.description} selected={method === m.value} onPress={() => setPayment(m.value)} />
               ))}

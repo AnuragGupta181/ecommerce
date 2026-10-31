@@ -16,8 +16,13 @@ type Result = { ok: true; data: unknown } | { ok: false; message: string; fieldE
 
 /** Server Actions for the portal showing the order: admins and vendors call different endpoints. */
 export type OrderActionSet = {
-  updateStatus: (id: string, status: OrderStatus, note?: string) => Promise<Result>;
+  updateStatus: (id: string, status: OrderStatus, note?: string, refused?: boolean) => Promise<Result>;
   assignRider: (id: string, riderId: string) => Promise<Result>;
+  /** Shops only: the customer's UPI payment arrived. */
+  confirmPayment?: (id: string, reference?: string) => Promise<Result>;
+  /** Shops only: prepaid only for this customer at this shop, and reports to the admin. */
+  setCodBlock?: (orderId: string, userId: string, blocked: boolean, reason?: string) => Promise<Result>;
+  report?: (orderId: string, userId: string, reason: string) => Promise<Result>;
   resend: (id: string) => Promise<Result>;
   saveNote?: (id: string, note: string) => Promise<Result>;
 };
@@ -25,18 +30,40 @@ export type OrderActionSet = {
 export function OrderActions({ order, riders, actions, ridersHref }: { order: OrderDetail; riders: RiderRow[]; actions: OrderActionSet; ridersHref: string }) {
   const [nextStatus, setNextStatus] = useState<OrderStatus | "">(order.allowedTransitions[0] ?? "");
   const [statusNote, setStatusNote] = useState("");
+  const [refused, setRefused] = useState(false);
+  const [reference, setReference] = useState("");
   const [riderId, setRiderId] = useState(order.rider?.id ?? "");
   const [adminNote, setAdminNote] = useState(order.adminNote ?? "");
   const status = useAction();
   const rider = useAction();
   const resend = useAction();
   const note = useAction();
+  const payment = useAction();
 
   const saveNote = actions.saveNote;
   const noteRequired = nextStatus !== "" && NOTE_REQUIRED.includes(nextStatus);
+  const canRefuse = nextStatus === "CANCELLED" && order.canMarkRefused;
+  const confirmPayment = actions.confirmPayment;
 
   return (
     <>
+      {order.awaitingUpi && confirmPayment ? (
+        <Card title="UPI payment">
+          <div className="flex flex-col gap-3 p-5">
+            <p className="text-ink-700">
+              The customer pays your UPI before the order leaves.
+              {order.paymentClaimedAt ? ` They say they paid${order.paymentReference ? ` (ref ${order.paymentReference})` : ""}.` : " They have not said they paid yet."} Confirm only once the money shows in your account.
+            </p>
+            <Field label="UPI reference (optional)" htmlFor="upi-ref">
+              <Input id="upi-ref" value={reference} onChange={(event) => setReference(event.target.value)} />
+            </Field>
+            <Button pending={payment.pending} onClick={() => payment.run(() => confirmPayment(order.id, reference), { success: "Payment confirmed. You can send the order now." })}>
+              Money received
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+
       {order.allowedTransitions.length > 0 ? (
         <Card title="Update status">
           <div className="flex flex-col gap-3 p-5">
@@ -52,15 +79,27 @@ export function OrderActions({ order, riders, actions, ridersHref }: { order: Or
             <Field label={noteRequired ? "Reason (shown to the customer)" : "Note (optional)"} htmlFor="status-note" error={status.fieldErrors.note}>
               <Input id="status-note" value={statusNote} onChange={(event) => setStatusNote(event.target.value)} />
             </Field>
+            {canRefuse ? (
+              <label className="flex items-start gap-2 text-ink-700">
+                <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={refused} onChange={(event) => setRefused(event.target.checked)} />
+                <span>
+                  The customer refused to take it
+                  <span className="block text-xs text-ink-500">Counts against the customer: one refusal turns cash on delivery off for 60 days.</span>
+                </span>
+              </label>
+            ) : null}
             <Button
               variant={nextStatus === "CANCELLED" ? "danger" : "primary"}
               pending={status.pending}
               disabled={!nextStatus || (noteRequired && statusNote.trim().length < 3)}
               onClick={() =>
                 nextStatus &&
-                status.run(() => actions.updateStatus(order.id, nextStatus, statusNote), {
+                status.run(() => actions.updateStatus(order.id, nextStatus, statusNote, canRefuse && refused), {
                   success: `Order marked ${titleCase(nextStatus).toLowerCase()}`,
-                  onSuccess: () => setStatusNote(""),
+                  onSuccess: () => {
+                    setStatusNote("");
+                    setRefused(false);
+                  },
                 })
               }
             >
@@ -106,6 +145,8 @@ export function OrderActions({ order, riders, actions, ridersHref }: { order: Or
                 </Button>
               </>
             )
+          ) : order.awaitingUpi ? (
+            <p className="text-ink-500">Confirm the customer&apos;s UPI payment before assigning a rider.</p>
           ) : !order.rider ? (
             <p className="text-ink-500">Riders can be assigned while the order is being prepared.</p>
           ) : null}

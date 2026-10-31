@@ -12,10 +12,10 @@ function refresh(id: string) {
   revalidatePath("/vendor");
 }
 
-export async function updateVendorOrderStatus(id: string, status: OrderStatus, note?: string) {
+export async function updateVendorOrderStatus(id: string, status: OrderStatus, note?: string, refused = false) {
   await requireVendor();
   return runAction(async () => {
-    await api.patch(`/vendor/orders/${id}/status`, { status, note: note || undefined });
+    await api.patch(`/vendor/orders/${id}/status`, { status, note: note || undefined, refused });
     refresh(id);
   });
 }
@@ -33,5 +33,29 @@ export async function resendVendorNotifications(id: string) {
   return runAction(async () => {
     await api.post(`/vendor/orders/${id}/resend-notifications`);
     refresh(id);
+  });
+}
+
+export async function confirmVendorPayment(id: string, reference?: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.post(`/vendor/orders/${id}/confirm-payment`, { reference: reference || undefined });
+    refresh(id);
+  });
+}
+
+export async function setVendorCodBlock(orderId: string, userId: string, blocked: boolean, reason?: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.put(`/vendor/customers/${userId}/cod-block`, { blocked, reason: reason || undefined });
+    refresh(orderId);
+  });
+}
+
+export async function reportVendorCustomer(orderId: string, userId: string, reason: string) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.post(`/vendor/customers/${userId}/report`, { reason, orderId });
+    refresh(orderId);
   });
 }

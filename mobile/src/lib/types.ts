@@ -231,6 +231,8 @@ export type OrderDetail = {
   /** PICKUP: the customer collects at the shop with `pickup.code`. */
   fulfilment: "DELIVERY" | "PICKUP";
   pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null } | null;
+  /** A delivery paid by UPI to the shop before it is sent. */
+  upiToShop?: { shopUpi: string | null; paid: boolean; paymentClaimed: boolean } | null;
   shippingAddress: Omit<Address, "id" | "type" | "isDefault">;
   vendorId?: string | null;
   branchId?: string | null;
@@ -270,6 +272,8 @@ export type OrderDetail = {
 };
 
 export type PaymentMethod = "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
+/** Quote `payLater`: why the customer must pay the shop by UPI first, or null. */
+export type PayLaterBlock = { reason: "DEFAULTER" | "SHOP" | "CANCELS"; until: string | null };
 
 export type PlacedOrder = { id: string; orderNumber: string; payable: number; coinsToEarn: number };
 

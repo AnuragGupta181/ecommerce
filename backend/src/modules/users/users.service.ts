@@ -4,6 +4,7 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { clearRevoked, markRevoked } from "../../infra/cache/revocation.js";
 import { prisma } from "../../infra/db/prisma.js";
+import { riskSummary } from "../customers/customer-risk.service.js";
 import { toPublicUser } from "./user.presenter.js";
 import type { CustomerListQuery, ProfileUpdate } from "./users.schema.js";
 
@@ -26,6 +27,8 @@ export async function listCustomers(query: CustomerListQuery) {
     and.push({ OR: [{ name: contains }, { email: contains }, { phone: { contains: query.q } }] });
   }
   if (query.blocked !== undefined) and.push({ isBlocked: query.blocked });
+  if (query.risk === "defaulter") and.push({ isDefaulter: true });
+  if (query.risk === "cod_off") and.push({ codBlockedUntil: { gt: new Date() } });
 
   const where: Prisma.UserWhereInput = { AND: and };
   const [rows, total] = await Promise.all([
@@ -39,6 +42,8 @@ export async function listCustomers(query: CustomerListQuery) {
         email: true,
         phone: true,
         isBlocked: true,
+        isDefaulter: true,
+        codBlockedUntil: true,
         coinBalance: true,
         createdAt: true,
         _count: { select: { orders: true } },
@@ -88,7 +93,7 @@ export async function getCustomer(id: string) {
   if (!user) throw AppError.notFound("Customer");
   const delivered = await prisma.order.aggregate({ where: { userId: id, status: "DELIVERED" }, _sum: { payable: true }, _count: true });
   const { passwordHash: _passwordHash, ...safe } = user;
-  return { ...safe, stats: { deliveredOrders: delivered._count, totalSpent: delivered._sum.payable ?? 0 } };
+  return { ...safe, stats: { deliveredOrders: delivered._count, totalSpent: delivered._sum.payable ?? 0 }, risk: await riskSummary(prisma, id, null) };
 }
 
 export async function setBlocked(id: string, isBlocked: boolean) {

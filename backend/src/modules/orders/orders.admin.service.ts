@@ -6,7 +6,8 @@ import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, notifyRiderAssigned } from "../../integrations/notify/index.js";
 import { templates, type ShippingAddress } from "../../integrations/notify/templates.js";
 import { getSettings } from "../settings/settings.service.js";
-import { canTransitionFor, ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
+import { ACTIVE_STATUSES, canTransitionFor, ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
+import { riskSummary } from "../customers/customer-risk.service.js";
 import { transitionOrder } from "./order-transitions.js";
 import type { AdminOrderListQuery } from "./orders.schema.js";
 import type { Actor, OrderScope } from "./orders.types.js";
@@ -85,6 +86,7 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
   if (!order) throw AppError.notFound("Order");
 
   const address = order.shippingAddress as ShippingAddress;
+  const awaitingUpi = order.paymentMethod === "UPI_TO_SHOP" && order.paymentStatus !== "PAID" && ACTIVE_STATUSES.includes(order.status);
   let whatsappLinks: { customer: string; rider: string; admin: string | null } | null = null;
   if (order.rider) {
     const notifyOrder = { ...order, shippingAddress: address };
@@ -105,7 +107,11 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
     allowedTransitions: ORDER_TRANSITIONS[order.status].filter(
       (status) => status !== "RIDER_ASSIGNED" && canTransitionFor(order.fulfilment, order.status, status) && !(order.fulfilment === "PICKUP" && status === "DELIVERED"),
     ),
-    canAssignRider: order.fulfilment === "DELIVERY" && RIDER_ASSIGNABLE.includes(order.status),
+    canAssignRider: order.fulfilment === "DELIVERY" && RIDER_ASSIGNABLE.includes(order.status) && !awaitingUpi,
+    /** UPI-first delivery or pickup whose money the shop has not confirmed yet. */
+    awaitingUpi,
+    canMarkRefused: order.status === "OUT_FOR_DELIVERY" || order.status === "READY_FOR_PICKUP",
+    customerRisk: await riskSummary(prisma, order.userId, order.vendorId),
     pickupCode: undefined,
     whatsappLinks,
   };
@@ -118,9 +124,14 @@ async function assertInScope(id: string, scope: OrderScope) {
   if (!owned) throw AppError.notFound("Order");
 }
 
-export async function updateOrderStatus(id: string, status: OrderStatus, note: string | undefined, actor: Actor, scope: OrderScope = {}) {
+export async function updateOrderStatus(id: string, status: OrderStatus, note: string | undefined, actor: Actor, scope: OrderScope = {}, refused = false) {
   await assertInScope(id, scope);
-  return transitionOrder(id, status, { actor, note, reason: status === "CANCELLED" || status === "RETURN_REJECTED" ? note : undefined });
+  return transitionOrder(id, status, {
+    actor,
+    note,
+    reason: status === "CANCELLED" || status === "RETURN_REJECTED" ? note : undefined,
+    cancelCause: refused ? "REFUSED" : undefined,
+  });
 }
 
 /** Assigns (or reassigns) a registered, active rider and notifies customer, rider and admin. */
@@ -128,7 +139,7 @@ export async function assignRider(orderId: string, riderId: string, note: string
   await assertInScope(orderId, scope);
   await prisma.$transaction(async (tx) => {
     const [order, rider] = await Promise.all([
-      tx.order.findUnique({ where: { id: orderId }, select: { status: true, riderId: true, vendorId: true, fulfilment: true } }),
+      tx.order.findUnique({ where: { id: orderId }, select: { status: true, riderId: true, vendorId: true, fulfilment: true, paymentMethod: true, paymentStatus: true } }),
       tx.rider.findUnique({ where: { id: riderId }, select: { name: true, phone: true, isActive: true, vendorId: true } }),
     ]);
     if (!order) throw AppError.notFound("Order");
@@ -137,6 +148,7 @@ export async function assignRider(orderId: string, riderId: string, note: string
     if (order.vendorId && rider.vendorId && rider.vendorId !== order.vendorId) throw AppError.badRequest("This delivery partner works for another shop");
     if (!rider.isActive) throw AppError.badRequest("This rider is inactive");
     if (order.fulfilment === "PICKUP") throw AppError.badRequest("This is a pickup order. Change it to delivery first.");
+    if (order.paymentMethod === "UPI_TO_SHOP" && order.paymentStatus !== "PAID") throw AppError.badRequest("Confirm the customer's UPI payment before sending the order");
     if (!RIDER_ASSIGNABLE.includes(order.status)) {
       throw new AppError("INVALID_TRANSITION", `A rider cannot be assigned to a ${order.status} order`);
     }

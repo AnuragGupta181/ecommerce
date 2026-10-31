@@ -1,4 +1,4 @@
-import { BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type Portal = "admin" | "vendor";
 export type NavItem = { href: string; label: string; icon: LucideIcon; superAdminOnly?: boolean };
@@ -30,6 +30,7 @@ const adminNav: NavGroup[] = [
       { href: "/orders", label: "Orders", icon: ClipboardList },
       { href: "/riders", label: "Riders", icon: Truck },
       { href: "/customers", label: "Customers", icon: Users },
+      { href: "/customer-reports", label: "Customer reports", icon: Flag },
     ],
   },
   {

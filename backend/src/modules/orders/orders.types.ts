@@ -1,4 +1,4 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { CancelCause, Prisma } from "../../generated/prisma/client.js";
 import type { RequestedLine } from "../cart/cart.types.js";
 
 /** Who is performing a status change; recorded in the order history. */
@@ -12,6 +12,8 @@ export type TransitionOptions = {
   pickupCode?: string;
   /** Payment collected at the hand-over (for a pickup paid at the shop). */
   payment?: { reference?: string };
+  /** Cancels only: who caused it. Defaults to CUSTOMER for the customer, SHOP for everyone else. */
+  cancelCause?: CancelCause;
 };
 
 export type OrderWithItems = Prisma.OrderGetPayload<{ include: { items: true } }>;

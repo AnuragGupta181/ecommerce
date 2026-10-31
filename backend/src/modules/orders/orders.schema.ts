@@ -36,6 +36,7 @@ const checkoutBase = {
 export const quoteSchema = z.object({ ...checkoutBase, addressId: z.string().min(1).optional() });
 
 const PICKUP_METHODS = ["PAY_AT_SHOP", "UPI_TO_SHOP"];
+const DELIVERY_METHODS = ["COD", "UPI_ON_DELIVERY", "UPI_TO_SHOP"];
 
 export const placeOrderSchema = z
   .object({
@@ -48,8 +49,8 @@ export const placeOrderSchema = z
   expectedPayable: z.number().int().min(0).optional(),
   })
   .refine((order) => order.fulfilment === "PICKUP" || !!order.addressId, { message: "Select a delivery address", path: ["addressId"] })
-  .refine((order) => (order.fulfilment === "PICKUP") === PICKUP_METHODS.includes(order.paymentMethod), {
-    message: "Pickup orders pay at the shop or by UPI to the shop; deliveries pay on delivery",
+  .refine((order) => (order.fulfilment === "PICKUP" ? PICKUP_METHODS : DELIVERY_METHODS).includes(order.paymentMethod), {
+    message: "Pickup orders pay at the shop or by UPI to the shop; deliveries pay on delivery or by UPI to the shop first",
     path: ["paymentMethod"],
   });
 
@@ -79,6 +80,8 @@ export const adminOrderListQuery = paginationQuery.extend({
 export const updateStatusSchema = z.object({
   status: orderStatus,
   note: z.string().trim().max(300).optional(),
+  /** Cancel only: the customer would not take the order, which counts against their pay-later. */
+  refused: z.boolean().default(false),
 });
 
 export const assignRiderSchema = z.object({

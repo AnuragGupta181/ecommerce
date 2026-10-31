@@ -18,6 +18,7 @@ import { changeCoins } from "../coins/coins.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import { canCustomerCancel, canRequestReturn, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
+import { assertPaymentAllowed, payLaterFor } from "../customers/customer-risk.service.js";
 import type { CustomerOrderListQuery, PlaceOrderInput, QuoteInput } from "./orders.schema.js";
 import type { Checkout } from "./orders.types.js";
 
@@ -63,7 +64,9 @@ export async function quote(userId: string, input: QuoteInput, browsing: Point |
   const { branchId, lines: requested } = await checkoutLines(prisma, userId, input, point);
   const [branch, lines] = await Promise.all([loadShop(prisma, branchId), loadLines(prisma, branchId, requested)]);
   const { summary, shop, deliverable } = await buildQuote(prisma, userId, branch, point, lines, input);
-  return { shop, items: lines, summary, deliverable };
+  // The app offers only the methods this customer may use here; placing the order checks again.
+  const payLater = await payLaterFor(prisma, userId, shop.vendorId);
+  return { shop, items: lines, summary, deliverable, payLater };
 }
 
 type OrderReceipt = { id: string; orderNumber: string; payable: number; coinsToEarn: number; status: OrderStatus };
@@ -130,8 +133,12 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
         throw new AppError("PRICE_CHANGED", "Prices changed since you opened checkout. Check the new total and place the order again.", { payable: summary.payable });
       }
 
-      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true, pickupEnabled: true, address: true } });
+      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true, pickupEnabled: true, address: true, counterUpi: true, payoutUpi: true } });
       if (pickup && !vendor.pickupEnabled) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not take pickup orders`);
+      await assertPaymentAllowed(tx, userId, shop.vendorId, input.paymentMethod);
+      if (input.paymentMethod === "UPI_TO_SHOP" && !(vendor.counterUpi ?? vendor.payoutUpi)) {
+        throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} has no UPI ID set up yet. Choose another way to pay.`);
+      }
       const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
 
       const created = await tx.order.create({
@@ -310,6 +317,8 @@ export async function getOrder(userId: string, orderId: string) {
   const { adminNote: _adminNote, commissionBps: _bps, commissionAmount: _commission, vendorEarning: _earning, payoutId: _payout, vendor, ...visible } = order;
   const isPickup = order.fulfilment === "PICKUP";
   const waiting = isPickup && ["PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP"].includes(order.status);
+  // A delivery paid by UPI first leaves the shop only once the shop confirms the money.
+  const upiFirst = !isPickup && order.paymentMethod === "UPI_TO_SHOP" && ["PLACED", "CONFIRMED", "PACKED"].includes(order.status);
 
   const reviewed = await prisma.review.findMany({
     where: { userId, productId: { in: order.items.map((item) => item.productId) } },
@@ -337,10 +346,15 @@ export async function getOrder(userId: string, orderId: string) {
           shopAddress: order.branch ? [order.branch.address, order.branch.city, order.branch.pincode].filter(Boolean).join(", ") : null,
         }
       : null,
+    /** Delivery paid by UPI to the shop before it is sent. */
+    upiToShop:
+      !isPickup && order.paymentMethod === "UPI_TO_SHOP"
+        ? { shopUpi: vendor?.counterUpi ?? vendor?.payoutUpi ?? null, paid: order.paymentStatus === "PAID", paymentClaimed: order.paymentClaimedAt !== null }
+        : null,
     actions: {
       canCancel: canCustomerCancel(order.status),
       canReturn: canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays),
-      canClaimUpi: waiting && order.paymentStatus !== "PAID",
+      canClaimUpi: (waiting || upiFirst) && order.paymentStatus !== "PAID",
       canDeliverInstead: waiting,
     },
   };

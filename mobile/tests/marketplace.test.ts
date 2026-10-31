@@ -1,7 +1,8 @@
 import { ApiError } from "@/lib/api";
 import { upiLink } from "@/lib/upi";
 import { limitedOfferNote, tierBreakdown } from "@/lib/batch-pricing";
-import { conflictMessage, isShopUnavailable, priceChange, shopConflict } from "@/lib/cart-conflict";
+import { conflictMessage, isPrepaidOnly, isShopUnavailable, priceChange, shopConflict } from "@/lib/cart-conflict";
+import { checkoutMethods, payLaterNote } from "@/lib/payment-methods";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
 import { formatDistance, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
@@ -164,3 +165,27 @@ describe("pickup payments", () => {
   });
 });
 
+
+describe("pay-later risk", () => {
+  const open = { pickup: false, payLater: null, codEnabled: true, upiOnDeliveryEnabled: true };
+  const values = (options: Parameters<typeof checkoutMethods>[0]) => checkoutMethods(options).map((method) => method.value);
+
+  it("offers pay-later and UPI first by default", () => {
+    expect(values(open)).toEqual(["COD", "UPI_ON_DELIVERY", "UPI_TO_SHOP"]);
+    expect(values({ ...open, codEnabled: false })).toEqual(["UPI_ON_DELIVERY", "UPI_TO_SHOP"]);
+    expect(values({ ...open, pickup: true })).toEqual(["PAY_AT_SHOP", "UPI_TO_SHOP"]);
+  });
+
+  it("offers only UPI first when pay-later is off, for delivery and pickup", () => {
+    const payLater = { reason: "CANCELS" as const, until: "2027-01-10T00:00:00.000Z" };
+    expect(values({ ...open, payLater })).toEqual(["UPI_TO_SHOP"]);
+    expect(values({ ...open, pickup: true, payLater })).toEqual(["UPI_TO_SHOP"]);
+    expect(payLaterNote(payLater)).toContain("paused until");
+    expect(payLaterNote({ reason: "SHOP", until: null })).toContain("This shop");
+  });
+
+  it("recognises the server's PREPAID_ONLY refusal", () => {
+    expect(isPrepaidOnly(new ApiError(409, "PREPAID_ONLY", "Pay by UPI first"))).toBe(true);
+    expect(isPrepaidOnly(new ApiError(409, "PRICE_CHANGED", "Changed"))).toBe(false);
+  });
+});

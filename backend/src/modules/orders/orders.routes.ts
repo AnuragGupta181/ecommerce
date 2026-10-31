@@ -99,8 +99,8 @@ adminOrdersRouter.get("/:id", async (req: Request, res: Response) => {
 
 adminOrdersRouter.patch("/:id/status", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
-  const { status, note } = updateStatusSchema.parse(req.body);
-  await adminService.updateOrderStatus(id, status, note, { id: requireUser(req).userId, role: "ADMIN" });
+  const { status, note, refused } = updateStatusSchema.parse(req.body);
+  await adminService.updateOrderStatus(id, status, note, { id: requireUser(req).userId, role: "ADMIN" }, {}, refused);
   res.json(ok(await adminService.getOrderAdmin(id)));
 });
 
@@ -144,8 +144,8 @@ vendorOrdersRouter.get("/:id", async (req: Request, res: Response) => {
 
 vendorOrdersRouter.patch("/:id/status", requireTradingVendor, async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
-  const { status, note } = updateStatusSchema.parse(req.body);
-  await adminService.updateOrderStatus(id, status, note, vendorActor(req), vendorScope(req));
+  const { status, note, refused } = updateStatusSchema.parse(req.body);
+  await adminService.updateOrderStatus(id, status, note, vendorActor(req), vendorScope(req), refused);
   res.json(ok(await adminService.getOrderAdmin(id, vendorScope(req))));
 });
 

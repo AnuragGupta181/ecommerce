@@ -30,8 +30,9 @@ export default function CustomersPage({ searchParams }: PageProps<"/customers">)
 
 async function CustomersTable({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const filters = { q: param(params, "q"), blocked: param(params, "blocked") };
+  const filters = { q: param(params, "q"), blocked: param(params, "blocked"), risk: param(params, "risk") };
   const { items, meta } = await api.list<CustomerRow>("/admin/customers", { ...filters, page: pageParam(params), limit: 20 });
+  const now = new Date().toISOString();
 
   return (
     <Card>
@@ -41,6 +42,11 @@ async function CustomersTable({ searchParams }: { searchParams: Promise<SearchPa
           <option value="">All customers</option>
           <option value="false">Active</option>
           <option value="true">Blocked</option>
+        </FilterSelect>
+        <FilterSelect name="risk" defaultValue={filters.risk ?? ""}>
+          <option value="">Any COD status</option>
+          <option value="cod_off">COD paused</option>
+          <option value="defaulter">Defaulters</option>
         </FilterSelect>
       </FilterBar>
       {items.length === 0 ? (
@@ -74,7 +80,10 @@ async function CustomersTable({ searchParams }: { searchParams: Promise<SearchPa
                   </Td>
                   <Td className="text-ink-700">{formatDate(customer.createdAt)}</Td>
                   <Td>
-                    <Badge tone={customer.isBlocked ? "danger" : "success"}>{customer.isBlocked ? "Blocked" : "Active"}</Badge>
+                    <span className="flex flex-wrap gap-1">
+                      <Badge tone={customer.isBlocked ? "danger" : "success"}>{customer.isBlocked ? "Blocked" : "Active"}</Badge>
+                      {customer.isDefaulter ? <Badge tone="danger">Defaulter</Badge> : customer.codBlockedUntil && customer.codBlockedUntil > now ? <Badge tone="warning">COD paused</Badge> : null}
+                    </span>
                   </Td>
                 </Tr>
               ))}

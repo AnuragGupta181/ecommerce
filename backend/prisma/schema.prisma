@@ -41,6 +41,13 @@ model User {
   vendorRole   VendorMemberRole?
   /// The one ADMIN who can manage other admin accounts.
   isSuperAdmin Boolean           @default(false)
+  /// Pay-later (COD, UPI on delivery, pay at shop) is off until then, after repeated cancels.
+  /// See docs/adr/0006-customer-trust-and-membership.md.
+  codBlockedUntil DateTime?
+  /// An admin's call: pay-later stays off until an admin clears it. The account still works.
+  isDefaulter     Boolean   @default(false)
+  defaulterReason String?
+  defaulterAt     DateTime?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
@@ -61,6 +68,8 @@ model User {
   tickets           Ticket[]
   conversations     Conversation[]
   auditLogs         AuditLog[]
+  codBlocks         VendorCodBlock[]
+  customerReports   CustomerReport[]
 
   @@index([role, createdAt])
   @@index([vendorId])
@@ -484,6 +493,58 @@ enum Fulfilment {
   PICKUP
 }
 
+/// Who caused a cancel. Only CUSTOMER, REFUSED and NOT_COLLECTED count against the customer.
+enum CancelCause {
+  CUSTOMER
+  /// The customer would not take the order at the door (or at the counter).
+  REFUSED
+  /// An unpaid pickup the sweep cancelled.
+  NOT_COLLECTED
+  SHOP
+}
+
+/// A shop turned pay-later off for one customer at that shop only.
+model VendorCodBlock {
+  id          String   @id @default(cuid())
+  vendorId    String
+  userId      String
+  reason      String
+  createdById String
+  createdAt   DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, userId])
+  @@index([userId])
+}
+
+enum CustomerReportStatus {
+  OPEN
+  RESOLVED
+}
+
+/// A shop asks the admin to look at a customer; only an admin marks someone a defaulter.
+model CustomerReport {
+  id           String               @id @default(cuid())
+  vendorId     String
+  userId       String
+  orderId      String?
+  reason       String
+  status       CustomerReportStatus @default(OPEN)
+  reportedById String
+  resolvedById String?
+  resolution   String?
+  createdAt    DateTime             @default(now())
+  resolvedAt   DateTime?
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
 enum PaymentStatus {
   PENDING
   PAID
@@ -540,6 +601,8 @@ model Order {
   cancelledAt     DateTime?
   cancelReason    String?
   returnReason    String?
+  /// Why it was cancelled, for the customer's pay-later risk; null for orders cancelled before.
+  cancelCause     CancelCause?
   customerNote    String?
   adminNote       String?
   /// Client-chosen key per checkout attempt; a retry with the same key returns this order.
@@ -1070,6 +1133,8 @@ model Vendor {
   conversations Conversation[]
   counterSales  CounterSale[]
   extras        VendorExtra[]
+  codBlocks       VendorCodBlock[]
+  customerReports CustomerReport[]
 
   @@index([status])
 }

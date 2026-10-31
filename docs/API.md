@@ -130,12 +130,12 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | DELETE | `/cart/items/:id` | remove line |
 | POST | `/cart/items/:id/save-for-later` | moves to wishlist |
 | DELETE | `/cart` | clear |
-| POST | `/orders/:id/upi-paid` | pickup: `{ reference? }` the customer paid the shop's UPI; the shop confirms. Returns the order |
-| POST | `/orders/:id/deliver-instead` | pickup: `{ addressId }` a rider brings it: free when paid, else COD with the shop's fee for that distance. Returns the order |
-| POST | `/orders/quote` | `{ couponCode?, useCoins?, items?, fulfilment? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier |
-| POST | `/orders` | `{ fulfilment?: DELIVERY \| PICKUP, addressId (delivery only), paymentMethod: COD \| UPI_ON_DELIVERY (delivery) or PAY_AT_SHOP \| UPI_TO_SHOP (pickup), couponCode?, useCoins?, items?, note?, expectedPayable? }`. A pickup has no delivery fee or distance limit and gets a 4-digit `pickupCode`; a mismatched method is 422 → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
+| POST | `/orders/:id/upi-paid` | pickup or UPI-first delivery: `{ reference? }` the customer paid the shop's UPI; the shop confirms. Returns the order |
+| POST | `/orders/:id/deliver-instead` | pickup: `{ addressId }` a rider brings it: free when paid, else COD with the shop's fee for that distance (UPI first for a customer whose pay-later is off). Returns the order |
+| POST | `/orders/quote` | `{ couponCode?, useCoins?, items?, fulfilment? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier. `payLater` is null, or `{ reason: DEFAULTER \| SHOP \| CANCELS, until }` when this customer must pay the shop by UPI first (ADR 0006) |
+| POST | `/orders` | `{ fulfilment?: DELIVERY \| PICKUP, addressId (delivery only), paymentMethod: COD \| UPI_ON_DELIVERY \| UPI_TO_SHOP (delivery) or PAY_AT_SHOP \| UPI_TO_SHOP (pickup), couponCode?, useCoins?, items?, note?, expectedPayable? }`. A pickup has no delivery fee or distance limit and gets a 4-digit `pickupCode`; a mismatched method is 422. A pay-later method (COD, UPI on delivery, pay at shop) for a customer whose pay-later is off is **409 `PREPAID_ONLY`** with `details { reason, until }`. UPI_TO_SHOP needs the shop's UPI ID; a UPI-first delivery gets a rider only after the shop confirms the money → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
 | GET | `/orders?status=active\|delivered\|cancelled\|returns` | order summaries |
-| GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `actions { canCancel, canReturn }` |
+| GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `pickup`, `upiToShop { shopUpi, paid, paymentClaimed }` (UPI-first delivery), `actions { canCancel, canReturn, canClaimUpi, canDeliverInstead }` |
 | POST | `/orders/:id/cancel` | `{ reason }`. Allowed in PLACED / CONFIRMED / PACKED |
 | POST | `/orders/:id/return` | `{ reason }`. Only for DELIVERED orders within the return window |
 | GET | `/coins` | `{ balance, lifetimeEarned, pending, history }` |
@@ -174,9 +174,9 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/inventory/expiring?vendorId=&branchId=&days=` | batches on hand expiring within `days` (default: each shop's `expiryAlertDays`), soonest first, without cost |
 | GET | `/orders?q=&status=&riderId=&vendorId=&branchId=&from=&to=` | includes `vendor`, `branch` |
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
-| GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `whatsappLinks`, `notificationLogs` |
-| PATCH | `/orders/:id/status` | `{ status, note? }`. Validated by the state machine |
-| POST | `/orders/:id/confirm-payment` | pickup: `{ reference? }` the shop saw the money; `paymentStatus` PAID |
+| GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `awaitingUpi`, `canMarkRefused`, `customerRisk` (the customer's pay-later risk at this order's shop), `whatsappLinks`, `notificationLogs` |
+| PATCH | `/orders/:id/status` | `{ status, note?, refused? }`. Validated by the state machine. `refused: true` with CANCELLED (only from OUT_FOR_DELIVERY or READY_FOR_PICKUP, else 400) records that the customer would not take it, which turns their pay-later off |
+| POST | `/orders/:id/confirm-payment` | pickup or UPI-first delivery: `{ reference? }` the shop saw the money; `paymentStatus` PAID. A UPI-first delivery gets a rider only after this |
 | POST | `/orders/:id/hand-over` | pickup: `{ code, reference? }` hands over a READY_FOR_PICKUP order with the customer's code (400 if wrong); unpaid ones are paid at the counter. Status DELIVERED |
 | PATCH | `/orders/:id/assign-rider` | `{ riderId, note? }`. Emails and WhatsApps the customer, rider and admin |
 | POST | `/orders/:id/resend-notifications` | resends the rider-assignment messages (awaited) |
@@ -276,6 +276,8 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |
+| PUT | `/customers/:id/cod-block` | `{ blocked, reason? }` (reason required to block): this customer pays by UPI first at this shop only. Only customers who ordered from the shop (else 404). Audited |
+| POST | `/customers/:id/report` | `{ reason, orderId? }` → 201: asks the admin to look at the customer; one open report per shop and customer (409) |
 | CRUD | `/riders`, `/riders/:id`; POST `/riders/:id/link` | own delivery partners |
 | GET / POST | `/counter-sales?q=&from=&to=&branchId=`, `/counter-sales/:id` | in-shop bills (`q`: bill number or phone; detail includes `returns`); stock leaves like an online order, first expiry first. Body `{ branchId, items: [{ listingId, quantity, price?, discount? }], extras?: [{ extraId, quantity }], billDiscount?, payments?: [{ mode: CASH\|UPI\|OTHER, amount, reference? }], method?, cashTendered?, customerName?, customerPhone?, clientId?, series?, expectedTotal? }`. Loose goods: `quantity` in grams, `price` per kg. `discount` is `{ type: FLAT, value: paise }` or `{ type: PERCENT, value: basis points }`. Without `payments`, `method` takes the whole total. A repeated `clientId` returns the first bill. Offline bills (`offline: true`) carry `clientId`, `series`, their own device `number` (`PREFIX/2026-27/C1-000045`, must match the shop, series and financial year of `soldAt`), `soldAt`, and the price charged on every line; no coins. A line beyond stock is still billed and recorded as a `StockMismatch`. 409 `PRICE_CHANGED` when `expectedTotal` differs, 409 `OUT_OF_STOCK`, 400 for a price above MRP or payments that do not add up. Numbers are `PREFIX/2026-27/000123` or `PREFIX/2026-27/C1-000045` with a `series`. The bill carries `items` (with `tiers`, `taxable`, `tax`), `payments`, discounts, GST, `roundOff`, `changeDue` |
 | GET | `/counter-sales/:id/returnable` | each item line with `returnable` quantity left |
@@ -325,9 +327,15 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/audit?vendorId=&actorId=&entity=&from=&to=` | **super admin**: who did what |
 | GET / POST / DELETE | `/admins`, `/admins/:id`; POST `/admins/:id/restore` | **super admin**: admin accounts |
 | GET | `/health/deep` | live Redis ping: `{ cache: { driver, ok, latencyMs } }` |
+| GET | `/customers?risk=defaulter\|cod_off` | rows also carry `isDefaulter`, `codBlockedUntil`; detail adds `risk` (below) |
+| GET | `/customers/:id/risk` | `{ level: NONE\|WATCH\|COD_OFF\|DEFAULTER, strikes, refusals, windowDays, payLater, shopBlock, isDefaulter, defaulterReason }` (ADR 0006) |
+| PATCH | `/customers/:id/defaulter` | `{ isDefaulter, reason? }` (reason required to flag): prepaid only on every shop, the account still works. Audited |
+| DELETE | `/customers/:id/cod-block` | lifts the automatic pay-later pause early. Audited |
+| GET | `/customer-reports?status=OPEN\|RESOLVED&userId=` | shops' reports with customer and shop |
+| PATCH | `/customer-reports/:id` | `{ resolution, markDefaulter? }` closes a report, optionally flagging the customer |
 
 `GET /health` (public) makes no network call and reports `cache`: `memory`, `upstash` or `degraded` (this instance saw a Redis error in the last 60 s). A blocked admin, vendor owner or staff member is refused on admin and vendor routes at once (401), without waiting for the access token to expire.
 
-Error codes added: `CART_SHOP_CONFLICT` (409), `SHOP_UNAVAILABLE` (409).
+Error codes added: `CART_SHOP_CONFLICT` (409), `SHOP_UNAVAILABLE` (409), `PREPAID_ONLY` (409).
 
 **Date filters** (`from` / `to` on orders, counter sales, payouts, reports and the audit log) accept a calendar day such as `2026-10-18`, meaning that whole day in IST (`to` is inclusive), or a full ISO timestamp.

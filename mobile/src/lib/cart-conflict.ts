@@ -30,3 +30,8 @@ export function priceChange(error: unknown): { payable: number | null } | null {
 export function isShopUnavailable(error: unknown): boolean {
   return error instanceof ApiError && error.code === "SHOP_UNAVAILABLE";
 }
+
+/** 409 PREPAID_ONLY: this customer must pay the shop by UPI first. */
+export function isPrepaidOnly(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "PREPAID_ONLY";
+}

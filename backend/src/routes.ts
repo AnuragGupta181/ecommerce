@@ -25,6 +25,7 @@ import { adminPayoutsRouter, vendorPayoutsRouter } from "./modules/payouts/payou
 import { adminReportsRouter, vendorReportsRouter } from "./modules/reports/reports.routes.js";
 import { adminTicketsRouter, ticketsRouter, vendorTicketsRouter } from "./modules/tickets/tickets.routes.js";
 import { adminCustomersRouter, profileRouter } from "./modules/users/users.routes.js";
+import { adminCustomerReportsRouter, adminCustomerRiskRouter, vendorCustomersRouter } from "./modules/customers/customers.routes.js";
 import { wishlistRouter } from "./modules/wishlist/wishlist.routes.js";
 import { adminAuditRouter } from "./modules/audit/audit.routes.js";
 import { adminBranchesRouter, branchesRouter, vendorBranchesRouter } from "./modules/branches/branch.routes.js";
@@ -98,6 +99,7 @@ vendor.use("/deliveries", vendorDeliveriesRouter);
 vendor.use("/tickets", vendorTicketsRouter);
 vendor.use("/payouts", vendorPayoutsRouter);
 vendor.use("/reports", vendorReportsRouter);
+vendor.use("/customers", vendorCustomersRouter);
 vendor.use("/uploads", vendorUploadsRouter);
 apiRouter.use("/vendor", vendor);
 
@@ -111,6 +113,8 @@ admin.use("/inventory", adminInventoryRouter);
 admin.use("/orders", adminOrdersRouter);
 admin.use("/riders", adminRidersRouter);
 admin.use("/customers", adminCustomersRouter);
+admin.use("/customers", adminCustomerRiskRouter);
+admin.use("/customer-reports", adminCustomerReportsRouter);
 admin.use("/coupons", adminCouponsRouter);
 admin.use("/banners", adminBannersRouter);
 admin.use("/reviews", adminReviewsRouter);

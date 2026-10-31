@@ -11,10 +11,10 @@ function refresh(id: string) {
   revalidatePath("/orders");
 }
 
-export async function updateOrderStatus(id: string, status: OrderStatus, note?: string) {
+export async function updateOrderStatus(id: string, status: OrderStatus, note?: string, refused = false) {
   await requireAdmin();
   return runAction(async () => {
-    await api.patch(`/admin/orders/${id}/status`, { status, note: note || undefined });
+    await api.patch(`/admin/orders/${id}/status`, { status, note: note || undefined, refused });
     refresh(id);
   });
 }

@@ -10,6 +10,7 @@ import { quoteDelivery, termsOf } from "../pricing/delivery.js";
 import { loadShop } from "../cart/quote.js";
 import { pickupAction } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
+import { payLaterFor } from "../customers/customer-risk.service.js";
 import type { Actor } from "./orders.types.js";
 
 /**
@@ -26,9 +27,15 @@ async function customerPickup(userId: string, orderId: string) {
   return order;
 }
 
+/** Orders waiting on money sent to the shop's UPI: pickups, and deliveries paid before they leave. */
+const AWAITING_UPI: Prisma.OrderWhereInput = {
+  OR: [WAITING, { fulfilment: "DELIVERY", paymentMethod: "UPI_TO_SHOP", status: { in: ["PLACED", "CONFIRMED", "PACKED"] } }],
+};
+
 /** The customer says they paid the shop's UPI; the shop is told to check and confirm. */
 export async function claimUpiPayment(userId: string, orderId: string, reference?: string) {
-  const order = await customerPickup(userId, orderId);
+  const order = await prisma.order.findFirst({ where: { id: orderId, userId, ...AWAITING_UPI } });
+  if (!order) throw AppError.notFound("Order");
   if (order.paymentStatus === "PAID") return order;
   const updated = await prisma.order.update({ where: { id: order.id }, data: { paymentClaimedAt: new Date(), paymentReference: reference ?? order.paymentReference, paymentMethod: "UPI_TO_SHOP" } });
   inBackground(async () => {
@@ -37,19 +44,19 @@ export async function claimUpiPayment(userId: string, orderId: string, reference
       recipientType: "VENDOR",
       to: vendor?.email,
       template: "pickup_upi_claimed",
-      subject: `UPI payment for pickup ${order.orderNumber}`,
+      subject: `UPI payment for order ${order.orderNumber}`,
       heading: `Check ${formatINR(order.payable)} arrived in your UPI`,
-      lines: [`The customer says they paid for pickup order ${order.orderNumber}${reference ? ` (ref ${reference})` : ""}.`, "Confirm it on the order once the money shows in your account."],
+      lines: [`The customer says they paid for order ${order.orderNumber}${reference ? ` (ref ${reference})` : ""}.`, "Confirm it on the order once the money shows in your account."],
       orderId: order.id,
     });
   });
   return updated;
 }
 
-/** The shop saw the money: the pickup is paid. */
+/** The shop saw the money: the order is paid (a pickup, or a UPI-first delivery that can now go out). */
 export async function confirmPickupPayment(orderId: string, vendorId: string, actor: Actor, reference?: string) {
-  const order = await prisma.order.findFirst({ where: { id: orderId, vendorId, ...WAITING } });
-  if (!order) throw AppError.notFound("Pickup order");
+  const order = await prisma.order.findFirst({ where: { id: orderId, vendorId, ...AWAITING_UPI } });
+  if (!order) throw AppError.notFound("Order");
   if (order.paymentStatus === "PAID") return order;
   return prisma.$transaction(async (tx) => {
     const updated = await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "PAID", paymentReference: reference ?? order.paymentReference, pickupReminderAt: null } });
@@ -81,6 +88,8 @@ export async function deliverInstead(userId: string, orderId: string, addressId:
   const quote = quoteDelivery(termsOf(branch), distanceKm);
   if (!quote.deliverable) throw new AppError("SHOP_UNAVAILABLE", "The shop does not deliver this far");
   const paid = order.paymentStatus === "PAID";
+  // Someone who may not pay later keeps paying the shop's UPI first.
+  const unpaidMethod = (await payLaterFor(prisma, userId, order.vendorId)) ? "UPI_TO_SHOP" : "COD";
   const goods = order.itemsTotal - order.couponDiscount;
   const fee = paid || (quote.freeAbove !== null && goods >= quote.freeAbove) ? 0 : quote.fee;
 
@@ -90,7 +99,7 @@ export async function deliverInstead(userId: string, orderId: string, addressId:
       data: {
         fulfilment: "DELIVERY",
         pickupCode: null,
-        paymentMethod: paid ? order.paymentMethod : "COD",
+        paymentMethod: paid ? order.paymentMethod : unpaidMethod,
         distanceKm,
         deliveryFee: order.deliveryFee + fee,
         payable: order.payable + fee,
@@ -99,7 +108,7 @@ export async function deliverInstead(userId: string, orderId: string, addressId:
       },
     });
     if (count === 0) throw AppError.conflict("The order changed; refresh and try again");
-    await tx.orderStatusHistory.create({ data: { orderId: order.id, status: order.status, note: fee ? `Changed to delivery, fee ${formatINR(fee)} cash on delivery` : "Changed to delivery", actorId: userId, actorRole: "CUSTOMER" } });
+    await tx.orderStatusHistory.create({ data: { orderId: order.id, status: order.status, note: fee ? `Changed to delivery, fee ${formatINR(fee)} ${unpaidMethod === "COD" ? "cash on delivery" : "with the UPI payment"}` : "Changed to delivery", actorId: userId, actorRole: "CUSTOMER" } });
     return tx.order.findUniqueOrThrow({ where: { id: order.id } });
   });
 }
@@ -175,7 +184,7 @@ export async function sweepPickups(now = new Date(), scope: { vendorId?: string 
     const action = pickupAction({ paid: order.paymentStatus === "PAID", placedAt: order.createdAt, readyAt: order.readyAt, remindedAt: order.pickupReminderAt, overdueAt: order.pickupOverdueAt }, policy, now);
     try {
       if (action === "CANCEL") {
-        await transitionOrder(order.id, "CANCELLED", { actor: SYSTEM, reason: "Not collected or paid in time" });
+        await transitionOrder(order.id, "CANCELLED", { actor: SYSTEM, reason: "Not collected or paid in time", cancelCause: "NOT_COLLECTED" });
         done.cancelled += 1;
       } else if (action === "REMIND") {
         // Claim the reminder first, so two sweeps at once send one message.

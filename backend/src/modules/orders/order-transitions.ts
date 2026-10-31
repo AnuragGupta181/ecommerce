@@ -1,10 +1,11 @@
-import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
+import type { CancelCause, OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, notifyOrderStatus } from "../../integrations/notify/index.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
+import { notifyCodBlocked, refreshCodBlock } from "../customers/customer-risk.service.js";
 import { canTransitionFor } from "./order-status.js";
 import type { Actor, OrderWithItems, TransitionOptions } from "./orders.types.js";
 
@@ -98,7 +99,7 @@ async function reverseReferralReward(db: Db, order: OrderWithItems) {
 }
 
 /** Side effects that must commit together with the status change. */
-async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, actor: Actor, reason?: string) {
+async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, actor: Actor, reason?: string, cancelCause?: CancelCause) {
   const data: Prisma.OrderUpdateManyMutationInput = {};
 
   switch (to) {
@@ -109,6 +110,7 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
       await reverseReferralReward(db, order);
       data.cancelledAt = new Date();
       data.cancelReason = reason ?? null;
+      data.cancelCause = cancelCause ?? (actor.role === "CUSTOMER" ? "CUSTOMER" : "SHOP");
       break;
 
     case "DELIVERED": {
@@ -204,7 +206,8 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
  * Moves an order to a new status inside one transaction (status, side effects, history),
  * then notifies the customer in the background.
  */
-export async function transitionOrder(orderId: string, to: OrderStatus, { actor, note, reason, pickupCode, payment }: TransitionOptions) {
+export async function transitionOrder(orderId: string, to: OrderStatus, { actor, note, reason, pickupCode, payment, cancelCause }: TransitionOptions) {
+  let codBlocked = false;
   const updated = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
     if (!order) throw AppError.notFound("Order");
@@ -217,8 +220,12 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
     }
     if (to === "RIDER_ASSIGNED") throw AppError.badRequest("Use the assign-rider action to assign a rider");
     if (to === "OUT_FOR_DELIVERY" && !order.riderId) throw AppError.badRequest("Assign a rider before dispatch");
+    // A refusal counts against the customer, so it only fits once the goods were in front of them.
+    if (cancelCause === "REFUSED" && (to !== "CANCELLED" || !["OUT_FOR_DELIVERY", "READY_FOR_PICKUP"].includes(order.status))) {
+      throw AppError.badRequest("Only an order out for delivery or waiting at the counter can be refused");
+    }
 
-    const data = await applySideEffects(tx, order, to, actor, reason);
+    const data = await applySideEffects(tx, order, to, actor, reason, cancelCause);
     if (to === "READY_FOR_PICKUP") {
       data.readyAt = new Date();
       data.pickupReminderAt = null;
@@ -235,9 +242,11 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
     await tx.orderStatusHistory.create({
       data: { orderId, status: to, note: note ?? reason, actorId: actor.id, actorRole: actor.role },
     });
+    if (to === "CANCELLED" && data.cancelCause !== "SHOP") codBlocked = await refreshCodBlock(tx, order.userId);
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   });
 
   inBackground(() => notifyOrderStatus(orderId, to, reason));
+  if (codBlocked) notifyCodBlocked(updated.userId);
   return updated;
 }

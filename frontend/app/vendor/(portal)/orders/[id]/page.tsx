@@ -8,7 +8,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import type { MarketplaceOrderDetail } from "@/lib/marketplace-types";
 import { ApiError, api } from "@/lib/server/api";
 import type { RiderRow } from "@/lib/types";
-import { assignVendorRider, resendVendorNotifications, updateVendorOrderStatus } from "../actions";
+import { assignVendorRider, confirmVendorPayment, reportVendorCustomer, resendVendorNotifications, setVendorCodBlock, updateVendorOrderStatus } from "../actions";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -40,7 +40,14 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
       portal="vendor"
       order={order}
       riders={riders.items}
-      actions={{ updateStatus: updateVendorOrderStatus, assignRider: assignVendorRider, resend: resendVendorNotifications }}
+      actions={{
+        updateStatus: updateVendorOrderStatus,
+        assignRider: assignVendorRider,
+        resend: resendVendorNotifications,
+        confirmPayment: confirmVendorPayment,
+        setCodBlock: setVendorCodBlock,
+        report: reportVendorCustomer,
+      }}
     />
   );
 }

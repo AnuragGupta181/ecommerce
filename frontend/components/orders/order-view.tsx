@@ -8,6 +8,7 @@ import { downloadHref } from "@/lib/download-href";
 import { formatDateTime, formatINR, titleCase } from "@/lib/format";
 import type { MarketplaceOrderDetail } from "@/lib/marketplace-types";
 import { PAYMENT_METHOD_LABEL, type RiderRow } from "@/lib/types";
+import { CustomerRiskPanel } from "@/components/customers/customer-risk";
 import { OrderActions, type OrderActionSet } from "./order-actions";
 
 type Portal = "admin" | "vendor";
@@ -215,6 +216,11 @@ export function OrderView({ order, riders, actions, portal }: { order: Marketpla
               )}
               {isAdmin ? <p className="text-ink-700">{order.user.email}</p> : null}
               <p className="text-ink-700">{order.user.phone}</p>
+              <CustomerRiskPanel
+                risk={order.customerRisk}
+                onSetCodBlock={actions.setCodBlock?.bind(null, order.id, order.user.id)}
+                onReport={actions.report?.bind(null, order.id, order.user.id)}
+              />
               {order.customerNote ? <p className="mt-2 rounded-control bg-brand-50 p-3 text-ink-700">“{order.customerNote}”</p> : null}
             </div>
           </Card>

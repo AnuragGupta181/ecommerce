@@ -6,7 +6,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { conflictMessage, shopConflict } from "@/lib/cart-conflict";
 import { checkoutAttempt, type CheckoutAttempt } from "@/lib/idempotency";
 import { useLiveInterval } from "./use-live-interval";
-import type { Cart, CartCoupon, CartLine, CartShopOption, PaymentMethod, PlacedOrder, PriceSummary } from "@/lib/types";
+import type { Cart, CartCoupon, CartLine, CartShopOption, PayLaterBlock, PaymentMethod, PlacedOrder, PriceSummary } from "@/lib/types";
 
 const useSignedIn = () => useAuthStore((state) => state.user !== null);
 
@@ -92,7 +92,7 @@ export type CheckoutInput = {
 export function useQuote(input: CheckoutInput) {
   return useQuery({
     queryKey: ["quote", input],
-    queryFn: () => api.post<{ items: CartLine[]; summary: PriceSummary }>("/orders/quote", input),
+    queryFn: () => api.post<{ items: CartLine[]; summary: PriceSummary; payLater?: PayLaterBlock | null }>("/orders/quote", input),
   });
 }
 

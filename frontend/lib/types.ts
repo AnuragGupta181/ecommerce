@@ -178,7 +178,7 @@ export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   COD: "Cash on delivery",
   UPI_ON_DELIVERY: "UPI on delivery",
   PAY_AT_SHOP: "Pay at shop (pickup)",
-  UPI_TO_SHOP: "UPI to shop (pickup)",
+  UPI_TO_SHOP: "UPI to shop first",
 };
 export type PaymentStatus = "PENDING" | "PAID" | "REFUNDED";
 
@@ -270,7 +270,36 @@ export type OrderDetail = {
   notificationLogs: NotificationLog[];
   allowedTransitions: OrderStatus[];
   canAssignRider: boolean;
+  /** UPI to the shop first: the shop has not confirmed the money yet. */
+  awaitingUpi: boolean;
+  /** Out for delivery or waiting at the counter: a cancel can be marked as the customer refusing. */
+  canMarkRefused: boolean;
+  customerRisk: CustomerRisk;
   whatsappLinks: { customer: string; rider: string; admin: string | null } | null;
+};
+
+/** Pay-later risk (backend customer-risk.service riskSummary). */
+export type CustomerRisk = {
+  level: "NONE" | "WATCH" | "COD_OFF" | "DEFAULTER";
+  strikes: number;
+  refusals: number;
+  windowDays: number;
+  payLater: { reason: "DEFAULTER" | "SHOP" | "CANCELS"; until: string | null } | null;
+  shopBlock: { reason: string; createdAt: string } | null;
+  isDefaulter: boolean;
+  defaulterReason: string | null;
+};
+
+export type CustomerReport = {
+  id: string;
+  reason: string;
+  status: "OPEN" | "RESOLVED";
+  resolution: string | null;
+  orderId: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  user: { id: string; name: string; phone: string | null; isDefaulter: boolean; codBlockedUntil: string | null };
+  vendor: { id: string; shopName: string };
 };
 
 // ───────── people ─────────
@@ -306,6 +335,8 @@ export type CustomerRow = {
   email: string;
   phone: string | null;
   isBlocked: boolean;
+  isDefaulter: boolean;
+  codBlockedUntil: string | null;
   coinBalance: number;
   createdAt: string;
   orderCount: number;
@@ -319,6 +350,7 @@ export type CustomerDetail = Omit<CustomerRow, "orderCount" | "totalSpent"> & {
   referralReceived?: { referrer: { id: string; name: string; email: string; phone: string | null } } | null;
   referralsGiven?: { id: string; status: string; referrerCoins: number; createdAt: string; referee: { id: string; name: string; email: string; phone: string | null } }[];
   stats: { deliveredOrders: number; totalSpent: number };
+  risk: CustomerRisk;
 };
 
 // ───────── marketing ─────────

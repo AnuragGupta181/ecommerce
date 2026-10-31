@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CustomerControls } from "@/components/customers/customer-controls";
+import { RiskBadge, riskLine } from "@/components/customers/customer-risk";
+import { DefaulterControls } from "@/components/customers/defaulter-controls";
 import { Badge, OrderStatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -42,6 +44,7 @@ async function CustomerContent({ params }: { params: Promise<{ id: string }> }) 
           <div className="flex items-center gap-3">
             <h1 className="text-[22px] font-bold">{customer.name}</h1>
             <Badge tone={customer.isBlocked ? "danger" : "success"}>{customer.isBlocked ? "Blocked" : "Active"}</Badge>
+            <RiskBadge risk={customer.risk} />
           </div>
           <p className="text-ink-500">
             {customer.email} · {customer.phone ?? "no phone"}
@@ -63,6 +66,13 @@ async function CustomerContent({ params }: { params: Promise<{ id: string }> }) 
         </div>
         <CustomerControls id={customer.id} isBlocked={customer.isBlocked} />
       </div>
+
+      <Card title="Cash on delivery">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <p className="text-ink-700">{riskLine(customer.risk)}</p>
+          <DefaulterControls id={customer.id} risk={customer.risk} />
+        </div>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Delivered orders" value={formatCount(customer.stats.deliveredOrders)} />
