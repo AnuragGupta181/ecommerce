@@ -3,6 +3,7 @@ import { MessageCircle, Phone } from "lucide-react-native";
 import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { DailyEssentials } from "@/components/home/daily-essentials";
 import { ProductRail } from "@/components/product/product-rail";
+import { MembershipPlans } from "@/components/shop/membership-plans";
 import { OfferBadge, shopLabel, shopMeta } from "@/components/shop/shop-status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -97,6 +98,8 @@ export default function ShopScreen() {
         </Card>
 
         {plans.data?.length ? <DailyEssentials plans={plans.data} /> : null}
+
+        <MembershipPlans plans={s.membershipPlans ?? []} shopName={s.shopName} />
 
         {items.length ? (
           <ProductRail title="From this shop" products={items.slice(0, 12)} onSeeAll={() => openListing({ vendor: slug }, s.shopName)} />

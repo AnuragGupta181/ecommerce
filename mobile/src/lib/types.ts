@@ -342,6 +342,9 @@ export type ReferralSummary = {
 
 /* ---------- Marketplace: shop page, daily essentials, subscriptions, support, chat ---------- */
 
+/** A membership a shop sells at its counter (ADR 0006): deposit and bonus in paise. */
+export type MembershipPlanOffer = { id: string; name: string; deposit: number; bonus: number; durationDays: number };
+
 export type VendorPage = {
   id: string;
   slug: string;
@@ -355,6 +358,8 @@ export type VendorPage = {
   listingCount: number;
   deliveredOrders: number;
   planCount: number;
+  /** Absent from an API that predates memberships on the shop page. */
+  membershipPlans?: MembershipPlanOffer[];
 };
 
 export type Period = "WEEKLY" | "MONTHLY";

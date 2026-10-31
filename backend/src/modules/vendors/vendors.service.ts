@@ -295,9 +295,11 @@ export async function getShop(slug: string, point: Point | null) {
   });
   if (!vendor) throw AppError.notFound("Shop");
   const { branches, _count, ...shop } = vendor;
-  const [listingCount, ratings] = await Promise.all([
+  const [listingCount, ratings, membershipPlans] = await Promise.all([
     prisma.branchVariantStock.count({ where: { isAvailable: true, branch: { vendorId: vendor.id, isActive: true } } }),
     prisma.order.count({ where: { vendorId: vendor.id, status: "DELIVERED" } }),
+    // What a customer can buy at the counter; the shop's own members and balances stay private.
+    prisma.membershipPlan.findMany({ where: { vendorId: vendor.id, isActive: true }, orderBy: { deposit: "asc" }, select: { id: true, name: true, deposit: true, bonus: true, durationDays: true } }),
   ]);
   return {
     ...shop,
@@ -305,5 +307,6 @@ export async function getShop(slug: string, point: Point | null) {
     listingCount,
     deliveredOrders: ratings,
     planCount: _count.plans,
+    membershipPlans,
   };
 }
