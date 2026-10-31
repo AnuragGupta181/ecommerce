@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CustomerControls } from "@/components/customers/customer-controls";
-import { RiskBadge, riskLine } from "@/components/customers/customer-risk";
+import { RiskBadge } from "@/components/customers/customer-risk";
 import { TagBadges } from "@/components/customers/customer-tags";
 import { DefaulterControls } from "@/components/customers/defaulter-controls";
 import { Badge, OrderStatusBadge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, THead, Td, Th, Tr } from "@/components/ui/table";
 import { formatCount, formatDate, formatDateTime, formatINR, titleCase } from "@/lib/format";
+import { riskLine } from "@/lib/risk-line";
 import { ApiError, api } from "@/lib/server/api";
 import type { CustomerDetail } from "@/lib/types";
 

@@ -5,7 +5,7 @@ import { Badge, type Tone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
-import { formatDate } from "@/lib/format";
+import { riskLine } from "@/lib/risk-line";
 import type { CustomerRisk } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 
@@ -17,14 +17,6 @@ const LEVEL: Record<CustomerRisk["level"], { tone: Tone; label: string }> = {
   COD_OFF: { tone: "danger", label: "COD off" },
   DEFAULTER: { tone: "danger", label: "Defaulter" },
 };
-
-/** One line on why: the cancels behind the badge, or the date pay-later comes back. */
-export function riskLine(risk: CustomerRisk) {
-  if (risk.isDefaulter) return `Prepaid only, marked by the admin${risk.defaulterReason ? `: ${risk.defaulterReason}` : ""}`;
-  const counts = `${risk.strikes} cancel${risk.strikes === 1 ? "" : "s"}${risk.refusals ? `, ${risk.refusals} refused at the door` : ""} in ${risk.windowDays} days`;
-  if (risk.payLater?.reason === "CANCELS" && risk.payLater.until) return `${counts}. Prepaid only until ${formatDate(risk.payLater.until)}`;
-  return counts;
-}
 
 export function RiskBadge({ risk }: { risk: CustomerRisk }) {
   const level = LEVEL[risk.level];

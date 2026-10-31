@@ -1,6 +1,7 @@
 import { FileText, Receipt, ScanLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,6 +33,8 @@ export default function CounterPage({ searchParams }: PageProps<"/vendor/counter
 
 async function CounterContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
+  // "Today" changes every render, so the clock is read at request time, never while prerendering.
+  await connection();
   const today = todayIST();
   const filters = { from: param(params, "from"), to: param(params, "to"), q: param(params, "q") };
   const period = { from: filters.from ?? today, to: filters.to ?? filters.from ?? today };
