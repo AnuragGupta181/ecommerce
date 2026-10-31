@@ -8,7 +8,7 @@ import { env } from "../../config/env.js";
 const PREFIX = `haat:${env.NODE_ENV}:v1`;
 
 /** Version counters; a write bumps one and every cache entry built on it is skipped from then on. */
-export type VersionName = "settings" | "catalog" | "shops" | `vendor:${string}`;
+export type VersionName = "settings" | "catalog" | "shops" | "search" | `vendor:${string}`;
 
 export const cacheKeys = {
   version: (name: VersionName) => `${PREFIX}:ver:${name}`,
@@ -17,4 +17,10 @@ export const cacheKeys = {
   loginFailures: (accountHash: string) => `${PREFIX}:login-fail:${accountHash}`,
   revokedUser: (userId: string) => `${PREFIX}:revoked:${userId}`,
   roadKm: (route: string) => `${PREFIX}:road-km:${route}`,
+  aiKeyHealth: (provider: string, keyHash: string) => `${PREFIX}:ai:key:${provider}:${keyHash}`,
+  searchTagLock: (productId: string) => `${PREFIX}:search:lock:${productId}`,
+  queryEmbedding: (model: string, queryHash: string) => `${PREFIX}:emb:q:${model}:${queryHash}`,
+  /** IST day (YYYY-MM-DD): one sorted set of search terms per day, counts as scores. */
+  searchTrending: (day: string) => `${PREFIX}:search:trending:${day}`,
+  searchZeroResults: (day: string) => `${PREFIX}:search:zero:${day}`,
 };

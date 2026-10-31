@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { setCacheStore } from "../../src/infra/cache/cache.js";
+import { cacheKeys } from "../../src/infra/cache/cache-keys.js";
+import { setCacheStore, tryCache } from "../../src/infra/cache/cache.js";
 import { MemoryKvStore } from "../../src/infra/cache/memory.driver.js";
 import { prisma } from "../../src/infra/db/prisma.js";
 import { parseAiConfig, setAiConfig } from "../../src/integrations/ai/ai-config.js";
@@ -91,6 +92,15 @@ describe("search tag profiles", () => {
     withFakeAi([chat({ ...modelAnswer, en: ["flour"], hi: ["मैदा"] })]);
     expect(await generateSearchTags(productId)).toBe("tagged");
     expect(await profile()).toMatchObject({ tagsEn: ["flour"], tagsHi: ["गेहूं आटा"] });
+  });
+
+  it("skips a product another instance is tagging right now", async () => {
+    await patchProduct({ name: unique("Atta Busy ") });
+    withFakeAi([chat(modelAnswer)]);
+    await tryCache("lock", (kv) => kv.setIfAbsent(cacheKeys.searchTagLock(productId), 1, 60), false);
+    expect(await generateSearchTags(productId)).toBe("busy");
+    await tryCache("unlock", (kv) => kv.del(cacheKeys.searchTagLock(productId)), undefined);
+    expect(await generateSearchTags(productId)).toBe("tagged");
   });
 
   it("marks FAILED without storing the key, and the batch stops when every provider fails", async () => {

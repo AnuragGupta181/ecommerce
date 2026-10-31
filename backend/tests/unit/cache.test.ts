@@ -6,7 +6,7 @@ import { MemoryKvStore } from "../../src/infra/cache/memory.driver.js";
 
 function failingStore(): KvStore {
   const fail = () => Promise.reject(new Error("redis down"));
-  return { driver: "upstash", get: fail, mget: fail, set: fail, del: fail, incr: fail, ping: fail };
+  return { driver: "upstash", get: fail, mget: fail, set: fail, del: fail, incr: fail, setIfAbsent: fail, zincr: fail, ztop: fail, ping: fail };
 }
 
 describe("MemoryKvStore", () => {
@@ -25,6 +25,27 @@ describe("MemoryKvStore", () => {
     vi.advanceTimersByTime(5_000);
     expect(await kv.incr("c", 10)).toBe(1);
     vi.useRealTimers();
+  });
+
+  it("locks with setIfAbsent until the key expires", async () => {
+    vi.useFakeTimers();
+    const kv = new MemoryKvStore();
+    expect(await kv.setIfAbsent("lock", 1, 5)).toBe(true);
+    expect(await kv.setIfAbsent("lock", 1, 5)).toBe(false);
+    vi.advanceTimersByTime(5_000);
+    expect(await kv.setIfAbsent("lock", 1, 5)).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("counts sorted-set members and returns each key's top", async () => {
+    const kv = new MemoryKvStore();
+    for (const term of ["atta", "chini", "atta", "dal", "atta", "chini"]) await kv.zincr("day1", term, 60);
+    await kv.zincr("day2", "tel", 60);
+    expect(await kv.ztop(["day1", "day2", "none"], 2)).toEqual([
+      [{ member: "atta", score: 3 }, { member: "chini", score: 2 }],
+      [{ member: "tel", score: 1 }],
+      [],
+    ]);
   });
 });
 

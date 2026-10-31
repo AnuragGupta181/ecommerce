@@ -1,6 +1,5 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { logger } from "../../infra/logging/logger.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { categoryWithDescendantIds } from "../categories/categories.service.js";
@@ -9,10 +8,10 @@ import { wishlistedIds } from "../wishlist/wishlist.service.js";
 import type { Point } from "../geo/geo.types.js";
 import { loadOffers, rankOffers, visibleListingWhere } from "../listings/offers.service.js";
 import { searchProductIds } from "../search/search-index.service.js";
+import { recordSearch, trendingSearches } from "../search/search-terms.service.js";
 import { productCardSelect, toProductCards } from "./products.presenter.js";
 import { rankedPage } from "./ranked-page.js";
 import type { ProductListQuery } from "./products.schema.js";
-import { normalizeSearchTerm } from "./search-term.js";
 
 const sellable: Prisma.ProductWhereInput = { variants: { some: { isActive: true, branchStock: { some: visibleListingWhere } } } };
 
@@ -68,15 +67,6 @@ function buildOrderBy(query: ProductListQuery): Prisma.ProductOrderByWithRelatio
   }
 }
 
-function recordSearchTerm(q: string) {
-  // Voice queries arrive as spoken sentences; they are searchable but must not become trending chips.
-  const term = normalizeSearchTerm(q);
-  if (!term) return;
-  prisma.searchTerm
-    .upsert({ where: { term }, update: { count: { increment: 1 } }, create: { term } })
-    .catch((error: unknown) => logger.warn({ err: error }, "Failed to record search term"));
-}
-
 /**
  * Typesense ranks `q` (typos, Hindi, Hinglish, local names); Postgres keeps every other filter.
  * The old Postgres match runs when the index is off, failing, or finds nothing (not indexed yet).
@@ -92,7 +82,7 @@ async function resolveQuery(query: ProductListQuery, semantic: boolean): Promise
 export async function listProducts(query: ProductListQuery, userId?: string, point: Point | null = null) {
   const { where, rank } = await resolveQuery(query, true);
   const { rows, total } = rank && query.sort === "relevance" ? await relevancePage(where, rank, query) : await sortedPage(where, query);
-  if (query.q && query.page === 1) recordSearchTerm(query.q);
+  if (query.q && query.page === 1) void recordSearch(query.q, { zeroResults: total === 0 });
 
   const wishlisted = await wishlistedIds(userId, rows.map((row) => row.id));
   return { items: await toProductCards(rows, wishlisted, point, query.vendor), meta: pageMeta(query, total) };
@@ -119,8 +109,8 @@ async function sortedPage(where: Prisma.ProductWhereInput, query: ProductListQue
 
 /** Brands and price range available for the current category/search, for the filter sheet. */
 export async function getFacets(query: ProductListQuery) {
-  // Keyword only: the filter sheet does not need the vector, and it saves an embedding call.
-  const { where } = await resolveQuery({ ...query, brand: undefined, minPrice: undefined, maxPrice: undefined }, false);
+  // Same matches as the list (the query vector is cached), so every brand shown has results.
+  const { where } = await resolveQuery({ ...query, brand: undefined, minPrice: undefined, maxPrice: undefined }, true);
   const [brandGroups, price] = await Promise.all([
     prisma.product.groupBy({ by: ["brandId"], where: { AND: [where, { brandId: { not: null } }] }, _count: true }),
     prisma.product.aggregate({ where, _min: { minPrice: true }, _max: { minPrice: true } }),
@@ -244,9 +234,8 @@ export async function getSuggestions(q: string) {
   };
 }
 
-export async function getTrendingSearches() {
-  const terms = await prisma.searchTerm.findMany({ orderBy: { count: "desc" }, take: 10, select: { term: true } });
-  return terms.map((row) => row.term);
+export function getTrendingSearches() {
+  return trendingSearches(10);
 }
 
 /** Product cards for a curated rail on the home screen. */

@@ -51,5 +51,29 @@ export class MemoryKvStore implements KvStore {
     return next;
   }
 
+  async setIfAbsent(key: string, value: unknown, ttlSeconds: number) {
+    if (this.read(key)) return false;
+    this.write(key, value, ttlSeconds);
+    return true;
+  }
+
+  async zincr(key: string, member: string, ttlSeconds: number) {
+    const entry = this.read(key);
+    const scores = entry ? (JSON.parse(entry.json) as Record<string, number>) : {};
+    scores[member] = (scores[member] ?? 0) + 1;
+    this.entries.set(key, { json: JSON.stringify(scores), expiresAt: entry?.expiresAt ?? Date.now() + ttlSeconds * 1000 });
+  }
+
+  async ztop(keys: string[], count: number) {
+    return keys.map((key) => {
+      const entry = this.read(key);
+      const scores = entry ? (JSON.parse(entry.json) as Record<string, number>) : {};
+      return Object.entries(scores)
+        .map(([member, score]) => ({ member, score }))
+        .sort((a, b) => b.score - a.score || a.member.localeCompare(b.member))
+        .slice(0, count);
+    });
+  }
+
   async ping() {}
 }

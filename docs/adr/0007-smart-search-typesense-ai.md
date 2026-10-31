@@ -35,9 +35,11 @@ multilingual results. Old products have no useful tags.
    never the key. Model output is validated with Zod, and invalid output counts as that provider failing.
 5. **No LangChain / LangGraph.** The work is one structured JSON call and one embedding call; a thin
    `fetch` client is smaller and faster to start on Vercel. Revisit if a multi-step agent is needed.
-6. **Redis** (ADR 0002 rules, loss is harmless): indexing hand-off queue and per-product lock, query
-   embedding cache, suggestion id cache keyed by catalog version, AI key health, trending and
-   zero-result query counters, new-arrival ids for the search screen. Never prices, stock or carts.
+6. **Redis** (ADR 0002 rules, loss is harmless): per-product tag lock, query embedding cache,
+   suggestion cache keyed by a `search` version bumped on every index write, AI key health, trending
+   and zero-result counters (sorted set per IST day, rolled into Postgres daily), new-arrival ids for
+   the search screen. Never prices, stock or carts. No indexing queue: Postgres `PENDING` plus the
+   daily cron already recover a lost `inBackground` job, so a Redis list would duplicate it.
 
 ## Consequences
 

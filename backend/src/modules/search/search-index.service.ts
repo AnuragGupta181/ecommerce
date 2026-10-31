@@ -1,11 +1,15 @@
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
+import { bumpVersion } from "../../infra/cache/cached.js";
+import { tryCache } from "../../infra/cache/cache.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { logger } from "../../infra/logging/logger.js";
 import { embed } from "../../integrations/ai/ai.js";
-import { aiEnabled } from "../../integrations/ai/ai-config.js";
+import { aiConfig, aiEnabled } from "../../integrations/ai/ai-config.js";
 import { inBackground } from "../../integrations/notify/index.js";
 import { requireSearchIndex, searchIndexEnabled, trySearchIndex } from "../../integrations/search/search-index.js";
 import type { ProductDoc } from "../../integrations/search/search-index.port.js";
 import { AppError } from "../../shared/errors/app-error.js";
+import { sha256 } from "../../shared/utils/crypto.js";
 
 /** How many ranked ids a search asks for; Postgres then filters (location, stock) and pages them. */
 export const SEARCH_ID_LIMIT = 250;
@@ -18,6 +22,8 @@ const QUERY_EMBED_TIMEOUT_MS = 1_500;
  */
 const SEMANTIC_BELOW_HITS = 3;
 const REINDEX_BATCH = 100;
+/** Shoppers repeat the same few queries; a cached vector turns a ~1 s call into one Redis read. */
+const QUERY_EMBED_TTL_SECONDS = 7 * 24 * 3600;
 
 const docSelect = {
   id: true,
@@ -81,6 +87,9 @@ export function embeddingText(doc: Omit<ProductDoc, "embedding">): string {
     .slice(0, 2_000);
 }
 
+/** Suggestion caches are keyed by this version, so they drop the moment the index changes. */
+const indexChanged = () => bumpVersion("search");
+
 async function withEmbeddings(docs: Omit<ProductDoc, "embedding">[]): Promise<ProductDoc[]> {
   if (!aiEnabled("embed") || docs.length === 0) return docs;
   const vectors = await embed(docs.map(embeddingText), { timeoutMs: 30_000 });
@@ -95,19 +104,25 @@ export async function indexProduct(productId: string, options: { embed?: boolean
   const [row] = await loadRows({ id: productId });
   if (!row) {
     await trySearchIndex("remove", (index) => index.remove(productId), undefined);
+    await indexChanged();
     return;
   }
   const doc = toDoc(row);
   if (options.embed) {
     try {
       const [full] = await withEmbeddings([doc]);
-      if (full) return trySearchIndex("upsert", (index) => index.upsert([full]), undefined);
+      if (full) {
+        await trySearchIndex("upsert", (index) => index.upsert([full]), undefined);
+        await indexChanged();
+        return;
+      }
     } catch (error) {
       // Keyword search still works without a fresh vector; the nightly reindex embeds it again.
       logger.warn({ productId, err: error instanceof Error ? error.message : error }, "Product embedding failed");
     }
   }
   await trySearchIndex("patch", (index) => index.patch([doc]), undefined);
+  await indexChanged();
 }
 
 /** After commit, off the response path. */
@@ -135,6 +150,7 @@ export async function reindexAll() {
   if (!index) throw AppError.serviceUnavailable("Search index is not configured (TYPESENSE_URL)");
   const startedAt = Date.now();
   const result = await index.rebuild(reindexBatches());
+  await indexChanged();
   logger.info({ ...result, ms: Date.now() - startedAt }, "Search index rebuilt");
   return { ...result, ms: Date.now() - startedAt };
 }
@@ -146,8 +162,16 @@ export async function nightlyReindex() {
 
 async function queryVector(q: string): Promise<number[] | undefined> {
   if (q.length < SEMANTIC_MIN_CHARS || !aiEnabled("embed")) return undefined;
+  // Keyed by the first model in the chain: a fallback model's vector lives in another space, so it is not cached.
+  const model = aiConfig().chains.embed[0]?.embedModel ?? "";
+  const key = cacheKeys.queryEmbedding(model, sha256(q.trim().toLowerCase()).slice(0, 32));
+  const hit = await tryCache("emb-get", (kv) => kv.get<number[]>(key), null);
+  if (hit) return hit;
   try {
-    return (await embed([q], { timeoutMs: QUERY_EMBED_TIMEOUT_MS })).data[0];
+    const result = await embed([q], { timeoutMs: QUERY_EMBED_TIMEOUT_MS });
+    const vector = result.data[0];
+    if (vector && result.model === model) await tryCache("emb-set", (kv) => kv.set(key, vector, QUERY_EMBED_TTL_SECONDS), undefined);
+    return vector;
   } catch (error) {
     logger.warn({ err: error instanceof Error ? error.message : error }, "Query embedding failed, keyword search only");
     return undefined;

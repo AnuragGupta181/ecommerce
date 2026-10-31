@@ -13,5 +13,11 @@ export interface KvStore {
   del(key: string): Promise<void>;
   /** The TTL applies only when the counter is created, so a fixed window never slides. */
   incr(key: string, ttlSeconds: number): Promise<number>;
+  /** SET NX: true when this call created the key (a short lock), false when it already existed. */
+  setIfAbsent(key: string, value: unknown, ttlSeconds: number): Promise<boolean>;
+  /** Sorted-set counter (ZINCRBY by 1); the TTL is set when the set is created. */
+  zincr(key: string, member: string, ttlSeconds: number): Promise<void>;
+  /** Highest-scored members of each key, in one round trip. */
+  ztop(keys: string[], count: number): Promise<{ member: string; score: number }[][]>;
   ping(): Promise<void>;
 }

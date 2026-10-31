@@ -1,3 +1,4 @@
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
 import { tryCache } from "../../infra/cache/cache.js";
 import { logger } from "../../infra/logging/logger.js";
 import { sha256 } from "../../shared/utils/crypto.js";
@@ -21,7 +22,7 @@ const NO_CREDIT_SECONDS = 60 * 60;
 const MAX_COOLDOWN_SECONDS = 60 * 60;
 
 /** Cooldowns live in Redis so every serverless instance skips a key one of them found broken. */
-const healthKey = (provider: string, key: string) => `ai:key:${provider}:${sha256(key).slice(0, 16)}`;
+const healthKey = (provider: string, key: string) => cacheKeys.aiKeyHealth(provider, sha256(key).slice(0, 16));
 
 const cursors = new Map<string, number>();
 

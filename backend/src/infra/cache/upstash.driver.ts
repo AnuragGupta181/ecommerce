@@ -52,6 +52,27 @@ export class UpstashKvStore implements KvStore {
     return count;
   }
 
+  async setIfAbsent(key: string, value: unknown, ttlSeconds: number) {
+    return (await this.redis.set(key, JSON.stringify(value), { nx: true, ex: ttlSeconds })) === "OK";
+  }
+
+  async zincr(key: string, member: string, ttlSeconds: number) {
+    await this.redis.pipeline().zincrby(key, 1, member).expire(key, ttlSeconds, "NX").exec();
+  }
+
+  async ztop(keys: string[], count: number) {
+    if (keys.length === 0) return [];
+    const pipeline = this.redis.pipeline();
+    for (const key of keys) pipeline.zrange(key, 0, count - 1, { rev: true, withScores: true });
+    // WITHSCORES replies alternate member, score.
+    const replies = await pipeline.exec<(string | number)[][]>();
+    return replies.map((flat) => {
+      const rows: { member: string; score: number }[] = [];
+      for (let i = 0; i + 1 < flat.length; i += 2) rows.push({ member: String(flat[i]), score: Number(flat[i + 1]) });
+      return rows;
+    });
+  }
+
   async ping() {
     await this.redis.ping();
   }

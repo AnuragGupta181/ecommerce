@@ -26,6 +26,10 @@ the road-distance cache is a per-instance `Map`. The home feed runs about 11 que
    | Road distance | Redis | Call ORS / haversine |
    | Revocation hint (blocked users, suspended shops) | Redis | Access-token expiry (15 min) and refresh checks still apply |
    | Login lockout | Redis | Per-IP auth limiter still brakes |
+   | AI key health (ADR 0007) | Redis, by key hash | Each instance rediscovers dead or rate-limited keys |
+   | Search tag lock, 2 min (ADR 0007) | Redis `SET NX` | A rare double generation (tokens, not correctness) |
+   | Query embedding, 7 days (ADR 0007) | Redis | Embed again (~1 s), only on thin keyword results |
+   | Trending and zero-result searches (ADR 0007) | Redis sorted set per IST day, 8-day TTL; daily roll-up into Postgres `SearchTerm` | Trending reads all-time `SearchTerm`; that day's counts are lost |
    | OTP send throttle | Postgres (`PasswordReset.createdAt`) | n/a |
    | Order idempotency | Postgres unique `(userId, idempotencyKey)` | n/a |
    | Cron single-run | Postgres `CronRun` row with a lease | n/a |

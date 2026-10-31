@@ -1,3 +1,5 @@
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
+import { tryCache } from "../../infra/cache/cache.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { logger } from "../../infra/logging/logger.js";
 import { generateJson } from "../../integrations/ai/ai.js";
@@ -11,6 +13,8 @@ import { generatedTagsSchema, TAG_BUCKETS, type TagSet } from "./search-tags.sch
 /** A FAILED product is retried automatically this many times, then only on Regenerate or --force. */
 export const MAX_TAG_ATTEMPTS = 5;
 const DESCRIPTION_CHARS = 400;
+/** Longer than one generation takes (chain timeouts included), so two saves never pay twice. */
+const TAG_LOCK_SECONDS = 120;
 
 export const emptyTags = (): TagSet => ({ tagsEn: [], tagsHi: [], tagsHinglish: [], tagsLocal: [], synonyms: [], misspellings: [] });
 
@@ -65,7 +69,8 @@ export function queueSearchTags(productId: string) {
   inBackground(() => generateSearchTags(productId));
 }
 
-export type TagOutcome = "tagged" | "unchanged" | "missing" | "failed";
+/** `busy`: another instance is tagging this product right now. */
+export type TagOutcome = "tagged" | "unchanged" | "missing" | "failed" | "busy";
 
 /** Generates tags for one product. Buckets in `lockedBuckets` keep their hand-edited values. */
 export async function generateSearchTags(productId: string, options: { force?: boolean } = {}): Promise<TagOutcome> {
@@ -76,6 +81,9 @@ export async function generateSearchTags(productId: string, options: { force?: b
   if (!source) return "missing";
   const hash = hashTagSource(source);
   if (!options.force && profile?.status === "READY" && profile.sourceHash === hash) return "unchanged";
+  // Without Redis the lock is skipped: a rare double generation costs tokens, not correctness.
+  const lockKey = cacheKeys.searchTagLock(productId);
+  if (!(await tryCache("tag-lock", (kv) => kv.setIfAbsent(lockKey, 1, TAG_LOCK_SECONDS), true))) return "busy";
 
   try {
     const result = await generateJson("tags", generatedTagsSchema, tagPrompt(source));
@@ -95,6 +103,8 @@ export async function generateSearchTags(productId: string, options: { force?: b
       update: { status: "FAILED", attempts: { increment: 1 }, lastError: message.slice(0, 300) },
     });
     return "failed";
+  } finally {
+    await tryCache("tag-unlock", (kv) => kv.del(lockKey), undefined);
   }
 }
 

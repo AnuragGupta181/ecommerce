@@ -10,6 +10,7 @@ import { rebuildAllCustomerStats } from "../customers/customer-tags.service.js";
 import { expireMemberships } from "../memberships/memberships.service.js";
 import { nightlyReindex } from "../search/search-index.service.js";
 import { retrySearchTags } from "../search/search-profile.service.js";
+import { rollUpSearchTerms } from "../search/search-terms.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { toDbDate } from "../subscriptions/subscription-dates.js";
 import { claimRun, failRun, finishRun, runStep } from "./cron-run.js";
@@ -41,6 +42,7 @@ export async function runDaily(now = new Date()) {
       searchTags: await runStep(run, "searchTags", () => retrySearchTags()),
       // After tagging, so tonight's new tags are in the rebuilt index.
       searchIndex: await runStep(run, "searchIndex", () => nightlyReindex()),
+      searchTerms: await runStep(run, "searchTerms", () => rollUpSearchTerms(now)),
     };
     await finishRun(run, result);
     return result;
