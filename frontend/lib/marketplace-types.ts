@@ -218,7 +218,59 @@ export type CounterSaleRow = {
   method: PayMethod;
   createdAt: string;
   itemCount: number;
+  returnedTotal: number;
+  offline: boolean;
 };
+
+/** The counter's numbers for a period (backend posSummary). */
+export type PosSummary = {
+  counter: { bills: number; sales: number; itemsGross: number; discounts: number; extras: number; gst: number; coinsUsed: number; coinsEarned: number; byPayment: Partial<Record<"CASH" | "UPI" | "COINS" | "OTHER", number>> };
+  returns: { count: number; refunded: number; gst: number };
+  pickups: { count: number; value: number };
+  online: { count: number; value: number };
+  netSales: number;
+  topItems: { product: string; unit: "PIECE" | "WEIGHT"; quantity: number; sales: number }[];
+};
+
+export type ReturnableBill = {
+  sale: { id: string; number: string; createdAt: string; total: number; returnedTotal: number; customerName: string | null; customerPhone: string | null };
+  lines: { saleItemId: string; productName: string; variantLabel: string; unit: "PIECE" | "WEIGHT"; quantity: number; lineTotal: number; returned: number; refunded: number; returnable: number }[];
+};
+
+export type RefundMode = "CASH" | "UPI" | "COINS" | "EXCHANGE";
+
+export type CreditNote = {
+  id: string;
+  number: string;
+  reason: string;
+  refundMode: RefundMode;
+  refundTotal: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  coinsReversed: number;
+  createdAt: string;
+  sale: { number: string; createdAt: string; customerName: string | null; customerPhone: string | null } | null;
+  vendor: { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme } | null;
+  items: { id: string; productName: string; variantLabel: string; unit: "PIECE" | "WEIGHT"; quantity: number; amount: number; taxable: number; tax: number }[];
+};
+
+export type CounterShift = {
+  id: string;
+  branchId: string;
+  series: string | null;
+  openedAt: string;
+  openingCash: number;
+  closedAt: string | null;
+  expected: (ShiftTakings & { bills: number; returns: number; pickups: number }) | null;
+  expectedCash: number | null;
+  countedCash: number | null;
+  difference: number | null;
+  note: string | null;
+  live: (ShiftTakings & { bills: number; returns: number; pickups: number }) | null;
+};
+
+type ShiftTakings = { cash: number; upi: number; coins: number; other: number; refundsCash: number; refundsOther: number; expectedCash: number };
 
 // ───────── chat ─────────
 
@@ -600,6 +652,8 @@ export type CounterBill = {
   payments: { id: string; mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference: string | null }[];
   vendor: { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme };
   branch: { name: string; address: string; city: string; pincode: string } | null;
+  returnedTotal?: number;
+  returns?: { id: string; number: string; refundTotal: number; refundMode: RefundMode; createdAt: string }[];
 };
 
 export type CounterBillInput = {

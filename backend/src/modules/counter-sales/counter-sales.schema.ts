@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { batchReceiveSchema } from "../branch-stock/branch-stock.schema.js";
 import { barcodeSchema } from "../products/products.schema.js";
+import { dayRange } from "../../shared/utils/day-range.js";
 
 const paise = z.number().int().min(0).max(100_000_000);
 const discountSchema = z.object({ type: z.enum(["FLAT", "PERCENT"]), value: z.number().int().min(0).max(100_000_000) }).refine((d) => d.type === "FLAT" || d.value <= 10_000, {
@@ -99,3 +100,26 @@ export const linkBarcodeSchema = z.object({ branchId: z.string().min(1), listing
 export type StockInInput = z.infer<typeof stockInSchema>;
 export type StockOutInput = z.infer<typeof stockOutSchema>;
 export type LinkBarcodeInput = z.infer<typeof linkBarcodeSchema>;
+
+export const shiftOpenSchema = z.object({
+  branchId: z.string().min(1),
+  series: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/).optional(),
+  openingCash: paise,
+});
+export const shiftCloseSchema = z.object({ countedCash: paise, note: z.string().trim().max(300).optional() });
+export const shiftQuery = z.object({ branchId: z.string().min(1), series: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,4}$/).optional() });
+
+/** Goods back on a counter bill: which lines, how many (pieces or grams), and how the money goes back. */
+export const counterReturnSchema = z.object({
+  saleId: z.string().min(1),
+  reason: z.string().trim().min(3).max(300),
+  refundMode: z.enum(["CASH", "UPI", "COINS", "EXCHANGE"]),
+  lines: z.array(z.object({ saleItemId: z.string().min(1), quantity: z.number().int().min(1).max(1_000_000) })).min(1).max(200),
+});
+
+export const posSummaryQuery = z.object({ ...dayRange, branchId: z.string().optional(), vendorId: z.string().optional() });
+
+export type ShiftOpenInput = z.infer<typeof shiftOpenSchema>;
+export type ShiftCloseInput = z.infer<typeof shiftCloseSchema>;
+export type CounterReturnInput = z.infer<typeof counterReturnSchema>;
+export type PosSummaryQuery = z.infer<typeof posSummaryQuery>;

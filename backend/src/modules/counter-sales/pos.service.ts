@@ -337,8 +337,11 @@ export async function getCounterSale(vendorId: string, id: string) {
     },
   });
   if (!sale) throw AppError.notFound("Bill");
-  const branch = await prisma.branch.findUnique({ where: { id: sale.branchId }, select: { name: true, address: true, city: true, pincode: true } });
-  return { ...sale, branch };
+  const [branch, returns] = await Promise.all([
+    prisma.branch.findUnique({ where: { id: sale.branchId }, select: { name: true, address: true, city: true, pincode: true } }),
+    prisma.counterReturn.findMany({ where: { saleId: sale.id }, orderBy: { createdAt: "asc" }, select: { id: true, number: true, refundTotal: true, refundMode: true, createdAt: true } }),
+  ]);
+  return { ...sale, branch, returns };
 }
 
 /** Everything the POS needs to scan and search offline: every listing of the branch. */

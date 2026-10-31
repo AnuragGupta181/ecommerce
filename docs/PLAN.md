@@ -318,7 +318,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [x] 4. Coins at the counter: phone lookup (short name, balance, cap), coins as a payment part, earn on money paid with a daily cap per phone, pending coins for new numbers claimed at sign-up, no coins for shop staff, WhatsApp and in-app alert, coins paid back to the shop in payouts
 - [x] 5. Pickup orders: checkout choice, PAY_AT_SHOP / UPI_TO_SHOP with shop confirmation, READY_FOR_PICKUP with code by WhatsApp, hand-over with the code at the POS, reminders / auto-cancel / overdue sweep (`/cron/pickups`), deliver instead, rider sees nothing to collect when prepaid; app checkout and pickup card
 - [x] 6. Offline queue: named counter (device series), POS page cached by a service worker, last catalog in the browser, offline total from `lib/offline-bill.ts` (parity-tested against the server on 500 random bills), bills numbered on the device and printed from the browser, stock in/out queued, auto-sync with retry/discard, shortfalls billed and listed as stock mismatches to reconcile
-- [ ] 7. Records: POS dashboard, bills, cash closing, returns, GST report
+- [x] 7. Records: counter dashboard (sales net of returns, payment split, discounts, GST, online and pickups, top items), bill search by number or phone with 80 mm reprint and A4 PDF, shifts with Z-report and cash difference, returns and exchanges with credit notes back to the same batches, monthly GST workbook, admin read-only counter numbers
 - [ ] 8. Staff PIN and limits, shelf labels, shortcuts
 - [ ] 9. Hardware: ESC/POS print, cash drawer, scale
 

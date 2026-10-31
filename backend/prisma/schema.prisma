@@ -1043,6 +1043,8 @@ model Vendor {
   pickupUnpaidCancelMins   Int          @default(240)
   pickupPaidReminderHours  Int          @default(24)
   pickupPaidHoldHours      Int          @default(48)
+  /// Days after a counter bill that it can be returned at the counter.
+  counterReturnDays        Int          @default(7)
   gstScheme                GstScheme    @default(UNREGISTERED)
   /// Start of the shop's bill numbers: SHARMA/2026-27/000123. Defaults to the slug.
   billPrefix               String?
@@ -1448,6 +1450,76 @@ model VendorExtra {
   @@index([vendorId])
 }
 
+/// A shift at one counter: cash at the start, what the system expects at the end, what was counted.
+model CounterShift {
+  id           String    @id @default(cuid())
+  vendorId     String
+  branchId     String
+  /// The device series that billed in this shift, when known.
+  series       String?
+  openedById   String
+  openedAt     DateTime  @default(now())
+  openingCash  Int
+  closedById   String?
+  closedAt     DateTime?
+  /// Snapshot at closing: { cash, upi, coins, other, refundsCash, refundsOther, bills, returns }.
+  expected     Json?
+  expectedCash Int?
+  countedCash  Int?
+  /// countedCash − expectedCash; negative is short.
+  difference   Int?
+  note         String?
+
+  @@index([vendorId, branchId, closedAt])
+}
+
+enum RefundMode {
+  CASH
+  UPI
+  COINS
+  /// Money stays with the shop as credit for a new bill (an exchange).
+  EXCHANGE
+}
+
+/// A credit note for goods returned at the counter. Stock goes back to the batches the bill took.
+model CounterReturn {
+  id            String     @id @default(cuid())
+  /// PREFIX/2026-27/CN-000001
+  number        String     @unique
+  vendorId      String
+  branchId      String
+  saleId        String
+  reason        String
+  refundMode    RefundMode
+  refundTotal   Int
+  /// GST reversed (REGULAR shops), for the GST report.
+  taxable       Int        @default(0)
+  cgst          Int        @default(0)
+  sgst          Int        @default(0)
+  coinsReversed Int        @default(0)
+  createdById   String?
+  createdAt     DateTime   @default(now())
+
+  items CounterReturnItem[]
+
+  @@index([vendorId, createdAt])
+  @@index([saleId])
+}
+
+model CounterReturnItem {
+  id         String @id @default(cuid())
+  returnId   String
+  saleItemId String
+  quantity   Int
+  amount     Int
+  taxable    Int    @default(0)
+  tax        Int    @default(0)
+
+  return CounterReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@index([saleItemId])
+}
+
 enum PaymentMode {
   CASH
   UPI
@@ -1500,6 +1572,8 @@ model CounterSale {
   /// Coins paid with (1 coin = ₹1); the platform pays them back to the shop in a payout.
   coinsUsed      Int              @default(0)
   coinsEarned    Int              @default(0)
+  /// Refunded so far through credit notes (CounterReturn).
+  returnedTotal  Int              @default(0)
   /// Set when the coins on this bill were settled with the shop.
   payoutId       String?
   createdById    String?

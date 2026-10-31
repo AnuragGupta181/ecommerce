@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CounterBill, CounterBillInput, CounterQuote, PosItem } from "@/lib/marketplace-types";
+import type { CounterBill, CounterBillInput, CounterQuote, CounterShift, PosItem } from "@/lib/marketplace-types";
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
@@ -147,3 +147,22 @@ export async function resolveMismatch(id: string, note?: string) {
   return runAction(() => api.post(`/vendor/pos/mismatches/${id}/resolve`, { note }));
 }
 
+
+export async function loadShift(branchId: string, series?: string) {
+  await requireVendor();
+  return runAction(() => api.get<CounterShift | null>("/vendor/pos/shifts/current", { branchId, series }));
+}
+
+export async function openShift(input: { branchId: string; series?: string; openingCash: number }) {
+  await requireVendor();
+  return runAction(() => api.post<CounterShift>("/vendor/pos/shifts/open", input));
+}
+
+export async function closeShift(id: string, input: { countedCash: number; note?: string }) {
+  await requireVendor();
+  return runAction(async () => {
+    const shift = await api.post<CounterShift>(`/vendor/pos/shifts/${id}/close`, input);
+    revalidatePath("/vendor/counter");
+    return shift;
+  });
+}

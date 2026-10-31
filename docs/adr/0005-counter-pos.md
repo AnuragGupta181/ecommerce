@@ -64,7 +64,14 @@ to order online and collect from the shop. Builds on stock batches (ADR 0003).
     `StockMismatch`. Coins and pickups need the network. A service worker keeps the POS page and
     static files so the page opens with no internet. This is the one place a client computes a
     total, and only for bills made offline; online the counter shows the server's quote.
-12. Later phases (records) are recorded below as they land.
+12. **Records.** A shift's expected cash is opening cash plus cash takings (bills and counter
+    pickups) less cash refunds (`shiftExpected`, pure); the counted cash and the difference are
+    stored, never adjusted. Returns make a credit note (`CN` series) and refund in proportion to
+    what each line was charged, the last units taking what is left (`returnAmount`, pure), so a
+    line's refunds never exceed it; stock goes back to the bill's batches through the movements'
+    `counterSaleId`. The GST workbook nets credit notes against sales by HSN and rate; online
+    orders are split at the product's current rate (no rate snapshot on order items yet).
+13. Later phases (staff PIN and limits, labels, shortcuts, hardware) are recorded below.
 
 ## Consequences
 

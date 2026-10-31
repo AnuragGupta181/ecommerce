@@ -168,6 +168,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/inventory/summary?vendorId=&branchId=` | `{ lowStock, outOfStock, totalUnits, heldUnits, stockValue }`: `totalUnits` on sale, `heldUnits` received but on hold, `stockValue` both at each batch's cost |
 | GET | `/inventory/listings/:id/movements` | stock log of one listing |
 | GET | `/inventory/listings/:id/batches?include=open\|all` | a listing's batches in sell order, **without** cost prices |
+| GET | `/counter-sales?vendorId=&q=&from=&to=`, `/counter-sales/summary?vendorId=&from=&to=` | every shop's counter bills and numbers, read-only |
 | GET | `/inventory/expiring?vendorId=&branchId=&days=` | batches on hand expiring within `days` (default: each shop's `expiryAlertDays`), soonest first, without cost |
 | GET | `/orders?q=&status=&riderId=&vendorId=&branchId=&from=&to=` | includes `vendor`, `branch` |
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
@@ -273,10 +274,17 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |
 | CRUD | `/riders`, `/riders/:id`; POST `/riders/:id/link` | own delivery partners |
-| GET / POST | `/counter-sales`, `/counter-sales/:id` | in-shop bills; stock leaves like an online order, first expiry first. Body `{ branchId, items: [{ listingId, quantity, price?, discount? }], extras?: [{ extraId, quantity }], billDiscount?, payments?: [{ mode: CASH\|UPI\|OTHER, amount, reference? }], method?, cashTendered?, customerName?, customerPhone?, clientId?, series?, expectedTotal? }`. Loose goods: `quantity` in grams, `price` per kg. `discount` is `{ type: FLAT, value: paise }` or `{ type: PERCENT, value: basis points }`. Without `payments`, `method` takes the whole total. A repeated `clientId` returns the first bill. Offline bills (`offline: true`) carry `clientId`, `series`, their own device `number` (`PREFIX/2026-27/C1-000045`, must match the shop, series and financial year of `soldAt`), `soldAt`, and the price charged on every line; no coins. A line beyond stock is still billed and recorded as a `StockMismatch`. 409 `PRICE_CHANGED` when `expectedTotal` differs, 409 `OUT_OF_STOCK`, 400 for a price above MRP or payments that do not add up. Numbers are `PREFIX/2026-27/000123` or `PREFIX/2026-27/C1-000045` with a `series`. The bill carries `items` (with `tiers`, `taxable`, `tax`), `payments`, discounts, GST, `roundOff`, `changeDue` |
+| GET / POST | `/counter-sales?q=&from=&to=&branchId=`, `/counter-sales/:id` | in-shop bills (`q`: bill number or phone; detail includes `returns`); stock leaves like an online order, first expiry first. Body `{ branchId, items: [{ listingId, quantity, price?, discount? }], extras?: [{ extraId, quantity }], billDiscount?, payments?: [{ mode: CASH\|UPI\|OTHER, amount, reference? }], method?, cashTendered?, customerName?, customerPhone?, clientId?, series?, expectedTotal? }`. Loose goods: `quantity` in grams, `price` per kg. `discount` is `{ type: FLAT, value: paise }` or `{ type: PERCENT, value: basis points }`. Without `payments`, `method` takes the whole total. A repeated `clientId` returns the first bill. Offline bills (`offline: true`) carry `clientId`, `series`, their own device `number` (`PREFIX/2026-27/C1-000045`, must match the shop, series and financial year of `soldAt`), `soldAt`, and the price charged on every line; no coins. A line beyond stock is still billed and recorded as a `StockMismatch`. 409 `PRICE_CHANGED` when `expectedTotal` differs, 409 `OUT_OF_STOCK`, 400 for a price above MRP or payments that do not add up. Numbers are `PREFIX/2026-27/000123` or `PREFIX/2026-27/C1-000045` with a `series`. The bill carries `items` (with `tiers`, `taxable`, `tax`), `payments`, discounts, GST, `roundOff`, `changeDue` |
+| GET | `/counter-sales/:id/returnable` | each item line with `returnable` quantity left |
+| POST | `/counter-sales/returns` | `{ saleId, reason, refundMode: CASH\|UPI\|COINS\|EXCHANGE, lines: [{ saleItemId, quantity }] }` → 201 credit note `PREFIX/2026-27/CN-000001`. Within the shop's `counterReturnDays`; refunds are proportional to what the line was charged (the last units take what is left); stock goes back to the bill's batches; coins earned on what came back are taken back; COINS refunds to the customer's account |
+| GET | `/counter-sales/returns?saleId=`, `/counter-sales/returns/:id` | credit notes |
 | GET | `/pos/catalog?branchId=` | every listing of the branch for scanning: `{ listingId, productName, variantLabel, sku, codes[], unit, price, mrp, stock, gstRateBps, hsnCode, imageUrl }` |
 | GET | `/pos/customer?phone=&total=` | `{ phone, registered, name ("Rahul S."), coinBalance, redeemable, pendingCoins }` for coins at the counter |
 | GET | `/pos/pickups?branchId=` | waiting pickup orders (no codes) with payment state; runs the shop's pickup reminders and cancellations first |
+| GET | `/pos/summary?from=&to=&branchId=` | the counter's numbers: `counter` (bills, sales, discounts, extras, GST, coins, `byPayment`), `returns`, `pickups`, `online`, `netSales`, `topItems` |
+| GET | `/pos/shifts?branchId=`, `/pos/shifts/current?branchId=&series=`, `/pos/shifts/:id` | shifts; an open one carries `live` takings (cash, UPI, coins, refunds, `expectedCash`) |
+| POST | `/pos/shifts/open` | `{ branchId, series?, openingCash }`; 409 if that counter has an open shift |
+| POST | `/pos/shifts/:id/close` | `{ countedCash, note? }` Z-report: stores `expected`, `expectedCash`, `countedCash`, `difference` |
 | GET | `/pos/series?series=` | `{ series, prefix, fy, lastSeq }` so a device can number bills offline |
 | GET | `/pos/mismatches?all=` | offline bills that sold past stock: `{ id, quantity, unit, product, stockNow, bill }` (open ones unless `all=1`) |
 | POST | `/pos/mismatches/:id/resolve` | `{ note? }` marks one reconciled |
@@ -296,6 +304,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST | `/deliveries/:id/missed`, `/deliveries/riders/:id/send-link` | `{ note }` / email the schedule link, returns a WhatsApp link |
 | GET … | `/tickets…` | minor tickets about the shop, with customer and order context |
 | GET | `/payouts`, `/payouts/upcoming?from=&to=`, `/payouts/:id` | settlements |
+| GET | `/reports/gst?month=YYYY-MM` | `.xlsx` GST working: HSN summary of counter sales less credit notes, bill and credit-note registers, online orders split at each product's GST rate |
 | GET | `/reports/export?preset=this_week\|this_month\|last_month\|custom&from=&to=` | `.xlsx`: summary, sales and profit, best sellers, inventory, subscriptions, settlements |
 | POST | `/uploads` | product photos, logo, ID proof (image) |
 

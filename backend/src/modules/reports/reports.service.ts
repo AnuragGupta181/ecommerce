@@ -5,6 +5,7 @@ import { prisma } from "../../infra/db/prisma.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { stockValueByListing } from "../branch-stock/branch-stock.service.js";
 import { unitCost } from "../branch-stock/fefo.js";
+import { gstSplit } from "../pricing/pricing.js";
 import { commissionOn } from "../payouts/settlement.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
@@ -279,4 +280,120 @@ export async function platformWorkbook(range: ReportRange) {
   totals.addRow({ metric: "Vendors", value: vendors.length });
   totals.addRow({ metric: "Commission earned (online)", value: rupees(platformCommission) }).getCell(2).numFmt = MONEY;
   return { filename: `haat-platform-${range.label}.xlsx`, buffer: Buffer.from(await workbook.xlsx.writeBuffer()) };
+}
+
+export const gstReportQuery = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/, "Use YYYY-MM") });
+
+/** IST bounds of a calendar month. */
+function monthRange(month: string) {
+  const [year, mon] = month.split("-").map(Number) as [number, number];
+  const next = mon === 12 ? `${year + 1}-01` : `${year}-${String(mon + 1).padStart(2, "0")}`;
+  return { from: new Date(Date.parse(`${month}-01T00:00:00Z`) - 330 * 60_000), to: new Date(Date.parse(`${next}-01T00:00:00Z`) - 330 * 60_000 - 1) };
+}
+
+/**
+ * A month's GST working for the shop's accountant: HSN-wise summary of counter sales less credit
+ * notes, the bill and credit-note registers, and online sales split at each product's GST rate.
+ */
+export async function gstWorkbook(vendorId: string, month: string) {
+  const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { shopName: true, gstin: true, gstScheme: true } });
+  if (!vendor) throw AppError.notFound("Vendor");
+  const range = monthRange(month);
+  const [bills, credits, orders] = await Promise.all([
+    prisma.counterSale.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, orderBy: { createdAt: "asc" }, include: { items: true } }),
+    prisma.counterReturn.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, orderBy: { createdAt: "asc" }, include: { items: true } }),
+    prisma.order.findMany({
+      where: { vendorId, status: "DELIVERED", deliveredAt: { gte: range.from, lte: range.to } },
+      orderBy: { deliveredAt: "asc" },
+      select: { orderNumber: true, invoiceNumber: true, deliveredAt: true, items: { select: { lineTotal: true, quantity: true, product: { select: { hsnCode: true, gstRateBps: true } } } } },
+    }),
+  ]);
+  const saleItems = new Map(bills.flatMap((bill) => bill.items).map((item) => [item.id, item]));
+  // Credit notes may return items from bills of an earlier month.
+  const missing = credits.flatMap((credit) => credit.items.map((item) => item.saleItemId)).filter((id) => !saleItems.has(id));
+  for (const item of await prisma.counterSaleItem.findMany({ where: { id: { in: missing } } })) saleItems.set(item.id, item);
+
+  type Row = { hsn: string; rate: number; quantity: number; taxable: number; cgst: number; sgst: number; total: number };
+  const hsn = new Map<string, Row>();
+  const add = (hsnCode: string | null, rate: number, quantity: number, taxable: number, tax: number, total: number, sign: 1 | -1) => {
+    const key = `${hsnCode ?? "-"}|${rate}`;
+    const row = hsn.get(key) ?? { hsn: hsnCode ?? "-", rate, quantity: 0, taxable: 0, cgst: 0, sgst: 0, total: 0 };
+    const cgst = Math.floor(tax / 2);
+    row.quantity += sign * quantity;
+    row.taxable += sign * taxable;
+    row.cgst += sign * cgst;
+    row.sgst += sign * (tax - cgst);
+    row.total += sign * total;
+    hsn.set(key, row);
+  };
+  for (const bill of bills) for (const item of bill.items) add(item.hsnCode, item.gstRateBps, item.quantity, item.taxable, item.tax, item.lineTotal, 1);
+  for (const credit of credits) for (const item of credit.items) {
+    const sold = saleItems.get(item.saleItemId);
+    add(sold?.hsnCode ?? null, sold?.gstRateBps ?? 0, item.quantity, item.taxable, item.tax, item.amount, -1);
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Haat";
+  const summary = sheet(workbook, "HSN summary", [
+    { header: "HSN", key: "hsn", width: 12 },
+    { header: "GST %", key: "rate", width: 8 },
+    { header: "Quantity", key: "quantity", width: 12 },
+    { header: "Taxable value", key: "taxable", money: true },
+    { header: "CGST", key: "cgst", money: true },
+    { header: "SGST", key: "sgst", money: true },
+    { header: "Total", key: "total", money: true },
+  ]);
+  summary.insertRow(1, [`${vendor.shopName}${vendor.gstin ? ` · GSTIN ${vendor.gstin}` : ""} · ${month} · counter sales less credit notes${vendor.gstScheme === "REGULAR" ? "" : " · not a regular GST shop: tax columns are 0"}`]);
+  for (const row of [...hsn.values()].sort((a, b) => a.hsn.localeCompare(b.hsn) || a.rate - b.rate)) {
+    summary.addRow({ ...row, rate: row.rate / 100, taxable: rupees(row.taxable), cgst: rupees(row.cgst), sgst: rupees(row.sgst), total: rupees(row.total) });
+  }
+
+  const register = sheet(workbook, "Counter bills", [
+    { header: "Bill", key: "number", width: 26 },
+    { header: "Date", key: "date", width: 12 },
+    { header: "Customer", key: "customer", width: 22 },
+    { header: "Taxable value", key: "taxable", money: true },
+    { header: "CGST", key: "cgst", money: true },
+    { header: "SGST", key: "sgst", money: true },
+    { header: "Round off", key: "roundOff", money: true },
+    { header: "Total", key: "total", money: true },
+    { header: "Offline", key: "offline", width: 8 },
+  ]);
+  for (const bill of bills) {
+    register.addRow({ number: bill.number, date: istDay(bill.createdAt), customer: [bill.customerName, bill.customerPhone].filter(Boolean).join(" · "), taxable: rupees(bill.taxable), cgst: rupees(bill.cgst), sgst: rupees(bill.sgst), roundOff: rupees(bill.roundOff), total: rupees(bill.total), offline: bill.offline ? "yes" : "" });
+  }
+
+  const notes = sheet(workbook, "Credit notes", [
+    { header: "Credit note", key: "number", width: 26 },
+    { header: "Date", key: "date", width: 12 },
+    { header: "Reason", key: "reason", width: 30 },
+    { header: "Refund", key: "mode", width: 10 },
+    { header: "Taxable value", key: "taxable", money: true },
+    { header: "CGST", key: "cgst", money: true },
+    { header: "SGST", key: "sgst", money: true },
+    { header: "Total", key: "total", money: true },
+  ]);
+  for (const credit of credits) notes.addRow({ number: credit.number, date: istDay(credit.createdAt), reason: credit.reason, mode: credit.refundMode.toLowerCase(), taxable: rupees(credit.taxable), cgst: rupees(credit.cgst), sgst: rupees(credit.sgst), total: rupees(credit.refundTotal) });
+
+  const online = sheet(workbook, "Online orders", [
+    { header: "Invoice", key: "invoice", width: 22 },
+    { header: "Order", key: "order", width: 18 },
+    { header: "Delivered", key: "date", width: 12 },
+    { header: "Taxable value", key: "taxable", money: true },
+    { header: "GST", key: "tax", money: true },
+    { header: "Goods total", key: "total", money: true },
+  ]);
+  online.insertRow(1, ["Online orders are split at each product's current GST rate; check rate changes during the month."]);
+  for (const order of orders) {
+    const parts = order.items.map((item) => (vendor.gstScheme === "REGULAR" ? gstSplit(item.lineTotal, item.product.gstRateBps) : { taxable: item.lineTotal, tax: 0 }));
+    online.addRow({
+      invoice: order.invoiceNumber ?? "",
+      order: order.orderNumber,
+      date: order.deliveredAt ? istDay(order.deliveredAt) : "",
+      taxable: rupees(parts.reduce((sum, part) => sum + part.taxable, 0)),
+      tax: rupees(parts.reduce((sum, part) => sum + part.tax, 0)),
+      total: rupees(order.items.reduce((sum, item) => sum + item.lineTotal, 0)),
+    });
+  }
+  return { filename: `${vendor.shopName.replace(/[^a-z0-9]+/gi, "-")}-GST-${month}.xlsx`, buffer: Buffer.from(await workbook.xlsx.writeBuffer()) };
 }

@@ -362,3 +362,70 @@ describe("offline counter bills", () => {
     expect((await api().get("/api/v1/vendor/pos/mismatches").set(vendor.auth)).body.data.some((item: { id: string }) => item.id === row.id)).toBe(false);
   });
 });
+
+describe("counter records", () => {
+  const today = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+  let saleId: string;
+
+  it("opens a shift, and closing it compares counted cash with what the system expects", async () => {
+    const open = await api().post("/api/v1/vendor/pos/shifts/open").set(vendor.auth).send({ branchId: vendor.branchId, series: "C7", openingCash: 50_000 });
+    expect(open.status).toBe(201);
+    expect((await api().post("/api/v1/vendor/pos/shifts/open").set(vendor.auth).send({ branchId: vendor.branchId, series: "C7", openingCash: 0 })).status).toBe(409);
+
+    const bill = await api()
+      .post("/api/v1/vendor/counter-sales")
+      .set(vendor.auth)
+      .send({ branchId: vendor.branchId, series: "C7", items: [{ listingId: packetListingId, quantity: 2 }], payments: [{ mode: "CASH", amount: 30_000 }, { mode: "UPI", amount: 14_000 }] });
+    expect(bill.status).toBe(201);
+    saleId = bill.body.data.id;
+
+    const current = await api().get(`/api/v1/vendor/pos/shifts/current?branchId=${vendor.branchId}&series=C7`).set(vendor.auth).expect(200);
+    expect(current.body.data.live).toMatchObject({ cash: 30_000, upi: 14_000, expectedCash: 80_000, bills: 1 });
+
+    const closed = await api().post(`/api/v1/vendor/pos/shifts/${open.body.data.id}/close`).set(vendor.auth).send({ countedCash: 79_500, note: "₹5 short" }).expect(200);
+    expect(closed.body.data).toMatchObject({ expectedCash: 80_000, countedCash: 79_500, difference: -500 });
+  });
+
+  it("returns part of a bill to the same batches, with a credit note and refund", async () => {
+    const returnable = await api().get(`/api/v1/vendor/counter-sales/${saleId}/returnable`).set(vendor.auth).expect(200);
+    const line = returnable.body.data.lines[0];
+    expect(line).toMatchObject({ quantity: 2, returnable: 2 });
+    const stockBefore = (await prisma.branchVariantStock.findUniqueOrThrow({ where: { id: packetListingId } })).stock;
+
+    const credit = await api().post("/api/v1/vendor/counter-sales/returns").set(vendor.auth).send({ saleId, reason: "Pack was torn", refundMode: "CASH", lines: [{ saleItemId: line.saleItemId, quantity: 1 }] });
+    expect(credit.status).toBe(201);
+    expect(credit.body.data.number).toMatch(/^KAJU1\/\d{4}-\d{2}\/CN-\d{6}$/);
+    expect(credit.body.data.refundTotal).toBe(22_000);
+    expect((await prisma.branchVariantStock.findUniqueOrThrow({ where: { id: packetListingId } })).stock).toBe(stockBefore + 1);
+    expect(await prisma.branchStockMovement.count({ where: { counterSaleId: saleId, type: "RETURN" } })).toBeGreaterThan(0);
+
+    const again = await api().post("/api/v1/vendor/counter-sales/returns").set(vendor.auth).send({ saleId, reason: "More", refundMode: "EXCHANGE", lines: [{ saleItemId: line.saleItemId, quantity: 2 }] });
+    expect(again.status).toBe(400);
+    const bill = await api().get(`/api/v1/vendor/counter-sales/${saleId}`).set(vendor.auth).expect(200);
+    expect(bill.body.data).toMatchObject({ returnedTotal: 22_000 });
+    expect(bill.body.data.returns).toHaveLength(1);
+  });
+
+  it("finds bills by number or phone", async () => {
+    const sale = await prisma.counterSale.findUniqueOrThrow({ where: { id: saleId } });
+    const byNumber = await api().get(`/api/v1/vendor/counter-sales?q=${encodeURIComponent(sale.number.slice(-9))}`).set(vendor.auth).expect(200);
+    expect(byNumber.body.data.map((row: { id: string }) => row.id)).toContain(saleId);
+  });
+
+  it("sums the counter for the dashboard, net of returns, for the shop and the admin", async () => {
+    const res = await api().get(`/api/v1/vendor/pos/summary?from=${today()}&to=${today()}`).set(vendor.auth).expect(200);
+    expect(res.body.data.counter.bills).toBeGreaterThan(0);
+    expect(res.body.data.returns.refunded).toBe(22_000);
+    expect(res.body.data.netSales).toBe(res.body.data.counter.sales - 22_000);
+    expect(res.body.data.counter.byPayment.CASH).toBeGreaterThan(0);
+    const adminView = await api().get(`/api/v1/admin/counter-sales/summary?vendorId=${vendor.vendorId}&from=${today()}&to=${today()}`).set(admin.auth).expect(200);
+    expect(adminView.body.data.counter.bills).toBe(res.body.data.counter.bills);
+    expect((await api().get(`/api/v1/admin/counter-sales?vendorId=${vendor.vendorId}`).set(admin.auth)).body.data.length).toBeGreaterThan(0);
+  });
+
+  it("builds the monthly GST workbook", async () => {
+    const res = await api().get(`/api/v1/vendor/reports/gst?month=${today().slice(0, 7)}`).set(vendor.auth);
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("spreadsheetml");
+  });
+});

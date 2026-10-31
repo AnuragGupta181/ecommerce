@@ -9,7 +9,8 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { VendorStatusButtons, VendorTermsCard } from "@/components/vendors/vendor-controls";
 import { formatCount, formatDate, formatINR, titleCase } from "@/lib/format";
-import type { AdminVendorDetail } from "@/lib/marketplace-types";
+import type { AdminVendorDetail, PosSummary } from "@/lib/marketplace-types";
+import { todayIST } from "@/lib/batch-dates";
 import { ApiError, api } from "@/lib/server/api";
 import { vendorStatusTone } from "@/lib/status-tones";
 
@@ -34,6 +35,9 @@ async function VendorContent({ params }: { params: Promise<{ id: string }> }) {
     if (error instanceof ApiError && error.status === 404) notFound();
     throw error;
   });
+  // The shop's counter this month, read-only for the admin.
+  const today = todayIST();
+  const counter = await api.get<PosSummary>("/admin/counter-sales/summary", { vendorId: id, from: `${today.slice(0, 7)}-01`, to: today });
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,6 +59,12 @@ async function VendorContent({ params }: { params: Promise<{ id: string }> }) {
         <StatCard label="Commission earned" value={formatINR(vendor.stats.commissionEarned)} />
         <StatCard label="Shop earnings" value={formatINR(vendor.stats.vendorEarnings)} />
         <StatCard label="Items listed" value={formatCount(vendor.stats.listings)} footnote={`${vendor.stats.openTickets} open tickets`} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Counter sales this month" value={formatINR(counter.netSales)} footnote={`${formatCount(counter.counter.bills)} bills · ${formatINR(counter.returns.refunded)} returned`} />
+        <StatCard label="Counter cash · UPI" value={`${formatINR(counter.counter.byPayment.CASH ?? 0)} · ${formatINR(counter.counter.byPayment.UPI ?? 0)}`} />
+        <StatCard label="Coins used at the counter" value={formatINR(counter.counter.byPayment.COINS ?? 0)} footnote="Owed to the shop in its payout" />
+        <StatCard label="Pickups this month" value={formatINR(counter.pickups.value)} footnote={`${formatCount(counter.pickups.count)} picked up`} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">

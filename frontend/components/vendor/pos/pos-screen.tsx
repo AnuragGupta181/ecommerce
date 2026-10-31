@@ -17,6 +17,7 @@ import { LinkCodeDialog } from "./link-code-dialog";
 import { OfflinePrint } from "./offline-print";
 import { PaymentDialog, type PaymentChoice } from "./payment-dialog";
 import { PickupPanel } from "./pickup-panel";
+import { ShiftButton } from "./shift-button";
 import { StockPanel } from "./stock-panel";
 
 type Mode = "SELL" | "IN" | "OUT" | "PICKUP";
@@ -480,6 +481,7 @@ export function PosScreen({ branches, extras, upiId, shop }: { branches: Branch[
         ))}
       </div>
       <span className="flex-1" />
+      <ShiftButton branchId={branchId} series={device?.series} online={online} />
       {device ? <span className="text-xs text-ink-500">Counter {device.series}</span> : null}
       <span className={`size-2.5 rounded-full ${online ? "bg-success" : "bg-danger"}`} aria-label={online ? "Online" : "Offline"} />
       {branches.length > 1 ? (

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Listing, PayMethod } from "@/lib/marketplace-types";
+import type { CreditNote, Listing, PayMethod, RefundMode } from "@/lib/marketplace-types";
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
@@ -26,5 +26,16 @@ export async function createCounterSale(input: CounterSaleInput) {
     revalidatePath("/vendor/counter");
     revalidatePath("/vendor/stock");
     return sale;
+  });
+}
+
+export async function createCreditNote(input: { saleId: string; reason: string; refundMode: RefundMode; lines: { saleItemId: string; quantity: number }[] }) {
+  await requireVendor();
+  return runAction(async () => {
+    const credit = await api.post<CreditNote>("/vendor/counter-sales/returns", input);
+    revalidatePath("/vendor/counter");
+    revalidatePath(`/vendor/counter/${input.saleId}`);
+    revalidatePath("/vendor/stock");
+    return credit;
   });
 }

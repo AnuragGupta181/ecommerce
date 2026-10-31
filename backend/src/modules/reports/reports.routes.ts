@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { idParam, requireVendorId } from "../../shared/http/http.js";
 import { adminOnly, vendorOnly } from "../../shared/middleware/auth.js";
-import { platformWorkbook, reportQuery, resolveRange, vendorWorkbook } from "./reports.service.js";
+import { gstReportQuery, gstWorkbook, platformWorkbook, reportQuery, resolveRange, vendorWorkbook } from "./reports.service.js";
 
 function sendXlsx(res: Response, file: { filename: string; buffer: Buffer }) {
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -15,6 +15,10 @@ export const vendorReportsRouter = Router();
 vendorReportsRouter.use(vendorOnly);
 vendorReportsRouter.get("/export", async (req: Request, res: Response) => {
   sendXlsx(res, await vendorWorkbook(requireVendorId(req), resolveRange(reportQuery.parse(req.query))));
+});
+
+vendorReportsRouter.get("/gst", async (req: Request, res: Response) => {
+  sendXlsx(res, await gstWorkbook(requireVendorId(req), gstReportQuery.parse(req.query).month));
 });
 
 /** Admin: /admin/reports/platform, /admin/reports/vendors/:id */
