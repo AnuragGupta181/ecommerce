@@ -2,7 +2,7 @@
 
 > Living document. Every task is ticked as soon as it is finished and verified.
 > Last updated: 2026-10-18. **Marketplace backend complete** (Phases 8–11): vendors, shops, per-shop stock and per-km delivery, single-shop cart, subscriptions, tickets, chat, PDFs, payouts, Excel reports. Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
-> **Live on Vercel:** API https://haat-api.vercel.app, portal https://haat-portal.vercel.app, app (web) https://haat-app.vercel.app. **Next:** see TODO at the end (Redis, production database, Render/AWS).
+> **Live on Vercel:** API https://haat-api7.vercel.app, portal https://haat-admin7.vercel.app, app (web) https://haat-web.vercel.app. **Next:** see TODO at the end (Redis, production database, Render/AWS).
 
 Legend: `[x]` done · `[~]` in progress · `[ ]` todo
 
