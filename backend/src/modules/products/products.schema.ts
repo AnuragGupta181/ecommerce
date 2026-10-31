@@ -98,6 +98,8 @@ export const adminProductListQuery = paginationQuery.extend({
   categoryId: z.string().optional(),
   brandId: z.string().optional(),
   status: z.enum(["active", "inactive", "low_stock", "out_of_stock"]).optional(),
+  /** Search tag state, to find products whose tags still need work. */
+  tagStatus: z.enum(["pending", "ready", "failed"]).optional(),
 });
 
 export type ProductInput = z.infer<typeof productInputSchema>;

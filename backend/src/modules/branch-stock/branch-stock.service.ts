@@ -13,6 +13,7 @@ import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
 import type { BatchListQuery, BatchPriceInput, BatchReceiveInput, BatchRecallInput, BatchWriteOffInput, ListingStockQuery, StockAdjustInput } from "./branch-stock.schema.js";
 import type { ListingStockChange, StockChangeResult } from "./branch-stock.types.js";
 import { batchCostTotal, daysUntil, fefoOrder, isExpiredOn, outstandingByBatch, planReturn, planTake, type SellableBatch } from "./fefo.js";
+import { searchProductIds } from "../search/search-index.service.js";
 
 /**
  * The only place a listing's stock changes. Online orders, cancellations, returns,
@@ -623,11 +624,14 @@ export async function listListings(scope: { vendorId?: string }, query: ListingS
   if (query.vendorId) and.push({ branch: { vendorId: query.vendorId } });
   if (query.branchId) and.push({ branchId: query.branchId });
   if (query.q) {
+    // The index adds Hindi, Hinglish and misspelt names; exact SKU, label and name still match without it.
+    const indexed = await searchProductIds(query.q, { admin: true });
     and.push({
       OR: [
         { variant: { sku: { contains: query.q, mode: "insensitive" } } },
         { variant: { label: { contains: query.q, mode: "insensitive" } } },
         { variant: { product: { name: { contains: query.q, mode: "insensitive" } } } },
+        ...(indexed?.length ? [{ variant: { productId: { in: indexed } } }] : []),
       ],
     });
   }

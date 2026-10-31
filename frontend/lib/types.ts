@@ -95,6 +95,33 @@ export type ProductRow = {
   imageUrl: string | null;
   variantCount: number;
   totalStock: number;
+  tagStatus: SearchTagStatus;
+};
+
+/** Generated search tags (ADR 0007). Buckets are what the model writes; admins edit and lock them. */
+export type SearchTagStatus = "PENDING" | "READY" | "FAILED";
+export type TagBucket = "tagsEn" | "tagsHi" | "tagsHinglish" | "tagsLocal" | "synonyms" | "misspellings";
+
+export type SearchTags = {
+  productId: string;
+  status: SearchTagStatus;
+  attempts: number;
+  lastError: string | null;
+  provider: string | null;
+  model: string | null;
+  generatedAt: string | null;
+  lockedBuckets: TagBucket[];
+  buckets: Record<TagBucket, string[]>;
+  /** False for a vendor looking at a product another shop or the platform created. */
+  canEdit: boolean;
+};
+
+export type SearchStatus = {
+  index: { driver: "typesense" | "memory" | "off"; ok: boolean; latencyMs: number | null };
+  ai: { tags: boolean; embed: boolean };
+  profiles: Record<SearchTagStatus, number> & { gaveUp: number };
+  zeroResults: { term: string; count: number }[];
+  trending: string[];
 };
 
 /** PIECE sells by the pack; WEIGHT is loose goods sold by the gram at the counter, priced per kg. */

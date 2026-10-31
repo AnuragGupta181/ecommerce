@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
@@ -6,6 +7,8 @@ import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange, assertListingFitsBatches, lockListing, refreshOffer, syncProductPricing, vendorListing } from "../branch-stock/branch-stock.service.js";
 import { createProduct, getProductAdmin, updateProduct } from "../products/products.admin.service.js";
 import type { CatalogSearchQuery, ListingCreate, ListingUpdate, VendorProductInput, VendorProductUpdate } from "./listings.schema.js";
+import { rankedPage } from "../products/ranked-page.js";
+import { searchProductIds } from "../search/search-index.service.js";
 
 async function ownBranch(vendorId: string, branchId: string) {
   const branch = await prisma.branch.findFirst({ where: { id: branchId, vendorId }, select: { id: true } });
@@ -15,12 +18,17 @@ async function ownBranch(vendorId: string, branchId: string) {
 /** Catalog products a vendor can list, flagged when already listed at the chosen shop. */
 export async function searchCatalog(vendorId: string, query: CatalogSearchQuery) {
   const contains = { contains: query.q, mode: "insensitive" as const };
-  const where = { isActive: true, OR: [{ name: contains }, { brand: { name: contains } }, { variants: { some: { sku: contains } } }] };
+  // Ranked by the index when it answers (SKU and barcode included), else the Postgres match.
+  const rank = query.q ? await searchProductIds(query.q, { admin: true }) : null;
+  const where: Prisma.ProductWhereInput = rank?.length
+    ? { isActive: true, id: { in: rank } }
+    : { isActive: true, OR: [{ name: contains }, { brand: { name: contains } }, { variants: { some: { sku: contains } } }] };
+  const page = rank?.length ? await rankedPage(where, rank, query) : null;
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
-      where,
+      where: page ? { id: { in: page.pageIds } } : where,
       orderBy: { soldCount: "desc" },
-      ...toSkipTake(query),
+      ...(page ? {} : toSkipTake(query)),
       select: {
         id: true,
         name: true,
@@ -35,8 +43,9 @@ export async function searchCatalog(vendorId: string, query: CatalogSearchQuery)
         },
       },
     }),
-    prisma.product.count({ where }),
+    page ? page.total : prisma.product.count({ where }),
   ]);
+  page?.sortByRank(rows);
   return {
     items: rows.map(({ images, variants, ...product }) => ({
       ...product,

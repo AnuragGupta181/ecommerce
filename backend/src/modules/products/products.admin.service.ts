@@ -215,6 +215,9 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
     and.push({ variants: { some: { isActive: true, stock: { gt: 0, lte: prisma.productVariant.fields.lowStockThreshold } } } });
   }
   if (query.status === "out_of_stock") and.push({ variants: { none: { isActive: true, stock: { gt: 0 } } } });
+  if (query.tagStatus === "pending") and.push({ OR: [{ searchProfile: { is: { status: "PENDING" } } }, { searchProfile: { is: null } }] });
+  if (query.tagStatus === "ready") and.push({ searchProfile: { is: { status: "READY" } } });
+  if (query.tagStatus === "failed") and.push({ searchProfile: { is: { status: "FAILED" } } });
 
   const where: Prisma.ProductWhereInput = { AND: and };
   const byRank = rank?.length ? await rankedPage(where, rank, query) : null;
@@ -239,6 +242,7 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
         brand: { select: { name: true } },
         images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } },
         variants: { where: { isActive: true }, select: { stock: true } },
+        searchProfile: { select: { status: true } },
       },
     }),
     byRank ? byRank.total : prisma.product.count({ where }),
@@ -246,8 +250,9 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
   byRank?.sortByRank(rows);
 
   return {
-    items: rows.map(({ images, variants, category, brand, ...row }) => ({
+    items: rows.map(({ images, variants, category, brand, searchProfile, ...row }) => ({
       ...row,
+      tagStatus: searchProfile?.status ?? "PENDING",
       category: category.name,
       brand: brand?.name ?? null,
       imageUrl: images[0]?.url ?? null,

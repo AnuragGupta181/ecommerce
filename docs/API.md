@@ -163,8 +163,12 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/dashboard?days=30` | KPIs with % change, daily series, status breakdown, top products, recent orders |
-| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`) / create. `gstRateBps` (one of settings `gstRatesBps`, else 422) and `hsnCode?`; variants take `barcode?` and `unit: PIECE\|WEIGHT` (WEIGHT is counter-only, priced per kg; a variant with shop stock cannot change unit). `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
+| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`, `tagStatus=pending\|ready\|failed`; `q` is ranked by the search index and also matches SKU and barcode; rows carry `tagStatus`) / create. `gstRateBps` (one of settings `gstRatesBps`, else 422) and `hsnCode?`; variants take `barcode?` and `unit: PIECE\|WEIGHT` (WEIGHT is counter-only, priced per kg; a variant with shop stock cannot change unit). `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
 | GET/PATCH/DELETE | `/products/:id` | detail / update (variants upserted; stock **not** editable here) / delete (archives if ordered) |
+| GET/PUT | `/products/:id/search-tags` | generated search tags (ADR 0007): `{ status, attempts, lastError, provider, model, generatedAt, lockedBuckets, buckets: { tagsEn, tagsHi, tagsHinglish, tagsLocal, synonyms, misspellings }, canEdit }`. PUT `{ buckets: { <bucket>: string[] } }` replaces the groups sent (lowercased, deduped, max 15) and locks them against regeneration; audited, reindexed |
+| POST | `/products/:id/search-tags/regenerate` | `{ buckets?: TagBucket[] }`: unlocks those groups, asks the model now (a few seconds) and returns the tags; 503 when no AI provider answers, 409 while another generation runs |
+| GET | `/search/status` | `{ index: { driver, ok, latencyMs }, ai: { tags, embed }, profiles: { PENDING, READY, FAILED, gaveUp }, zeroResults: [{ term, count }], trending }` (7 days) |
+| POST | `/search/reindex` | rebuilds the index into a new collection and swaps the alias: `{ collection, count, ms }` |
 | GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive }` |
 | PATCH/DELETE | `/categories/:id` | delete blocked while it has products or children |
 | GET/POST, PATCH/DELETE | `/brands`, `/brands/:id` | — |
@@ -262,7 +266,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET / POST / PATCH | `/branches`, `/branches/:id` | location, hours (`opensAt`/`closesAt`), radius, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove` |
 | PATCH | `/branches/:id/online` | `{ isOnline, reason?, offlineMessage? }` |
 | GET | `/listings?branchId=&categoryId=&status=&sort=name\|stock&q=` | own stock with cost prices. Each row has `offer: { price, mrp, quantity } \| null` when a batch with its own price is next to sell |
-| GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary (`totalUnits` packs, `looseGrams` loose goods, `heldUnits`, `stockValue`) / catalog search to list existing products |
+| GET | `/listings/summary`, `/listings/catalog?q=&branchId=` | stock summary (`totalUnits` packs, `looseGrams` loose goods, `heldUnits`, `stockValue`) / catalog search to list existing products | Catalog `q` is ranked by the search index (Hindi, Hinglish, misspellings, SKU, barcode); `/listings?q=` also matches indexed names.
 | POST / PATCH / DELETE | `/listings`, `/listings/:id` | `{ branchId, variantId, price, mrp, costPrice?, stock, lowStockThreshold, isAvailable }`. A PATCH of `price`/`mrp` is 400 if any batch on sale without its own offer would then sell above its printed MRP (the message names the batch) |
 | POST | `/listings/:id/adjust` | `{ mode: IN \| OUT \| SET, quantity, reason }` (manual change, logged). IN adds a new batch at the listing's cost; OUT takes first expiry first |
 | GET | `/listings/:id/movements` | every change: SALE, CANCEL, RETURN, SUBSCRIPTION, COUNTER_SALE, IN, OUT, SET, HOLD, RELEASE. One row per batch touched, with `batchId` and `batchDelta` |
@@ -276,6 +280,8 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/listings/:id/batches/:batchId/orders` | orders that received units of the batch: `[{ orderId, orderNumber, status, placedAt, customer, phone, quantity }]` |
 | GET | `/listings/expiring?branchId=&days=` | own batches expiring within `days` (default `expiryAlertDays`): batch row plus `daysLeft`, `listingId`, `branch`, `product`, `sku` |
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
+| GET/PUT | `/products/:id/search-tags` | same shape as the admin endpoint; GET works for any catalog product (`canEdit: false` unless the shop created it), PUT only for the shop's own products (403 otherwise). Audited |
+| POST | `/products/:id/search-tags/regenerate` | own products only |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |
 | GET | `/customers?activity=NEW\|DAILY\|ACTIVE\|OCCASIONAL\|SLIPPING\|LOST&vip=true&q=` | the shop's customers (online orders and counter bills with a phone), most recent first: `{ userId?, phone, name, activity, vip, firstAt, lastAt, days30, daysPrev30, spend90, visits90, payLater }`; `meta.counts` per activity (ADR 0006) |

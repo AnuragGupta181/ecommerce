@@ -6,7 +6,7 @@ export type TagBucket = (typeof TAG_BUCKETS)[number];
 export type TagSet = Record<TagBucket, string[]>;
 
 export const MAX_TAGS_PER_BUCKET = 15;
-const MAX_TAG_LENGTH = 40;
+export const MAX_TAG_LENGTH = 40;
 const DEVANAGARI = /[ऀ-ॿ]/;
 const LATIN_ONLY = /^[a-z0-9 .&'-]+$/;
 /** Pack sizes ("1l", "500 g", "1 लीटर"): models add them despite the prompt, and they match every pack. */
@@ -63,3 +63,15 @@ export const generatedTagsSchema = z
       misspellings: tags.misspellings.filter((tag) => !known.has(tag)),
     };
   });
+
+const handTags = z.array(z.string().max(MAX_TAG_LENGTH)).max(MAX_TAGS_PER_BUCKET).transform((tags) => cleanTags(tags));
+
+/** A hand edit: the buckets sent replace what is there and become locked against regeneration. */
+export const tagEditSchema = z.object({
+  buckets: z.object(Object.fromEntries(TAG_BUCKETS.map((bucket) => [bucket, handTags.optional()])) as Record<TagBucket, z.ZodOptional<typeof handTags>>),
+});
+
+/** Regenerate: `buckets` are unlocked first so the model rewrites them; locked others stay. */
+export const tagRegenerateSchema = z.object({ buckets: z.array(z.enum(TAG_BUCKETS)).default([]) });
+
+export type TagEdit = z.infer<typeof tagEditSchema>;

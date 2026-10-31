@@ -5,6 +5,7 @@ import type { BatchOrder, BatchReceiveInput, CatalogProduct, ListingMovement, St
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
+import type { SearchTags, TagBucket } from "@/lib/types";
 
 export type ListingTerms = { price: number; mrp: number; costPrice: number | null; lowStockThreshold: number; isAvailable: boolean; barcode: string | null };
 
@@ -136,3 +137,14 @@ export async function loadBatchOrders(listingId: string, batchId: string) {
   return runAction(() => api.get<BatchOrder[]>(`/vendor/listings/${listingId}/batches/${batchId}/orders`));
 }
 
+
+/** Search tags: the backend lets a shop edit only products it created. */
+export async function saveProductSearchTags(productId: string, buckets: Partial<Record<TagBucket, string[]>>) {
+  await requireVendor();
+  return runAction(() => api.put<SearchTags>(`/vendor/products/${productId}/search-tags`, { buckets }));
+}
+
+export async function regenerateProductSearchTags(productId: string, buckets: TagBucket[]) {
+  await requireVendor();
+  return runAction(() => api.post<SearchTags>(`/vendor/products/${productId}/search-tags/regenerate`, { buckets }));
+}

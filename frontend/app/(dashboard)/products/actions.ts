@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireAdmin } from "@/lib/server/session";
-import type { ProductDetail, ProductInput } from "@/lib/types";
+import type { ProductDetail, ProductInput, SearchTags, TagBucket } from "@/lib/types";
 
 export async function saveProduct(id: string | null, input: ProductInput) {
   await requireAdmin();
@@ -32,5 +32,20 @@ export async function setProductActive(id: string, isActive: boolean) {
   return runAction(async () => {
     await api.patch(`/admin/products/${id}`, { isActive });
     revalidatePath("/products");
+  });
+}
+
+export async function saveSearchTags(id: string, buckets: Partial<Record<TagBucket, string[]>>) {
+  await requireAdmin();
+  return runAction(() => api.put<SearchTags>(`/admin/products/${id}/search-tags`, { buckets }));
+}
+
+/** Waits for the model (a few seconds); `buckets` are unlocked so the model rewrites them too. */
+export async function regenerateSearchTags(id: string, buckets: TagBucket[]) {
+  await requireAdmin();
+  return runAction(async () => {
+    const tags = await api.post<SearchTags>(`/admin/products/${id}/search-tags/regenerate`, { buckets });
+    revalidatePath("/products");
+    return tags;
   });
 }

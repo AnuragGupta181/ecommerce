@@ -13,6 +13,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { Table, THead, Td, Th, Tr } from "@/components/ui/table";
 import { Thumb } from "@/components/ui/thumb";
 import { formatCount, formatINR } from "@/lib/format";
+import { searchTagStatus } from "@/lib/status-tones";
 import { pageParam, param, type SearchParams } from "@/lib/search-params";
 import { api } from "@/lib/server/api";
 import type { Brand, Category, ProductRow } from "@/lib/types";
@@ -40,7 +41,7 @@ export default function ProductsPage({ searchParams }: PageProps<"/products">) {
 
 async function ProductsTable({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const filters = { q: param(params, "q"), categoryId: param(params, "categoryId"), brandId: param(params, "brandId"), status: param(params, "status") };
+  const filters = { q: param(params, "q"), categoryId: param(params, "categoryId"), brandId: param(params, "brandId"), status: param(params, "status"), tagStatus: param(params, "tagStatus") };
   const [{ items, meta }, categories, brands] = await Promise.all([
     api.list<ProductRow>("/admin/products", { ...filters, page: pageParam(params), limit: 20 }),
     api.get<Category[]>("/admin/categories"),
@@ -50,7 +51,7 @@ async function ProductsTable({ searchParams }: { searchParams: Promise<SearchPar
   return (
     <Card>
       <FilterBar action="/products">
-        <SearchInput name="q" defaultValue={filters.q} placeholder="Search name, slug or SKU" />
+        <SearchInput name="q" defaultValue={filters.q} placeholder="Search name, Hindi or Hinglish, SKU, barcode" />
         <FilterSelect name="categoryId" defaultValue={filters.categoryId ?? ""}>
           <option value="">All categories</option>
           {categories.map((category) => (
@@ -74,6 +75,12 @@ async function ProductsTable({ searchParams }: { searchParams: Promise<SearchPar
           <option value="inactive">Inactive</option>
           <option value="low_stock">Low stock</option>
           <option value="out_of_stock">Out of stock</option>
+        </FilterSelect>
+        <FilterSelect name="tagStatus" defaultValue={filters.tagStatus ?? ""}>
+          <option value="">Any search tags</option>
+          <option value="pending">Tags pending</option>
+          <option value="failed">Tags failed</option>
+          <option value="ready">Tags ready</option>
         </FilterSelect>
       </FilterBar>
       {items.length === 0 ? (
@@ -120,6 +127,7 @@ async function ProductsTable({ searchParams }: { searchParams: Promise<SearchPar
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={product.isActive ? "success" : "neutral"}>{product.isActive ? "Active" : "Inactive"}</Badge>
                       {product.isFeatured ? <Badge tone="brand">Featured</Badge> : null}
+                      {product.tagStatus !== "READY" ? <Badge tone={searchTagStatus[product.tagStatus].tone}>{searchTagStatus[product.tagStatus].label}</Badge> : null}
                     </div>
                   </Td>
                 </Tr>

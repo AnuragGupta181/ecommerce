@@ -1,5 +1,6 @@
 import { Boxes, PackagePlus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -109,7 +110,9 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
                       <span className="flex items-center gap-3">
                         <Thumb src={row.product.imageUrl} alt={row.product.name} size={36} />
                         <span className="min-w-0">
-                          <span className="line-clamp-1 font-semibold">{row.product.name}</span>
+                          <Link href={`/vendor/stock/products/${row.product.id}`} className="line-clamp-1 font-semibold hover:underline" title="Search tags">
+                            {row.product.name}
+                          </Link>
                           <span className="text-xs text-ink-500">
                             {row.variant.label} · {row.variant.sku}
                             {row.variant.unit === "WEIGHT" ? " · loose, per kg, counter only" : ""}
