@@ -60,3 +60,4 @@ What we will do. One short paragraph.
 | [0004](0004-allow-docs-and-frontend-writes.md) | Agents may write docs and the portal | Accepted |
 | [0005](0005-counter-pos.md) | Counter POS: loose goods, GST bills, coins and pickup | Proposed |
 | [0006](0006-customer-trust-and-membership.md) | Customer trust: pay-later risk, tags and shop memberships | Proposed |
+| [0007](0007-smart-search-typesense-ai.md) | Smart search: LLM tags, BGE-M3 vectors and Typesense | Proposed |

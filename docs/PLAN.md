@@ -331,6 +331,18 @@ Build a whole phase, then test it; run the smoke test before every push.
 - [ ] Later: counter returns of a bill paid from a membership refund to the membership
 - [ ] Later: auto-cancel unpaid UPI-first deliveries like pickups
 
+## Phase 20 — Smart search (ADR 0007)
+
+Multilingual, typo-tolerant search for the app search bar and the admin/vendor product search.
+
+- [x] 1. AI provider layer (`src/integrations/ai/`): providers declared by name in env, one OpenAI-compatible client, per-task fallback chains, comma-separated keys rotated round robin with shared key health in Redis, Zod-validated JSON output, boot-time config check; unit tests
+- [ ] 2. `ProductSearchProfile` schema + migration; tag prompt (en, hi, Hinglish, Bhojpuri/local, synonyms, misspellings); index on product save (status in the same transaction, `inBackground`), cron retry; `pnpm search:backfill [--force]`; optional `<NAME>_EXTRA_BODY` (e.g. `reasoning_effort: low`)
+- [ ] 3. Typesense: Docker service for dev, client port + fake for tests, `products` collection behind an alias, sync on save and nightly re-import, search service with Postgres fallback
+- [ ] 4. Redis keys: indexing queue and lock, query embedding cache, suggestion id cache, trending and zero-result counters
+- [ ] 5. Customer API + app: `GET /products/suggest`, `GET /products?q=` ranked by Typesense, `GET /search/landing` (recently viewed, trending, popular categories, buy again, new arrivals); search screen empty state and typeahead
+- [ ] 6. Admin and vendor: Typesense product search (SKU, barcode), search tags panel grouped by language (edit, lock, regenerate, status), reindex button, zero-result report; vendor edits own products only
+- [ ] 7. Docs (API, DATABASE, ARCHITECTURE, TESTING), Typesense Cloud + AI env on Vercel, backfill in production
+
 ## TODO
 
 - [ ] Pickup sweep on Vercel Hobby runs once a day with the daily cron: point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10-15 minutes, with the `CRON_SECRET` bearer
@@ -343,6 +355,6 @@ Build a whole phase, then test it; run the smoke test before every push.
   - [x] cached settings, categories, brands, banners, active shop list and road distances, bumped on admin and vendor edits
   - [x] local Redis + REST proxy in `docker-compose.yml`
 - [ ] Redis rollout: recreate the Upstash database in Singapore (`ap-southeast-1`; the current one is in Mumbai), add both keys to the API's Vercel project, run `pnpm db:deploy` for the new migration
-- [ ] Later: cache home product rails keyed by the set of nearby shops; durable background notifications (`waitUntil` or QStash); trending searches in Redis with the search redesign
+- [ ] Later: cache home product rails keyed by the set of nearby shops; durable background notifications (`waitUntil` or QStash); trending searches in Redis (Phase 20)
 - [ ] Switch the live API to a fresh production database before real use (the live site uses the dev database and public test accounts)
 - [ ] Render/AWS deployment config

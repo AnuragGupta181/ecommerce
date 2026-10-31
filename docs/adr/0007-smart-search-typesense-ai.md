@@ -1,0 +1,53 @@
+# 0007. Smart search: LLM tags, BGE-M3 vectors and Typesense
+
+- Status: Proposed
+- Date: 2026-10-31
+- Deciders: repository owner
+
+## Context
+
+Product search is Postgres `contains` on name, brand and category plus an exact tag match. It misses
+typos, Devanagari, Hinglish ("aata", "chini"), Bhojpuri and village names ("karua tel") and partial
+words. The customer app search bar and the admin/vendor product search both need fast, typo-tolerant,
+multilingual results. Old products have no useful tags.
+
+## Decision
+
+1. **Generated tags.** An LLM writes per-product tags in English, Hindi (Devanagari), Hinglish (roman)
+   and Bhojpuri/local names, plus synonyms and common misspellings. Languages are a config list.
+   Tags go live at once; admins edit them per language and their edits are locked against regeneration.
+   Vendors can edit tags only on products they created. Existing products are backfilled by a script.
+2. **Vectors.** BGE-M3 (1024-dim, multilingual) embeds each product and long queries, served by
+   OpenRouter (`baai/bge-m3`) today; any OpenAI-compatible host (HF, self-hosted TEI) is a config change.
+3. **Typesense** is the search index: keyword prefix + typo search for 2-3 characters (no AI call), hybrid
+   keyword + vector search from 4 characters, submit or voice. Docker locally, Typesense Cloud in
+   production, self-host later. It is a **derived, rebuildable index**: Postgres stays the source of
+   truth, and search falls back to the old Postgres query when Typesense is down. Typesense only ranks
+   ids; prices, stock and offers are always read live from Postgres.
+4. **One OpenAI-compatible client for every AI provider** (`backend/src/integrations/ai/`). Providers
+   are declared by name in env (`AI_PROVIDERS=groq,groq_qwen,openrouter`, then `<NAME>_BASE_URL`,
+   `<NAME>_API_KEYS`, `<NAME>_CHAT_MODEL`, `<NAME>_EMBED_MODEL`). Each task has a fallback chain
+   (`AI_TAG_CHAIN`, `AI_EMBED_CHAIN`). Comma-separated keys rotate round robin; 401/403 remove a key for
+   24 h, 402 (no credit) for 1 h, 429 for `Retry-After`. Key health is shared through Redis by key hash,
+   never the key. Model output is validated with Zod, and invalid output counts as that provider failing.
+5. **No LangChain / LangGraph.** The work is one structured JSON call and one embedding call; a thin
+   `fetch` client is smaller and faster to start on Vercel. Revisit if a multi-step agent is needed.
+6. **Redis** (ADR 0002 rules, loss is harmless): indexing hand-off queue and per-product lock, query
+   embedding cache, suggestion id cache keyed by catalog version, AI key health, trending and
+   zero-result query counters, new-arrival ids for the search screen. Never prices, stock or carts.
+
+## Consequences
+
+- Good: typo-tolerant, multilingual search with the same API shape for both clients; provider or
+  model swaps (Groq, OpenRouter, Ollama, self-hosted Gemma 3) need no code; expired keys do not stop work.
+- Bad or risky: a new hosted service (Typesense Cloud) and paid AI calls; free-tier token limits slow the
+  backfill (roughly 100 products per Groq account per day on `openai/gpt-oss-120b`); embeddings have one
+  provider today, so an OpenRouter outage leaves keyword search only.
+- Follow-up tasks: Phase 20 in [PLAN.md](../PLAN.md).
+
+## Alternatives considered
+
+- Postgres `pg_trgm` + `tsvector`: no Devanagari/Hinglish understanding, no vectors, weaker typo handling.
+- pgvector in Neon: works for vectors but still needs a separate keyword/typo engine.
+- Algolia / Meilisearch: Algolia costs per request; Meilisearch has weaker hybrid search controls.
+- LangChain: extra dependency and cold start for two calls.

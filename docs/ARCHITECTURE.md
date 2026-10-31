@@ -35,7 +35,7 @@ ecommerce/
 │   │   ├── config/       env.ts (Zod-validated environment)
 │   │   ├── bootstrap/    startup only: security (helmet, cors), http defaults, shutdown, startServer()
 │   │   ├── infra/        db/ (prisma, retrying pool), logging/ (pino logger), cache/ (Redis: KvStore, cached(), revocation)
-│   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/, pdf/
+│   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/, pdf/, ai/ (OpenAI-compatible providers, key rotation)
 │   │   ├── shared/       errors/, http/, middleware/ (auth, error-handler, rate-limit), types/, utils/ (jwt, money, pagination, slug ...)
 │   │   ├── modules/      one folder per domain (see §3)
 │   │   ├── app.ts        express app factory (used by tests and Vercel)
@@ -78,7 +78,7 @@ route (auth guard) ─► handler: schema.parse(req) ─► service ─► prism
 | `*.presenter.ts` | Response shapes shared across services (e.g. product card) | Pure |
 | `shared/` | Helpers, errors and middleware used by every module | No Prisma, no outside I/O |
 | `infra/` | Database, logger and cache clients | No business rules. Every Redis call goes through `tryCache()` and falls back on failure |
-| `integrations/` | Third-party providers (email, WhatsApp, storage, PDF) behind small interfaces | One file per provider |
+| `integrations/` | Third-party providers (email, WhatsApp, storage, PDF, AI) behind small interfaces | One file per provider; AI providers are env-declared, not files (ADR 0007) |
 | `bootstrap/` | Code that runs once at startup, in a fixed order | No business rules |
 
 The target structure and migration order are in [adr/0001-backend-feature-structure.md](adr/0001-backend-feature-structure.md).
