@@ -19,6 +19,9 @@ const OTP_MAX_ATTEMPTS = 5;
 /** Each OTP costs an email or WhatsApp message; the first code stays valid meanwhile. */
 const OTP_RESEND_GAP_MS = 60 * 1000;
 const OTP_MAX_PER_HOUR = 5;
+/** Seeded accounts use fake `@haat.local` inboxes, so their reset code is fixed and nothing is emailed. Real accounts are never affected. */
+const TEST_ACCOUNT_DOMAIN = "@haat.local";
+const TEST_ACCOUNT_OTP = "999999";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Parallel requests from one client (e.g. route prefetches) race to rotate the same token; a reuse this soon after rotation is that race, not theft. */
 const ROTATION_GRACE_MS = 10_000;
@@ -177,11 +180,12 @@ export async function forgotPassword(email: string) {
   // Throttled silently: an error here would reveal that the email is registered.
   if (await otpRecentlySent(user.id)) return;
 
-  const otp = randomDigits(6);
+  const isTestAccount = user.email.endsWith(TEST_ACCOUNT_DOMAIN);
+  const otp = isTestAccount ? TEST_ACCOUNT_OTP : randomDigits(6);
   await prisma.passwordReset.create({
     data: { userId: user.id, otpHash: sha256(otp), expiresAt: new Date(Date.now() + OTP_TTL_MS) },
   });
-  inBackground(() => sendPasswordResetOtp(user, otp));
+  if (!isTestAccount) inBackground(() => sendPasswordResetOtp(user, otp));
 }
 
 export async function resetPassword(email: string, otp: string, newPassword: string) {

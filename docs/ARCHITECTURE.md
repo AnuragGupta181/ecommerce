@@ -199,7 +199,7 @@ One Next.js app serves both portals:
 |---|---|---|---|
 | Admin | `/` (`app/(dashboard)/`) | `ADMIN`; super admins also get Admins and Audit | `requireAdmin()` / `requireSuperAdmin()` |
 | Vendor | `/vendor` (`app/vendor/(portal)/`) | `VENDOR` owners and staff | `requireVendor()` |
-| Public | `/vendor/signup`, `/r/<token>` (rider schedule) | anyone | none; the rider page is keyed by a private token |
+| Public | `/vendor/signup`, `/forgot-password` (email code reset for admins and shop owners), `/r/<token>` (rider schedule) | anyone | none; the rider page is keyed by a private token |
 
 ```
 request ─► proxy.ts ─► pathAllowed(role, path)? ─no─► homeFor(role)

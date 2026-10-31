@@ -12,9 +12,9 @@ import {
   type PortalRole,
 } from "@/lib/auth/session-cookies";
 
-/** Pages anyone can open: shop signup and the rider's private schedule (the token in the URL is the key). */
+/** Pages anyone can open: shop signup, password reset and the rider's private schedule (the token in the URL is the key). */
 function isPublic(pathname: string): boolean {
-  return pathname === "/vendor/signup" || pathname.startsWith("/r/");
+  return pathname === "/vendor/signup" || pathname === "/forgot-password" || pathname.startsWith("/r/");
 }
 
 /**

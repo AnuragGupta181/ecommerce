@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,9 @@ export function LoginForm() {
       <Field label="Password" htmlFor="password">
         <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </Field>
+      <Link href="/forgot-password" className="-mt-1 w-fit font-semibold text-ink-700 underline decoration-brand-500 decoration-2 underline-offset-2 hover:text-ink-900">
+        Forgot password?
+      </Link>
       <Button type="submit" pending={pending} className="mt-2 w-full">
         Sign in
       </Button>
