@@ -519,6 +519,45 @@ model VendorCodBlock {
   @@index([userId])
 }
 
+/// How often a customer buys, from fixed rules in modules/customers/customer-tags.ts (ADR 0006).
+enum CustomerActivity {
+  NEW
+  DAILY
+  ACTIVE
+  OCCASIONAL
+  SLIPPING
+  LOST
+}
+
+/// A customer's buying pattern at one shop, or across every shop. Rebuilt nightly and refreshed
+/// after each of the customer's sales; derived data, safe to rebuild from orders and counter bills.
+model CustomerStat {
+  id         String           @id @default(cuid())
+  /// A vendor id, or "platform" for every shop together.
+  scope      String
+  /// The customer's account id, else the phone (E.164) from counter bills.
+  key        String
+  userId     String?
+  phone      String?
+  name       String?
+  firstAt    DateTime
+  lastAt     DateTime
+  /// Days with a purchase in the last 30 days, and in the 30 days before that.
+  days30     Int
+  daysPrev30 Int
+  spend90    Int
+  visits90   Int
+  activity   CustomerActivity
+  /// Top 10% by spend over 90 days in this scope; set by the nightly rebuild.
+  vip        Boolean          @default(false)
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([scope, key])
+  @@index([scope, activity])
+  @@index([scope, lastAt])
+  @@index([userId])
+}
+
 enum CustomerReportStatus {
   OPEN
   RESOLVED

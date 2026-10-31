@@ -76,6 +76,7 @@ const vendorNav: NavGroup[] = [
   {
     label: "Customers",
     items: [
+      { href: "/vendor/customers", label: "Customers", icon: Users },
       { href: "/vendor/messages", label: "Messages", icon: MessageSquare },
       { href: "/vendor/tickets", label: "Tickets", icon: LifeBuoy },
     ],

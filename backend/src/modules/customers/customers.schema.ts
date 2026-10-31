@@ -16,3 +16,14 @@ export const resolveReportSchema = z.object({ resolution: reason, markDefaulter:
 
 export type CustomerReportQuery = z.infer<typeof customerReportQuery>;
 export type ResolveReportInput = z.infer<typeof resolveReportSchema>;
+
+export const shopCustomerQuery = paginationQuery.extend({
+  activity: z.enum(["NEW", "DAILY", "ACTIVE", "OCCASIONAL", "SLIPPING", "LOST"]).optional(),
+  vip: z
+    .enum(["true", "false"])
+    .optional()
+    .transform((value) => value === "true"),
+  q: z.string().trim().max(100).optional(),
+});
+
+export type ShopCustomerQuery = z.infer<typeof shopCustomerQuery>;

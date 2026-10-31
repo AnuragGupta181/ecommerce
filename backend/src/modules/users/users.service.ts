@@ -5,6 +5,7 @@ import { toE164 } from "../../shared/utils/phone.js";
 import { clearRevoked, markRevoked } from "../../infra/cache/revocation.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { riskSummary } from "../customers/customer-risk.service.js";
+import { PLATFORM, tagsByUser, tagsFor } from "../customers/customer-tags.service.js";
 import { toPublicUser } from "./user.presenter.js";
 import type { CustomerListQuery, ProfileUpdate } from "./users.schema.js";
 
@@ -29,6 +30,10 @@ export async function listCustomers(query: CustomerListQuery) {
   if (query.blocked !== undefined) and.push({ isBlocked: query.blocked });
   if (query.risk === "defaulter") and.push({ isDefaulter: true });
   if (query.risk === "cod_off") and.push({ codBlockedUntil: { gt: new Date() } });
+  if (query.activity) {
+    const tagged = await prisma.customerStat.findMany({ where: { scope: PLATFORM, activity: query.activity, userId: { not: null } }, select: { userId: true } });
+    and.push({ id: { in: tagged.map((row) => row.userId!) } });
+  }
 
   const where: Prisma.UserWhereInput = { AND: and };
   const [rows, total] = await Promise.all([
@@ -59,8 +64,9 @@ export async function listCustomers(query: CustomerListQuery) {
   });
   const spendByUser = new Map(spend.map((group) => [group.userId, group._sum.payable ?? 0]));
 
+  const tags = await tagsByUser(prisma, PLATFORM, rows.map((row) => row.id));
   return {
-    items: rows.map(({ _count, ...row }) => ({ ...row, orderCount: _count.orders, totalSpent: spendByUser.get(row.id) ?? 0 })),
+    items: rows.map(({ _count, ...row }) => ({ ...row, orderCount: _count.orders, totalSpent: spendByUser.get(row.id) ?? 0, tags: tags.get(row.id) ?? null })),
     meta: pageMeta(query, total),
   };
 }
@@ -93,7 +99,7 @@ export async function getCustomer(id: string) {
   if (!user) throw AppError.notFound("Customer");
   const delivered = await prisma.order.aggregate({ where: { userId: id, status: "DELIVERED" }, _sum: { payable: true }, _count: true });
   const { passwordHash: _passwordHash, ...safe } = user;
-  return { ...safe, stats: { deliveredOrders: delivered._count, totalSpent: delivered._sum.payable ?? 0 }, risk: await riskSummary(prisma, id, null) };
+  return { ...safe, stats: { deliveredOrders: delivered._count, totalSpent: delivered._sum.payable ?? 0 }, risk: await riskSummary(prisma, id, null), tags: await tagsFor(prisma, PLATFORM, id) };
 }
 
 export async function setBlocked(id: string, isBlocked: boolean) {

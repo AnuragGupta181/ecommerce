@@ -1,7 +1,8 @@
 import { env } from "../../config/env.js";
 import { formatINR } from "../../shared/utils/money.js";
 import { prisma } from "../../infra/db/prisma.js";
-import { sendNotice } from "../../integrations/notify/index.js";
+import { inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { refreshCustomerStats } from "../customers/customer-tags.service.js";
 import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { postOrderMessage } from "../chat/chat.service.js";
 
@@ -26,6 +27,8 @@ export async function onOrderPlaced(orderId: string, lowStock: StockChangeResult
     },
   });
   if (!order?.vendorId || !order.vendor) return;
+  const vendorId = order.vendorId;
+  inBackground(() => refreshCustomerStats(vendorId, { userId: order.userId }));
 
   const address = order.shippingAddress as { name: string; phone: string; line1: string; city: string; lat?: number | null; lng?: number | null };
   const items = order.items.map((item) => `• ${item.productName}${item.variantLabel !== "Default" ? ` (${item.variantLabel})` : ""} × ${item.quantity}`).join("\n");

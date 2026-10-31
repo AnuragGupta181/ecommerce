@@ -275,7 +275,24 @@ export type OrderDetail = {
   /** Out for delivery or waiting at the counter: a cancel can be marked as the customer refusing. */
   canMarkRefused: boolean;
   customerRisk: CustomerRisk;
+  customerTags: CustomerTags | null;
   whatsappLinks: { customer: string; rider: string; admin: string | null } | null;
+};
+
+export const CUSTOMER_ACTIVITIES = ["NEW", "DAILY", "ACTIVE", "OCCASIONAL", "SLIPPING", "LOST"] as const;
+export type CustomerActivity = (typeof CUSTOMER_ACTIVITIES)[number];
+
+/** How a customer buys at a shop or on the platform (backend customer-tags.service). */
+export type CustomerTags = { activity: CustomerActivity; vip: boolean; firstAt: string; lastAt: string; days30: number; spend90: number; visits90: number };
+
+/** A row of the shop's Customers page. */
+export type ShopCustomer = CustomerTags & {
+  id: string;
+  userId: string | null;
+  phone: string | null;
+  name: string | null;
+  daysPrev30: number;
+  payLater: CustomerRisk["payLater"];
 };
 
 /** Pay-later risk (backend customer-risk.service riskSummary). */
@@ -341,8 +358,10 @@ export type CustomerRow = {
   createdAt: string;
   orderCount: number;
   totalSpent: number;
+  /** Platform tags; null for someone who never bought. */
+  tags: CustomerTags | null;
 };
-export type CustomerDetail = Omit<CustomerRow, "orderCount" | "totalSpent"> & {
+export type CustomerDetail = Omit<CustomerRow, "orderCount" | "totalSpent" | "tags"> & {
   referralCode?: string | null;
   addresses: (ShippingAddress & { id: string; type: string; isDefault: boolean })[];
   orders: { id: string; orderNumber: string; status: OrderStatus; payable: number; createdAt: string }[];
@@ -351,6 +370,7 @@ export type CustomerDetail = Omit<CustomerRow, "orderCount" | "totalSpent"> & {
   referralsGiven?: { id: string; status: string; referrerCoins: number; createdAt: string; referee: { id: string; name: string; email: string; phone: string | null } }[];
   stats: { deliveredOrders: number; totalSpent: number };
   risk: CustomerRisk;
+  tags: CustomerTags | null;
 };
 
 // ───────── marketing ─────────

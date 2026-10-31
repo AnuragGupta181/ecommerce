@@ -325,7 +325,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 ## Phase 19 — Customer trust and membership (ADR 0006)
 
 - [x] 1. Pay-later risk: cancel cause on every cancel (customer, refused at the door, not collected, shop), fixed rules (30 days, 5-minute grace, watch at 2, prepaid only at 3 or one refusal, back after 60 clean days), `PREPAID_ONLY` at checkout, UPI-first deliveries (shop confirms before a rider), shop block and report, admin defaulter flag (prepaid only, not blocked), reports page, lift the pause early; portal risk badge and actions, app checkout and UPI card
-- [ ] 2. Customer tags: per-shop and platform stats, New / Daily / Active / Occasional / Slipping / Lost, Member and VIP, shown on the POS, a vendor Customers page, orders and admin
+- [x] 2. Customer tags: per-shop and platform `CustomerStat` from orders and counter bills (counter phones merge into the account), fixed rules New / Daily / Active / Occasional / Slipping / Lost, VIP (top 10% spend over 90 days), refreshed after each sale and nightly; shown at the POS phone lookup, on orders, on a new vendor Customers page with counts and filters, and on admin customers (platform tags, filter). Member tag comes with memberships
 - [ ] 3. Shop memberships: plans, deposit and bonus ledger, counter and online payment part, refunds with the owner PIN, bonus expiry, app membership card
 - [ ] Later: auto-cancel unpaid UPI-first deliveries like pickups
 

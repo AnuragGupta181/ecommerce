@@ -3,6 +3,8 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { findCustomer, type PosCustomer } from "@/app/vendor/(portal)/pos/actions";
+import { TagBadges } from "@/components/customers/customer-tags";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
@@ -179,6 +181,7 @@ export function PaymentDialog({
             {account ? (
               account.registered ? (
                 <div className="flex flex-col gap-2 rounded-control border border-brand-200 bg-brand-50 p-3">
+                  <TagBadges tags={account.tags} empty={<Badge tone="info">First visit</Badge>} />
                   <p>
                     <span className="font-semibold">{account.name}</span> has <span className="font-semibold">{account.coinBalance} coins</span>. Up to {account.redeemable} on this bill. Ask before using them.
                   </p>
@@ -187,7 +190,10 @@ export function PaymentDialog({
                   </Field>
                 </div>
               ) : (
-                <p className="text-xs text-ink-500">No Haat account on this number{account.pendingCoins ? ` yet (${account.pendingCoins} coins waiting)` : ""}. Coins earned now wait until they sign up.</p>
+                <div className="flex flex-col gap-1">
+                  <TagBadges tags={account.tags} empty={<Badge tone="info">First visit</Badge>} />
+                  <p className="text-xs text-ink-500">No Haat account on this number{account.pendingCoins ? ` yet (${account.pendingCoins} coins waiting)` : ""}. Coins earned now wait until they sign up.</p>
+                </div>
               )
             ) : null}
           </div>

@@ -13,7 +13,9 @@ import { Table, THead, Td, Th, Tr } from "@/components/ui/table";
 import { formatCount, formatDate, formatINR } from "@/lib/format";
 import { pageParam, param, type SearchParams } from "@/lib/search-params";
 import { api } from "@/lib/server/api";
-import type { CustomerRow } from "@/lib/types";
+import { customerActivity } from "@/lib/status-tones";
+import { CUSTOMER_ACTIVITIES, type CustomerRow } from "@/lib/types";
+import { TagBadges } from "@/components/customers/customer-tags";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -30,7 +32,7 @@ export default function CustomersPage({ searchParams }: PageProps<"/customers">)
 
 async function CustomersTable({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const filters = { q: param(params, "q"), blocked: param(params, "blocked"), risk: param(params, "risk") };
+  const filters = { q: param(params, "q"), blocked: param(params, "blocked"), risk: param(params, "risk"), activity: param(params, "activity") };
   const { items, meta } = await api.list<CustomerRow>("/admin/customers", { ...filters, page: pageParam(params), limit: 20 });
   const now = new Date().toISOString();
 
@@ -42,6 +44,14 @@ async function CustomersTable({ searchParams }: { searchParams: Promise<SearchPa
           <option value="">All customers</option>
           <option value="false">Active</option>
           <option value="true">Blocked</option>
+        </FilterSelect>
+        <FilterSelect name="activity" defaultValue={filters.activity ?? ""}>
+          <option value="">Any activity</option>
+          {CUSTOMER_ACTIVITIES.map((activity) => (
+            <option key={activity} value={activity}>
+              {customerActivity[activity].label}
+            </option>
+          ))}
         </FilterSelect>
         <FilterSelect name="risk" defaultValue={filters.risk ?? ""}>
           <option value="">Any COD status</option>
@@ -81,7 +91,8 @@ async function CustomersTable({ searchParams }: { searchParams: Promise<SearchPa
                   <Td className="text-ink-700">{formatDate(customer.createdAt)}</Td>
                   <Td>
                     <span className="flex flex-wrap gap-1">
-                      <Badge tone={customer.isBlocked ? "danger" : "success"}>{customer.isBlocked ? "Blocked" : "Active"}</Badge>
+                      {customer.isBlocked ? <Badge tone="danger">Blocked</Badge> : null}
+                      <TagBadges tags={customer.tags} empty={<Badge>No purchases</Badge>} />
                       {customer.isDefaulter ? <Badge tone="danger">Defaulter</Badge> : customer.codBlockedUntil && customer.codBlockedUntil > now ? <Badge tone="warning">COD paused</Badge> : null}
                     </span>
                   </Td>

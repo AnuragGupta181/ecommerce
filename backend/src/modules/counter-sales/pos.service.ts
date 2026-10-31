@@ -1,6 +1,7 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { createInAppNotification, inBackground, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { refreshCustomerStats, tagsFor } from "../customers/customer-tags.service.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange, lockListings, sellableTiers } from "../branch-stock/branch-stock.service.js";
@@ -277,7 +278,9 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
   inBackground(() => notifyLowStock(vendorId, lowStock));
   const alert = coinAlert as CoinAlert | null;
   if (alert) inBackground(() => notifyCounterCoins(vendorId, alert));
-  return getCounterSale(vendorId, saleId);
+  const sale = await getCounterSale(vendorId, saleId);
+  if (sale.customerPhone || sale.customerUserId) inBackground(() => refreshCustomerStats(vendorId, { userId: sale.customerUserId, phone: sale.customerPhone }));
+  return sale;
 }
 
 type CoinAlert = { phone: string; userId: string | null; coinsUsed: number; coinsEarned: number; number: string; registered: boolean };
@@ -319,11 +322,12 @@ async function notifyCounterCoins(vendorId: string, alert: CoinAlert) {
 export async function posCustomer(vendorId: string, rawPhone: string, total: number) {
   const phone = toE164(rawPhone);
   const [customer, pending, settings] = await Promise.all([
-    prisma.user.findUnique({ where: { phone }, select: { name: true, role: true, coinBalance: true, isBlocked: true } }),
+    prisma.user.findUnique({ where: { phone }, select: { id: true, name: true, role: true, coinBalance: true, isBlocked: true } }),
     prisma.pendingCoins.aggregate({ where: { phone, claimedAt: null }, _sum: { amount: true } }),
     getSettings(),
   ]);
   const registered = !!customer && customer.role === "CUSTOMER" && !customer.isBlocked;
+  const tags = await tagsFor(prisma, vendorId, customer?.role === "CUSTOMER" ? customer.id : phone);
   const [first = "", last = ""] = (customer?.name ?? "").trim().split(/\s+/);
   return {
     phone,
@@ -333,6 +337,8 @@ export async function posCustomer(vendorId: string, rawPhone: string, total: num
     coinBalance: registered ? customer!.coinBalance : 0,
     redeemable: registered ? counterCoinsRedeemable({ total, balance: customer!.coinBalance, maxPercent: settings.coinMaxRedeemPercent, maxPerBill: settings.counterCoinMaxPerBill }) : 0,
     pendingCoins: pending._sum.amount ?? 0,
+    /** How this customer buys at this shop; null for someone who never bought here. */
+    tags: tags ? { activity: tags.activity, vip: tags.vip, lastAt: tags.lastAt, visits90: tags.visits90 } : null,
   };
 }
 

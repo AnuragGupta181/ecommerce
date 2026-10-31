@@ -3,7 +3,8 @@ import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/htt
 import { adminOnly, vendorOnly } from "../../shared/middleware/auth.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
-import { customerReportQuery, defaulterSchema, reportCustomerSchema, resolveReportSchema, shopCodBlockSchema } from "./customers.schema.js";
+import { customerReportQuery, defaulterSchema, reportCustomerSchema, resolveReportSchema, shopCodBlockSchema, shopCustomerQuery } from "./customers.schema.js";
+import { listShopCustomers } from "./customer-tags.service.js";
 import * as risk from "./customer-risk.service.js";
 
 const actorOf = (req: Request) => {
@@ -11,10 +12,15 @@ const actorOf = (req: Request) => {
   return { id: auth.userId, role: auth.role, vendorId: auth.vendorId };
 };
 
-/** Vendor portal: /vendor/customers — a shop's view of one customer's pay-later risk. */
+/** Vendor portal: /vendor/customers — the shop's customers with tags, and each one's pay-later risk. */
 export const vendorCustomersRouter = Router();
 vendorCustomersRouter.use(vendorOnly);
 vendorCustomersRouter.use(tradingForWrites);
+
+vendorCustomersRouter.get("/", async (req: Request, res: Response) => {
+  const { items, meta } = await listShopCustomers(requireVendorId(req), shopCustomerQuery.parse(req.query));
+  res.json(ok(items, meta));
+});
 
 vendorCustomersRouter.put("/:id/cod-block", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);

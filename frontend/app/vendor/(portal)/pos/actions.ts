@@ -5,6 +5,7 @@ import type { CounterBill, CounterBillInput, CounterQuote, CounterShift, PosItem
 import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireVendor } from "@/lib/server/session";
+import type { CustomerTags } from "@/lib/types";
 
 export async function loadPosCatalog(branchId: string) {
   await requireVendor();
@@ -77,7 +78,16 @@ export async function linkCode(input: { branchId: string; listingId: string; cod
   return runAction(() => api.post<{ listingId: string; barcode: string }>("/vendor/pos/link-barcode", input));
 }
 
-export type PosCustomer = { phone: string; registered: boolean; name: string | null; coinBalance: number; redeemable: number; pendingCoins: number };
+export type PosCustomer = {
+  phone: string;
+  registered: boolean;
+  name: string | null;
+  coinBalance: number;
+  redeemable: number;
+  pendingCoins: number;
+  /** How they buy at this shop; null on a first visit. */
+  tags: Pick<CustomerTags, "activity" | "vip" | "lastAt" | "visits90"> | null;
+};
 
 export async function findCustomer(phone: string, total: number) {
   await requireVendor();

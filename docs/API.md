@@ -174,7 +174,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/inventory/expiring?vendorId=&branchId=&days=` | batches on hand expiring within `days` (default: each shop's `expiryAlertDays`), soonest first, without cost |
 | GET | `/orders?q=&status=&riderId=&vendorId=&branchId=&from=&to=` | includes `vendor`, `branch` |
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
-| GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `awaitingUpi`, `canMarkRefused`, `customerRisk` (the customer's pay-later risk at this order's shop), `whatsappLinks`, `notificationLogs` |
+| GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `awaitingUpi`, `canMarkRefused`, `customerRisk` (the customer's pay-later risk at this order's shop), `customerTags` (their tags at that shop, or null), `whatsappLinks`, `notificationLogs` |
 | PATCH | `/orders/:id/status` | `{ status, note?, refused? }`. Validated by the state machine. `refused: true` with CANCELLED (only from OUT_FOR_DELIVERY or READY_FOR_PICKUP, else 400) records that the customer would not take it, which turns their pay-later off |
 | POST | `/orders/:id/confirm-payment` | pickup or UPI-first delivery: `{ reference? }` the shop saw the money; `paymentStatus` PAID. A UPI-first delivery gets a rider only after this |
 | POST | `/orders/:id/hand-over` | pickup: `{ code, reference? }` hands over a READY_FOR_PICKUP order with the customer's code (400 if wrong); unpaid ones are paid at the counter. Status DELIVERED |
@@ -245,7 +245,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 | GET | `/documents/download?t=` | link | the PDF behind a signed link |
 | GET | `/rider-schedule/:token?date=` | rider link | the rider's day: subscription drops, open orders, the month ahead |
 | POST | `/rider-schedule/:token/deliveries/:id/delivered` | rider link | marks a drop delivered (stock deducted) |
-| GET / POST | `/cron/daily` (and `/cron/pickups`: pickup reminders, unpaid cancellations, overdue flags; safe every few minutes) | `Authorization: Bearer <CRON_SECRET>` | reminders for tomorrow, stock warnings, instalment reminders, completes finished subscriptions |
+| GET / POST | `/cron/daily` (and `/cron/pickups`: pickup reminders, unpaid cancellations, overdue flags; safe every few minutes) | `Authorization: Bearer <CRON_SECRET>` | reminders for tomorrow, stock warnings, instalment reminders, completes finished subscriptions, expires batches and sends expiry alerts, sweeps pickups, rebuilds customer tags |
 
 ### Vendor portal: `/vendor` 🏪
 
@@ -276,6 +276,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |
 | PATCH | `/orders/:id/status`, `/orders/:id/assign-rider` | own riders only |
+| GET | `/customers?activity=NEW\|DAILY\|ACTIVE\|OCCASIONAL\|SLIPPING\|LOST&vip=true&q=` | the shop's customers (online orders and counter bills with a phone), most recent first: `{ userId?, phone, name, activity, vip, firstAt, lastAt, days30, daysPrev30, spend90, visits90, payLater }`; `meta.counts` per activity (ADR 0006) |
 | PUT | `/customers/:id/cod-block` | `{ blocked, reason? }` (reason required to block): this customer pays by UPI first at this shop only. Only customers who ordered from the shop (else 404). Audited |
 | POST | `/customers/:id/report` | `{ reason, orderId? }` → 201: asks the admin to look at the customer; one open report per shop and customer (409) |
 | CRUD | `/riders`, `/riders/:id`; POST `/riders/:id/link` | own delivery partners |
@@ -284,7 +285,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST | `/counter-sales/returns` | `{ saleId, reason, refundMode: CASH\|UPI\|COINS\|EXCHANGE, lines: [{ saleItemId, quantity }] }` → 201 credit note `PREFIX/2026-27/CN-000001`. Within the shop's `counterReturnDays`; refunds are proportional to what the line was charged (the last units take what is left); stock goes back to the bill's batches; coins earned on what came back are taken back; COINS refunds to the customer's account |
 | GET | `/counter-sales/returns?saleId=`, `/counter-sales/returns/:id` | credit notes |
 | GET | `/pos/catalog?branchId=` | every listing of the branch for scanning: `{ listingId, productName, variantLabel, sku, codes[], unit, price, mrp, stock, gstRateBps, hsnCode, imageUrl }` |
-| GET | `/pos/customer?phone=&total=` | `{ phone, registered, name ("Rahul S."), coinBalance, redeemable, pendingCoins }` for coins at the counter |
+| GET | `/pos/customer?phone=&total=` | `{ phone, registered, name ("Rahul S."), coinBalance, redeemable, pendingCoins, tags }` for coins at the counter; `tags` `{ activity, vip, lastAt, visits90 }` at this shop, null on a first visit |
 | GET | `/pos/pickups?branchId=` | waiting pickup orders (no codes) with payment state; runs the shop's pickup reminders and cancellations first |
 | GET | `/pos/summary?from=&to=&branchId=` | the counter's numbers: `counter` (bills, sales, discounts, extras, GST, coins, `byPayment`), `returns`, `pickups`, `online`, `netSales`, `topItems` |
 | GET | `/pos/shifts?branchId=`, `/pos/shifts/current?branchId=&series=`, `/pos/shifts/:id` | shifts; an open one carries `live` takings (cash, UPI, coins, refunds, `expectedCash`) |
@@ -327,7 +328,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/audit?vendorId=&actorId=&entity=&from=&to=` | **super admin**: who did what |
 | GET / POST / DELETE | `/admins`, `/admins/:id`; POST `/admins/:id/restore` | **super admin**: admin accounts |
 | GET | `/health/deep` | live Redis ping: `{ cache: { driver, ok, latencyMs } }` |
-| GET | `/customers?risk=defaulter\|cod_off` | rows also carry `isDefaulter`, `codBlockedUntil`; detail adds `risk` (below) |
+| GET | `/customers?risk=defaulter\|cod_off&activity=` | rows also carry `isDefaulter`, `codBlockedUntil` and platform `tags { activity, vip, firstAt, lastAt, days30, spend90, visits90 }` (null if they never bought); `activity` filters by the platform tag; detail adds `risk` (below) and `tags` |
 | GET | `/customers/:id/risk` | `{ level: NONE\|WATCH\|COD_OFF\|DEFAULTER, strikes, refusals, windowDays, payLater, shopBlock, isDefaulter, defaulterReason }` (ADR 0006) |
 | PATCH | `/customers/:id/defaulter` | `{ isDefaulter, reason? }` (reason required to flag): prepaid only on every shop, the account still works. Audited |
 | DELETE | `/customers/:id/cod-block` | lifts the automatic pay-later pause early. Audited |

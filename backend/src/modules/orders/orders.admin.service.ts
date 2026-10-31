@@ -8,6 +8,7 @@ import { templates, type ShippingAddress } from "../../integrations/notify/templ
 import { getSettings } from "../settings/settings.service.js";
 import { ACTIVE_STATUSES, canTransitionFor, ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
 import { riskSummary } from "../customers/customer-risk.service.js";
+import { PLATFORM, tagsFor } from "../customers/customer-tags.service.js";
 import { transitionOrder } from "./order-transitions.js";
 import type { AdminOrderListQuery } from "./orders.schema.js";
 import type { Actor, OrderScope } from "./orders.types.js";
@@ -112,6 +113,8 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
     awaitingUpi,
     canMarkRefused: order.status === "OUT_FOR_DELIVERY" || order.status === "READY_FOR_PICKUP",
     customerRisk: await riskSummary(prisma, order.userId, order.vendorId),
+    /** Tags at this order's shop (the platform's for an order without one). */
+    customerTags: await tagsFor(prisma, order.vendorId ?? PLATFORM, order.userId),
     pickupCode: undefined,
     whatsappLinks,
   };

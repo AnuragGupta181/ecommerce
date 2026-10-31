@@ -6,6 +6,7 @@ import { changeCoins } from "../coins/coins.service.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
 import { notifyCodBlocked, refreshCodBlock } from "../customers/customer-risk.service.js";
+import { refreshCustomerStats } from "../customers/customer-tags.service.js";
 import { canTransitionFor } from "./order-status.js";
 import type { Actor, OrderWithItems, TransitionOptions } from "./orders.types.js";
 
@@ -248,5 +249,10 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
 
   inBackground(() => notifyOrderStatus(orderId, to, reason));
   if (codBlocked) notifyCodBlocked(updated.userId);
+  // A cancelled order is no longer a purchase.
+  if (to === "CANCELLED" && updated.vendorId) {
+    const vendorId = updated.vendorId;
+    inBackground(() => refreshCustomerStats(vendorId, { userId: updated.userId }));
+  }
   return updated;
 }

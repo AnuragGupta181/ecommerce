@@ -13,7 +13,7 @@ describe("daily cron", () => {
 
     const run = await prisma.cronRun.findUniqueOrThrow({ where: { job_runDate: { job: "daily", runDate: "2030-01-01" } } });
     expect(run.status).toBe("DONE");
-    expect(run.steps).toEqual(["reminders", "stockWarnings", "instalmentReminders", "completed", "expiredBatches", "expiryAlerts", "pickups"]);
+    expect(run.steps).toEqual(["reminders", "stockWarnings", "instalmentReminders", "completed", "expiredBatches", "expiryAlerts", "pickups", "customerStats"]);
     expect("skipped" in (await runDaily(at))).toBe(true);
   });
 

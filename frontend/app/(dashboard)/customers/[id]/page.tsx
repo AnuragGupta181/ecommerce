@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CustomerControls } from "@/components/customers/customer-controls";
 import { RiskBadge, riskLine } from "@/components/customers/customer-risk";
+import { TagBadges } from "@/components/customers/customer-tags";
 import { DefaulterControls } from "@/components/customers/defaulter-controls";
 import { Badge, OrderStatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -43,8 +44,9 @@ async function CustomerContent({ params }: { params: Promise<{ id: string }> }) 
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-[22px] font-bold">{customer.name}</h1>
-            <Badge tone={customer.isBlocked ? "danger" : "success"}>{customer.isBlocked ? "Blocked" : "Active"}</Badge>
+            {customer.isBlocked ? <Badge tone="danger">Blocked</Badge> : null}
             <RiskBadge risk={customer.risk} />
+            <TagBadges tags={customer.tags} />
           </div>
           <p className="text-ink-500">
             {customer.email} · {customer.phone ?? "no phone"}
