@@ -336,7 +336,7 @@ Build a whole phase, then test it; run the smoke test before every push.
 Multilingual, typo-tolerant search for the app search bar and the admin/vendor product search.
 
 - [x] 1. AI provider layer (`src/integrations/ai/`): providers declared by name in env, one OpenAI-compatible client, per-task fallback chains, comma-separated keys rotated round robin with shared key health in Redis, Zod-validated JSON output, boot-time config check; unit tests
-- [ ] 2. `ProductSearchProfile` schema + migration; tag prompt (en, hi, Hinglish, Bhojpuri/local, synonyms, misspellings); index on product save (status in the same transaction, `inBackground`), cron retry; `pnpm search:backfill [--force]`; optional `<NAME>_EXTRA_BODY` (e.g. `reasoning_effort: low`)
+- [x] 2. `ProductSearchProfile` schema + migration; tag prompt (en, hi, Hinglish, Bhojpuri/local, synonyms, misspellings); index on product save (status in the same transaction, `inBackground`), cron retry; `pnpm search:backfill [--force]`; `<NAME>_EXTRA_BODY` (e.g. `reasoning_effort: low`); daily cron part `searchTags` (15 per run)
 - [ ] 3. Typesense: Docker service for dev, client port + fake for tests, `products` collection behind an alias, sync on save and nightly re-import, search service with Postgres fallback
 - [ ] 4. Redis keys: indexing queue and lock, query embedding cache, suggestion id cache, trending and zero-result counters
 - [ ] 5. Customer API + app: `GET /products/suggest`, `GET /products?q=` ranked by Typesense, `GET /search/landing` (recently viewed, trending, popular categories, buy again, new arrivals); search screen empty state and typeahead

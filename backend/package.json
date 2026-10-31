@@ -20,7 +20,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "search:backfill": "tsx --env-file=.env scripts/search-backfill.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",

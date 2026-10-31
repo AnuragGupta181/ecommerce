@@ -9,6 +9,8 @@ export interface ProviderConfig {
   keys: string[];
   chatModel?: string;
   embedModel?: string;
+  /** Extra JSON merged into every chat request, e.g. `{"reasoning_effort":"low"}` for gpt-oss. */
+  extraBody: Record<string, unknown>;
 }
 
 export interface AiConfig {
@@ -25,11 +27,22 @@ const csv = (value: string | undefined) =>
     .map((part) => part.trim())
     .filter(Boolean);
 
+const extraBodySchema = z.record(z.string(), z.unknown());
+
+function parseExtraBody(name: string, raw: string | undefined): Record<string, unknown> {
+  if (!raw) return {};
+  try {
+    return extraBodySchema.parse(JSON.parse(raw));
+  } catch {
+    throw new Error(`${name.toUpperCase()}_EXTRA_BODY must be a JSON object`);
+  }
+}
+
 const providerName = z.string().regex(/^[a-z][a-z0-9_]*$/, "provider names are lowercase letters, digits and _");
 
 /**
  * Providers are declared by name, not hard-coded: `AI_PROVIDERS=groq,openrouter` reads
- * `GROQ_BASE_URL`, `GROQ_API_KEYS`, `GROQ_CHAT_MODEL`, `GROQ_EMBED_MODEL` and so on. Every one of
+ * `GROQ_BASE_URL`, `GROQ_API_KEYS`, `GROQ_CHAT_MODEL`, `GROQ_EMBED_MODEL`, `GROQ_EXTRA_BODY` and so on. Every one of
  * them speaks the OpenAI-compatible API, so adding a host (or moving to a self-hosted Gemma) is env only.
  */
 export function parseAiConfig(source: EnvSource): AiConfig {
@@ -46,6 +59,7 @@ export function parseAiConfig(source: EnvSource): AiConfig {
       keys: [...new Set(csv(source[`${prefix}_API_KEYS`]))],
       chatModel: source[`${prefix}_CHAT_MODEL`] || undefined,
       embedModel: source[`${prefix}_EMBED_MODEL`] || undefined,
+      extraBody: parseExtraBody(name, source[`${prefix}_EXTRA_BODY`]),
     });
   }
 

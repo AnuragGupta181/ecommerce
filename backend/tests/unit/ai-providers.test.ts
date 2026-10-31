@@ -67,6 +67,14 @@ describe("parseAiConfig", () => {
     expect(config.providers.get("llama")?.keys).toEqual([]);
   });
 
+  it("parses EXTRA_BODY and sends it with chat requests", async () => {
+    setAiConfig(parseAiConfig({ ...baseEnv, GROQ_EXTRA_BODY: '{"reasoning_effort":"low"}' }));
+    stubFetch([chat('{"tags":["a"]}')]);
+    await ask();
+    expect(calls[0]?.body).toMatchObject({ model: "llama", reasoning_effort: "low", response_format: { type: "json_object" } });
+    expect(() => parseAiConfig({ ...baseEnv, GROQ_EXTRA_BODY: "[1]" })).toThrow(/GROQ_EXTRA_BODY/);
+  });
+
   it("is off when nothing is configured", () => {
     expect(parseAiConfig({}).chains).toEqual({ tags: [], embed: [] });
   });

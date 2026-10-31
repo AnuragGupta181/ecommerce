@@ -1,0 +1,53 @@
+/**
+ * Tags every product that has no search tags yet (and retries failed ones).
+ *   pnpm search:backfill            PENDING + FAILED products
+ *   pnpm search:backfill --force    every product again (after a prompt or model change)
+ *   pnpm search:backfill --limit 50 stop after 50 products
+ * Safe to stop and rerun: progress is saved per product. Free-tier rate limits stop the run early;
+ * rerun later and it carries on.
+ */
+import { aiEnabled } from "../src/integrations/ai/ai-config.js";
+import { prisma } from "../src/infra/db/prisma.js";
+import { ensureSearchProfiles, tagBatch } from "../src/modules/search/search-profile.service.js";
+
+const args = process.argv.slice(2);
+const force = args.includes("--force");
+const limitArg = args.indexOf("--limit");
+const limit = limitArg >= 0 ? Number(args[limitArg + 1]) : Number.POSITIVE_INFINITY;
+if (!(limit > 0)) throw new Error("--limit needs a positive number");
+
+async function main() {
+  if (!aiEnabled("tags")) throw new Error("AI_TAG_CHAIN is empty; set the AI provider env first (see .env.example)");
+  const created = await ensureSearchProfiles();
+  if (created) console.log(`Added ${created} missing profiles`);
+
+  const totals = { tagged: 0, unchanged: 0, failed: 0 };
+  let afterId: string | undefined;
+  let done = 0;
+  while (done < limit) {
+    const batch = await tagBatch({ limit: Math.min(20, limit - done), concurrency: 3, force, afterId });
+    const seen = batch.tagged + batch.unchanged + batch.failed;
+    totals.tagged += batch.tagged;
+    totals.unchanged += batch.unchanged;
+    totals.failed += batch.failed;
+    done += seen;
+    afterId = batch.lastId;
+    console.log(`tagged ${totals.tagged}, unchanged ${totals.unchanged}, failed ${totals.failed}`);
+    if (batch.stopped) {
+      console.log(`Stopped: ${batch.stopped}`);
+      break;
+    }
+    if (seen === 0) break;
+    // Without --force the same failures come back first; stop rather than loop on them.
+    if (!force && batch.failed === seen) break;
+  }
+  const left = await prisma.productSearchProfile.groupBy({ by: ["status"], _count: true });
+  console.log("Profiles:", Object.fromEntries(left.map((row) => [row.status, row._count])));
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

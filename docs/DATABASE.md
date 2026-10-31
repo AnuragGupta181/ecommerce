@@ -23,7 +23,7 @@ User ─┬─< RefreshToken            Category ─< Category (2-level tree)
                  ├─< NotificationLog
                  ├─< Referral?
                  └── Rider?
-Settings (single row, id = 1)    Banner    SearchTerm
+Settings (single row, id = 1)    Banner    SearchTerm    Product ── ProductSearchProfile (1:1)
 
 Vendor ─┬─< User (VENDOR: OWNER / STAFF)
         ├─< Branch (shop) ─┬─< BranchVariantStock (listing: price, mrp, costPrice, stock) >── ProductVariant
@@ -83,6 +83,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `NotificationLog` | email/WhatsApp delivery log | `channel`, `recipientType`, `status` SENT\|FAILED\|SKIPPED, `error`. OTP bodies are redacted |
 | `Settings` | store config | fees, thresholds, coin rules, referral rules (`referralEnabled`, `referralReferrerCoins`, `referralRefereeCoins`), return window, payment toggles, admin contacts, `gstRatesBps[]` (allowed GST rates), `counterCoinMaxPerBill`, `counterCoinDailyEarnCap` |
 | `SearchTerm` | trending searches | `count` |
+| `ProductSearchProfile` | generated search tags, 1:1 with `Product`, cascades on delete ([ADR 0007](adr/0007-smart-search-typesense-ai.md)) | `tagsEn`, `tagsHi` (Devanagari), `tagsHinglish`, `tagsLocal` (Bhojpuri/village), `synonyms`, `misspellings` (lowercase, max 15 each); `lockedBuckets` (bucket names edited by hand, kept on regenerate); `status` PENDING\|READY\|FAILED, `attempts` (auto retry stops at 5), `lastError`; `sourceHash` (product fields the tags came from: a price change keeps READY, a name change goes PENDING); `provider`, `model`, `generatedAt` |
 | `Vendor` | a shop owner's business | `status` PENDING\|APPROVED\|REJECTED\|SUSPENDED, `commissionBps` (1000 = 10%), `subscriptionsEnabled`, `expiryAlertDays` (default 7: first warning before a batch expires), `gstScheme` REGULAR\|COMPOSITION\|UNREGISTERED, `billPrefix?`, `counterUpi?`, `counterReturnDays` (7), `ownerPinHash?` (bcrypt, never returned), `pinFailedCount`, `pinLockedUntil?`, `staffMaxDiscountBps` (1000), pickup policy (`pickupEnabled`, `pickupUnpaidReminderMins` 120, `pickupUnpaidCancelMins` 240, `pickupPaidReminderHours` 24, `pickupPaidHoldHours` 48), payout and ID-proof details |
 | `Branch` | a shop location | `vendorId`, `lat`/`lng`, `deliveryRadiusKm`, `deliveryRatePerKm`, `minDeliveryFee`, `freeDeliveryAbove`, `opensAt`/`closesAt` (IST "HH:MM"), `isOnline`, `offlineMessage` |
 | `BranchVariantStock` | a **listing**: one shop selling one variant | `price`, `mrp`, `costPrice` (private), `offerPrice?` / `offerMrp?` / `offerQty` (the first sellable batch's terms when they differ from the listing's, denormalised by `branch-stock`), `barcode?` (shop's own code, unique per branch), `stock`, `lowStockThreshold`, `isAvailable`; unique (`branchId`, `variantId`) |

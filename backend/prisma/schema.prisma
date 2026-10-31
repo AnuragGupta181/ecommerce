@@ -207,6 +207,7 @@ model Product {
   wishlistItems   WishlistItem[]
   orderItems      OrderItem[]
   createdByVendor Vendor?          @relation(fields: [createdByVendorId], references: [id], onDelete: SetNull)
+  searchProfile   ProductSearchProfile?
 
   @@index([categoryId, isActive])
   @@index([brandId])
@@ -308,6 +309,39 @@ model SearchTerm {
   updatedAt DateTime @updatedAt
 
   @@index([count])
+}
+
+enum SearchTagStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+/// Generated search tags per language (ADR 0007). Admin-edited buckets are listed in
+/// `lockedBuckets` and survive regeneration. The vector lives only in Typesense.
+model ProductSearchProfile {
+  productId     String          @id
+  tagsEn        String[]
+  tagsHi        String[]
+  tagsHinglish  String[]
+  tagsLocal     String[]
+  synonyms      String[]
+  misspellings  String[]
+  /// Bucket names (tagsEn, tagsHi, ...) an admin or vendor edited by hand.
+  lockedBuckets String[]
+  status        SearchTagStatus @default(PENDING)
+  attempts      Int             @default(0)
+  lastError     String?
+  /// Hash of the product fields the current tags were generated from; null until first success.
+  sourceHash    String?
+  provider      String?
+  model         String?
+  generatedAt   DateTime?
+  updatedAt     DateTime        @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
 }
 
 // ───────────────────────────── Shopping ─────────────────────────────

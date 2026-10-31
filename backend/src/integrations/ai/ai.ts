@@ -89,7 +89,7 @@ export async function generateJson<S extends z.ZodType>(
     const raw = await post(
       provider,
       "/chat/completions",
-      { model, messages, temperature: 0.2, response_format: { type: "json_object" } },
+      { temperature: 0.2, ...provider.extraBody, model, messages, response_format: { type: "json_object" } },
       options.timeoutMs ?? 45_000,
       attempts,
     );

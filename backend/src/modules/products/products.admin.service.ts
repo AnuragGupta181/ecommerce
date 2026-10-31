@@ -5,6 +5,7 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
+import { queueSearchTags, syncSearchProfile } from "../search/search-profile.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import type { AdminProductListQuery, ProductInput, ProductUpdate, VariantInput } from "./products.schema.js";
 
@@ -110,7 +111,7 @@ export async function createProduct(input: ProductInput, actorId: string, extend
   const slug = await uniqueSlug(input.slug ?? input.name, slugTaken());
   const { images, variants, ...fields } = input;
 
-  const id = await prisma.$transaction(async (tx) => {
+  const { id, tagsDue } = await prisma.$transaction(async (tx) => {
     await assertReferences(tx, fields.categoryId, fields.brandId, fields.gstRateBps);
     const product = await tx.product.create({
       data: {
@@ -124,8 +125,9 @@ export async function createProduct(input: ProductInput, actorId: string, extend
     }
     await recomputeProductSummary(tx, product.id);
     if (extend) await extend(tx, product.id);
-    return product.id;
+    return { id: product.id, tagsDue: await syncSearchProfile(tx, product.id) };
   });
+  if (tagsDue) queueSearchTags(id);
   return getProductAdmin(id);
 }
 
@@ -136,7 +138,7 @@ export async function updateProduct(id: string, input: ProductUpdate, actorId: s
   const { images, variants, slug: requestedSlug, ...fields } = input;
   const slug = requestedSlug ? await uniqueSlug(requestedSlug, slugTaken(id)) : undefined;
 
-  await prisma.$transaction(async (tx) => {
+  const tagsDue = await prisma.$transaction(async (tx) => {
     await assertReferences(tx, fields.categoryId, fields.brandId, fields.gstRateBps);
     await tx.product.update({ where: { id }, data: { ...fields, slug } });
 
@@ -148,7 +150,9 @@ export async function updateProduct(id: string, input: ProductUpdate, actorId: s
     }
     if (variants) await syncVariants(tx, id, variants, actorId);
     await recomputeProductSummary(tx, id);
+    return syncSearchProfile(tx, id);
   });
+  if (tagsDue) queueSearchTags(id);
   return getProductAdmin(id);
 }
 

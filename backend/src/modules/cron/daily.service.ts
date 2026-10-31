@@ -8,6 +8,7 @@ import { expiryAlertDue } from "../branch-stock/fefo.js";
 import { sweepPickups } from "../orders/pickup.service.js";
 import { rebuildAllCustomerStats } from "../customers/customer-tags.service.js";
 import { expireMemberships } from "../memberships/memberships.service.js";
+import { retrySearchTags } from "../search/search-profile.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { toDbDate } from "../subscriptions/subscription-dates.js";
 import { claimRun, failRun, finishRun, runStep } from "./cron-run.js";
@@ -36,6 +37,7 @@ export async function runDaily(now = new Date()) {
       pickups: await runStep(run, "pickups", () => sweepPickups(now)),
       memberships: await runStep(run, "memberships", () => expireMemberships(now)),
       customerStats: await runStep(run, "customerStats", () => rebuildAllCustomerStats(now)),
+      searchTags: await runStep(run, "searchTags", () => retrySearchTags()),
     };
     await finishRun(run, result);
     return result;
