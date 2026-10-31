@@ -326,7 +326,9 @@ Build a whole phase, then test it; run the smoke test before every push.
 
 - [x] 1. Pay-later risk: cancel cause on every cancel (customer, refused at the door, not collected, shop), fixed rules (30 days, 5-minute grace, watch at 2, prepaid only at 3 or one refusal, back after 60 clean days), `PREPAID_ONLY` at checkout, UPI-first deliveries (shop confirms before a rider), shop block and report, admin defaulter flag (prepaid only, not blocked), reports page, lift the pause early; portal risk badge and actions, app checkout and UPI card
 - [x] 2. Customer tags: per-shop and platform `CustomerStat` from orders and counter bills (counter phones merge into the account), fixed rules New / Daily / Active / Occasional / Slipping / Lost, VIP (top 10% spend over 90 days), refreshed after each sale and nightly; shown at the POS phone lookup, on orders, on a new vendor Customers page with counts and filters, and on admin customers (platform tags, filter). Member tag comes with memberships
-- [ ] 3. Shop memberships: plans, deposit and bonus ledger, counter and online payment part, refunds with the owner PIN, bonus expiry, app membership card
+- [x] 3a. Shop memberships at the counter: owner-made plans, sell or renew for cash or UPI (counted in the shift), deposit and bonus ledger, MEMBERSHIP payment part on counter bills (bonus first, at most 10% of a bill, no coins on the bonus), owner PIN refunds that forfeit the bonus, daily bonus expiry (`memberships` cron step), Member tag, vendor Memberships pages, admin read-only view
+- [ ] 3b. Memberships online: pay part of an online order from the shop's membership, refunds on cancel and return, app membership card
+- [ ] Later: counter returns of a bill paid from a membership refund to the membership
 - [ ] Later: auto-cancel unpaid UPI-first deliveries like pickups
 
 ## TODO

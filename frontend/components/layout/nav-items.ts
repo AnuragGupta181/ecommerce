@@ -1,4 +1,4 @@
-import { BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeIndianRupee, BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type Portal = "admin" | "vendor";
 export type NavItem = { href: string; label: string; icon: LucideIcon; superAdminOnly?: boolean };
@@ -31,6 +31,7 @@ const adminNav: NavGroup[] = [
       { href: "/riders", label: "Riders", icon: Truck },
       { href: "/customers", label: "Customers", icon: Users },
       { href: "/customer-reports", label: "Customer reports", icon: Flag },
+      { href: "/memberships", label: "Memberships", icon: BadgeIndianRupee },
     ],
   },
   {
@@ -77,6 +78,7 @@ const vendorNav: NavGroup[] = [
     label: "Customers",
     items: [
       { href: "/vendor/customers", label: "Customers", icon: Users },
+      { href: "/vendor/memberships", label: "Memberships", icon: BadgeIndianRupee },
       { href: "/vendor/messages", label: "Messages", icon: MessageSquare },
       { href: "/vendor/tickets", label: "Tickets", icon: LifeBuoy },
     ],

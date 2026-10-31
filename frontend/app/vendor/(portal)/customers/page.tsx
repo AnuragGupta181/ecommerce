@@ -96,6 +96,7 @@ async function CustomersTable({ searchParams }: { searchParams: Promise<SearchPa
                     <Td>
                       <span className="flex flex-wrap gap-1">
                         <TagBadges tags={customer} />
+                        {customer.member ? <Badge tone="brand">Member</Badge> : null}
                         {customer.payLater ? <Badge tone="danger">Prepaid only</Badge> : null}
                       </span>
                     </Td>

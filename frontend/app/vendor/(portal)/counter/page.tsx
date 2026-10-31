@@ -58,7 +58,7 @@ async function CounterContent({ searchParams }: { searchParams: Promise<SearchPa
       />
       <div className="grid gap-4 sm:grid-cols-4">
         <StatCard label={period.from === period.to ? (period.from === today ? "Counter sales today" : `Counter sales ${period.from}`) : "Counter sales"} value={formatINR(summary.netSales)} footnote={`${summary.counter.bills} bills · after ${formatINR(summary.returns.refunded)} returns`} />
-        <StatCard label="Cash · UPI" value={`${formatINR(paid.CASH ?? 0)} · ${formatINR(paid.UPI ?? 0)}`} footnote={paid.COINS ? `+ ${formatINR(paid.COINS)} coins (paid back in payout)` : undefined} />
+        <StatCard label="Cash · UPI" value={`${formatINR(paid.CASH ?? 0)} · ${formatINR(paid.UPI ?? 0)}`} footnote={[paid.COINS ? `+ ${formatINR(paid.COINS)} coins (paid back in payout)` : null, paid.MEMBERSHIP ? `+ ${formatINR(paid.MEMBERSHIP)} from memberships` : null].filter(Boolean).join(" · ") || undefined} />
         <StatCard label="Discounts given" value={formatINR(summary.counter.discounts)} footnote={summary.counter.gst ? `GST collected ${formatINR(summary.counter.gst - summary.returns.gst)}` : undefined} />
         <StatCard label="Online · pickups" value={`${formatINR(summary.online.value)} · ${formatINR(summary.pickups.value)}`} footnote={`${summary.online.count} delivered · ${summary.pickups.count} picked up`} />
       </div>

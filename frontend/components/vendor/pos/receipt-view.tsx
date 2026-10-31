@@ -1,5 +1,5 @@
 import { formatDateTime, formatINR, formatQuantity } from "@/lib/format";
-import type { CounterBill } from "@/lib/marketplace-types";
+import { PAYMENT_LABEL, type CounterBill } from "@/lib/marketplace-types";
 
 const title = { REGULAR: "TAX INVOICE", COMPOSITION: "BILL OF SUPPLY", UNREGISTERED: "BILL" } as const;
 
@@ -59,7 +59,7 @@ export function ReceiptView({ bill }: { bill: CounterBill }) {
         {bill.roundOff ? <Line label="Round off" value={`${bill.roundOff > 0 ? "" : "-"}${formatINR(Math.abs(bill.roundOff))}`} /> : null}
         <Line label="TOTAL" value={formatINR(bill.total)} strong />
         {bill.payments.map((part) => (
-          <Line key={part.id} label={part.mode === "UPI" ? "UPI" : part.mode === "CASH" ? "Cash" : part.mode === "COINS" ? "Coins" : "Other"} value={formatINR(part.amount)} />
+          <Line key={part.id} label={PAYMENT_LABEL[part.mode] ?? "Other"} value={formatINR(part.amount)} />
         ))}
         {bill.cashTendered != null ? <Line label="Cash given" value={formatINR(bill.cashTendered)} /> : null}
         {bill.changeDue ? <Line label="Change" value={formatINR(bill.changeDue)} /> : null}

@@ -309,7 +309,7 @@ export function priceCounterBill({ lines, extras = [], billDiscount, showGst }: 
   };
 }
 
-export type PaymentPart = { mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number };
+export type PaymentPart = { mode: "CASH" | "UPI" | "COINS" | "OTHER" | "MEMBERSHIP"; amount: number };
 
 /**
  * Checks a split payment against the bill: the parts must add up to the total exactly, and cash
@@ -351,4 +351,29 @@ export function counterCoinsRedeemable({ total, balance, maxPercent, maxPerBill 
 export function counterCoinsEarned({ paidInMoney, earnPer100, earnedToday, dailyCap }: { paidInMoney: number; earnPer100: number; earnedToday: number; dailyCap: number }): number {
   const earned = Math.floor(paidInMoney / (100 * PAISE_PER_COIN)) * earnPer100;
   return Math.max(0, Math.min(earned, dailyCap - earnedToday));
+}
+
+// ───────────────────────── shop memberships ─────────────────────────
+
+/** Most of a bill the membership bonus may pay, so a bonus is spread over many visits (ADR 0006). */
+export const MEMBERSHIP_BONUS_MAX_BPS = 1_000;
+
+export type MembershipBalance = { deposit: number; bonus: number };
+
+/** What a membership can pay on a bill of `total`: bonus up to its share of the bill, then deposit. */
+export function membershipAvailable(total: number, balance: MembershipBalance) {
+  const bonus = Math.min(balance.bonus, Math.floor((total * MEMBERSHIP_BONUS_MAX_BPS) / 10_000));
+  return { bonus, deposit: Math.min(balance.deposit, total - bonus), max: Math.min(total, bonus + balance.deposit) };
+}
+
+/**
+ * Splits `amount` paid from a membership into bonus and deposit. Bonus goes first because it
+ * expires; the deposit is the customer's own money and keeps.
+ */
+export function membershipSplit(amount: number, total: number, balance: MembershipBalance): { bonus: number; deposit: number } | { error: string } {
+  const available = membershipAvailable(total, balance);
+  if (amount <= 0) return { error: "Enter an amount to pay from the membership" };
+  if (amount > available.max) return { error: `The membership can pay at most ₹${available.max / 100} of this bill` };
+  const bonus = Math.min(amount, available.bonus);
+  return { bonus, deposit: amount - bonus };
 }

@@ -37,7 +37,7 @@ export const counterQuoteSchema = z.object(billLines);
 export const counterSaleSchema = z
   .object({
     ...billLines,
-    payments: z.array(z.object({ mode: z.enum(["CASH", "UPI", "COINS", "OTHER"]), amount: paise.min(1), reference: z.string().trim().max(60).optional() })).max(4).optional(),
+    payments: z.array(z.object({ mode: z.enum(["CASH", "UPI", "COINS", "OTHER", "MEMBERSHIP"]), amount: paise.min(1), reference: z.string().trim().max(60).optional() })).max(4).optional(),
     method: z.enum(["CASH", "UPI", "OTHER"]).default("CASH"),
     cashTendered: paise.optional(),
     customerName: z.string().trim().max(80).optional(),
@@ -59,7 +59,7 @@ export const counterSaleSchema = z
     message: "An offline bill needs its clientId, series, number and soldAt",
     path: ["number"],
   })
-  .refine((bill) => !bill.offline || !bill.payments?.some((part) => part.mode === "COINS"), { message: "Coins need the internet", path: ["payments"] })
+  .refine((bill) => !bill.offline || !bill.payments?.some((part) => part.mode === "COINS" || part.mode === "MEMBERSHIP"), { message: "Coins and memberships need the internet", path: ["payments"] })
   .refine((bill) => !bill.offline || bill.items.every((item) => item.price !== undefined), {
     message: "An offline bill sends the price it charged on every line",
     path: ["items"],

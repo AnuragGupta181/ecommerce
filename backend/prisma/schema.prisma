@@ -519,6 +519,102 @@ model VendorCodBlock {
   @@index([userId])
 }
 
+/// A shop's yearly membership: the customer deposits money and gets a bonus to spend there.
+/// See docs/adr/0006-customer-trust-and-membership.md.
+model MembershipPlan {
+  id           String       @id @default(cuid())
+  vendorId     String
+  name         String
+  /// Paise the customer pays in.
+  deposit      Int
+  /// Paise the shop adds on top; expires with the membership.
+  bonus        Int
+  durationDays Int          @default(365)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  vendor      Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+
+  @@index([vendorId, isActive])
+}
+
+enum MembershipStatus {
+  ACTIVE
+  /// Past its end: the bonus is gone, the deposit can still be spent or refunded.
+  EXPIRED
+  /// Refunded and closed.
+  CLOSED
+}
+
+/// One customer's membership at one shop. At most one that is not CLOSED per shop and phone.
+model Membership {
+  id             String           @id @default(cuid())
+  vendorId       String
+  planId         String
+  /// E.164; the customer's account is found by it.
+  phone          String
+  userId         String?
+  name           String?
+  status         MembershipStatus @default(ACTIVE)
+  startsAt       DateTime         @default(now())
+  endsAt         DateTime
+  /// Denormalised; changed only with a MembershipEntry in the same transaction.
+  depositBalance Int
+  bonusBalance   Int
+  createdById    String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  vendor  Vendor            @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  plan    MembershipPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  entries MembershipEntry[]
+
+  @@index([vendorId, phone])
+  @@index([vendorId, status])
+  @@index([phone])
+  @@index([status, endsAt])
+}
+
+enum MembershipEntryType {
+  /// Money paid in (sale or renewal), with the bonus that came with it.
+  JOIN
+  SPEND
+  /// Spent on a bill or order that was later cancelled, put back.
+  RETURN
+  REFUND
+  EXPIRE
+}
+
+model MembershipEntry {
+  id            String              @id @default(cuid())
+  membershipId  String
+  type          MembershipEntryType
+  /// Signed paise.
+  depositDelta  Int
+  bonusDelta    Int
+  depositAfter  Int
+  bonusAfter    Int
+  /// Money in or out at the counter (JOIN and REFUND), for the shift's cash.
+  mode          PaymentMode?
+  reference     String?
+  branchId      String?
+  series        String?
+  counterSaleId String?
+  orderId       String?
+  actorId       String?
+  note          String?
+  createdAt     DateTime            @default(now())
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId, createdAt])
+  @@index([branchId, createdAt])
+  @@index([counterSaleId])
+  @@index([orderId])
+}
+
 /// How often a customer buys, from fixed rules in modules/customers/customer-tags.ts (ADR 0006).
 enum CustomerActivity {
   NEW
@@ -1174,6 +1270,8 @@ model Vendor {
   extras        VendorExtra[]
   codBlocks       VendorCodBlock[]
   customerReports CustomerReport[]
+  membershipPlans MembershipPlan[]
+  memberships     Membership[]
 
   @@index([status])
 }
@@ -1635,6 +1733,8 @@ enum PaymentMode {
   UPI
   COINS
   OTHER
+  /// Paid from the customer's membership at this shop (deposit, and bonus up to a share of the bill).
+  MEMBERSHIP
 }
 
 enum CounterLineKind {

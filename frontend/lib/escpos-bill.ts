@@ -1,5 +1,5 @@
 import { COLUMNS, rs, type PaperWidth, type ReceiptLine } from "./escpos";
-import type { CounterBill } from "./marketplace-types";
+import { PAYMENT_LABEL, type CounterBill } from "./marketplace-types";
 
 const title = { REGULAR: "TAX INVOICE", COMPOSITION: "BILL OF SUPPLY", UNREGISTERED: "BILL" } as const;
 const qty = (quantity: number, unit: "PIECE" | "WEIGHT") => (unit === "WEIGHT" ? `${(quantity / 1000).toFixed(3)} kg` : String(quantity));
@@ -34,7 +34,7 @@ export function billLines(bill: CounterBill, width: PaperWidth): ReceiptLine[] {
   if (bill.gstScheme === "REGULAR") lines.push({ left: "CGST", right: rs(bill.cgst) }, { left: "SGST", right: rs(bill.sgst) });
   if (bill.roundOff) lines.push({ left: "Round off", right: `${bill.roundOff > 0 ? "" : "-"}${rs(Math.abs(bill.roundOff))}` });
   lines.push({ left: "TOTAL", right: rs(bill.total), bold: true, big: true });
-  for (const part of bill.payments) lines.push({ left: part.mode === "UPI" ? "UPI" : part.mode === "CASH" ? "Cash" : part.mode === "COINS" ? "Coins" : "Other", right: rs(part.amount) });
+  for (const part of bill.payments) lines.push({ left: PAYMENT_LABEL[part.mode] ?? "Other", right: rs(part.amount) });
   if (bill.changeDue) lines.push({ left: "Change", right: rs(bill.changeDue) });
   if (bill.coinsEarned) lines.push({ left: `+${bill.coinsEarned} Haat coins`, center: true });
   lines.push({ left: "Thank you! Visit again.", center: true });

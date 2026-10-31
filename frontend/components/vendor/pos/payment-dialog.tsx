@@ -12,7 +12,7 @@ import { formatINR, paiseToRupees, rupeesToPaise } from "@/lib/format";
 import { upiLink } from "@/lib/pos-bag";
 
 export type PaymentChoice = {
-  payments: { mode: "CASH" | "UPI" | "COINS"; amount: number }[];
+  payments: { mode: "CASH" | "UPI" | "COINS" | "MEMBERSHIP"; amount: number }[];
   cashTendered?: number;
   customerName: string;
   customerPhone: string;
@@ -65,12 +65,15 @@ export function PaymentDialog({
   const [phone, setPhone] = useState(customer.phone);
   const [account, setAccount] = useState<PosCustomer | null>(null);
   const [coins, setCoins] = useState("");
+  const [member, setMember] = useState("");
   const [looking, setLooking] = useState(false);
 
-  // Coins pay first (whole rupees); cash and UPI cover what is left.
+  // Coins pay first (whole rupees), then the shop membership; cash and UPI cover what is left.
   const coinsUsed = account?.registered ? Math.min(Number(coins) || 0, account.redeemable) : 0;
   const coinPaise = coinsUsed * 100;
-  const due = total - coinPaise;
+  const memberMax = account?.membership ? Math.min(account.membership.available, total - coinPaise) : 0;
+  const memberPaise = Math.min(rupeesToPaise(member || "0"), memberMax);
+  const due = total - coinPaise - memberPaise;
 
   async function lookUp() {
     if (phone.replace(/\D/g, "").length < 10) return;
@@ -80,6 +83,7 @@ export function PaymentDialog({
     if (!result.ok) return;
     setAccount(result.data);
     setCoins(result.data.registered && result.data.redeemable > 0 ? String(result.data.redeemable) : "");
+    setMember("");
     if (result.data.name && !name) setName(result.data.name);
   }
 
@@ -92,6 +96,7 @@ export function PaymentDialog({
   function pay() {
     const payments = [
       ...(coinPaise > 0 ? [{ mode: "COINS" as const, amount: coinPaise }] : []),
+      ...(memberPaise > 0 ? [{ mode: "MEMBERSHIP" as const, amount: memberPaise }] : []),
       ...(upiAmount > 0 ? [{ mode: "UPI" as const, amount: upiAmount }] : []),
       ...(cashAmount > 0 ? [{ mode: "CASH" as const, amount: cashAmount }] : []),
     ];
@@ -104,7 +109,7 @@ export function PaymentDialog({
     <Modal
       open={open}
       onClose={onClose}
-      title={`Take payment · ${formatINR(total)}${coinsUsed ? ` (${formatINR(due)} after coins)` : ""}`}
+      title={`Take payment · ${formatINR(total)}${due < total ? ` (${formatINR(due)} to pay)` : ""}`}
       wide
       footer={
         <>
@@ -173,11 +178,28 @@ export function PaymentDialog({
                 />
                 {offline ? null : (
                   <Button variant="outline" pending={looking} onClick={() => void lookUp()}>
-                    Coins
+                    Look up
                   </Button>
                 )}
               </span>
             </Field>
+            {account?.membership ? (
+              <div className="flex flex-col gap-2 rounded-control border border-line bg-canvas p-3">
+                <p>
+                  Member: <span className="font-semibold">{account.membership.planName}</span>
+                  {account.membership.status === "EXPIRED" ? " (ended, deposit left)" : ""}. Deposit {formatINR(account.membership.depositBalance)}
+                  {account.membership.bonusBalance ? `, bonus ${formatINR(account.membership.bonusBalance)}` : ""}.
+                </p>
+                <Field label="Pay from membership (₹)" htmlFor="pay-member" hint={`Up to ${formatINR(memberMax)} on this bill; bonus pays at most 10%`}>
+                  <span className="flex gap-2">
+                    <Input id="pay-member" inputMode="decimal" value={member} onChange={(event) => setMember(event.target.value)} />
+                    <Button variant="outline" disabled={memberMax === 0} onClick={() => setMember(paiseToRupees(memberMax))}>
+                      Use {formatINR(memberMax)}
+                    </Button>
+                  </span>
+                </Field>
+              </div>
+            ) : null}
             {account ? (
               account.registered ? (
                 <div className="flex flex-col gap-2 rounded-control border border-brand-200 bg-brand-50 p-3">

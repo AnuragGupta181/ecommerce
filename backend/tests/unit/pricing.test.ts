@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchTerms, billLines, calculatePricing, currentOffer, priceTiers, takeTiers, withinMrp } from "../../src/modules/pricing/pricing.js";
+import { batchTerms, billLines, calculatePricing, currentOffer, membershipAvailable, membershipSplit, priceTiers, takeTiers, withinMrp } from "../../src/modules/pricing/pricing.js";
 import type { PricingCoupon, PricingSettings } from "../../src/modules/pricing/pricing.types.js";
 
 const settings: PricingSettings = {
@@ -188,3 +188,23 @@ describe("batch pricing", () => {
   });
 });
 
+
+describe("shop memberships", () => {
+  const balance = { deposit: 50_000, bonus: 10_000 };
+
+  it("lets the bonus pay at most 10% of a bill, then the deposit", () => {
+    expect(membershipAvailable(30_000, balance)).toEqual({ bonus: 3_000, deposit: 27_000, max: 30_000 });
+    expect(membershipAvailable(200_000, balance)).toEqual({ bonus: 10_000, deposit: 50_000, max: 60_000 });
+    expect(membershipAvailable(30_000, { deposit: 0, bonus: 10_000 })).toEqual({ bonus: 3_000, deposit: 0, max: 3_000 });
+  });
+
+  it("spends the bonus first because it expires", () => {
+    expect(membershipSplit(30_000, 30_000, balance)).toEqual({ bonus: 3_000, deposit: 27_000 });
+    expect(membershipSplit(2_000, 30_000, balance)).toEqual({ bonus: 2_000, deposit: 0 });
+  });
+
+  it("refuses more than the membership can pay on this bill", () => {
+    expect(membershipSplit(4_000, 30_000, { deposit: 0, bonus: 10_000 })).toEqual({ error: "The membership can pay at most ₹30 of this bill" });
+    expect(membershipSplit(0, 30_000, balance)).toHaveProperty("error");
+  });
+});

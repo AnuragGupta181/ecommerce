@@ -292,8 +292,42 @@ export type ShopCustomer = CustomerTags & {
   phone: string | null;
   name: string | null;
   daysPrev30: number;
+  /** Holds an open membership at the shop. */
+  member: boolean;
   payLater: CustomerRisk["payLater"];
 };
+
+export type MembershipPlan = { id: string; name: string; deposit: number; bonus: number; durationDays: number; isActive: boolean };
+
+export type MembershipEntry = {
+  id: string;
+  type: "JOIN" | "SPEND" | "RETURN" | "REFUND" | "EXPIRE";
+  depositDelta: number;
+  bonusDelta: number;
+  depositAfter: number;
+  bonusAfter: number;
+  mode: string | null;
+  reference: string | null;
+  note: string | null;
+  createdAt: string;
+};
+
+/** A customer's membership at the shop (ADR 0006): the deposit is theirs, the bonus is the shop's. */
+export type Membership = {
+  id: string;
+  phone: string;
+  name: string | null;
+  status: "ACTIVE" | "EXPIRED" | "CLOSED";
+  startsAt: string;
+  endsAt: string;
+  depositBalance: number;
+  bonusBalance: number;
+  plan: { name: string } & Partial<MembershipPlan>;
+  vendor?: { id: string; shopName: string };
+  entries?: MembershipEntry[];
+};
+
+export type MembershipsMeta = { held: { members: number; deposits: number; bonuses: number } };
 
 /** Pay-later risk (backend customer-risk.service riskSummary). */
 export type CustomerRisk = {

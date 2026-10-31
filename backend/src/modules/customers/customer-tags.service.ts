@@ -4,6 +4,7 @@ import { toE164 } from "../../shared/utils/phone.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { activityOf, TAG_RULES, vipThreshold, visitStats, type Purchase } from "./customer-tags.js";
 import { payLaterBlock } from "./customer-risk.js";
+import { memberPhones } from "../memberships/memberships.service.js";
 import type { ShopCustomerQuery } from "./customers.schema.js";
 
 /**
@@ -173,9 +174,10 @@ export async function listShopCustomers(vendorId: string, query: ShopCustomerQue
     prisma.customerStat.groupBy({ by: ["activity"], where: { scope: vendorId }, _count: true }),
   ]);
   const userIds = rows.flatMap((row) => (row.userId ? [row.userId] : []));
-  const [users, blocks] = await Promise.all([
+  const [users, blocks, members] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, isDefaulter: true, codBlockedUntil: true } }),
     prisma.vendorCodBlock.findMany({ where: { vendorId, userId: { in: userIds } }, select: { userId: true } }),
+    memberPhones(vendorId, rows.flatMap((row) => (row.phone ? [row.phone] : []))),
   ]);
   const userOf = new Map(users.map((user) => [user.id, user]));
   const blocked = new Set(blocks.map((block) => block.userId));
@@ -184,6 +186,7 @@ export async function listShopCustomers(vendorId: string, query: ShopCustomerQue
       const user = row.userId ? userOf.get(row.userId) : undefined;
       return {
         ...row,
+        member: !!row.phone && members.has(row.phone),
         payLater: user ? payLaterBlock({ isDefaulter: user.isDefaulter, codBlockedUntil: user.codBlockedUntil, shopBlocked: blocked.has(user.id) }) : null,
       };
     }),

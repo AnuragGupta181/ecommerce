@@ -23,7 +23,7 @@ export type SaveBillInput = CounterBillInput & {
   offline?: boolean;
   number?: string;
   soldAt?: string;
-  payments: { mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference?: string }[];
+  payments: { mode: "CASH" | "UPI" | "COINS" | "OTHER" | "MEMBERSHIP"; amount: number; reference?: string }[];
   cashTendered?: number;
   customerName?: string;
   customerPhone?: string;
@@ -87,6 +87,8 @@ export type PosCustomer = {
   pendingCoins: number;
   /** How they buy at this shop; null on a first visit. */
   tags: Pick<CustomerTags, "activity" | "vip" | "lastAt" | "visits90"> | null;
+  /** The shop's membership on this phone; `available` is what this bill can take from it. */
+  membership: { id: string; planName: string; status: "ACTIVE" | "EXPIRED"; endsAt: string; depositBalance: number; bonusBalance: number; available: number } | null;
 };
 
 export async function findCustomer(phone: string, total: number) {

@@ -41,12 +41,16 @@ export async function openShift(vendorId: string, input: ShiftOpenInput, actor: 
 async function takings(vendorId: string, shift: { branchId: string; series: string | null; openedAt: Date; openingCash: number }, until: Date) {
   const window = { gte: shift.openedAt, lte: until };
   const saleWhere: Prisma.CounterSaleWhereInput = { vendorId, branchId: shift.branchId, createdAt: window, ...(shift.series ? { series: shift.series } : {}) };
-  const [payments, refunds, pickups, bills, returns] = await Promise.all([
+  const [payments, refunds, pickups, bills, returns, memberships] = await Promise.all([
     prisma.counterSalePayment.findMany({ where: { sale: saleWhere }, select: { mode: true, amount: true } }),
     prisma.counterReturn.findMany({ where: { vendorId, branchId: shift.branchId, createdAt: window }, select: { refundMode: true, refundTotal: true } }),
     prisma.order.findMany({ where: { vendorId, branchId: shift.branchId, fulfilment: "PICKUP", status: "DELIVERED", deliveredAt: window, paymentMethod: "PAY_AT_SHOP" }, select: { payable: true, paymentReference: true } }),
     prisma.counterSale.count({ where: saleWhere }),
     prisma.counterReturn.count({ where: { vendorId, branchId: shift.branchId, createdAt: window } }),
+    prisma.membershipEntry.findMany({
+      where: { membership: { vendorId }, branchId: shift.branchId, createdAt: window, type: { in: ["JOIN", "REFUND"] }, mode: { in: ["CASH", "UPI"] }, ...(shift.series ? { series: shift.series } : {}) },
+      select: { mode: true, depositDelta: true },
+    }),
   ]);
   const expected = shiftExpected({
     openingCash: shift.openingCash,
@@ -54,6 +58,7 @@ async function takings(vendorId: string, shift: { branchId: string; series: stri
     refunds: refunds.map((row) => ({ mode: row.refundMode, amount: row.refundTotal })),
     // Hand-over notes start with how the customer paid.
     pickups: pickups.map((row) => ({ mode: row.paymentReference?.startsWith("UPI") ? "UPI" : "CASH", amount: row.payable })),
+    memberships: memberships.map((row) => ({ mode: row.mode === "UPI" ? "UPI" : "CASH", amount: row.depositDelta })),
   });
   return { ...expected, bills, returns, pickups: pickups.length };
 }

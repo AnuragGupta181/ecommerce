@@ -2,6 +2,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { createInAppNotification, inBackground, sendWhatsAppText } from "../../integrations/notify/index.js";
 import { refreshCustomerStats, tagsFor } from "../customers/customer-tags.service.js";
+import { openMembership, spendMembershipAtCounter, summaryOf } from "../memberships/memberships.service.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange, lockListings, sellableTiers } from "../branch-stock/branch-stock.service.js";
@@ -165,7 +166,7 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
           customerUserId: customer?.role === "CUSTOMER" ? customer.id : null,
           coinsUsed,
           total: bill.total,
-          method: settled.primary === "COINS" ? "OTHER" : settled.primary,
+          method: settled.primary === "COINS" || settled.primary === "MEMBERSHIP" ? "OTHER" : settled.primary,
           clientId: input.clientId,
           series: input.series,
           offline: input.offline,
@@ -255,7 +256,13 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
       if (coinsUsed > 0) {
         await changeCoins(tx, { userId: customer!.id, amount: -coinsUsed, type: "REDEEM", counterSaleId: created.id, note: `Used at the counter, bill ${number}` });
       }
-      const coinsEarned = phone ? await creditCounterCoins(tx, { vendorId, saleId: created.id, number, phone, customer, actorId: actor.id, paidInMoney: bill.total - coinPaise, settings }) : 0;
+      // Membership: the customer's deposit, and the shop's bonus up to a share of the bill.
+      const memberPaise = payments.filter((part) => part.mode === "MEMBERSHIP").reduce((sum, part) => sum + part.amount, 0);
+      const member = memberPaise > 0
+        ? await spendMembershipAtCounter(tx, { vendorId, phone, amount: memberPaise, total: bill.total, saleId: created.id, number, branchId: input.branchId, series: input.series, actorId: actor.id })
+        : null;
+      // The bonus is the shop's own money, so it earns no coins; the deposit was paid in money.
+      const coinsEarned = phone ? await creditCounterCoins(tx, { vendorId, saleId: created.id, number, phone, customer, actorId: actor.id, paidInMoney: bill.total - coinPaise - (member?.bonus ?? 0), settings }) : 0;
       if (coinsEarned > 0) await tx.counterSale.update({ where: { id: created.id }, data: { coinsEarned } });
       if (phone && (coinsUsed > 0 || coinsEarned > 0)) coinAlert = { phone, userId: customer?.role === "CUSTOMER" ? customer.id : null, coinsUsed, coinsEarned, number, registered: customer?.role === "CUSTOMER" };
 
@@ -264,7 +271,7 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
         entity: "counter_sale",
         entityId: created.id,
         vendorId,
-        data: { number, total: bill.total, lineDiscount: bill.lineDiscount, billDiscount: bill.billDiscount, payments, coinsUsed, customerPhone: phone, approvedBy: overLimit ? (approval?.approvedBy ?? "OFFLINE") : null },
+        data: { number, total: bill.total, lineDiscount: bill.lineDiscount, billDiscount: bill.billDiscount, payments, coinsUsed, membership: member ? { bonus: member.bonus, deposit: member.deposit } : null, customerPhone: phone, approvedBy: overLimit ? (approval?.approvedBy ?? "OFFLINE") : null },
       });
       return created.id;
     });
@@ -327,7 +334,7 @@ export async function posCustomer(vendorId: string, rawPhone: string, total: num
     getSettings(),
   ]);
   const registered = !!customer && customer.role === "CUSTOMER" && !customer.isBlocked;
-  const tags = await tagsFor(prisma, vendorId, customer?.role === "CUSTOMER" ? customer.id : phone);
+  const [tags, membership] = await Promise.all([tagsFor(prisma, vendorId, customer?.role === "CUSTOMER" ? customer.id : phone), openMembership(prisma, vendorId, phone)]);
   const [first = "", last = ""] = (customer?.name ?? "").trim().split(/\s+/);
   return {
     phone,
@@ -339,6 +346,8 @@ export async function posCustomer(vendorId: string, rawPhone: string, total: num
     pendingCoins: pending._sum.amount ?? 0,
     /** How this customer buys at this shop; null for someone who never bought here. */
     tags: tags ? { activity: tags.activity, vip: tags.vip, lastAt: tags.lastAt, visits90: tags.visits90 } : null,
+    /** The shop's membership on this phone (works without an app account). */
+    membership: membership ? summaryOf(membership, total) : null,
   };
 }
 

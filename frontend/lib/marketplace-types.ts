@@ -8,6 +8,9 @@ export const PLATFORM_SHOP_SLUG = "haat";
 export type VendorStatus = "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
 export type PayMethod = "CASH" | "UPI" | "OTHER";
 
+/** How each part of a counter bill was paid, as printed on the receipt. */
+export const PAYMENT_LABEL: Record<"CASH" | "UPI" | "COINS" | "OTHER" | "MEMBERSHIP", string> = { CASH: "Cash", UPI: "UPI", COINS: "Coins", OTHER: "Other", MEMBERSHIP: "Membership" };
+
 export type Vendor = {
   id: string;
   slug: string;
@@ -230,7 +233,7 @@ export type CounterSaleRow = {
 
 /** The counter's numbers for a period (backend posSummary). */
 export type PosSummary = {
-  counter: { bills: number; sales: number; itemsGross: number; discounts: number; extras: number; gst: number; coinsUsed: number; coinsEarned: number; byPayment: Partial<Record<"CASH" | "UPI" | "COINS" | "OTHER", number>> };
+  counter: { bills: number; sales: number; itemsGross: number; discounts: number; extras: number; gst: number; coinsUsed: number; coinsEarned: number; byPayment: Partial<Record<"CASH" | "UPI" | "COINS" | "OTHER" | "MEMBERSHIP", number>> };
   returns: { count: number; refunded: number; gst: number };
   pickups: { count: number; value: number };
   online: { count: number; value: number };
@@ -655,7 +658,7 @@ export type CounterBill = {
   coinsUsed: number;
   coinsEarned: number;
   items: CounterBillItem[];
-  payments: { id: string; mode: "CASH" | "UPI" | "COINS" | "OTHER"; amount: number; reference: string | null }[];
+  payments: { id: string; mode: "CASH" | "UPI" | "COINS" | "OTHER" | "MEMBERSHIP"; amount: number; reference: string | null }[];
   vendor: { shopName: string; address: string; phone: string; gstin: string | null; gstScheme: GstScheme };
   branch: { name: string; address: string; city: string; pincode: string } | null;
   returnedTotal?: number;
