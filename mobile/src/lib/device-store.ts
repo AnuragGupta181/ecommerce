@@ -19,6 +19,11 @@ async function readList(key: string): Promise<string[]> {
   }
 }
 
+async function removeItem(key: string, value: string) {
+  const list = await readList(key);
+  await AsyncStorage.setItem(key, JSON.stringify(list.filter((item) => item !== value)));
+}
+
 async function pushUnique(key: string, value: string) {
   const list = await readList(key);
   await AsyncStorage.setItem(key, JSON.stringify([value, ...list.filter((item) => item !== value)].slice(0, MAX_RECENT)));
@@ -29,6 +34,7 @@ export const deviceStore = {
   setOnboarded: () => AsyncStorage.setItem(KEYS.onboarded, "1"),
   recentSearches: () => readList(KEYS.recentSearches),
   addRecentSearch: (term: string) => pushUnique(KEYS.recentSearches, term.trim()),
+  removeRecentSearch: (term: string) => removeItem(KEYS.recentSearches, term),
   clearRecentSearches: () => AsyncStorage.removeItem(KEYS.recentSearches),
   recentlyViewed: () => readList(KEYS.recentlyViewed),
   addRecentlyViewed: (productId: string) => pushUnique(KEYS.recentlyViewed, productId),

@@ -132,9 +132,20 @@ export type ProductDetail = {
 export type ReviewItem = { id: string; rating: number; title: string | null; comment: string | null; createdAt: string; userName: string };
 
 export type Suggestions = {
-  products: { id: string; slug: string; name: string; imageUrl: string | null }[];
+  /** Prices are paise from the shops near the shopper, like a product card. */
+  products: { id: string; slug: string; name: string; imageUrl: string | null; price: number; mrp: number; inStock: boolean }[];
   categories: { id: string; name: string; slug: string }[];
   brands: { id: string; name: string; slug: string }[];
+};
+
+/** What the search screen shows before anything is typed (GET /search/landing). */
+export type SearchLanding = {
+  recentlyViewed: ProductCard[];
+  trending: string[];
+  popularCategories: { id: string; name: string; slug: string; imageUrl: string | null }[];
+  /** Empty for guests. */
+  buyAgain: ProductCard[];
+  newArrivals: ProductCard[];
 };
 
 export type Facets = { brands: { slug: string; name: string; count: number }[]; price: { min: number; max: number } };

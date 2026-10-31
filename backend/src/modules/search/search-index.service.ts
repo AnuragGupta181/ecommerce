@@ -9,6 +9,7 @@ import { inBackground } from "../../integrations/notify/index.js";
 import { requireSearchIndex, searchIndexEnabled, trySearchIndex } from "../../integrations/search/search-index.js";
 import type { ProductDoc } from "../../integrations/search/search-index.port.js";
 import { AppError } from "../../shared/errors/app-error.js";
+import { romanVariants } from "./roman-variants.js";
 import { sha256 } from "../../shared/utils/crypto.js";
 
 /** How many ranked ids a search asks for; Postgres then filters (location, stock) and pages them. */
@@ -61,7 +62,8 @@ function toDoc(row: DocRow): Omit<ProductDoc, "embedding"> {
     categoryIds: [row.category.parentId, row.categoryId].filter((id): id is string => !!id),
     tagsEn: profile?.tagsEn ?? [],
     tagsHi: profile?.tagsHi ?? [],
-    tagsHinglish: profile?.tagsHinglish ?? [],
+    // A spelling variant ranks like the tag it came from, above real misspellings.
+    tagsHinglish: [...new Set([...(profile?.tagsHinglish ?? []), ...romanVariants([...(profile?.tagsHinglish ?? []), ...(profile?.tagsLocal ?? [])])])],
     tagsLocal: profile?.tagsLocal ?? [],
     synonyms: profile?.synonyms ?? [],
     misspellings: profile?.misspellings ?? [],

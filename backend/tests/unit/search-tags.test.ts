@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tagPrompt } from "../../src/modules/search/search-tags.prompt.js";
+import { romanVariants } from "../../src/modules/search/roman-variants.js";
 import { cleanTags, generatedTagsSchema, MAX_TAGS_PER_BUCKET } from "../../src/modules/search/search-tags.schema.js";
 
 describe("cleanTags", () => {
@@ -64,5 +65,11 @@ describe("tag clean-up of real model habits", () => {
     expect(tags.tagsHi).toEqual(["सरसों का तेल"]);
     expect(tags.synonyms).toEqual(["kachi ghani oil"]);
     expect(tags.misspellings).toEqual(["musterd oil"]);
+  });
+});
+
+describe("romanVariants", () => {
+  it("adds the short-vowel spelling of Hinglish tags and skips Devanagari", () => {
+    expect(romanVariants(["doodh", "safed cheeni", "gehu ka aata", "dal", "दूध", "kawaab"])).toEqual(["dudh", "safed chini", "gehu ka ata", "kavab"]);
   });
 });

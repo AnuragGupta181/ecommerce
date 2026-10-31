@@ -1,7 +1,10 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
+import { cached } from "../../infra/cache/cached.js";
+import { cacheKeys } from "../../infra/cache/cache-keys.js";
 import { prisma } from "../../infra/db/prisma.js";
+import { sha256 } from "../../shared/utils/crypto.js";
 import { categoryWithDescendantIds } from "../categories/categories.service.js";
 import { listPublicCoupons } from "../coupons/coupons.service.js";
 import { wishlistedIds } from "../wishlist/wishlist.service.js";
@@ -215,20 +218,37 @@ export async function getSimilarProducts(slug: string, userId?: string, point: P
   return toProductCards(rows, wishlisted, point);
 }
 
-export async function getSuggestions(q: string) {
-  const contains = { contains: q, mode: "insensitive" as const };
-  const [products, categories, brands] = await Promise.all([
-    prisma.product.findMany({
-      where: { isActive: true, name: contains },
-      orderBy: { soldCount: "desc" },
-      take: 6,
-      select: { id: true, slug: true, name: true, images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } },
-    }),
-    prisma.category.findMany({ where: { isActive: true, name: contains }, take: 3, select: { id: true, name: true, slug: true } }),
-    prisma.brand.findMany({ where: { isActive: true, name: contains }, take: 3, select: { id: true, name: true, slug: true } }),
-  ]);
+const SUGGESTED_PRODUCTS = 6;
+
+/**
+ * Which products, categories and brands match a half-typed query. Cached per query until the index
+ * or catalog changes; ids only, so prices are always live. Keyword + typo search, never an AI call.
+ */
+function suggestionIds(q: string) {
+  const key = q.trim().toLowerCase();
+  return cached(cacheKeys.data("suggest", sha256(key).slice(0, 24)), { ttlSeconds: 300, l1Seconds: 30, versions: ["search", "catalog"] }, async () => {
+    const contains = { contains: key, mode: "insensitive" as const };
+    // More ids than shown: some are not sold near the shopper and drop out below.
+    const [ranked, categories, brands] = await Promise.all([
+      searchProductIds(key, { limit: SUGGESTED_PRODUCTS * 3 }),
+      prisma.category.findMany({ where: { isActive: true, name: contains }, take: 3, select: { id: true, name: true, slug: true } }),
+      prisma.brand.findMany({ where: { isActive: true, name: contains }, take: 3, select: { id: true, name: true, slug: true } }),
+    ]);
+    const productIds = ranked?.length
+      ? ranked
+      : (await prisma.product.findMany({ where: { isActive: true, ...sellable, name: contains }, orderBy: { soldCount: "desc" }, take: SUGGESTED_PRODUCTS, select: { id: true } })).map((row) => row.id);
+    return { productIds, categories, brands };
+  });
+}
+
+export async function getSuggestions(q: string, point: Point | null = null) {
+  const { productIds, categories, brands } = await suggestionIds(q);
+  const rows = await prisma.product.findMany({ where: { id: { in: productIds }, isActive: true, ...sellable }, select: productCardSelect });
+  const position = new Map(productIds.map((id, i) => [id, i]));
+  rows.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+  const cards = await toProductCards(rows.slice(0, SUGGESTED_PRODUCTS), new Set(), point);
   return {
-    products: products.map(({ images, ...product }) => ({ ...product, imageUrl: images[0]?.url ?? null })),
+    products: cards.map((card) => ({ id: card.id, slug: card.slug, name: card.name, imageUrl: card.imageUrl, price: card.price, mrp: card.mrp, inStock: card.inStock })),
     categories,
     brands,
   };

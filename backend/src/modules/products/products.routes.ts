@@ -30,7 +30,7 @@ productsRouter.get("/facets", async (req: Request, res: Response) => {
 
 productsRouter.get("/suggestions", searchLimiter, async (req: Request, res: Response) => {
   const { q } = suggestionsQuery.parse(req.query);
-  res.json(ok(await service.getSuggestions(q)));
+  res.json(ok(await service.getSuggestions(q, requestPoint(req))));
 });
 
 productsRouter.get("/trending-searches", async (_req: Request, res: Response) => {

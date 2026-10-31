@@ -76,8 +76,9 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/brands` | 🌐 | active brands |
 | GET | `/products` | 🌐 | see listing query below |
 | GET | `/products/facets` | 🌐 | `{ brands: [{ slug, name, count }], price: { min, max } }` for the same query |
-| GET | `/products/suggestions?q=` | 🌐 | `{ products, categories, brands }` (typeahead) |
-| GET | `/products/trending-searches` | 🌐 | `string[]` |
+| GET | `/products/suggestions?q=` | 🌐 | `{ products: [{ id, slug, name, imageUrl, price, mrp, inStock }], categories, brands }` (typeahead). Products come from the search index (typos, Hindi, Hinglish, local names), only items sold by an approved shop, priced for `X-Location`; never an AI call. Ids are cached 5 min per query until the index changes |
+| GET | `/products/trending-searches` | 🌐 | `string[]`: most searched in the last 7 days (Redis), all-time `SearchTerm` when Redis is empty |
+| GET | `/search/landing?viewed=` | 🌐 | search screen before typing: `{ recentlyViewed, trending, popularCategories: [{ id, name, slug, imageUrl }], buyAgain, newArrivals }`. `viewed`: up to 10 product ids from the device, newest first, returned in that order. `buyAgain` (delivered orders, latest first) is empty for guests; `newArrivals` follows the home rail rule. Cards are priced for `X-Location` |
 | GET | `/products/:slug` | 🌐 | detail: images, variants, rating breakdown, top reviews, offers, `isWishlisted` |
 | GET | `/products/:slug/similar` | 🌐 | product cards |
 | GET | `/banners?placement=` | 🌐 | live banners |
@@ -88,7 +89,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 
 | Param | Example | Meaning |
 |---|---|---|
-| `q` | `shoes` | name / tag / brand / category search |
+| `q` | `aata` | ranked by the search index (ADR 0007): name, generated tags in every language, misspellings, brand, category; few keyword hits also try a vector match. `relevance` sort keeps the index order; other sorts apply to the matches. Postgres name / tag / brand / category search when the index is off or finds nothing. Page 1 counts the term for trending (and for the admin's zero-result report when nothing matched) |
 | `category` | `smartphones` | category slug (includes sub-categories) |
 | `brand` | `apple,samsung` | comma-separated brand slugs |
 | `minPrice`, `maxPrice` | `0`, `49900` | paise |

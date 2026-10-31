@@ -1,14 +1,15 @@
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { ChevronLeft, Clock, Mic, Search, TrendingUp, X } from "lucide-react-native";
+import { ChevronLeft, Mic, Search, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { VoiceSearchModal } from "@/components/search/voice-search-modal";
-import { Chip } from "@/components/ui/chip";
+import { SearchLanding } from "@/components/search/search-landing";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
-import { useSuggestions, useTrendingSearches } from "@/hooks/use-catalog";
+import { useSearchLanding, useSuggestions } from "@/hooks/use-catalog";
 import { deviceStore } from "@/lib/device-store";
+import { formatINR } from "@/lib/format";
 import { openListing } from "@/lib/navigation";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
 
@@ -16,15 +17,18 @@ export default function SearchScreen() {
   const { voice } = useLocalSearchParams<{ voice?: string }>();
   const [q, setQ] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  // null until read from the device, so the landing call waits for the real list.
+  const [viewed, setViewed] = useState<string[] | null>(null);
   // Arriving from the home search bar's mic opens the sheet straight away.
   const [voiceOpen, setVoiceOpen] = useState(voice === "1");
   const input = useRef<TextInput>(null);
   const suggestions = useSuggestions(q);
-  const trending = useTrendingSearches();
+  const landing = useSearchLanding(viewed);
   const typing = q.trim().length >= 2;
 
   useEffect(() => {
     deviceStore.recentSearches().then(setRecent);
+    deviceStore.recentlyViewed().then(setViewed);
   }, []);
 
   const closeVoice = useCallback(() => {
@@ -69,7 +73,7 @@ export default function SearchScreen() {
           </Pressable>
         </View>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={typing && data ? styles.content : undefined} keyboardShouldPersistTaps="handled">
         {typing && data ? (
           <>
             {data.products.map((product) => (
@@ -78,6 +82,15 @@ export default function SearchScreen() {
                 <Text numberOfLines={1} style={styles.flex}>
                   {product.name}
                 </Text>
+                {product.inStock ? (
+                  <Text variant="small" color={colors.ink700}>
+                    {formatINR(product.price)}
+                  </Text>
+                ) : (
+                  <Text variant="small" color={colors.ink500}>
+                    Out of stock
+                  </Text>
+                )}
               </Pressable>
             ))}
             {data.categories.map((category) => (
@@ -108,39 +121,13 @@ export default function SearchScreen() {
             </Pressable>
           </>
         ) : (
-          <>
-            {recent.length ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text variant="h3">Recent searches</Text>
-                  <Pressable hitSlop={8} onPress={() => deviceStore.clearRecentSearches().then(() => setRecent([]))}>
-                    <Text variant="small" color={colors.brand700}>
-                      Clear
-                    </Text>
-                  </Pressable>
-                </View>
-                {recent.map((term) => (
-                  <Pressable key={term} style={styles.row} onPress={() => submit(term)}>
-                    <Clock size={18} color={colors.ink500} />
-                    <Text style={styles.flex}>{term}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-            {trending.data?.length ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text variant="h3">Trending</Text>
-                  <TrendingUp size={18} color={colors.ink500} />
-                </View>
-                <View style={styles.chips}>
-                  {trending.data.map((term) => (
-                    <Chip key={term} label={term} onPress={() => submit(term)} />
-                  ))}
-                </View>
-              </View>
-            ) : null}
-          </>
+          <SearchLanding
+            recent={recent}
+            landing={landing.data}
+            onSearch={submit}
+            onRemoveRecent={(term) => deviceStore.removeRecentSearch(term).then(() => deviceStore.recentSearches().then(setRecent))}
+            onClearRecent={() => deviceStore.clearRecentSearches().then(() => setRecent([]))}
+          />
         )}
       </ScrollView>
       <VoiceSearchModal visible={voiceOpen} onClose={closeVoice} onTranscript={setQ} />
@@ -153,10 +140,7 @@ const styles = StyleSheet.create({
   inputBox: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 44, paddingHorizontal: spacing.md, borderRadius: radius.control, borderWidth: 1, borderColor: colors.brand500, backgroundColor: colors.surface },
   input: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink900 },
   content: { padding: spacing.lg, gap: spacing.lg },
-  section: { gap: spacing.xs },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
   thumb: { width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface },
   flex: { flex: 1 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
 });

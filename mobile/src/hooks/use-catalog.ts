@@ -1,8 +1,9 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
+import { useDebounced } from "./use-debounced";
 import { useLiveInterval } from "./use-live-interval";
-import type { CategoryNode, Facets, HomeFeed, ProductCard, ProductDetail, ReviewItem, StoreSettings, Suggestions } from "@/lib/types";
+import type { CategoryNode, Facets, HomeFeed, ProductCard, ProductDetail, ReviewItem, SearchLanding, StoreSettings, Suggestions } from "@/lib/types";
 
 export type ListingQuery = {
   q?: string;
@@ -64,11 +65,24 @@ export function useSimilarProducts(slug: string) {
 }
 
 export function useSuggestions(q: string) {
+  const term = useDebounced(q.trim());
   return useQuery({
-    queryKey: ["suggestions", q],
-    enabled: q.trim().length >= 2,
-    queryFn: () => api.get<Suggestions>("/products/suggestions", { q: q.trim() }),
+    queryKey: ["suggestions", term],
+    enabled: term.length >= 2,
+    queryFn: () => api.get<Suggestions>("/products/suggestions", { q: term }),
     placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
+}
+
+/** Recently viewed ids come from the device; the server prices them for the shopper's location. */
+export function useSearchLanding(viewed: string[] | null) {
+  const viewer = useViewer();
+  return useQuery({
+    queryKey: ["search-landing", viewer, viewed],
+    enabled: viewed !== null,
+    queryFn: () => api.get<SearchLanding>("/search/landing", viewed?.length ? { viewed: viewed.join(",") } : {}),
+    staleTime: 2 * 60_000,
   });
 }
 
