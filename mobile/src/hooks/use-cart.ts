@@ -6,7 +6,7 @@ import { useAuthStore } from "@/lib/auth-store";
 import { conflictMessage, shopConflict } from "@/lib/cart-conflict";
 import { checkoutAttempt, type CheckoutAttempt } from "@/lib/idempotency";
 import { useLiveInterval } from "./use-live-interval";
-import type { Cart, CartCoupon, CartLine, CartShopOption, PayLaterBlock, PaymentMethod, PlacedOrder, PriceSummary } from "@/lib/types";
+import type { Cart, CartCoupon, CartLine, CartShopOption, OrderMembership, PayLaterBlock, PaymentMethod, PlacedOrder, PriceSummary } from "@/lib/types";
 
 const useSignedIn = () => useAuthStore((state) => state.user !== null);
 
@@ -82,6 +82,8 @@ export function useSwitchShop() {
 export type CheckoutInput = {
   couponCode?: string;
   useCoins?: boolean;
+  /** Pay what the shop membership allows; the rest by the payment method. */
+  useMembership?: boolean;
   items?: { variantId: string; quantity: number }[];
   branchId?: string;
   addressId?: string;
@@ -92,7 +94,7 @@ export type CheckoutInput = {
 export function useQuote(input: CheckoutInput) {
   return useQuery({
     queryKey: ["quote", input],
-    queryFn: () => api.post<{ items: CartLine[]; summary: PriceSummary; payLater?: PayLaterBlock | null }>("/orders/quote", input),
+    queryFn: () => api.post<{ items: CartLine[]; summary: PriceSummary; payLater?: PayLaterBlock | null; membership?: OrderMembership | null }>("/orders/quote", input),
   });
 }
 

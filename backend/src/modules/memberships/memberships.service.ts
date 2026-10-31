@@ -245,3 +245,70 @@ export async function memberPhones(vendorId: string, phones: string[]) {
   const rows = await prisma.membership.findMany({ where: { vendorId, phone: { in: phones }, status: OPEN }, select: { phone: true } });
   return new Set(rows.map((row) => row.phone));
 }
+
+// ───────────────────────── online orders ─────────────────────────
+
+/**
+ * What the customer's membership at this shop can pay on an online order of `payable`, found by
+ * the phone on their account. `used` is all of it when they chose to use it, else nothing.
+ */
+export async function membershipForOrder(db: Db, userId: string, vendorId: string, payable: number, use: boolean) {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { phone: true } });
+  if (!user?.phone) return null;
+  const membership = await openMembership(db, vendorId, user.phone);
+  if (!membership) return null;
+  const available = membershipAvailable(payable, { deposit: membership.depositBalance, bonus: membership.bonusBalance }).max;
+  const used = use ? available : 0;
+  return { id: membership.id, planName: membership.plan.name, depositBalance: membership.depositBalance, bonusBalance: membership.bonusBalance, available, used, toPay: payable - used };
+}
+
+export async function spendMembershipOnOrder(tx: Db, membershipId: string, order: { id: string; orderNumber: string; amount: number; payable: number; actorId: string }) {
+  const membership = await tx.membership.findUniqueOrThrow({ where: { id: membershipId } });
+  const split = membershipSplit(order.amount, order.payable, { deposit: membership.depositBalance, bonus: membership.bonusBalance });
+  if ("error" in split) throw AppError.conflict("Your membership balance changed. Check the total and place the order again.");
+  await moveMembership(tx, membershipId, { type: "SPEND", deposit: -split.deposit, bonus: -split.bonus, orderId: order.id, actorId: order.actorId, note: `Order ${order.orderNumber}` });
+}
+
+/**
+ * A cancelled or returned order gives back what it took. The deposit always comes back; the bonus
+ * only while the membership is still active (an ended one has no bonus to hold). A refunded,
+ * closed membership reopens as ended, so the money can be spent or refunded again.
+ */
+export async function returnMembershipForOrder(tx: Db, order: { id: string; orderNumber: string; membershipId: string | null; membershipUsed: number }, actorId: string) {
+  if (!order.membershipId || order.membershipUsed <= 0) return;
+  const [spent, returned, membership] = await Promise.all([
+    tx.membershipEntry.aggregate({ where: { orderId: order.id, type: "SPEND" }, _sum: { depositDelta: true, bonusDelta: true } }),
+    tx.membershipEntry.count({ where: { orderId: order.id, type: "RETURN" } }),
+    tx.membership.findUniqueOrThrow({ where: { id: order.membershipId }, select: { status: true } }),
+  ]);
+  if (returned > 0) return;
+  if (membership.status === "CLOSED") await tx.membership.update({ where: { id: order.membershipId }, data: { status: "EXPIRED" } });
+  await moveMembership(tx, order.membershipId, {
+    type: "RETURN",
+    deposit: -(spent._sum.depositDelta ?? 0),
+    bonus: membership.status === "ACTIVE" ? -(spent._sum.bonusDelta ?? 0) : 0,
+    orderId: order.id,
+    actorId,
+    note: `Back from order ${order.orderNumber}`,
+  });
+}
+
+/** The customer's own memberships, by the phone on their account. */
+export async function customerMemberships(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { phone: true } });
+  if (!user?.phone) return [];
+  return prisma.membership.findMany({
+    where: { phone: user.phone, status: OPEN },
+    orderBy: { endsAt: "desc" },
+    select: {
+      id: true,
+      status: true,
+      endsAt: true,
+      depositBalance: true,
+      bonusBalance: true,
+      plan: { select: { name: true } },
+      vendor: { select: { id: true, slug: true, shopName: true } },
+      entries: { orderBy: { createdAt: "desc" }, take: 20, select: { id: true, type: true, depositDelta: true, bonusDelta: true, note: true, createdAt: true } },
+    },
+  });
+}

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
-import type { Address, AddressInput, AppNotification, CartCoupon, Coins, Offer, ReferralSummary, User } from "@/lib/types";
+import type { Address, AddressInput, AppNotification, CartCoupon, Coins, Membership, Offer, ReferralSummary, User } from "@/lib/types";
 
 const useSignedIn = () => useAuthStore((state) => state.user !== null);
 
@@ -55,6 +55,11 @@ export function useDeleteAddress() {
 export function useCoins() {
   const signedIn = useSignedIn();
   return useQuery({ queryKey: ["coins"], enabled: signedIn, queryFn: () => api.get<Coins>("/coins", { limit: 50 }) });
+}
+
+export function useMemberships() {
+  const signedIn = useSignedIn();
+  return useQuery({ queryKey: ["memberships"], enabled: signedIn, queryFn: () => api.get<Membership[]>("/memberships") });
 }
 
 export function usePublicCoupons() {

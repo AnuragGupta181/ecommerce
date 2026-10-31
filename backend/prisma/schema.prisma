@@ -719,6 +719,9 @@ model Order {
   coinsUsed        Int     @default(0)
   deliveryFee      Int     @default(0)
   payable          Int
+  /// Paid from the customer's membership at this shop (a payment, so `payable` still includes it).
+  membershipId     String?
+  membershipUsed   Int     @default(0)
   coinsToEarn      Int     @default(0)
   coinsEarned      Int     @default(0)
   /// Straight-line or road distance used for the delivery fee.

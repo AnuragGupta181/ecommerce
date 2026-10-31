@@ -141,6 +141,18 @@ export default function OrderDetailScreen() {
             <Text variant="h3">Total</Text>
             <Text variant="price">{formatINR(o.payable)}</Text>
           </View>
+          {o.membershipUsed ? (
+            <>
+              <View style={styles.row}>
+                <Text color={colors.ink700}>Paid from membership</Text>
+                <Text color={colors.success}>− {formatINR(o.membershipUsed)}</Text>
+              </View>
+              <View style={styles.row}>
+                <Text variant="h3">Left to pay</Text>
+                <Text variant="h3">{formatINR(o.payable - o.membershipUsed)}</Text>
+              </View>
+            </>
+          ) : null}
           {o.coinsEarned ? (
             <Text variant="small" color={colors.success}>
               You earned {o.coinsEarned} coins on this order

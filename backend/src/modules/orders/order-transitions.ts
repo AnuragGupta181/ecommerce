@@ -7,6 +7,7 @@ import { applyListingStockChange } from "../branch-stock/branch-stock.service.js
 import { applyStockChange } from "../inventory/inventory.service.js";
 import { notifyCodBlocked, refreshCodBlock } from "../customers/customer-risk.service.js";
 import { refreshCustomerStats } from "../customers/customer-tags.service.js";
+import { returnMembershipForOrder } from "../memberships/memberships.service.js";
 import { canTransitionFor } from "./order-status.js";
 import type { Actor, OrderWithItems, TransitionOptions } from "./orders.types.js";
 
@@ -107,6 +108,7 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
     case "CANCELLED":
       await restock(db, order, "CANCEL", actor.id);
       await refundRedeemedCoins(db, order);
+      await returnMembershipForOrder(db, order, actor.id);
       await releaseCoupon(db, order);
       await reverseReferralReward(db, order);
       data.cancelledAt = new Date();
@@ -175,6 +177,7 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
     case "RETURNED": {
       await restock(db, order, "RETURN", actor.id);
       await refundRedeemedCoins(db, order);
+      await returnMembershipForOrder(db, order, actor.id);
       if (order.coinsEarned > 0) {
         // Reverse earned coins, but never push the balance negative if they were already spent.
         const { coinBalance } = await db.user.findUniqueOrThrow({ where: { id: order.userId }, select: { coinBalance: true } });

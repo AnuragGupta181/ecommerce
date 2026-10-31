@@ -110,6 +110,18 @@ export function OrderView({ order, riders, actions, portal }: { order: Marketpla
                 <dt>Total payable</dt>
                 <dd className="tabular">{formatINR(order.payable)}</dd>
               </div>
+              {order.membershipUsed ? (
+                <>
+                  <div className="flex justify-between">
+                    <dt className="text-ink-700">Paid from membership</dt>
+                    <dd className="tabular text-success">−{formatINR(order.membershipUsed)}</dd>
+                  </div>
+                  <div className="flex justify-between font-semibold">
+                    <dt>To collect</dt>
+                    <dd className="tabular">{formatINR(order.payable - order.membershipUsed)}</dd>
+                  </div>
+                </>
+              ) : null}
               <p className="text-xs text-ink-500">
                 {PAYMENT_METHOD_LABEL[order.paymentMethod]} · {titleCase(order.paymentStatus)}
                 {order.fulfilment === "PICKUP" ? " · Pickup at the shop" : ""}

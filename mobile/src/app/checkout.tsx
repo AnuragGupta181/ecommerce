@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Plus } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { AddressLines } from "@/components/account/address-card";
 import { CouponSheet } from "@/components/cart/coupon-sheet";
 import { PayBar } from "@/components/cart/pay-bar";
@@ -33,6 +33,7 @@ export default function CheckoutScreen() {
   const params = useLocalSearchParams<{ coupon?: string; useCoins?: string; variantId?: string; quantity?: string; branchId?: string }>();
   const [coupon, setCoupon] = useState(params.coupon || undefined);
   const [useCoins, setUseCoins] = useState(params.useCoins === "1");
+  const [useMembership, setUseMembership] = useState(true);
   const [couponsOpen, setCouponsOpen] = useState(false);
   const [addressId, setAddressId] = useState<string>();
   const [payment, setPayment] = useState<PaymentMethod>();
@@ -45,7 +46,7 @@ export default function CheckoutScreen() {
   const addresses = useAddresses();
   const address = addresses.data?.find((a) => a.id === addressId) ?? addresses.data?.find((a) => a.isDefault) ?? addresses.data?.[0];
   // The quote is priced for the chosen address, so the delivery fee matches what the order will charge.
-  const input: CheckoutInput = { couponCode: coupon, useCoins: useCoins || undefined, items, branchId: items && params.branchId ? params.branchId : undefined, fulfilment };
+  const input: CheckoutInput = { couponCode: coupon, useCoins: useCoins || undefined, useMembership: useMembership || undefined, items, branchId: items && params.branchId ? params.branchId : undefined, fulfilment };
   const quote = useQuote({ ...input, addressId: pickup ? undefined : address?.id });
   const settings = useSettings();
   const place = usePlaceOrder();
@@ -161,6 +162,20 @@ export default function CheckoutScreen() {
               onToggleCoins={setUseCoins}
             />
 
+            {quote.data.membership && quote.data.membership.available > 0 ? (
+              <Card title="Your membership">
+                <View style={styles.memberRow}>
+                  <View style={styles.flex}>
+                    <Text variant="h3">{quote.data.membership.planName}</Text>
+                    <Text variant="small" color={colors.ink500}>
+                      {formatINR(quote.data.membership.depositBalance)} deposit{quote.data.membership.bonusBalance ? ` + ${formatINR(quote.data.membership.bonusBalance)} bonus` : ""}. Pays up to {formatINR(quote.data.membership.available)} here
+                    </Text>
+                  </View>
+                  <Switch value={useMembership} onValueChange={setUseMembership} trackColor={{ true: colors.brand500, false: colors.line }} accessibilityLabel="Pay from membership" />
+                </View>
+              </Card>
+            ) : null}
+
             <Card title="Payment">
               {payLater ? <Text color={colors.ink700}>{payLaterNote(payLater)}</Text> : null}
               {methods.map((m) => (
@@ -174,7 +189,7 @@ export default function CheckoutScreen() {
             <PriceDetails summary={quote.data.summary} />
           </ScrollView>
           <PayBar
-            payable={quote.data.summary.payable}
+            payable={quote.data.membership?.used ? quote.data.membership.toPay : quote.data.summary.payable}
             savings={quote.data.summary.totalSavings}
             label="Place order"
             loading={place.isPending}
@@ -193,4 +208,5 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   thumb: { width: 48, height: 48, borderRadius: radius.control, backgroundColor: colors.canvas },
   flex: { flex: 1 },
+  memberRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
 });

@@ -21,6 +21,8 @@ const orderStatus = z.enum([
 const checkoutBase = {
   couponCode: couponCodeSchema.optional(),
   useCoins: z.boolean().default(false),
+  /** Pay what the shop membership allows (bonus at most 10%, then deposit); the rest by `paymentMethod`. */
+  useMembership: z.boolean().default(false),
   /** "Buy now" bypasses the cart with explicit lines. */
   items: z
     .array(z.object({ variantId: z.string().min(1), quantity: z.number().int().min(1).max(MAX_QTY_PER_LINE) }))

@@ -233,6 +233,8 @@ export type OrderDetail = {
   pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null } | null;
   /** A delivery paid by UPI to the shop before it is sent. */
   upiToShop?: { shopUpi: string | null; paid: boolean; paymentClaimed: boolean } | null;
+  /** Paid from the shop membership; the rest is due by `paymentMethod`. */
+  membershipUsed?: number;
   shippingAddress: Omit<Address, "id" | "type" | "isDefault">;
   vendorId?: string | null;
   branchId?: string | null;
@@ -272,6 +274,21 @@ export type OrderDetail = {
 };
 
 export type PaymentMethod = "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
+/** Quote `membership`: the customer's membership at the shop and what it pays on this order. */
+export type OrderMembership = { id: string; planName: string; depositBalance: number; bonusBalance: number; available: number; used: number; toPay: number };
+
+/** A membership at one shop (ADR 0006): the deposit is the customer's, the bonus the shop's. */
+export type Membership = {
+  id: string;
+  status: "ACTIVE" | "EXPIRED";
+  endsAt: string;
+  depositBalance: number;
+  bonusBalance: number;
+  plan: { name: string };
+  vendor: { id: string; slug: string; shopName: string };
+  entries: { id: string; type: "JOIN" | "SPEND" | "RETURN" | "REFUND" | "EXPIRE"; depositDelta: number; bonusDelta: number; note: string | null; createdAt: string }[];
+};
+
 /** Quote `payLater`: why the customer must pay the shop by UPI first, or null. */
 export type PayLaterBlock = { reason: "DEFAULTER" | "SHOP" | "CANCELS"; until: string | null };
 

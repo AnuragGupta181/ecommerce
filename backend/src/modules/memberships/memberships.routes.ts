@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { idParam, ok, requireUser, requireVendorId } from "../../shared/http/http.js";
-import { adminOnly, vendorOnly } from "../../shared/middleware/auth.js";
+import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/auth.js";
 import { tradingForWrites } from "../vendors/vendor-guard.js";
 import { adminMembershipQuery, membershipListQuery, membershipLookupQuery, planPatchSchema, planSchema, refundSchema, sellSchema } from "./memberships.schema.js";
 import * as service from "./memberships.service.js";
@@ -63,4 +63,12 @@ adminMembershipsRouter.use(adminOnly);
 adminMembershipsRouter.get("/", async (req: Request, res: Response) => {
   const { items, meta } = await service.listMembershipsAdmin(adminMembershipQuery.parse(req.query));
   res.json(ok(items, meta));
+});
+
+/** Customer: /memberships — their memberships at shops, by the phone on their account. */
+export const customerMembershipsRouter = Router();
+customerMembershipsRouter.use(authenticate);
+
+customerMembershipsRouter.get("/", async (req: Request, res: Response) => {
+  res.json(ok(await service.customerMemberships(requireUser(req).userId)));
 });

@@ -19,6 +19,7 @@ import { getSettings } from "../settings/settings.service.js";
 import { canCustomerCancel, canRequestReturn, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
 import { assertPaymentAllowed, payLaterFor } from "../customers/customer-risk.service.js";
+import { membershipForOrder, spendMembershipOnOrder } from "../memberships/memberships.service.js";
 import type { CustomerOrderListQuery, PlaceOrderInput, QuoteInput } from "./orders.schema.js";
 import type { Checkout } from "./orders.types.js";
 
@@ -65,8 +66,8 @@ export async function quote(userId: string, input: QuoteInput, browsing: Point |
   const [branch, lines] = await Promise.all([loadShop(prisma, branchId), loadLines(prisma, branchId, requested)]);
   const { summary, shop, deliverable } = await buildQuote(prisma, userId, branch, point, lines, input);
   // The app offers only the methods this customer may use here; placing the order checks again.
-  const payLater = await payLaterFor(prisma, userId, shop.vendorId);
-  return { shop, items: lines, summary, deliverable, payLater };
+  const [payLater, membership] = await Promise.all([payLaterFor(prisma, userId, shop.vendorId), membershipForOrder(prisma, userId, shop.vendorId, summary.payable, input.useMembership)]);
+  return { shop, items: lines, summary, deliverable, payLater, membership };
 }
 
 type OrderReceipt = { id: string; orderNumber: string; payable: number; coinsToEarn: number; status: OrderStatus };
@@ -135,8 +136,12 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
 
       const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true, pickupEnabled: true, address: true, counterUpi: true, payoutUpi: true } });
       if (pickup && !vendor.pickupEnabled) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not take pickup orders`);
-      await assertPaymentAllowed(tx, userId, shop.vendorId, input.paymentMethod);
-      if (input.paymentMethod === "UPI_TO_SHOP" && !(vendor.counterUpi ?? vendor.payoutUpi)) {
+      // A membership is a payment, so it leaves `payable` alone and only shrinks what is still due.
+      const member = input.useMembership ? await membershipForOrder(tx, userId, shop.vendorId, summary.payable, true) : null;
+      const membershipUsed = member?.used ?? 0;
+      const toPay = summary.payable - membershipUsed;
+      if (toPay > 0) await assertPaymentAllowed(tx, userId, shop.vendorId, input.paymentMethod);
+      if (toPay > 0 && input.paymentMethod === "UPI_TO_SHOP" && !(vendor.counterUpi ?? vendor.payoutUpi)) {
         throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} has no UPI ID set up yet. Choose another way to pay.`);
       }
       const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
@@ -175,6 +180,9 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           coinsUsed: summary.coinsUsed,
           deliveryFee: summary.deliveryFee,
           payable: summary.payable,
+          membershipId: membershipUsed > 0 ? member!.id : null,
+          membershipUsed,
+          paymentStatus: toPay === 0 && membershipUsed > 0 ? "PAID" : "PENDING",
           coinsToEarn: summary.coinsToEarn,
           distanceKm,
           commissionBps: vendor.commissionBps,
@@ -239,6 +247,8 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           data: { couponId: coupon.id, userId, orderId: created.id, discount: summary.couponDiscount },
         });
       }
+
+      if (membershipUsed > 0) await spendMembershipOnOrder(tx, member!.id, { id: created.id, orderNumber: created.orderNumber, amount: membershipUsed, payable: summary.payable, actorId: userId });
 
       if (summary.coinsUsed > 0) {
         await changeCoins(tx, {

@@ -242,6 +242,8 @@ export type OrderDetail = {
   coinsUsed: number;
   deliveryFee: number;
   payable: number;
+  /** Paid from the customer's shop membership; the rest is collected by `paymentMethod`. */
+  membershipUsed: number;
   coinsToEarn: number;
   coinsEarned: number;
   cancelReason: string | null;

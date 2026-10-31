@@ -42,6 +42,7 @@ export async function orderInvoice(orderId: string, scope: DocumentScope) {
     ...(order.coinsUsed ? ([["Coins", `- ${rs(order.coinsUsed * 100)}`]] as [string, string][]) : []),
     [`Delivery${order.distanceKm ? ` (${order.distanceKm} km)` : ""}`, order.deliveryFee ? rs(order.deliveryFee) : "FREE"],
     ["Total", rs(order.payable), true],
+    ...(order.membershipUsed ? ([["Paid from membership", `- ${rs(order.membershipUsed)}`], ["To pay", rs(order.payable - order.membershipUsed)]] as [string, string][]) : []),
   ]);
   pdf.note(`Thank you for shopping with ${order.vendor?.shopName ?? settings.storeName}. Questions? ${settings.supportEmail}`);
   return { filename: `${order.invoiceNumber ?? order.orderNumber}.pdf`, buffer: await pdf.toBuffer() };

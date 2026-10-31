@@ -26,7 +26,7 @@ import { adminReportsRouter, vendorReportsRouter } from "./modules/reports/repor
 import { adminTicketsRouter, ticketsRouter, vendorTicketsRouter } from "./modules/tickets/tickets.routes.js";
 import { adminCustomersRouter, profileRouter } from "./modules/users/users.routes.js";
 import { adminCustomerReportsRouter, adminCustomerRiskRouter, vendorCustomersRouter } from "./modules/customers/customers.routes.js";
-import { adminMembershipsRouter, vendorMembershipPlansRouter, vendorMembershipsRouter } from "./modules/memberships/memberships.routes.js";
+import { adminMembershipsRouter, customerMembershipsRouter, vendorMembershipPlansRouter, vendorMembershipsRouter } from "./modules/memberships/memberships.routes.js";
 import { wishlistRouter } from "./modules/wishlist/wishlist.routes.js";
 import { adminAuditRouter } from "./modules/audit/audit.routes.js";
 import { adminBranchesRouter, branchesRouter, vendorBranchesRouter } from "./modules/branches/branch.routes.js";
@@ -68,6 +68,7 @@ apiRouter.use("/wishlist", wishlistRouter);
 apiRouter.use("/cart", cartRouter);
 apiRouter.use("/orders", ordersRouter);
 apiRouter.use("/coins", coinsRouter);
+apiRouter.use("/memberships", customerMembershipsRouter);
 apiRouter.use("/notifications", notificationsRouter);
 apiRouter.use("/uploads", uploadsRouter);
 apiRouter.use("/vendors", vendorsRouter);

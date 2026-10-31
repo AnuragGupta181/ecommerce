@@ -16,6 +16,8 @@ export type ShippingAddress = {
 export type NotifyOrder = {
   orderNumber: string;
   payable: number;
+  /** Already paid from a shop membership; the rider collects only the rest. */
+  membershipUsed?: number;
   paymentMethod: "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
   shippingAddress: ShippingAddress;
   items: { productName: string; variantLabel: string; quantity: number; lineTotal: number }[];
@@ -56,8 +58,11 @@ function itemsText(order: NotifyOrder): string {
 }
 
 function amountLine(order: NotifyOrder): string {
-  const method = { COD: "Cash on Delivery", UPI_ON_DELIVERY: "UPI on Delivery", PAY_AT_SHOP: "Pay at the shop (pickup)", UPI_TO_SHOP: "UPI to the shop (pickup)" }[order.paymentMethod];
-  return `${formatINR(order.payable)} (${method})`;
+  const method = { COD: "Cash on Delivery", UPI_ON_DELIVERY: "UPI on Delivery", PAY_AT_SHOP: "Pay at the shop (pickup)", UPI_TO_SHOP: "UPI to the shop" }[order.paymentMethod];
+  const member = order.membershipUsed ?? 0;
+  if (member <= 0) return `${formatINR(order.payable)} (${method})`;
+  const due = order.payable - member;
+  return due > 0 ? `${formatINR(due)} (${method}); ${formatINR(member)} paid from membership` : `${formatINR(order.payable)}, paid from membership`;
 }
 
 /** Wraps plain text lines in the branded email shell. */

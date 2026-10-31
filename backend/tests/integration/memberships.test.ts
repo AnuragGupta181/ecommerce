@@ -12,6 +12,7 @@ let admin: Session;
 let vendor: VendorSession;
 let staffAuth: Record<string, string>;
 let listingId: string;
+let variantId: string;
 let planId: string;
 
 const PRICE = 30_000;
@@ -28,7 +29,8 @@ beforeAll(async () => {
     .post("/api/v1/admin/products")
     .set(admin.auth)
     .send({ name: unique("Ghee "), categoryId: category.body.data.id, variants: [{ sku: unique("GH-"), mrp: 35_000, price: PRICE }] });
-  listingId = await listAtShop(vendor, product.body.data.variants[0].id, { price: PRICE, mrp: 35_000, stock: 100 });
+  variantId = product.body.data.variants[0].id;
+  listingId = await listAtShop(vendor, variantId, { price: PRICE, mrp: 35_000, stock: 100 });
 
   const email = `${unique("staff")}@test.local`;
   await prisma.user.create({ data: { name: "Counter Staff", email, role: "VENDOR", vendorId: vendor.vendorId, vendorRole: "STAFF", passwordHash: await hashPassword(TEST_PASSWORD) } });
@@ -134,5 +136,54 @@ describe("the end of a membership", () => {
     expect(res.body.meta.held.deposits).toBeGreaterThan(0);
     const list = await api().get("/api/v1/vendor/customers").set(vendor.auth).expect(200);
     expect(list.body.data.some((row: { member: boolean }) => row.member)).toBe(true);
+  });
+});
+
+describe("a member ordering online", () => {
+  let customer: Session;
+  let customerPhone: string;
+  const order = (body: object = {}) =>
+    api().post("/api/v1/orders").set(customer.auth).send({ fulfilment: "PICKUP", paymentMethod: "PAY_AT_SHOP", items: [{ variantId, quantity: 1 }], branchId: vendor.branchId, useMembership: true, ...body });
+  const balance = async () => prisma.membership.findFirstOrThrow({ where: { vendorId: vendor.vendorId, phone: customerPhone, status: { not: "CLOSED" } } });
+
+  beforeAll(async () => {
+    customer = await createUserSession();
+    customerPhone = (await prisma.user.findUniqueOrThrow({ where: { id: customer.user.id } })).phone!;
+    await sell(vendor.auth, { phone: customerPhone }).expect(201);
+  });
+
+  it("quotes what the membership pays and what is left", async () => {
+    const quote = await api().post("/api/v1/orders/quote").set(customer.auth).send({ fulfilment: "PICKUP", items: [{ variantId, quantity: 1 }], branchId: vendor.branchId, useMembership: true }).expect(200);
+    expect(quote.body.data.summary.payable).toBe(PRICE);
+    expect(quote.body.data.membership).toMatchObject({ planName: "Gold", available: PRICE, used: PRICE, toPay: 0 });
+    const without = await api().post("/api/v1/orders/quote").set(customer.auth).send({ fulfilment: "PICKUP", items: [{ variantId, quantity: 1 }], branchId: vendor.branchId }).expect(200);
+    expect(without.body.data.membership).toMatchObject({ used: 0, toPay: PRICE });
+  });
+
+  it("pays the whole order from the membership and gives it back on cancel", async () => {
+    const before = await balance();
+    const placed = await order().expect(201);
+    const saved = await prisma.order.findUniqueOrThrow({ where: { id: placed.body.data.id } });
+    expect(saved).toMatchObject({ membershipUsed: PRICE, paymentStatus: "PAID", payable: PRICE });
+    expect(await balance()).toMatchObject({ bonusBalance: before.bonusBalance - 3_000, depositBalance: before.depositBalance - 27_000 });
+
+    await api().post(`/api/v1/orders/${saved.id}/cancel`).set(customer.auth).send({ reason: "Changed plans" }).expect(200);
+    expect(await balance()).toMatchObject({ bonusBalance: before.bonusBalance, depositBalance: before.depositBalance });
+    expect(await prisma.membershipEntry.count({ where: { orderId: saved.id, type: "RETURN" } })).toBe(1);
+  });
+
+  it("pays part of an order and leaves the rest to the chosen method", async () => {
+    const membership = await balance();
+    await prisma.membership.update({ where: { id: membership.id }, data: { depositBalance: 10_000, bonusBalance: 0 } });
+    const placed = await order().expect(201);
+    const saved = await prisma.order.findUniqueOrThrow({ where: { id: placed.body.data.id } });
+    expect(saved).toMatchObject({ membershipUsed: 10_000, paymentStatus: "PENDING", paymentMethod: "PAY_AT_SHOP" });
+    expect((await balance()).depositBalance).toBe(0);
+  });
+
+  it("lists the customer's memberships in the app", async () => {
+    const res = await api().get("/api/v1/memberships").set(customer.auth).expect(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0]).toMatchObject({ plan: { name: "Gold" }, vendor: { id: vendor.vendorId } });
   });
 });
