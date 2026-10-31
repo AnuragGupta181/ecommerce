@@ -341,7 +341,8 @@ Multilingual, typo-tolerant search for the app search bar and the admin/vendor p
 - [x] 4. Redis keys: tag lock (`SET NX`), query embedding cache (7 d), trending and zero-result sorted sets per IST day with daily roll-up into `SearchTerm`, `search` cache version bumped on index writes, env prefix on AI key health. No indexing queue (Postgres PENDING + cron covers it)
 - [x] 5. Customer API + app: `/products/suggestions` from the index with live prices (kept the existing path), `GET /search/landing` (recently viewed, trending, popular categories, buy again, new arrivals); app search screen empty state (recent search chips with remove, rails, chips) and 200 ms debounced typeahead with prices
 - [x] 6. Admin and vendor: product search ranked by the index (SKU, barcode, Hindi/Hinglish) in admin products, vendor catalog and vendor stock; search tags panel grouped by language (edit, lock, per-group and full regenerate, status, provider/model) on the admin product page and `/vendor/stock/products/:id`; tag status badge and filter; `/search` page (index health, counts, reindex button, zero-result report, trending); vendors edit own products only, audited
-- [ ] 7. Docs (API, DATABASE, ARCHITECTURE, TESTING), Typesense Cloud + AI env on Vercel, backfill in production
+- [x] 7. Docs (API, DATABASE, ARCHITECTURE, TESTING, DEPLOYMENT checklist)
+- [ ] 8. Production: Typesense Cloud + AI env on Vercel, `db:deploy`, `search:backfill`, `search:reindex` (owner to approve; see DEPLOYMENT "Smart search"). Dev database already migrated, backfilled (251 READY) and indexed in local Docker Typesense
 
 ## TODO
 

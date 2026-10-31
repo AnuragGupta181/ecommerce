@@ -91,6 +91,26 @@ node dist/server.js
 
 Run `pnpm db:seed` once to create the admin user and the default settings.
 
+### Smart search (ADR 0007), first release
+
+Search works without any of this (Postgres fallback); each step turns on a layer.
+
+1. **Typesense Cloud:** create a cluster near the API (Singapore or Mumbai). Use the **Admin** API key
+   in `TYPESENSE_API_KEY` and the node URL (`https://<id>.a1.typesense.net`) in `TYPESENSE_URL`.
+   The search-only key is not needed: clients never call Typesense.
+2. **AI env** on the API project: `AI_PROVIDERS`, `AI_TAG_CHAIN`, `AI_EMBED_CHAIN` and each
+   provider's `<NAME>_*` lines (see `.env.example`). Several keys go in one value: `KEY="k1,k2"`.
+   A wrong value stops the API at boot, so check with `pnpm dev` and the same values first.
+   OpenRouter needs a small credit balance; Groq free tiers allow about 8,000 tokens per minute per model.
+3. Deploy, then run the migration (`pnpm db:deploy`): it adds `ProductSearchProfile` and marks every
+   existing product PENDING.
+4. From a machine with the production env: `pnpm search:backfill` (tags every product; waits out
+   per-minute rate limits; safe to stop and rerun), then `pnpm search:reindex` (fills Typesense).
+   About 250 products take 15 to 30 minutes on free tiers.
+5. Afterwards new and edited products tag and index themselves; the daily cron retries failures,
+   rebuilds the index and rolls trending searches into Postgres. The admin **Search** page shows
+   index health, tag counts and searches that found nothing.
+
 ### Admin
 
 ```bash
