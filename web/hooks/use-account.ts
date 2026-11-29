@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
-import type { Address, AddressInput, StoreSettings, User } from "@/lib/types";
+import type { DocumentKind } from "@/lib/document-link";
+import type { Address, AddressInput, AppNotification, Coins, ProductCard, ReferralSummary, StoreSettings, User } from "@/lib/types";
 
 export function useMe() {
   return useQuery({ queryKey: ["me"], queryFn: () => api.get<User>("/auth/me"), staleTime: 60_000 });
@@ -33,5 +34,55 @@ export function useDeleteAddress() {
   return useMutation({
     mutationFn: (id: string) => api.delete(`/addresses/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["addresses"] }),
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name?: string; phone?: string }) => api.patch<User>("/profile", input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({ mutationFn: (input: { currentPassword: string; newPassword: string }) => api.post("/auth/password/change", input) });
+}
+
+export function useReferralSummary() {
+  return useQuery({ queryKey: ["referrals", "me"], queryFn: () => api.get<ReferralSummary>("/profile/referrals") });
+}
+
+export function useCoins() {
+  return useQuery({ queryKey: ["coins"], queryFn: () => api.get<Coins>("/coins", { limit: 50 }) });
+}
+
+export function useNotifications() {
+  return useQuery({ queryKey: ["notifications"], queryFn: () => api.get<AppNotification[]>("/notifications", { limit: 50 }) });
+}
+
+export function useUnreadCount(enabled = true) {
+  return useQuery({ queryKey: ["notifications", "unread"], enabled, queryFn: () => api.get<{ count: number }>("/notifications/unread-count"), select: (data) => data.count });
+}
+
+export function useMarkAllRead() {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: () => api.post("/notifications/read-all"), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }) });
+}
+
+export function useWishlist() {
+  return useQuery({ queryKey: ["wishlist"], queryFn: () => api.get<ProductCard[]>("/wishlist") });
+}
+
+/**
+ * PDFs need the session, which a plain link can't carry. The API hands out a 15-minute signed
+ * link instead (same as the app), opened in a new tab.
+ */
+export function useOpenDocument() {
+  return useMutation({
+    mutationFn: async ({ kind, id }: { kind: DocumentKind; id: string }) => {
+      const { url } = await api.post<{ url: string; expiresInSeconds: number }>(`/documents/${kind}/${id}/link`);
+      return url;
+    },
   });
 }

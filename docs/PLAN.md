@@ -352,7 +352,7 @@ Multilingual, typo-tolerant search for the app search bar and the admin/vendor p
 - [x] 1. Foundation: `web/` app (Next 16.4.6, React 19.3, Tailwind 4, TS 7 typecheck), market-stall theme, cookie sessions + `proxy.ts`, server and browser API clients, `/api/*` pass-through (allow-list, CSRF), location picker, login/signup/forgot-password with resume-after-login, store page from `/home`; backend trusts the forwarded shopper IP with `WEB_PROXY_SECRET`; Vitest + Playwright (real backend, seeded local schema, Mailpit, 6 viewports, axe); CI job
 - [x] 2. Catalog: search with suggestions and voice, listing with filters and sort, product page (gallery, variants, shop offers, reviews), shop page, categories (shop chat, plans and membership buying move to 5)
 - [x] 3. Basket and checkout: cart (shop conflict, switch shop, save for later), coupons, coins, addresses, quote, COD / UPI on delivery / pickup, idempotent order, order success. Seed now creates opening stock batches (a fresh seed sold nothing since ADR 0003)
-- [ ] 4. Orders and account: order list and timeline, cancel, return, reviews, invoice; profile, addresses, coins, notifications, offers, referrals, wishlist, password change, logout
+- [x] 4. Orders and account: order list and timeline, cancel, return, reviews, invoice, pay the shop by UPI (QR), deliver instead; profile, addresses, coins, notifications, offers, referrals, wishlist, password change, logout (query cache reset per shopper)
 - [ ] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets
 - [ ] 6. Ship: parity audit, Vercel project + env, production deploy checked through the Vercel MCP
 

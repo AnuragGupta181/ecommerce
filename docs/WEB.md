@@ -95,9 +95,11 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `(tabs)/cart` | `/cart` | Done: shop header with switch shop, quantity, save for later, remove, coupons, coins, server price details (`flows/checkout`) |
 | `checkout`, `order-success` | `/checkout`, `/order-success` | Done: delivery or pickup, address, items, membership balance, payment methods (pay-later rules), note, idempotent order, price-changed / shop-unavailable / prepaid-only handling; quote total equals order total (`flows/checkout`) |
 | `account/address-form` | `/account/addresses/new`, `/account/addresses/[id]` | Done (needed by checkout): GPS pin, `?next=` back to checkout (`flows/checkout`) |
-| `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | PR 4 |
-| `(tabs)/wishlist` | `/wishlist` | PR 4 |
-| `(tabs)/account`, `account/*` | `/account/*` | PR 4 |
+| `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | Done: filters as links, load more; live timeline, pickup code, pay the shop by UPI (QR drawn locally, UPI link, "I have paid"), deliver instead, rider call/WhatsApp, invoice, bill, cancel/return with reasons; star rating (`flows/account`). "Message shop" and "Report a problem" come with PR 5 |
+| `(tabs)/wishlist` | `/wishlist` | Done (`flows/account`) |
+| `(tabs)/account` | `/account` | Done: profile card, coins, menu, help, log out (`flows/account`) |
+| `account/profile`, `account/addresses`, `account/coins`, `account/notifications` | `/account/profile`, `/account/addresses`, `/account/coins`, `/account/notifications` | Done: profile, password change, refer & earn; address list with edit/delete; coin history; notifications with mark all read (`flows/account`) |
+| `account/offers` | `/offers` | Done, public like the app (`layout`) |
 | `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | PR 5 |
 | `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions/*` | PR 5 |
 | `chat/*` | `/chat/*` | PR 5 |
