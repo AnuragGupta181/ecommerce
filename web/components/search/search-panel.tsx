@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useViewer } from "@/components/providers";
 import { ProductShelf } from "@/components/store/sections";
 import { useDebounced } from "@/hooks/use-debounced";
 import { useVoiceSearch } from "@/hooks/use-voice-search";
@@ -41,6 +42,7 @@ export function SearchPanel() {
   const [viewed, setViewed] = useState<string[] | null>(null);
   const [locale, setLocale] = useState<VoiceLocale>(DEFAULT_VOICE_LOCALE);
   const term = useDebounced(q.trim());
+  const viewer = useViewer();
   const typing = q.trim().length >= 2;
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export function SearchPanel() {
     staleTime: 60_000,
   });
   const landing = useQuery({
-    queryKey: ["search-landing", viewed],
+    // "Buy again" is personal: never serve one shopper's landing to another.
+    queryKey: ["search-landing", viewer, viewed],
     enabled: viewed !== null,
     queryFn: () => api.get<SearchLanding>("/search/landing", viewed?.length ? { viewed: viewed.join(",") } : {}),
     staleTime: 2 * 60_000,

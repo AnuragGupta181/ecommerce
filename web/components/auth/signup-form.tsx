@@ -21,7 +21,7 @@ export function SignupForm({ next, referralCode }: { next: string; referralCode?
         inputMode="tel"
         autoComplete="tel"
         required
-        pattern="^(\+?\d{1,3}[- ]?)?\d{10}$"
+        pattern="^(\+?\d{1,3}[\- ]?)?\d{10}$"
         hint="10-digit mobile number. Riders call this number."
         defaultValue={state.values?.phone}
         error={errors.phone}
