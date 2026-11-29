@@ -75,3 +75,47 @@ export function bannerHref(banner: Banner): BannerLink {
       return null;
   }
 }
+
+/** Same choices as the app's sort and filter sheets (mobile components/product/listing-sheets.tsx). */
+export const SORTS = [
+  { value: "relevance", label: "Relevance" },
+  { value: "popular", label: "Popularity" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "newest", label: "Newest first" },
+  { value: "discount", label: "Discount" },
+  { value: "rating", label: "Customer rating" },
+] as const;
+
+/** Paise boundaries; labels are rupees. */
+export const PRICE_BANDS = [
+  { label: "Under ₹500", max: 50_000 },
+  { label: "₹500 – ₹1,000", min: 50_000, max: 100_000 },
+  { label: "₹1,000 – ₹5,000", min: 100_000, max: 500_000 },
+  { label: "Over ₹5,000", min: 500_000 },
+] as const;
+
+export const RATING_OPTIONS = [4, 3] as const;
+export const DISCOUNT_OPTIONS = [10, 20, 30, 50] as const;
+
+export const PAGE_SIZE = 24;
+
+/**
+ * The listing URL with one filter changed (or removed with `undefined`). Changing any filter goes
+ * back to page 1; the page title travels along.
+ */
+export function withFilter(current: ListingQuery & { title?: string }, changes: Partial<Record<keyof ListingQuery, string | number | boolean | undefined>>): string {
+  const next: Raw = { ...current, ...changes };
+  return listingHref(next, current.title);
+}
+
+export function pageHref(current: ListingQuery & { title?: string }, page: number): string {
+  const base = listingHref(current as Raw, current.title);
+  if (page <= 1) return base;
+  return `${base}${base.includes("?") ? "&" : "?"}page=${page}`;
+}
+
+/** How many filters (not sort or search) are on, for the "Filters (2)" button. */
+export function activeFilterCount(query: ListingQuery): number {
+  return [query.brand, query.minPrice ?? query.maxPrice, query.rating, query.discount, query.inStock].filter((value) => value !== undefined && value !== "").length;
+}

@@ -1,0 +1,140 @@
+import { expect, test, type Page } from "@playwright/test";
+import { DEMO, logIn, setLocation } from "../support/helpers";
+
+/** Seeded products (backend/prisma/seed-data/catalog.json). */
+const MILK = "milk";
+const SNEAKERS = "sports-sneakers-off-white-red";
+
+test.beforeEach(async ({ context, baseURL }) => {
+  await setLocation(context, baseURL!);
+});
+
+/** Chalk-tag prices on the listing, in rupees, in page order. */
+async function listedPrices(page: Page): Promise<number[]> {
+  const texts = await page.getByTestId("product-crate").locator(".bg-chalk").allInnerTexts();
+  return texts.map((text) => Number(text.replace(/[^0-9.]/g, "")));
+}
+
+test("the header search lands on a results listing", async ({ page }) => {
+  await page.goto("/");
+  const search = page.getByRole("searchbox", { name: "Search the market" }).filter({ visible: true });
+  await search.fill("milk");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/products\?q=milk/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("milk");
+  await expect(page.getByTestId("product-crate").first()).toBeVisible();
+});
+
+test("typeahead suggests products with live prices and opens the product", async ({ page }) => {
+  await page.goto("/search");
+  await page.getByRole("searchbox", { name: /Search for products/ }).fill("mil");
+  const suggestion = page.getByRole("link", { name: /^Milk/ }).first();
+  await expect(suggestion).toBeVisible();
+  await expect(suggestion).toContainText("₹");
+  await suggestion.click();
+  await expect(page).toHaveURL(new RegExp(`/product/${MILK}`));
+  await expect(page.getByRole("heading", { level: 1, name: "Milk" })).toBeVisible();
+});
+
+test("recent searches and recently viewed come back on the search page", async ({ page }) => {
+  await page.goto(`/product/${MILK}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Milk" })).toBeVisible();
+  // The heading is server-rendered; the visit is recorded on this device after hydration.
+  await page.waitForFunction(() => (localStorage.getItem("haat.recentlyViewed") ?? "[]") !== "[]");
+  await page.goto("/search");
+  await page.getByRole("searchbox", { name: /Search for products/ }).fill("bread");
+  await page.getByRole("searchbox", { name: /Search for products/ }).press("Enter");
+  await expect(page).toHaveURL(/q=bread/);
+
+  await page.goto("/search");
+  await expect(page.getByRole("button", { name: "bread", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Recently viewed" }).getByRole("link", { name: /Milk/ }).first()).toBeVisible();
+});
+
+test("listing filters and sort are links that change the URL and the shelf", async ({ page }) => {
+  await page.goto("/products?category=grocery&title=Grocery");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grocery");
+  const sidebar = page.getByRole("complementary", { name: "Sort and filters" });
+
+  await sidebar.getByRole("link", { name: "Price: low to high" }).click();
+  await expect(page).toHaveURL(/sort=price_asc/);
+  const prices = await listedPrices(page);
+  expect(prices.length).toBeGreaterThan(1);
+  expect(prices).toEqual([...prices].sort((a, b) => a - b));
+
+  await sidebar.getByRole("link", { name: "In stock only" }).click();
+  await expect(page).toHaveURL(/inStock=true/);
+  await expect(page).toHaveURL(/sort=price_asc/);
+  await expect(page.getByRole("link", { name: "Clear 1 filter" })).toBeVisible();
+  await page.getByRole("link", { name: "Clear 1 filter" }).click();
+  await expect(page).not.toHaveURL(/inStock/);
+});
+
+test("pagination moves through a long shelf", async ({ page }) => {
+  await page.goto("/products");
+  const pager = page.getByRole("navigation", { name: "Pages" });
+  await expect(pager).toContainText(/Page 1 of \d+/);
+  await pager.getByRole("link", { name: "Next" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByRole("navigation", { name: "Pages" })).toContainText(/Page 2 of/);
+});
+
+test("product page: options, shops, reviews, and adding to the basket", async ({ page }) => {
+  await logIn(page, DEMO.priya.email);
+  await page.goto(`/product/${SNEAKERS}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sports Sneakers Off White & Red");
+
+  const options = page.getByRole("group", { name: "Options" });
+  await expect(options.getByRole("radio")).toHaveCount(4);
+  await options.getByRole("radio").nth(1).check({ force: true });
+  await expect(options.getByRole("radio").nth(1)).toBeChecked();
+
+  await expect(page.getByRole("heading", { name: "Ratings & reviews" })).toBeVisible();
+  const seeAll = page.getByRole("button", { name: /See all \d+ reviews/ });
+  if (await seeAll.isVisible()) {
+    await seeAll.click();
+    await expect(page.getByLabel("Sort reviews")).toBeVisible();
+  }
+
+  await page.goto(`/product/${MILK}`);
+  const add = page.getByRole("button", { name: "Add to basket", exact: true });
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(page.getByRole("button", { name: "Go to basket" })).toBeVisible();
+  await expect(page.getByTestId("basket-link")).toHaveAccessibleName(/Basket [1-9]\d* items?/);
+});
+
+test("a guest pressing Buy now is asked to sign in first", async ({ page }) => {
+  await page.goto(`/product/${MILK}`);
+  await page.getByRole("button", { name: "Buy now" }).click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fproduct%2Fmilk/);
+});
+
+test("saving to the wishlist from the product page", async ({ page }) => {
+  await logIn(page, DEMO.priya.email);
+  await page.goto(`/product/${MILK}`);
+  const save = page.getByRole("button", { name: /Save to wishlist|Saved/ });
+  const before = await save.getAttribute("aria-pressed");
+  await save.click();
+  await expect(save).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true");
+});
+
+test("shop page shows the shop, its branches and its shelf", async ({ page }) => {
+  await page.goto("/shop/sharma-dairy");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Sharma Dairy/);
+  await expect(page.getByRole("heading", { name: /Branches|Delivery/ })).toBeVisible();
+  await expect(page.getByTestId("product-crate").first()).toBeVisible();
+});
+
+test("categories list every aisle and lead to its listing", async ({ page }) => {
+  await page.goto("/categories");
+  await expect(page.getByRole("heading", { level: 1, name: "All aisles" })).toBeVisible();
+  await page.getByRole("link", { name: "Shop all Grocery & Fresh" }).click();
+  await expect(page).toHaveURL(/\/products\?category=grocery/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grocery & Fresh");
+});
+
+test("an unknown product shows the market's not-found page", async ({ page }) => {
+  await page.goto("/product/no-such-thing-here");
+  await expect(page.getByRole("heading", { name: "This stall isn't here" })).toBeVisible();
+});
