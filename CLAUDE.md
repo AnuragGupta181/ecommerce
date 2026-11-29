@@ -10,10 +10,11 @@ are not obvious from any single file.
 
 ## Orientation
 
-Three apps, one backend, one Postgres:
+Four apps, one backend, one Postgres:
 
 ```
-mobile/ (Expo, Yarn) ──┐
+web/ (Next 16, pnpm, customer store) ──┐
+mobile/ (Expo, Yarn) ──┤
                        ├─► backend/ (Express 5 + Prisma, pnpm) ─► Postgres (Neon)
 frontend/ (Next 16, pnpm, admin BFF) ──┘                       ├─► SMTP (Mailpit in dev)
                                                                └─► WhatsApp (meta | twilio | log)
@@ -31,9 +32,11 @@ cross them. Add native mobile deps with `npx expo install`, not `yarn add`.
 
 ```bash
 # backend (cd backend)
-pnpm db:generate                       # REQUIRED after clone or schema change (see gotchas)
+pnpm install                           # postinstall runs `prisma generate`
+pnpm db:generate                       # rerun after every schema change (see gotchas)
 pnpm dev                               # :4000, tsx watch, loads .env
 pnpm db:migrate / db:seed / db:studio
+pnpm search:backfill / search:reindex  # (re)build the Typesense index from Postgres
 pnpm test                              # all vitest
 pnpm test:unit                         # unit only — no database needed
 pnpm test:int                          # integration — needs TEST_DATABASE_URL
@@ -53,14 +56,50 @@ yarn test                              # jest-expo; tests live in mobile/tests/,
 yarn test tests/voice-query.test.ts    # one file
 yarn typecheck && yarn lint
 
+# web (cd web) — customer store; design and parity table in docs/WEB.md
+pnpm dev                               # :3001, needs the backend on :4000
+pnpm test                              # vitest unit
+pnpm test:e2e                          # Playwright: seeds a local web_e2e schema, boots API :4100 + web :3100
+pnpm exec playwright test --project=flows -g "forgot password"   # one flow
+E2E_SKIP_BUILD=1 pnpm test:e2e         # reuse the last `next build`
+pnpm typecheck && pnpm lint            # TypeScript 7 (typescript7 alias) + ESLint
+
 # repo root — end-to-end smoke against a running, seeded API (dev DB only, creates real rows)
 node --env-file=backend/.env tests/smoke/run.mjs
 ```
 
-Integration tests: `TEST_DATABASE_URL` **must** include `?schema=<name>`; `tests/setup/global-setup.ts`
-refuses to run without it, then applies migrations and truncates that schema. `docker compose up -d`
-gives you Postgres on :5432 plus Mailpit (SMTP :1025, inbox http://localhost:8025). Integration
-files share one database, so `fileParallelism` is off — they run sequentially.
+Integration tests: `TEST_DATABASE_URL` **must** include `?schema=<name>`;
+`backend/tests/setup/global-setup.ts` refuses to run without it, then applies migrations and
+truncates that schema. `docker compose up -d` gives you Postgres on :5432 plus Mailpit (SMTP :1025,
+inbox http://localhost:8025). Integration files share one database, so `fileParallelism` is off —
+they run sequentially.
+
+CI (`.github/workflows/ci.yml`, Node 24) runs backend `typecheck → lint → test:unit → test:int`
+against a Postgres 17 service with `?schema=ci`, plus frontend typecheck and lint. Match that
+before calling a backend change done.
+
+## Backend source layout
+
+`backend/src/` is split by what a file depends on, not by feature:
+
+| Dir | Holds |
+|---|---|
+| `bootstrap/` | Express app assembly: security headers, HTTP setup, graceful shutdown |
+| `config/env.ts` | The Zod-validated `env` — the only place that reads `process.env` |
+| `infra/` | Postgres pool + Prisma client, cache (Upstash or in-memory), pino logger |
+| `integrations/` | Outbound services: notify, email, WhatsApp, storage, search, AI, PDF |
+| `shared/` | `http/`, `errors/`, `middleware/`, `utils/` (money, jwt, pagination, slug…) |
+| `modules/<name>/` | Feature modules: routes → schema → service |
+
+Optional external services follow one pattern: a `*.port.ts` interface, one `*.driver.ts` per
+backend, and a selector that picks the driver from `env`. Storage (`STORAGE_DRIVER`
+local/cloudinary/vercel-blob/s3) and WhatsApp (`WHATSAPP_PROVIDER` meta/twilio/log) are chosen
+explicitly. Cache and search turn on only when their keys are set (Upstash, Typesense), always
+fall back (in-memory KV, Postgres search), and wrap calls in `tryCache()` / `trySearchIndex()`:
+those never throw, and a 10 s circuit breaker stops an outage costing a timeout per request.
+Under test, both always use the in-process/fallback path even if `.env` has real keys. Scheduled
+jobs live in `modules/cron/` and are triggered over HTTP at `/api/v1/cron` (guarded by
+`CRON_SECRET`).
 
 ## How a request flows
 
@@ -69,25 +108,31 @@ route (auth middleware) → handler: schema.parse() → service → prisma
                                                        └─► inBackground(notify…) after commit
 ```
 
-- **Envelope, everywhere.** Success is `{ data, meta? }` via `ok(data, meta)` from `lib/http.ts`;
+- **Envelope, everywhere.** Success is `{ data, meta? }` via `ok(data, meta)` from `shared/http/http.ts`;
   failure is `{ error: { code, message, details? } }`. Both clients decode exactly this shape
   (`Envelope<T>` in `frontend/lib/server/api.ts` and `mobile/src/lib/api.ts`). Changing it breaks
   three codebases at once.
-- **Never map errors in a handler.** Services throw `AppError` (`lib/errors.ts`, code → HTTP status
-  table). `middleware/error-handler.ts` additionally normalizes `ZodError` → 422 with per-path
+- **Never map errors in a handler.** Services throw `AppError` (`shared/errors/app-error.ts`, code →
+  HTTP status table). `shared/middleware/error-handler.ts` additionally normalizes `ZodError` → 422 with per-path
   details, Prisma P2002/P2025/P2003 → 409/404/409, Multer and malformed JSON → 400. So letting
   `schema.parse()` throw straight out of a handler is the intended style.
-- **Auth guards** come from `middleware/auth.ts`: `authenticate` (401 without a token),
+- **Auth guards** come from `shared/middleware/auth.ts`: `authenticate` (401 without a token),
   `optionalAuth` (guests pass through — used by guest-browsable catalog routes), and the
-  `adminOnly` array. Handlers get the principal via `requireUser(req)`, never `req.auth` directly.
+  `adminOnly` / `superAdminOnly` / `vendorOnly` arrays (each also rejects revoked sessions).
+  Vendor write routes add `tradingForWrites` from `modules/vendors/vendor-guard.ts`. Handlers get
+  the principal via `requireUser(req)` / `requireVendorId(req)` from `shared/http/http.ts`, never
+  `req.auth` directly.
 - **Adding a module:** create `*.routes.ts` / `*.schema.ts` / `*.service.ts` under
   `src/modules/<name>/`, export `xRouter` and, if it has admin endpoints, a separate `adminXRouter`
   from the same routes file, then register both in `src/routes.ts`. Everything mounted on the
   `admin` router there inherits `/api/v1/admin` and must apply `adminOnly`. A route not registered
   in `routes.ts` is invisible — there is no file-based routing.
-- **Background work:** `inBackground()` in `services/notify/index.ts` runs side effects off the
+- **Background work:** `inBackground()` in `integrations/notify/index.ts` runs side effects off the
   response path and swallows (logs) errors. Tests must `await flushNotifications()` before
-  asserting on `NotificationLog`; `server.ts` awaits it on shutdown.
+  asserting on `NotificationLog`; `bootstrap/shutdown.ts` awaits it on shutdown.
+- **Order status:** the allowed transitions are the table in `modules/orders/order-status.ts`
+  (`canTransitionFor`, per fulfilment type). `modules/orders/order-transitions.ts` applies one along
+  with its side effects: stock, coins, membership returns, COD risk, then notification.
 - **Pricing order of operations** is fixed: items → coupon → coins → delivery fee → payable, with
   coins capped by `coinMaxRedeemPercent` and 1 coin = 100 paise (`PAISE_PER_COIN`). Clients render
   the server's `PriceSummary`; the smoke test asserts quote-equals-order-payable.
@@ -118,6 +163,19 @@ route (auth middleware) → handler: schema.parse() → service → prisma
 - Path alias is `@/*` → project root. `cacheComponents: true`, so request-time data must sit behind
   `<Suspense>`. Server Action bodies are capped at 6 MB for image uploads.
 
+## Web store (web/) specifics
+
+- Tokens are httpOnly cookies (`haat_web_at`/`haat_web_rt`) written by Server Actions; client
+  components call the same-origin `/api/*` pass-through, never the backend. A new shopper endpoint
+  must be added to `lib/server/forward-rules.ts` (allow-list) or it 404s.
+- Guest actions go through `useRequireAuth().guard(action, intent)`; the intent survives login in
+  `?intent=` and `PendingIntent` completes it.
+- `cacheComponents` is on: anything reading cookies **or the clock** must be behind `<Suspense>`,
+  and `Date.now()` after `await connection()` (see `lib/server/session.ts`), or Next errors at runtime.
+- Next keeps the previous page mounted but hidden (React `<Activity>`). In Playwright use role
+  queries or `field()` from `tests/e2e/support/helpers.ts`, not bare `getByLabel`.
+- Pure helpers in `lib/` are copies from `mobile/src/lib`; fix both when one changes.
+
 ## Mobile specifics
 
 - Tokens live in the Zustand store (`src/lib/auth-store.ts`, backed by SecureStore).
@@ -137,13 +195,20 @@ route (auth middleware) → handler: schema.parse() → service → prisma
 
 ## Gotchas
 
+- **Agent hooks enforce AGENTS.md's guardrails.** `.cursor/hooks.json` runs `shell-guard.sh` and
+  `write-guard.sh` against `.cursor/hooks/policy.json`: writes outside `write.allow` or into any
+  `.env*` (except `.env.example`) are refused, as are `rm`, `mv`, `sudo`, `git reset --hard`,
+  `git clean` and force pushes. If one blocks you, ask — don't route around it.
 - **`backend/src/generated/` is gitignored.** Prisma 7 emits the client there
-  (`provider = "prisma-client"`, ESM), so a fresh clone has no client until `pnpm db:generate`.
+  (`provider = "prisma-client"`, ESM). `pnpm install` generates it via postinstall, but a schema
+  change leaves it stale until `pnpm db:generate`.
   Import models from `src/generated/prisma/client.js` and enums from
   `src/generated/prisma/enums.js` — **not** `@prisma/client`.
 - **Backend is ESM with `moduleResolution: NodeNext`: every relative import needs a `.js`
   extension**, even from `.ts` files (`./cart.service.js`). Omitting it fails at runtime.
   `verbatimModuleSyntax` is on, so type-only imports need `import type`.
+- Backend `typecheck`/`build` call the compiler at `node_modules/typescript7/bin/tsc`. Use the
+  pnpm scripts rather than `npx tsc`, which picks up a different compiler.
 - **`no-console` is an ESLint error in backend src** (allowed in `prisma/seed.ts` and `tests/`).
   Use the pino `logger` from `infra/logging/logger.ts`.
 - `no-explicit-any` is an error in backend; the repo-wide rule is no `any` anywhere.

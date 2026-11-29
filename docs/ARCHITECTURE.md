@@ -54,6 +54,11 @@ ecommerce/
 │       ├── components/   ui/ kit, navigation/ (PillTabBar) + feature components
 │       ├── lib/          api, auth store, query client, theme, format, types
 │       └── hooks/        React Query hooks per domain, useRequireAuth
+├── web/                  Next.js 16 customer web store (pnpm), see WEB.md and ADR 0008
+│   ├── proxy.ts          token refresh + guest redirect for account pages
+│   ├── app/api/[...path] same-origin pass-through to the backend for client components
+│   ├── components/market awning, bunting, shelves, price tags (market-stall theme)
+│   └── lib/              auth/ (cookie contract), server/ (backend client, forward rules), client/, helpers ported from mobile
 ├── docs/                 this documentation
 ├── tests/                cross-app smoke tests
 └── docker-compose.yml    local Postgres (optional) + Mailpit
@@ -255,6 +260,14 @@ mic tap ─► useVoiceSearch()                      src/hooks/use-voice-search.
 - **Live data without sockets:** `useLiveInterval` turns polling on only while the screen is focused. Product stock, the cart, open tickets and chat use it. A chat thread lives in the React Query cache and each poll fetches only messages `after` the newest one.
 - **Documents:** the app asks `/documents/:kind/:id/link` for a short-lived signed URL, rewrites its host with `reachableDocumentUrl` (the API may sit behind a LAN IP), and opens it with `expo-web-browser`.
 - **Web build:** react-native-web with `output: "single"`. `src/lib/secure-storage.ts` falls back to `localStorage` on web, where SecureStore does not exist. Voice search is native only.
+
+## 5a. Customer web store
+
+`web/` is the shopping app in a browser, with the same backend and server-computed prices. Tokens
+live in httpOnly cookies set by Server Actions; Server Components call the backend directly, and
+client components go through an allow-listed, CSRF-checked `/api/*` pass-through that adds the
+session token, `X-Location` and the shopper's IP (trusted by the backend only with
+`WEB_PROXY_SECRET`). Details: [WEB.md](WEB.md), [ADR 0008](adr/0008-customer-web-store.md).
 
 ## 6. Data model (summary)
 

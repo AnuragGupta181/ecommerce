@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/*
+ * Haat web store: "market stall" theme (docs/DESIGN.md §Web store). Red-and-cream awning,
+ * wooden shelves, chalkboard price tags, a woven basket for the cart. Every text pairing below
+ * was checked for WCAG AA (4.5:1). Surfaces are flat: no gradients, no glass.
+ */
+@theme {
+  --color-page: #fdf3e3;
+  --color-surface: #fffaf1;
+  --color-cream: #f4e7cd;
+  --color-cream-strong: #f8e6c5;
+  --color-ink: #3a2414;
+  --color-ink-soft: #6e4b2b;
+  --color-muted: #7a5d43;
+  --color-line: #e6cfa9;
+
+  --color-awning: #b94b3e;
+  --color-awning-deep: #9a3b30;
+  --color-awning-ink: #fff7e7;
+
+  --color-wood-dark: #6b4a2b;
+  --color-wood: #8a5a2f;
+  --color-wood-light: #b5793f;
+  --color-sign: #7d4e2a;
+  --color-on-wood: #fff4df;
+
+  --color-chalk: #2f3a3a;
+  --color-on-chalk: #f6f3ea;
+
+  --color-leaf: #3f7d3a;
+  --color-danger: #a8322a;
+  --color-badge: #d5534c;
+
+  --color-bunting-1: #d96c4f;
+  --color-bunting-2: #f0bc74;
+  --color-bunting-3: #84a866;
+  --color-bunting-4: #6f8fb3;
+  --color-bunting-5: #c98a3a;
+
+  --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-mukta), system-ui, sans-serif;
+
+  --radius-stall: 1.5rem;
+  --shadow-stall: 0 20px 50px rgb(85 48 16 / 0.15);
+  --shadow-crate: 0 6px 18px rgb(57 31 9 / 0.18);
+
+  --animate-sway: sway 4.2s ease-in-out infinite;
+  --animate-swing: swing 5.2s ease-in-out infinite;
+  --animate-pop: pop 0.28s ease;
+
+  @keyframes sway {
+    0%, 100% { transform: rotate(-1.3deg); }
+    50% { transform: rotate(1.3deg); }
+  }
+  @keyframes swing {
+    0%, 100% { transform: rotate(-1.8deg); }
+    50% { transform: rotate(1.8deg); }
+  }
+  @keyframes pop {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-awning-deep);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  button,
+  [role="button"],
+  a,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+}
+
+@layer components {
+  /* The awning: hard-stop stripes (a pattern, not a colour gradient) and a scalloped edge. */
+  .awning-stripes {
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-awning) 0 calc(100% / var(--stripes, 12)),
+      var(--color-cream) calc(100% / var(--stripes, 12)) calc(200% / var(--stripes, 12))
+    );
+  }
+  .woven {
+    background-image: repeating-linear-gradient(90deg, var(--color-wood) 0 8px, var(--color-wood-light) 8px 14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

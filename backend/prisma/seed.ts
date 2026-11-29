@@ -6,7 +6,7 @@
  */
 import { readFile } from "node:fs/promises";
 import bcrypt from "bcryptjs";
-import { prisma } from "../src/infra/db/prisma.js";
+import { pool, prisma } from "../src/infra/db/prisma.js";
 import { seedDemo } from "./seed-demo.js";
 import { seedVendors } from "./seed-vendors.js";
 
@@ -325,5 +325,10 @@ main()
     console.error(error);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  // The pg pool is ours, not Prisma's: $disconnect leaves it open, and its idle timer would keep
+  // the process alive for minutes after seeding finishes.
+  .finally(async () => {
+    await prisma.$disconnect();
+    await pool.end();
+  });
 

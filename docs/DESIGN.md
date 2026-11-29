@@ -129,3 +129,10 @@ There are deliberately no purple/blue gradients, glassmorphism, neon glows or em
 - Skeletons pulse between 55% and 100% opacity over 1.4 s.
 - Pill tab change: the active pill width animates over 200 ms ease-out.
 - Sheets slide up over 250 ms. There are no bouncy springs on content.
+
+## 9. Customer web store (`web/` only)
+
+The web store uses its own market-stall theme: red `#b94b3e` and cream `#f4e7cd` awning, bunting,
+wooden shelves, chalkboard price tags and a woven basket. It applies **only** to `web/`; the mobile
+app and the portal keep the tokens above. Its tokens, fonts and components are in
+[WEB.md](WEB.md) §2. The same rules hold there: flat surfaces, no glass, no emoji decoration, WCAG AA.

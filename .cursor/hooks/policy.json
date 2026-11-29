@@ -16,7 +16,8 @@
       "docs/TESTING.md",
       "docs/**",
       "frontend/**",
-      "mobile/**"
+      "mobile/**",
+      "web/**"
     ],
     "deny": [
       ".env",

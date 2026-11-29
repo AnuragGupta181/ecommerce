@@ -83,6 +83,7 @@ Emails sent in development appear in Mailpit at http://localhost:8025.
 | [docs/DESIGN.md](docs/DESIGN.md) | Design system: yellow and white theme, components |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy and QA checklist |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Hosting, env vars, release, security |
+| [docs/WEB.md](docs/WEB.md) | Customer web store: architecture, theme, tests, parity with the app |
 | [AGENTS.md](AGENTS.md) | Conventions for contributors and AI agents |
 
 ## Tech stack

@@ -1,0 +1,59 @@
+import type { CSSProperties, ElementType, ReactNode } from "react";
+
+/**
+ * Market-stall building blocks, adapted from bonkersui's MarketStall (kept in bonkersui/ as the
+ * upstream reference). Decoration is aria-hidden; headings stay real headings.
+ */
+
+const BUNTING = ["bg-bunting-1", "bg-bunting-2", "bg-bunting-3", "bg-bunting-4", "bg-bunting-5"];
+
+export function Bunting({ flags = 15, className = "" }: { flags?: number; className?: string }) {
+  return (
+    <div aria-hidden className={`flex origin-top justify-center gap-0.5 motion-safe:animate-sway ${className}`}>
+      {Array.from({ length: flags }, (_, i) => (
+        <span
+          key={i}
+          className={`block h-4 w-4 sm:h-5 sm:w-5 ${BUNTING[i % BUNTING.length]}`}
+          style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Striped canopy with a scalloped valance. `stripes` sets how many red/cream pairs fit. */
+export function Awning({ stripes = 12, className = "" }: { stripes?: number; className?: string }) {
+  return (
+    <div aria-hidden className={`relative ${className}`}>
+      <div className="awning-stripes h-full w-full border-2 border-wood-dark border-b-0" style={{ "--stripes": stripes } as CSSProperties} />
+      <div className="absolute inset-x-0 -bottom-4 flex justify-between gap-1 px-1">
+        {Array.from({ length: stripes }, (_, i) => (
+          <span key={i} className={`block h-5 flex-1 rounded-b-full border-2 border-t-0 border-wood-dark ${i % 2 === 0 ? "bg-awning" : "bg-cream"}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Wooden sign hanging from two cords. Renders whatever heading level the page needs. */
+export function HangingSign({ as: Tag = "h2", children, swing = true, className = "" }: { as?: ElementType; children: ReactNode; swing?: boolean; className?: string }) {
+  return (
+    <div className={`relative mx-auto w-max max-w-full origin-top pt-3 ${swing ? "motion-safe:animate-swing" : ""} ${className}`}>
+      <span aria-hidden className="absolute top-0 left-6 h-3 w-0.5 bg-wood-dark" />
+      <span aria-hidden className="absolute top-0 right-6 h-3 w-0.5 bg-wood-dark" />
+      <Tag className="rounded-xl border-[3px] border-wood-dark bg-sign px-4 py-2 font-display text-xl leading-tight font-bold tracking-tight text-on-wood shadow-crate sm:text-2xl">
+        {children}
+      </Tag>
+    </div>
+  );
+}
+
+/** A wooden shelf the products sit on. */
+export function Shelf({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-2xl border-[3px] border-wood-dark bg-wood-light p-2.5 sm:p-4 ${className}`}>{children}</div>;
+}
+
+/** Paper note pinned beside the stall, for the shopkeeper's message. */
+export function ShopkeeperNote({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <aside className={`rounded-xl border border-wood-light bg-surface px-4 py-3 text-ink-soft shadow-crate ${className}`}>{children}</aside>;
+}

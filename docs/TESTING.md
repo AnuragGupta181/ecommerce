@@ -30,6 +30,9 @@ yarn test                              # jest-expo unit tests
 yarn test tests/voice-query.test.ts    # one file
 yarn test -t "never re-prompts"        # one case by name
 
+# customer web store (docker compose up -d postgres mailpit)
+cd web && pnpm test && pnpm test:e2e    # see WEB.md §4
+
 # smoke, from the repo root (API must be running and seeded)
 node --env-file=backend/.env tests/smoke/run.mjs
 ```
