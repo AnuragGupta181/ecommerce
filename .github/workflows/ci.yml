@@ -116,8 +116,9 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_USER: haat
-          POSTGRES_PASSWORD: haat
           POSTGRES_DB: haat_test
+          # Throwaway container reachable only from this job: no password to leak or rotate.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -133,10 +134,10 @@ jobs:
           - 8025:8025
     env:
       # e2e resets and seeds this schema; prepare-db refuses anything but a local web_e2e schema.
-      E2E_DATABASE_URL: postgresql://haat:haat@localhost:5432/haat_test?schema=web_e2e
+      E2E_DATABASE_URL: postgresql://haat@localhost:5432/haat_test?schema=web_e2e
       # Only so the backend's `prisma generate` (postinstall) can load prisma.config.ts.
-      DATABASE_URL: postgresql://haat:haat@localhost:5432/haat_test?schema=web_e2e
-      DIRECT_URL: postgresql://haat:haat@localhost:5432/haat_test?schema=web_e2e
+      DATABASE_URL: postgresql://haat@localhost:5432/haat_test?schema=web_e2e
+      DIRECT_URL: postgresql://haat@localhost:5432/haat_test?schema=web_e2e
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

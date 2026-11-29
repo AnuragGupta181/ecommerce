@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -27,7 +28,8 @@ const backendEnv: Record<string, string> = {
   WHATSAPP_PROVIDER: "log",
   STORAGE_DRIVER: "local",
   ADMIN_SEED_EMAIL: "admin@haat.local",
-  ADMIN_SEED_PASSWORD: "Haat@Test123",
+  // Nothing logs in as this admin; a fresh random password keeps it from being a known credential.
+  ADMIN_SEED_PASSWORD: randomBytes(18).toString("base64url"),
   UPSTASH_REDIS_REST_URL: "",
   UPSTASH_REDIS_REST_TOKEN: "",
   TYPESENSE_URL: "",

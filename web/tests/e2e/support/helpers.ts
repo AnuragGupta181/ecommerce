@@ -7,7 +7,7 @@ export const DEMO = {
   password: "Haat@Test123",
   priya: { name: "Priya Nair", email: "customer.priya@haat.local" },
   vendor: { email: "vendor.sharma@haat.local" },
-  admin: { email: "admin@haat.local" },
+  admin: { email: "superadmin.test@haat.local" },
 };
 
 /** Hebbal, next to the seeded Sharma Dairy branch, so products are deliverable. */
