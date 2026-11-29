@@ -3,6 +3,9 @@
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, type FormEvent } from "react";
+import { addRecentSearch } from "@/lib/client/recent-searches";
+import { listingHref } from "@/lib/listing";
+import { MAX_QUERY_LENGTH } from "@/lib/voice-query";
 
 /** The store's main call to action: what are you looking for? */
 export function SearchBox({ className = "" }: { className?: string }) {
@@ -12,8 +15,10 @@ export function SearchBox({ className = "" }: { className?: string }) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const q = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-    router.push(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+    const q = String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, MAX_QUERY_LENGTH);
+    if (!q) return router.push("/search");
+    addRecentSearch(q);
+    router.push(listingHref({ q }, q));
   };
 
   return (
@@ -25,6 +30,7 @@ export function SearchBox({ className = "" }: { className?: string }) {
       <input
         id={id}
         name="q"
+        maxLength={MAX_QUERY_LENGTH}
         type="search"
         defaultValue={params.get("q") ?? ""}
         placeholder="Search milk, atta, bread…"

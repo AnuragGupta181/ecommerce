@@ -36,7 +36,7 @@ Market-stall theme, used by `web/` only (the app and portal keep [DESIGN.md](DES
 | `ink`, `ink-soft`, `muted` | `#3a2414`, `#6e4b2b`, `#7a5d43` | Text (13.3, 7.1, 5.5:1 on page) |
 | `wood-dark`, `wood`, `wood-light`, `sign` | `#6b4a2b`, `#8a5a2f`, `#b5793f`, `#7d4e2a` | Shelves, crates, signs (cream text ≥ 5.4:1) |
 | `chalk` / `on-chalk` | `#2f3a3a` / `#f6f3ea` | Price tags, offer boards (10.6:1) |
-| `leaf`, `danger`, `badge` | `#3f7d3a`, `#a8322a`, `#d5534c` | Savings, errors, basket count |
+| `leaf`, `danger`, `badge` | `#336b2d`, `#a8322a`, `#d5534c` | Savings and "open" (5.2:1 even on cream), errors, basket count |
 
 - Fonts: **Baloo 2** (display) and **Mukta** (body), both with Devanagari for Hindi names.
 - Pieces (`components/market/`): `Awning`, `Bunting`, `HangingSign`, `Shelf`, `ShopkeeperNote`,
@@ -85,11 +85,13 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | login sheet + resume | `/login?next=…&intent=…` | Done (`flows/auth`) |
 | location bar / sheet | header location picker | Done (`flows/auth`) |
 | `onboarding` | — | Not on web: the market is the front door |
-| `search` | `/search` | PR 2 |
-| `products` (listing + filters) | `/products` | PR 2 |
-| `product/[slug]` | `/product/[slug]` | PR 2 |
-| `shop/[slug]` | `/shop/[slug]` | PR 2 |
-| `(tabs)/categories` | `/categories` | PR 2 |
+| — | `/search?q=` | Redirects to the results listing, so search links from anywhere work |
+| — | not found | Themed 404 for unknown pages and products |
+| `search` | `/search` | Done: typeahead with live prices, recent searches, trending, popular categories, recently viewed, buy again, new arrivals, browser voice search EN/HI (`flows/catalog`) |
+| `products` (listing + filters) | `/products` | Done: same sorts and filters as the app as real links, pagination, brand facets (`flows/catalog`) |
+| `product/[slug]` | `/product/[slug]` | Done: gallery, options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
+| `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying come with PR 5 |
+| `(tabs)/categories` | `/categories` | Done: every aisle with jump links (`flows/catalog`) |
 | `(tabs)/cart` | `/cart` | PR 3 |
 | `checkout`, `order-success` | `/checkout`, `/order-success` | PR 3 |
 | `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | PR 4 |

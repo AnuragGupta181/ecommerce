@@ -39,3 +39,26 @@ describe("listing links", () => {
     expect(bannerHref(banner("URL", "javascript:alert(1)"))).toBeNull();
   });
 });
+
+describe("listing filters", () => {
+  const current = { category: "dairy", sort: "price_asc", title: "Dairy" };
+
+  it("changes one filter and keeps the rest and the title", async () => {
+    const { withFilter } = await import("@/lib/listing");
+    expect(withFilter(current, { rating: 4 })).toBe("/products?category=dairy&rating=4&sort=price_asc&title=Dairy");
+    expect(withFilter({ ...current, rating: 4 }, { rating: undefined })).toBe("/products?category=dairy&sort=price_asc&title=Dairy");
+  });
+
+  it("builds page links, page 1 being the plain listing", async () => {
+    const { pageHref } = await import("@/lib/listing");
+    expect(pageHref(current, 1)).toBe("/products?category=dairy&sort=price_asc&title=Dairy");
+    expect(pageHref(current, 3)).toBe("/products?category=dairy&sort=price_asc&title=Dairy&page=3");
+    expect(pageHref({}, 2)).toBe("/products?page=2");
+  });
+
+  it("counts active filters, not search or sort", async () => {
+    const { activeFilterCount } = await import("@/lib/listing");
+    expect(activeFilterCount({ q: "milk", sort: "rating" })).toBe(0);
+    expect(activeFilterCount({ brand: "amul,mother-dairy", minPrice: 50_000, maxPrice: 100_000, inStock: true })).toBe(3);
+  });
+});

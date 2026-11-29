@@ -8,7 +8,7 @@ import { useRequireAuth } from "@/hooks/use-require-auth";
 import { errorMessage } from "@/lib/api-error";
 import { conflictMessage, shopConflict, type ShopConflict } from "@/lib/cart-conflict";
 
-type Pending = { input: AddToCartInput; conflict: ShopConflict; label: string };
+type Pending = { input: AddToCartInput; conflict: ShopConflict; label: string; onAdded?: () => void };
 
 /**
  * One add-to-basket flow for every button: guests go to login and come back with the item
@@ -19,15 +19,16 @@ export function useAddToBasket() {
   const add = useAddToCart();
   const [pending, setPending] = useState<Pending | null>(null);
 
-  const submit = (input: AddToCartInput, label: string) =>
+  const submit = (input: AddToCartInput, label: string, onAdded?: () => void) =>
     add.mutate(input, {
       onSuccess: () => {
         setPending(null);
         toast.success(`${label} is in your basket`);
+        onAdded?.();
       },
       onError: (error) => {
         const conflict = shopConflict(error);
-        if (conflict && !input.replaceCart) setPending({ input, conflict, label });
+        if (conflict && !input.replaceCart) setPending({ input, conflict, label, onAdded });
         else {
           setPending(null);
           toast.error("Couldn't add to basket", { description: errorMessage(error) });
@@ -35,8 +36,8 @@ export function useAddToBasket() {
       },
     });
 
-  const addToBasket = (input: Omit<AddToCartInput, "replaceCart">, label: string) =>
-    guard(() => submit(input, label), { kind: "cart", variantId: input.variantId, quantity: input.quantity, branchId: input.branchId });
+  const addToBasket = (input: Omit<AddToCartInput, "replaceCart">, label: string, onAdded?: () => void) =>
+    guard(() => submit(input, label, onAdded), { kind: "cart", variantId: input.variantId, quantity: input.quantity, branchId: input.branchId });
 
   const dialog = (
     <ConfirmDialog
@@ -48,7 +49,7 @@ export function useAddToBasket() {
       destructive
       busy={add.isPending}
       onCancel={() => setPending(null)}
-      onConfirm={() => pending && submit({ ...pending.input, replaceCart: true }, pending.label)}
+      onConfirm={() => pending && submit({ ...pending.input, replaceCart: true }, pending.label, pending.onAdded)}
     />
   );
 

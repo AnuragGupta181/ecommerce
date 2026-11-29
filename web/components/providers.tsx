@@ -1,8 +1,8 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import { Suspense, createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { ApiError } from "@/lib/api-error";
 import type { ShopperProfile } from "@/lib/auth/session";
@@ -19,6 +19,29 @@ const SessionContext = createContext<Promise<ShopperProfile | null>>(Promise.res
 export function useSession(): SessionValue {
   const profile = use(use(SessionContext));
   return { profile, signedIn: profile !== null };
+}
+
+/** Who the cached data belongs to: personal fields (wishlist hearts, buy again) differ per account. */
+export function useViewer(): string {
+  return useSession().profile?.email ?? "guest";
+}
+
+/**
+ * Login and logout are client navigations, so the query cache would outlive the account that
+ * filled it. When the signed-in identity changes, drop everything rather than show the last
+ * shopper's purchases or wishlist to the next one. Reset (not clear) so what is on screen,
+ * like the basket badge, refetches for the new shopper.
+ */
+function SessionCacheGuard() {
+  const viewer = useViewer();
+  const queryClient = useQueryClient();
+  const previous = useRef(viewer);
+  useEffect(() => {
+    if (previous.current === viewer) return;
+    previous.current = viewer;
+    void queryClient.resetQueries();
+  }, [viewer, queryClient]);
+  return null;
 }
 
 function makeQueryClient() {
@@ -52,6 +75,9 @@ export function Providers({ profilePromise, children }: { profilePromise: Promis
     <SessionContext value={profilePromise}>
       <QueryClientProvider client={queryClient}>
         {children}
+        <Suspense>
+          <SessionCacheGuard />
+        </Suspense>
         <Toaster
           position="top-center"
           toastOptions={{ classNames: { toast: "!bg-surface !text-ink !border-line !font-sans", title: "!font-semibold" } }}

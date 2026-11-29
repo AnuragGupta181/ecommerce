@@ -8,6 +8,12 @@ const PAGES = [
   { path: "/login", ready: (page: Page) => expect(page.getByRole("button", { name: "Sign in" })).toBeVisible() },
   { path: "/signup", ready: (page: Page) => expect(page.getByRole("button", { name: "Create account" })).toBeVisible() },
   { path: "/forgot-password", ready: (page: Page) => expect(page.getByRole("button", { name: "Send reset code" })).toBeVisible() },
+  { path: "/products?category=grocery&title=Grocery", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
+  { path: "/product/milk", ready: (page: Page) => expect(page.getByRole("button", { name: "Buy now" })).toBeVisible() },
+  { path: "/product/sports-sneakers-off-white-red", ready: (page: Page) => expect(page.getByRole("group", { name: "Options" })).toBeVisible() },
+  { path: "/shop/sharma-dairy", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
+  { path: "/categories", ready: (page: Page) => expect(page.getByRole("heading", { name: "All aisles" })).toBeVisible() },
+  { path: "/search", ready: (page: Page) => expect(page.getByRole("searchbox", { name: /Search for products/ })).toBeVisible() },
 ];
 
 /** Below Tailwind's `lg` (1024px) the app-style bottom tabs carry navigation. */
@@ -35,7 +41,9 @@ for (const { path, ready } of PAGES) {
           const box = el.getBoundingClientRect();
           const style = getComputedStyle(el);
           const inline = el.tagName === "A" && style.display === "inline" && !!el.closest("p");
-          return box.width > 0 && box.height > 0 && !inline && (box.width < 24 || box.height < 24);
+          // Visually hidden inputs (sr-only radios) are operated through their visible <label>.
+          const visuallyHidden = box.width <= 1 && box.height <= 1;
+          return box.width > 0 && box.height > 0 && !inline && !visuallyHidden && (box.width < 24 || box.height < 24);
         })
         .map((el) => `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}"`),
     );
@@ -46,7 +54,7 @@ for (const { path, ready } of PAGES) {
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`), "axe serious/critical").toEqual([]);
 
     // Kept on disk (test-results/) for review, and attached to the HTML report in CI.
-    const file = testInfo.outputPath(`${testInfo.project.name}${path === "/" ? "_store" : path.replace(/\//g, "_")}.png`);
+    const file = testInfo.outputPath(`${testInfo.project.name}${path === "/" ? "_store" : path.replace(/[/?&=]/g, "_")}.png`);
     await page.screenshot({ path: file, fullPage: true });
     await testInfo.attach("screenshot", { path: file, contentType: "image/png" });
   });

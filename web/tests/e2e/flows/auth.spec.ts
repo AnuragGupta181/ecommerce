@@ -82,6 +82,15 @@ test.describe("sign in to buy", () => {
   });
 });
 
+test("the browser checks the phone number before sending the form", async ({ page }) => {
+  await page.goto("/signup");
+  const phone = field(page, "Phone");
+  await phone.fill("12345");
+  expect(await phone.evaluate((input: HTMLInputElement) => input.validity.patternMismatch)).toBe(true);
+  await phone.fill("+91 9876543210");
+  expect(await phone.evaluate((input: HTMLInputElement) => input.validity.valid)).toBe(true);
+});
+
 test("forgot password: the emailed code resets it, and the new password works", async ({ page }) => {
   const shopper = newShopper();
   await page.goto("/signup");
