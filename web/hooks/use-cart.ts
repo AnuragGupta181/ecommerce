@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { useSession } from "@/components/providers";
 import { api } from "@/lib/client/api";
 import { checkoutAttempt, type CheckoutAttempt } from "@/lib/idempotency";
-import type { Cart, CartCoupon, CartLine, CartShopOption, OrderMembership, PayLaterBlock, PaymentMethod, PlacedOrder, PriceSummary } from "@/lib/types";
+import type { Cart, CartCoupon, CartLine, CartShopOption, OrderMembership, PayLaterBlock, PaymentMethod, PlacedOrder, PriceSummary, Shop } from "@/lib/types";
 import { useLiveInterval } from "./use-live-interval";
 
 /** Basket badge count. Guests have no basket, so nothing is fetched for them. */
@@ -94,7 +94,8 @@ export type CheckoutInput = {
   fulfilment?: "DELIVERY" | "PICKUP";
 };
 
-export type Quote = { items: CartLine[]; summary: PriceSummary; payLater?: PayLaterBlock | null; membership?: OrderMembership | null };
+/** `deliverable` is false when the shop is closed or doesn't reach this address/point (orders would get SHOP_UNAVAILABLE). */
+export type Quote = { items: CartLine[]; summary: PriceSummary; shop?: Shop | null; deliverable?: boolean; payLater?: PayLaterBlock | null; membership?: OrderMembership | null };
 
 export function useQuote(input: CheckoutInput, enabled = true) {
   return useQuery({

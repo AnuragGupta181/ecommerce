@@ -40,3 +40,14 @@ describe("variant labels", () => {
     expect(variantLabel(null)).toBeNull();
   });
 });
+
+describe("shop can't take the order", () => {
+  const shop = { branchId: "b", branchName: "Hebbal", vendorId: "v", vendorSlug: "s", vendorName: "Sharma Dairy", logoUrl: null, isOpen: true, statusMessage: null, distanceKm: 30, deliveryFee: 0, freeDeliveryAbove: null, deliverable: false };
+
+  it("explains closed and too-far shops", async () => {
+    const { shopUnavailableMessage } = await import("@/components/checkout/checkout");
+    expect(shopUnavailableMessage(shop, false)).toBe("Sharma Dairy doesn't deliver to this address. Pick it up, or choose a nearer shop.");
+    expect(shopUnavailableMessage({ ...shop, isOpen: false, statusMessage: "Back at 4 pm" }, false)).toBe("Sharma Dairy is closed: Back at 4 pm");
+    expect(shopUnavailableMessage(null, true)).toBe("This shop can't take this order right now.");
+  });
+});

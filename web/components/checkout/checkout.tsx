@@ -18,7 +18,7 @@ import { isPrepaidOnly, isShopUnavailable, priceChange } from "@/lib/cart-confli
 import { orderSuccessHref } from "@/lib/checkout";
 import { formatINR } from "@/lib/format";
 import { checkoutMethods, payLaterNote } from "@/lib/payment-methods";
-import type { Address, PaymentMethod } from "@/lib/types";
+import type { Address, PaymentMethod, Shop } from "@/lib/types";
 
 type Fulfilment = "DELIVERY" | "PICKUP";
 type Problem = { message: string; cartLink?: boolean } | null;
@@ -45,6 +45,13 @@ function Choice({ name, checked, onChange, label, description }: { name: string;
       </span>
     </label>
   );
+}
+
+/** Why this shop can't take the order right now, in the shopper's words. */
+export function shopUnavailableMessage(shop: Shop | null, pickup: boolean): string {
+  const name = shop?.vendorName ?? "This shop";
+  if (shop && !shop.isOpen) return shop.statusMessage ? `${name} is closed: ${shop.statusMessage}` : `${name} is closed right now.`;
+  return pickup ? `${name} can't take this order right now.` : `${name} doesn't deliver to this address. Pick it up, or choose a nearer shop.`;
 }
 
 function addressLine(address: Address): string {
@@ -89,7 +96,10 @@ export function Checkout() {
   const method = payment && methods.some((m) => m.value === payment) ? payment : methods[0]?.value;
   const membership = data.membership && data.membership.available > 0 ? data.membership : null;
   const unavailable = data.items.some((line) => !line.available);
-  const ready = (pickup || !!address) && !!method && !unavailable && data.items.length > 0;
+  // The server would refuse the order (SHOP_UNAVAILABLE); say so now and offer the way out.
+  const shopBlocked = data.deliverable === false;
+  const ready = (pickup || !!address) && !!method && !unavailable && !shopBlocked && data.items.length > 0;
+  const productSlug = data.items[0]?.product.slug;
   const toPay = data.membership?.used ? data.membership.toPay : data.summary.payable;
 
   const submit = () => {
@@ -235,6 +245,22 @@ export function Checkout() {
       </div>
 
       <aside aria-label="Order summary" className="space-y-3 lg:sticky lg:top-36">
+        {shopBlocked && (
+          <div role="alert" className="rounded-2xl border-2 border-danger bg-surface p-4 text-danger">
+            <p className="font-semibold">{shopUnavailableMessage(data.shop ?? null, pickup)}</p>
+            {items ? (
+              productSlug && (
+                <Link href={`/product/${productSlug}`} className="mt-2 inline-flex min-h-11 items-center font-semibold underline">
+                  Choose another shop
+                </Link>
+              )
+            ) : (
+              <Link href="/cart" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">
+                Switch shop in your basket
+              </Link>
+            )}
+          </div>
+        )}
         <SavingsOptions summary={data.summary} coupon={coupon} useCoins={useCoins} onCoupon={setCoupon} onToggleCoins={setUseCoins} />
         <PriceDetails summary={data.summary} toPay={data.membership?.used ? { label: "To pay after membership", amount: data.membership.toPay } : undefined} />
         {problem && (

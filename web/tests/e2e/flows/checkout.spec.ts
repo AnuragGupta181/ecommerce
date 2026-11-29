@@ -146,3 +146,19 @@ test("switch shop lists the other shops that stock the basket", async ({ page })
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("region", { name: "Shop" })).toContainText("Haat Store");
 });
+
+test("a shop that can't deliver here is explained before placing, with a way out", async ({ page, context, baseURL, request }) => {
+  // Find Sharma Dairy's offer for eggs as seen from Hebbal, where it does deliver.
+  const product = await request.get("/api/products/eggs", { headers: { Cookie: `haat_loc=${encodeURIComponent(JSON.stringify({ lat: 13.035, lng: 77.597, label: "Hebbal", source: "manual" }))}` } });
+  const { data } = (await product.json()) as { data: { variants: { id: string; offers: { shop: { vendorName: string; branchId: string } }[] }[] } };
+  const variant = data.variants[0];
+  const sharma = variant.offers.find((offer) => offer.shop.vendorName.startsWith("Sharma"))!;
+
+  // Now shop from far away (Mysuru) through the same "Buy now" link.
+  await setLocation(context, baseURL!, { lat: 12.2958, lng: 76.6394, label: "Mysuru", source: "manual" });
+  await page.goto(`/checkout?variantId=${variant.id}&quantity=1&branchId=${sharma.shop.branchId}`);
+  const summary = page.getByRole("complementary", { name: "Order summary" });
+  await expect(summary.getByRole("alert")).toContainText("doesn't deliver to this address");
+  await expect(page.getByRole("button", { name: "Place order" })).toBeDisabled();
+  await expect(summary.getByRole("link", { name: "Choose another shop" })).toHaveAttribute("href", "/product/eggs");
+});
