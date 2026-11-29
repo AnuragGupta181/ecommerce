@@ -301,6 +301,32 @@ async function seedRiders() {
   console.log("✓ riders");
 }
 
+/**
+ * Stock sells only from batches (ADR 0003). The stock_batches migration gave existing listings an
+ * "opening" batch, but a fresh database is seeded after that migration ran, so without this the
+ * seeded shops show stock on product pages yet the cart calls everything out of stock.
+ */
+async function seedOpeningBatches() {
+  const listings = await prisma.branchVariantStock.findMany({
+    where: { stock: { gt: 0 }, batches: { none: {} } },
+    select: { id: true, stock: true, costPrice: true },
+  });
+  if (listings.length === 0) return console.log("• opening stock batches exist");
+  await prisma.stockBatch.createMany({
+    data: listings.map((listing) => ({
+      id: `opening_${listing.id}`,
+      branchStockId: listing.id,
+      costPrice: listing.costPrice,
+      qtyReceived: listing.stock,
+      qtyLeft: listing.stock,
+      status: "ACTIVE" as const,
+      note: "Opening stock (seed)",
+    })),
+    skipDuplicates: true,
+  });
+  console.log(`✓ opening stock batches (${listings.length})`);
+}
+
 async function main() {
   const catalog = JSON.parse(await readFile(new URL("./seed-data/catalog.json", import.meta.url), "utf8")) as {
     categories: SeedCategory[];
@@ -318,6 +344,7 @@ async function main() {
   await seedRiders();
   await seedVendors();
   await seedDemo();
+  await seedOpeningBatches();
 }
 
 main()

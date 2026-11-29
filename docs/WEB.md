@@ -92,8 +92,9 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `product/[slug]` | `/product/[slug]` | Done: gallery, options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
 | `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying come with PR 5 |
 | `(tabs)/categories` | `/categories` | Done: every aisle with jump links (`flows/catalog`) |
-| `(tabs)/cart` | `/cart` | PR 3 |
-| `checkout`, `order-success` | `/checkout`, `/order-success` | PR 3 |
+| `(tabs)/cart` | `/cart` | Done: shop header with switch shop, quantity, save for later, remove, coupons, coins, server price details (`flows/checkout`) |
+| `checkout`, `order-success` | `/checkout`, `/order-success` | Done: delivery or pickup, address, items, membership balance, payment methods (pay-later rules), note, idempotent order, price-changed / shop-unavailable / prepaid-only handling; quote total equals order total (`flows/checkout`) |
+| `account/address-form` | `/account/addresses/new`, `/account/addresses/[id]` | Done (needed by checkout): GPS pin, `?next=` back to checkout (`flows/checkout`) |
 | `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | PR 4 |
 | `(tabs)/wishlist` | `/wishlist` | PR 4 |
 | `(tabs)/account`, `account/*` | `/account/*` | PR 4 |
