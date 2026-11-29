@@ -1,0 +1,139 @@
+"use client";
+
+import { LocateFixed } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { Field, FormMessage } from "@/components/ui/form";
+import { useSaveAddress } from "@/hooks/use-account";
+import { errorMessage, fieldErrors } from "@/lib/api-error";
+import { safeNext } from "@/lib/auth/routes";
+import { currentPosition, nearestAreaName } from "@/lib/client/location";
+import type { Address, AddressInput } from "@/lib/types";
+
+const TYPES: AddressInput["type"][] = ["HOME", "WORK", "OTHER"];
+const typeLabel = (type: string) => type.charAt(0) + type.slice(1).toLowerCase();
+
+/** Add or edit an address. The pin decides distance and delivery fee, so it matters more than the typed text. */
+export function AddressForm({
+  existing,
+  defaults,
+  next,
+}: {
+  existing?: Address;
+  defaults: { name: string; phone: string; lat: number | null; lng: number | null };
+  next: string;
+}) {
+  const router = useRouter();
+  const save = useSaveAddress();
+  const [locating, setLocating] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [form, setForm] = useState<AddressInput>(() => ({
+    name: existing?.name ?? defaults.name,
+    phone: existing?.phone ?? defaults.phone,
+    line1: existing?.line1 ?? "",
+    line2: existing?.line2 ?? "",
+    landmark: existing?.landmark ?? "",
+    city: existing?.city ?? "",
+    state: existing?.state ?? "",
+    pincode: existing?.pincode ?? "",
+    type: existing?.type ?? "HOME",
+    isDefault: existing?.isDefault ?? false,
+    lat: existing?.lat ?? defaults.lat,
+    lng: existing?.lng ?? defaults.lng,
+  }));
+  const errors = fieldErrors(save.error);
+  const generalError = save.error && Object.keys(errors).length === 0 ? errorMessage(save.error) : undefined;
+  const set = <K extends keyof AddressInput>(key: K, value: AddressInput[K]) => setForm((current) => ({ ...current, [key]: value }));
+
+  const locate = async () => {
+    setLocating(true);
+    setPinError(null);
+    try {
+      const point = await currentPosition();
+      setForm((current) => ({ ...current, lat: point.lat, lng: point.lng, line2: current.line2 || nearestAreaName(point) || "" }));
+    } catch (error) {
+      setPinError(errorMessage(error));
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const input = { ...form, line2: form.line2?.trim() || null, landmark: form.landmark?.trim() || null };
+    save.mutate(
+      { id: existing?.id, input },
+      {
+        onSuccess: () => {
+          toast.success(existing ? "Address updated" : "Address saved");
+          router.push(safeNext(next));
+        },
+      },
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <div className="rounded-2xl border-2 border-line bg-surface p-4">
+        <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60">
+          <LocateFixed aria-hidden className="size-5" />
+          {locating ? "Finding you…" : form.lat != null ? "Update pin to my current location" : "Use my current location"}
+        </button>
+        <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
+          {form.lat != null && form.lng != null
+            ? `Delivery pin: ${form.lat.toFixed(4)}, ${form.lng.toFixed(4)}`
+            : "No delivery pin yet. Shops use it to work out distance and delivery charge."}
+        </p>
+        {pinError && (
+          <p role="alert" className="mt-1 text-sm text-danger">
+            {pinError}
+          </p>
+        )}
+      </div>
+      <FormMessage ok={false} message={generalError} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Full name" name="name" autoComplete="name" value={form.name} onChange={(e) => set("name", e.target.value)} error={errors.name} required />
+        <Field label="Phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} error={errors.phone} required />
+      </div>
+      <Field label="House no., building, street" name="line1" autoComplete="address-line1" value={form.line1} onChange={(e) => set("line1", e.target.value)} error={errors.line1} required />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Area, colony (optional)" name="line2" autoComplete="address-line2" value={form.line2 ?? ""} onChange={(e) => set("line2", e.target.value)} error={errors.line2} />
+        <Field label="Landmark (optional)" name="landmark" value={form.landmark ?? ""} onChange={(e) => set("landmark", e.target.value)} error={errors.landmark} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="City" name="city" autoComplete="address-level2" value={form.city} onChange={(e) => set("city", e.target.value)} error={errors.city} required />
+        <Field label="State" name="state" autoComplete="address-level1" value={form.state} onChange={(e) => set("state", e.target.value)} error={errors.state} required />
+        <Field
+          label="Pincode"
+          name="pincode"
+          inputMode="numeric"
+          autoComplete="postal-code"
+          maxLength={6}
+          value={form.pincode}
+          onChange={(e) => set("pincode", e.target.value)}
+          error={errors.pincode}
+          required
+        />
+      </div>
+      <fieldset>
+        <legend className="mb-2 font-semibold">Address type</legend>
+        <div className="flex flex-wrap gap-2">
+          {TYPES.map((type) => (
+            <label key={type} className="flex min-h-11 items-center rounded-xl border-2 border-line bg-surface px-4 font-semibold has-[:checked]:border-awning-deep has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
+              <input type="radio" name="type" value={type} checked={form.type === type} onChange={() => set("type", type)} className="sr-only" />
+              {typeLabel(type)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex min-h-11 items-center gap-3 font-semibold">
+        <input type="checkbox" checked={form.isDefault} onChange={(e) => set("isDefault", e.target.checked)} className="size-6 accent-awning-deep" />
+        Make this my default address
+      </label>
+      <button type="submit" disabled={save.isPending} aria-busy={save.isPending} className="min-h-12 w-full rounded-xl bg-awning-deep px-4 font-display text-lg font-bold text-awning-ink hover:bg-awning disabled:opacity-70 sm:w-auto sm:px-8">
+        {save.isPending ? "Saving…" : "Save address"}
+      </button>
+    </form>
+  );
+}
