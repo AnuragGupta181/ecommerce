@@ -1,5 +1,5 @@
 import { isAuthPage, loginUrl, needsLogin, safeNext } from "@/lib/auth/routes";
-import { decodeToken, isShopperToken, parseProfile } from "@/lib/auth/session";
+import { decodeToken, isShopperToken, parseProfile, profileFromUpdate } from "@/lib/auth/session";
 import { locationHeaderFromCookie, parseLocation, serializeLocation } from "@/lib/location";
 
 function jwt(payload: Record<string, unknown>): string {
@@ -82,5 +82,19 @@ describe("location cookie", () => {
     expect(parseLocation(encodeURIComponent(JSON.stringify({ lat: 200, lng: 77 })))).toBeNull();
     expect(parseLocation("%7Bbroken")).toBeNull();
     expect(locationHeaderFromCookie(undefined)).toBeUndefined();
+  });
+});
+
+describe("profileFromUpdate", () => {
+  const ok = JSON.stringify({ data: { id: "u1", name: "Meera Kapoor", email: "meera@example.com", role: "CUSTOMER" } });
+  it("takes the new name from a successful profile save", () => {
+    expect(profileFromUpdate("PATCH", "/profile", 200, ok)).toEqual({ name: "Meera Kapoor", email: "meera@example.com" });
+  });
+  it("ignores other calls, failures and odd bodies", () => {
+    expect(profileFromUpdate("GET", "/profile", 200, ok)).toBeNull();
+    expect(profileFromUpdate("PATCH", "/profile/referrals", 200, ok)).toBeNull();
+    expect(profileFromUpdate("PATCH", "/profile", 422, ok)).toBeNull();
+    expect(profileFromUpdate("PATCH", "/profile", 200, "not json")).toBeNull();
+    expect(profileFromUpdate("PATCH", "/profile", 200, JSON.stringify({ data: null }))).toBeNull();
   });
 });

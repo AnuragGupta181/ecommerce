@@ -12,7 +12,7 @@ import { useAddresses, useOpenDocument } from "@/hooks/use-account";
 import { useCancelOrder, useClaimUpiPayment, useDeliverInstead, useOrder, useRequestReturn } from "@/hooks/use-orders";
 import { errorMessage } from "@/lib/api-error";
 import { formatDate, formatINR } from "@/lib/format";
-import { CANCEL_REASONS, RETURN_REASONS, billRows, whatsappLink } from "@/lib/orders";
+import { CANCEL_REASONS, RETURN_REASONS, amountDue, billRows, whatsappLink } from "@/lib/orders";
 import { PAYMENT_LABEL } from "@/lib/payment-methods";
 import { variantLabel } from "@/lib/variant";
 import type { OrderDetail as Order } from "@/lib/types";
@@ -58,11 +58,11 @@ function PickupCard({ order }: { order: Order }) {
         </p>
       )}
       <p className={`mt-1 font-semibold ${pickup.paid ? "text-leaf" : "text-ink-soft"}`}>
-        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(order.payable)} at the shop, or by UPI now.`}
+        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop, or by UPI now.`}
       </p>
       {order.actions.canClaimUpi && pickup.shopUpi && !pickup.paymentClaimed && (
         <div className="mt-4">
-          <UpiPay upiId={pickup.shopUpi} payee={shopName} amount={order.payable} note={order.orderNumber} paying={claim.isPending} onPaid={() => claim.mutate({ id: order.id }, { onError: (error) => toast.error("Couldn't update", { description: errorMessage(error) }) })} />
+          <UpiPay upiId={pickup.shopUpi} payee={shopName} amount={amountDue(order)} note={order.orderNumber} paying={claim.isPending} onPaid={() => claim.mutate({ id: order.id }, { onError: (error) => toast.error("Couldn't update", { description: errorMessage(error) }) })} />
         </div>
       )}
       {order.actions.canDeliverInstead && (
@@ -116,11 +116,11 @@ function UpiFirstCard({ order }: { order: Order }) {
           ? "Paid. The shop is sending your order."
           : upi.paymentClaimed
             ? "You said you paid. The shop sends your order once it sees the money."
-            : `Pay ${formatINR(order.payable)} to ${shopName}. Your order leaves once the shop sees the money.`}
+            : `Pay ${formatINR(amountDue(order))} to ${shopName}. Your order leaves once the shop sees the money.`}
       </p>
       {order.actions.canClaimUpi && upi.shopUpi && !upi.paymentClaimed && (
         <div className="mt-4">
-          <UpiPay upiId={upi.shopUpi} payee={shopName} amount={order.payable} note={order.orderNumber} paying={claim.isPending} onPaid={() => claim.mutate({ id: order.id }, { onError: (error) => toast.error("Couldn't update", { description: errorMessage(error) }) })} />
+          <UpiPay upiId={upi.shopUpi} payee={shopName} amount={amountDue(order)} note={order.orderNumber} paying={claim.isPending} onPaid={() => claim.mutate({ id: order.id }, { onError: (error) => toast.error("Couldn't update", { description: errorMessage(error) }) })} />
         </div>
       )}
     </Card>

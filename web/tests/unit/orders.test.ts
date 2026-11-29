@@ -1,4 +1,4 @@
-import { billRows, chosenReason, parseOrderFilter, statusTone, whatsappLink } from "@/lib/orders";
+import { amountDue, billRows, chosenReason, parseOrderFilter, statusTone, whatsappLink } from "@/lib/orders";
 
 describe("order helpers", () => {
   it("colours statuses like the app", () => {
@@ -36,5 +36,14 @@ describe("order helpers", () => {
   it("builds WhatsApp links from any phone format", () => {
     expect(whatsappLink("+91 98765-43210")).toBe("https://wa.me/919876543210");
     expect(whatsappLink(null)).toBeNull();
+  });
+});
+
+describe("amountDue", () => {
+  it("asks only for what a shop membership did not cover", () => {
+    expect(amountDue({ payable: 50_000, membershipUsed: 20_000 })).toBe(30_000);
+    expect(amountDue({ payable: 50_000, membershipUsed: 0 })).toBe(50_000);
+    expect(amountDue({ payable: 50_000 })).toBe(50_000);
+    expect(amountDue({ payable: 50_000, membershipUsed: 50_000 })).toBe(0);
   });
 });

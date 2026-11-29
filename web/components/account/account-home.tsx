@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
-import { useMe, useSettings, useUnreadCount } from "@/hooks/use-account";
+import { useMe, useReferralSummary, useSettings, useUnreadCount } from "@/hooks/use-account";
 
 function MenuRow({ href, icon: Icon, label, hint }: { href: string; icon: LucideIcon; label: string; hint?: string }) {
   return (
@@ -26,6 +26,7 @@ export function AccountHome() {
   const me = useMe();
   const unread = useUnreadCount();
   const settings = useSettings();
+  const referrals = useReferralSummary();
   const [confirming, setConfirming] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [leaving, startLeaving] = useTransition();
@@ -60,7 +61,7 @@ export function AccountHome() {
             <MenuRow href="/orders" icon={Package} label="My orders" />
             <MenuRow href="/account/addresses" icon={MapPin} label="Saved addresses" />
             <MenuRow href="/account/coins" icon={Coins} label="Haat coins" hint={user ? String(user.coinBalance) : undefined} />
-            <MenuRow href="/account/profile" icon={Share2} label="Refer & earn" hint={user?.referralCode ?? undefined} />
+            {referrals.data?.enabled && <MenuRow href="/account/profile" icon={Share2} label="Refer & earn" hint={referrals.data.referralCode} />}
             <MenuRow href="/account/notifications" icon={Bell} label="Notifications" hint={unread.data ? `${unread.data} new` : undefined} />
             <MenuRow href="/account/profile" icon={UserRound} label="Edit profile" />
             <MenuRow href="/offers" icon={Tag} label="Offers & coupons" />

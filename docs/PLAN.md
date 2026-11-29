@@ -352,9 +352,61 @@ Multilingual, typo-tolerant search for the app search bar and the admin/vendor p
 - [x] 1. Foundation: `web/` app (Next 16.4.6, React 19.3, Tailwind 4, TS 7 typecheck), market-stall theme, cookie sessions + `proxy.ts`, server and browser API clients, `/api/*` pass-through (allow-list, CSRF), location picker, login/signup/forgot-password with resume-after-login, store page from `/home`; backend trusts the forwarded shopper IP with `WEB_PROXY_SECRET`; Vitest + Playwright (real backend, seeded local schema, Mailpit, 6 viewports, axe); CI job
 - [x] 2. Catalog: search with suggestions and voice, listing with filters and sort, product page (gallery, variants, shop offers, reviews), shop page, categories (shop chat, plans and membership buying move to 5)
 - [x] 3. Basket and checkout: cart (shop conflict, switch shop, save for later), coupons, coins, addresses, quote, COD / UPI on delivery / pickup, idempotent order, order success. Seed now creates opening stock batches (a fresh seed sold nothing since ADR 0003)
-- [x] 4. Orders and account: order list and timeline, cancel, return, reviews, invoice, pay the shop by UPI (QR), deliver instead; profile, addresses, coins, notifications, offers, referrals, wishlist, password change, logout (query cache reset per shopper)
-- [ ] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets
-- [ ] 6. Ship: parity audit, Vercel project + env, production deploy checked through the Vercel MCP
+- [x] 4. Orders and account: order list and timeline, cancel, return, reviews, invoice, pay the shop by UPI (QR), deliver instead; profile, addresses, coins, notifications, offers, referrals, wishlist, password change, logout (query cache reset per shopper). PR #6 open, CI green on 342f6da; review fixes below are uncommitted on `feat/web-account`
+  - [x] 4a. Review fix: UPI QR, link and "pay at the shop" copy ask for `amountDue` (`payable - membershipUsed`, as `orders.service` computes `toPay`), not the gross `payable`
+  - [x] 4b. Review fix: renaming updates the header at once. The `/api` route rewrites `haat_web_user` from the backend's `PATCH /profile` reply (`profileFromUpdate`, `writeProfile`), then the client calls `router.refresh()`
+  - [x] 4c. Review fix: the "Refer & earn" card and account-menu row are hidden when `/profile/referrals` says `enabled: false`
+  - [ ] 4d. Verify and ship. Status 2026-11-30: typecheck, lint and unit (90/90) pass; the review fixes are committed locally on `feat/web-account`, not pushed. Full e2e: 172 passed, 11 failed, in 16.7 min (normally 8.9). The failures were the 3 basket/checkout flows, 2 order flows and `/orders/[id]` layout on 6 viewports, all timeouts while placing orders, with the web server logging `ETIMEDOUT` to an outside host (remote product images). Checkout code was untouched and passed CI on 342f6da, so this looks like a slow network, not a regression. A `--last-failed` rerun also ran out of time. Next: rerun `pnpm test:e2e` on a healthy network (or push and let CI run it). If it is green, reply to the three Codex comments and squash-merge #6
+- [ ] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets; "Message shop" and "Report a problem" on order and shop pages; account-menu entries
+- [ ] 6. Ship: parity audit, new Vercel project (working name `haat-store`, confirm first; never touch `haat-web`, the Expo export), env `API_URL` + `WEB_PROXY_SECRET` (same secret on `haat-api`), production deploy checked through the Vercel MCP (needs `authorize_team_access` for the team, link valid 10 minutes)
+
+## Phase 22 — CI/CD: run and deploy only what changed
+
+Today: the four CI jobs already run in parallel (no `needs`), but every job runs on every PR, and each Vercel project (`haat-api`, `haat-admin`, `haat-web`) builds on every push, in parallel with CI rather than after it. `main` has no branch protection. Items 1-2 are done on branch `ci/path-filters` (commits 7b64525, ba5466b), not pushed yet.
+
+- [x] 1. **CI path filters.** A `changes` job (`dorny/paths-filter`) feeds each job an `if:`. `backend/**` runs backend + web (web e2e boots the API), `frontend/**` frontend, `mobile/**` mobile, `web/**` web, `ci.yml` everything, docs nothing. A `CI result` job (`if: always()`) fails when any job failed or was cancelled, and is the one check to require
+- [x] 2. **Deploy only the changed app.** Every `vercel.json` (`backend`, `frontend`, `mobile`, new `web`) has `ignoreCommand: [ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .`. Exit 0 skips. No previous deploy, or an SHA outside the shallow clone, builds. Checked locally for all five cases
+- [ ] 3. Push `ci/path-filters`, open the PR (it runs every job once because it edits `ci.yml`), merge, then confirm on the next PR that only the touched jobs and deploys run
+- [ ] 4. **Deploy after CI passes.** Deploy from GitHub Actions after `CI result` (`vercel pull`, `vercel build`, `vercel deploy --prebuilt [--prod]`) and turn off Vercel's Git auto-deploys. Needs `VERCEL_TOKEN`, `VERCEL_ORG_ID` and per-project IDs as GitHub secrets (owner action)
+- [ ] 5. **Protect `main`.** Require PRs and the `CI result` check, block force pushes
+- [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
+- [ ] 7. **Smoke check after deploy.** Hit `/api/v1/health` on the new API and load the store home on the new web deploy. Roll back automatically (`vercel rollback` / promote previous) on failure
+- [ ] 8. **Cache Playwright browsers** (`~/.cache/ms-playwright`, keyed by the Playwright version; still run `install-deps`). Saves about 1 minute per web run
+- [ ] 9. **Split the web job**: fast checks (typecheck, lint, unit) and e2e as two parallel jobs, so lint errors show in about 2 minutes, not 10
+- [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service
+- [ ] 11. **Shard Playwright** across 2-3 runners (`--shard=i/n`, merge reports) once e2e passes about 15 minutes
+- [ ] 12. **Dependabot or Renovate**: weekly grouped update PRs per app folder. Path filters keep them cheap
+- [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
+- [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile
+- [ ] 15. **Secret scanning on push**: turn on GitHub push protection alongside GitGuardian on PRs
+- [ ] 16. **Reports as artifacts**: Playwright traces on failure (done) plus backend coverage
+- [ ] 17. **One PR comment with preview links** per app, or "skipped" when the folder did not change
+- [ ] 18. **Nightly full run on `main`** (`schedule:` trigger, ignoring path filters) to catch a filter that is too narrow and drift in outside services
+
+Suggested order: 3, 5, 4 + 7, 8, 9, then the rest as needed (11 and 14 can wait).
+
+## Handoff — where the work stopped (2026-11-30)
+
+Continue in a new chat from here. Read this section, then Phase 21 and 22. The owner installed the `karpathy-guidelines` skill (user level) and wants it used: state assumptions, keep changes minimal and surgical, define a check for each step.
+
+**History so far**
+- `/init`: CLAUDE.md rewritten (paths, backend layout, CI, agent hooks, web store notes).
+- Customer web store `web/` planned and built in parts, one PR each, squash-merged so `main` stays clean (GitGuardian flagged test passwords in branch history once; fixed with Postgres trust auth and a random seed admin password):
+  - Part 1 (#2), part 2 (#4), part 3 (#5, merged as 7ca23b2) are on `main`.
+  - Part 4 is PR #6 (`feat/web-account`, head 342f6da), CI green, with three Codex findings fixed locally but not committed (Phase 21 item 4a-4d).
+- Owner decisions: separate `web/` folder; red-and-cream market-stall palette for the web store only (app and admin keep DESIGN.md); tests use only the local Docker Postgres (`haat_test?schema=web_e2e`) and Mailpit, never Neon; a new Vercel project for the store on a `*.vercel.app` domain for now; merging PRs is allowed; **stop after each phase's PR merges and wait for the owner's OK before the next phase**.
+- CI/CD review: Phase 22 written; items 1-2 built on `ci/path-filters` (local only).
+- Vercel: `haat-web` (https://haat-web.vercel.app) is the Expo web export of `mobile/` and is live; the API is https://haat-api7.vercel.app. The new store is not deployed yet.
+
+**Next steps, in order**
+1. `docker compose up -d`, then on `feat/web-account`: `cd web && pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e`.
+2. Commit the review fixes, push, reply on the three PR #6 comments, wait for CI, squash-merge #6. Stop and ask the owner before part 5.
+3. With the owner's OK: push `ci/path-filters` (Phase 22 item 3).
+4. Part 5, then part 6 (deploy), each after an OK.
+
+**Open issues found on the way**
+- Mobile has the same UPI amount bug as 4a (`mobile/src/components/orders/pickup-card.tsx` and `upi-first-card.tsx` use `order.payable`). Fix with the same `payable - membershipUsed` rule (lib helpers are copied between `mobile/src/lib` and `web/lib`).
+- `docs/DEPLOYMENT.md` has the owner's uncommitted edits; leave it, and `docs/DEPLOYMENT_COST.md`, `docs/cost.md`, `.codex/config.toml`, `web/public/`, `web/app/favicon.ico`, out of commits.
 
 ## TODO
 

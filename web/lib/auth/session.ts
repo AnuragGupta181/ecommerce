@@ -57,8 +57,28 @@ export function writeSession(store: CookieWriter, session: Session) {
   const exp = decodeToken(session.accessToken)?.exp ?? 0;
   store.set(ACCESS_COOKIE, session.accessToken, cookieOptions(Math.max(60, exp - Math.floor(Date.now() / 1000))));
   store.set(REFRESH_COOKIE, session.refreshToken, cookieOptions(REFRESH_MAX_AGE));
-  const profile: ShopperProfile = { name: session.user.name, email: session.user.email };
+  writeProfile(store, { name: session.user.name, email: session.user.email });
+}
+
+/** The header greeting reads this cookie, so anything that renames the shopper rewrites it. */
+export function writeProfile(store: CookieWriter, profile: ShopperProfile) {
   store.set(PROFILE_COOKIE, JSON.stringify(profile), cookieOptions(REFRESH_MAX_AGE));
+}
+
+/**
+ * The display profile from a successful `PATCH /profile` response, so the header shows the new
+ * name at once instead of after the next token refresh. Taken from the backend's reply, never
+ * from what the browser sent.
+ */
+export function profileFromUpdate(method: string, path: string, status: number, body: string): ShopperProfile | null {
+  if (method !== "PATCH" || path !== "/profile" || status < 200 || status >= 300) return null;
+  try {
+    const json: unknown = JSON.parse(body);
+    const data = json && typeof json === "object" ? (json as { data?: unknown }).data : undefined;
+    return parseProfile(JSON.stringify(data ?? null));
+  } catch {
+    return null;
+  }
 }
 
 export function clearSession(store: CookieWriter) {

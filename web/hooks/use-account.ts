@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import type { DocumentKind } from "@/lib/document-link";
 import type { Address, AddressInput, AppNotification, Coins, ProductCard, ReferralSummary, StoreSettings, User } from "@/lib/types";
@@ -39,9 +40,14 @@ export function useDeleteAddress() {
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
+  const router = useRouter();
   return useMutation({
     mutationFn: (input: { name?: string; phone?: string }) => api.patch<User>("/profile", input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+      // The /api route rewrote the name cookie; re-render the server header so it shows.
+      router.refresh();
+    },
   });
 }
 

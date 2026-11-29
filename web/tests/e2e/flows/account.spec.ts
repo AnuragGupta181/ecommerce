@@ -94,6 +94,7 @@ test("profile: rename shows in the header, and a wrong current password is refus
   await field(page, "Full name").fill("Meera Kapoor");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Profile saved")).toBeVisible();
+  await expect(page.getByTestId("account-link").filter({ visible: true })).toHaveText(/Hi, Meera/);
 
   await field(page, "Current password").fill("NotMyPassword9");
   await field(page, "New password").fill("BrandNew2026");

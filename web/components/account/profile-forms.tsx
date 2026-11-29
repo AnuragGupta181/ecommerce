@@ -20,7 +20,8 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Referral({ fallbackCode }: { fallbackCode?: string | null }) {
   const referrals = useReferralSummary();
   const code = referrals.data?.referralCode ?? fallbackCode;
-  if (!code) return null;
+  // Signup rejects codes while referrals are off, so don't invite friends to use one.
+  if (!code || !referrals.data?.enabled) return null;
   const refereeBonus = referrals.data?.refereeBonus ?? 25;
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/signup?ref=${encodeURIComponent(code)}`;
   const message = `Shop on Haat! Use my referral code ${code} when you sign up to get ₹${refereeBonus} in coins.`;

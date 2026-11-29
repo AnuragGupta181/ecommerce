@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, isShopperToken, refreshSession, writeSession } from "@/lib/auth/session";
+import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, isShopperToken, profileFromUpdate, refreshSession, writeProfile, writeSession } from "@/lib/auth/session";
 import { LOCATION_COOKIE, locationHeaderFromCookie } from "@/lib/location";
 import { buildUrl, contextHeaders, shopperIp } from "@/lib/server/backend";
 import { FORWARDED_REQUEST_HEADERS, FORWARDED_RESPONSE_HEADERS, forwardablePath, isTrustedWrite } from "@/lib/server/forward-rules";
@@ -74,13 +74,18 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/[...path]">)
     return failure(502, "NETWORK_ERROR", "We can't reach the market right now. Please try again.");
   }
 
-  const response = new NextResponse(upstream.status === 204 ? null : upstream.body, { status: upstream.status });
+  // A profile save is buffered (it is tiny) so the header's name cookie can follow it.
+  const profileSave = request.method === "PATCH" && target === "/profile" ? await upstream.text() : null;
+  const response = new NextResponse(upstream.status === 204 ? null : (profileSave ?? upstream.body), { status: upstream.status });
   for (const name of FORWARDED_RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
     if (value) response.headers.set(name, value);
   }
   if (state.refreshed) writeSession(response.cookies, state.refreshed);
   else if (state.signedOut) clearSession(response.cookies);
+  // After writeSession: a refresh before the save would otherwise put the old name back.
+  const renamed = profileSave === null ? null : profileFromUpdate(request.method, target, upstream.status, profileSave);
+  if (renamed && !state.signedOut) writeProfile(response.cookies, renamed);
   return response;
 }
 

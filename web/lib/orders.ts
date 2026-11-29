@@ -66,3 +66,12 @@ export function whatsappLink(number: string | null | undefined): string | null {
   const digits = number?.replace(/\D/g, "");
   return digits ? `https://wa.me/${digits}` : null;
 }
+
+/**
+ * What the shopper still owes the shop. A membership payment leaves `payable` alone and is
+ * recorded as `membershipUsed` (orders.service: toPay = payable - membershipUsed), so UPI links
+ * and "pay at the shop" copy must ask only for the rest.
+ */
+export function amountDue(order: Pick<OrderDetail, "payable" | "membershipUsed">): number {
+  return Math.max(0, order.payable - (order.membershipUsed ?? 0));
+}
