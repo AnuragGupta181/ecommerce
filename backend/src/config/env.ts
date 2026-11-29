@@ -81,6 +81,11 @@ const envSchema = z.object({
   SEARCH_EMBED_DIM: z.coerce.number().int().positive().default(1024),
   /** Set to "1" by Vercel at runtime; selects Vercel's client-IP header for rate limits. */
   VERCEL: booleanString,
+  /**
+   * Shared with the customer web store (web/), which calls the API from its server. With it the
+   * store's forwarded shopper IP is trusted for rate limits. Unset → the header is ignored.
+   */
+  WEB_PROXY_SECRET: z.string().min(32).optional().or(z.literal("").transform(() => undefined)),
 });
 
 export type Env = z.infer<typeof envSchema>;

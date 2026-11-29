@@ -1,0 +1,112 @@
+# Customer web store (`web/`)
+
+The shopping app in a browser: same backend, same features, same server-computed prices.
+Decision record: [ADR 0008](adr/0008-customer-web-store.md).
+
+## 1. Shape
+
+```
+browser ──► web (Next.js 16, Vercel)                      ──► backend /api/v1
+            ├─ Server Components  → lib/server/backend.ts ─┤   (token + X-Location + shopper IP)
+            ├─ Server Actions     → login/signup/logout ───┤   tokens → httpOnly cookies
+            └─ Client components  → /api/* pass-through ───┘   allow-listed, CSRF-checked
+```
+
+| Piece | File | Notes |
+|---|---|---|
+| Cookie contract, token refresh | `lib/auth/session.ts` | `haat_web_at`, `haat_web_rt` (httpOnly), `haat_web_user` (display name). 15 s shared refresh per token |
+| Route guard | `proxy.ts`, `lib/auth/routes.ts` | Refreshes before render; guests on `/cart`, `/checkout`, `/orders`, `/account`… go to `/login?next=` (open-redirect safe) |
+| Server API client | `lib/server/backend.ts` | For Server Components and Actions |
+| Browser API client | `lib/client/api.ts` | Calls `/api/*`, adds the `x-haat-web` CSRF header on writes |
+| Pass-through | `app/api/[...path]/route.ts`, `lib/server/forward-rules.ts` | Shopper endpoints only; never `admin`, `vendor`, `cron` or token-minting `auth/*` |
+| Location | `lib/location.ts`, `components/location/` | `haat_loc` cookie → `X-Location` on every call. GPS, pincode, coordinates or a preset area |
+| Sign in to act | `hooks/use-require-auth.ts`, `lib/intent.ts`, `components/auth/pending-intent.tsx` | A guest's add-to-basket or wishlist rides through login as `?intent=` and completes on return |
+
+Pages are partially prerendered (`cacheComponents`): the shell is static, and the shopper-specific
+parts stream in behind `<Suspense>`. Anything that reads cookies, or the clock, sits inside one.
+
+## 2. Design
+
+Market-stall theme, used by `web/` only (the app and portal keep [DESIGN.md](DESIGN.md)'s yellow):
+
+| Token | Value | Use |
+|---|---|---|
+| `awning` / `awning-deep` | `#b94b3e` / `#9a3b30` | Awning stripes / primary buttons (cream text 6.5:1) |
+| `cream`, `page`, `surface` | `#f4e7cd`, `#fdf3e3`, `#fffaf1` | Backgrounds |
+| `ink`, `ink-soft`, `muted` | `#3a2414`, `#6e4b2b`, `#7a5d43` | Text (13.3, 7.1, 5.5:1 on page) |
+| `wood-dark`, `wood`, `wood-light`, `sign` | `#6b4a2b`, `#8a5a2f`, `#b5793f`, `#7d4e2a` | Shelves, crates, signs (cream text ≥ 5.4:1) |
+| `chalk` / `on-chalk` | `#2f3a3a` / `#f6f3ea` | Price tags, offer boards (10.6:1) |
+| `leaf`, `danger`, `badge` | `#3f7d3a`, `#a8322a`, `#d5534c` | Savings, errors, basket count |
+
+- Fonts: **Baloo 2** (display) and **Mukta** (body), both with Devanagari for Hindi names.
+- Pieces (`components/market/`): `Awning`, `Bunting`, `HangingSign`, `Shelf`, `ShopkeeperNote`,
+  `PriceTag`; products are `ProductCrate`s, the cart is a woven basket with a count.
+  Adapted from bonkersui's MarketStall (upstream file kept in `web/bonkersui/` for reference).
+- Phones and tablets under 1024 px get the app's five bottom tabs (Market, Categories, Basket,
+  Wishlist, Account); desktop puts search, account and basket in the awning header.
+- Flat surfaces only (the awning's hard-stop stripes are a pattern, not a gradient). Motion respects
+  `prefers-reduced-motion`; nothing autoplays.
+
+## 3. Running
+
+```bash
+cd web
+cp .env.example .env.local     # API_URL=http://localhost:4000/api/v1
+pnpm install
+pnpm dev                       # http://localhost:3001 (backend on :4000)
+pnpm test                      # vitest: pure logic
+pnpm typecheck && pnpm lint    # TypeScript 7 + ESLint
+pnpm test:e2e                  # Playwright, see §4
+```
+
+## 4. Tests
+
+- **Unit** (`tests/unit/`, Vitest): session and token rules, open-redirect guard, pass-through
+  allow-list and CSRF, intents, listing links, location cookie, plus the helpers ported from mobile
+  with their original tests.
+- **End-to-end** (`tests/e2e/`, Playwright) against the **real backend**: `playwright.config.ts`
+  resets and seeds a local schema (`haat_test?schema=web_e2e`, refused for any non-local host), boots
+  the API on :4100 with an explicit env (nothing from `backend/.env`, `NODE_ENV=test`), builds and
+  starts the web on :3100, and reads emails (password-reset OTP) from Mailpit. Needs
+  `docker compose up -d postgres mailpit`.
+  - `flows/`: user journeys on a 1366 px Chromium.
+  - `layout/`: every page on 375, 412, 768, 1024, 1366 and 1920 px. No sideways scroll, the right
+    navigation for the size, tap targets ≥ 24 px, axe WCAG 2.2 AA (no serious or critical issues),
+    full-page screenshots in `test-results/`.
+
+## 5. Feature parity with the app
+
+Every app screen, the web page that matches it, and the e2e spec covering it.
+
+| App screen (`mobile/src/app`) | Web route | Status |
+|---|---|---|
+| `(tabs)/index` home | `/` market | Done: banners, categories, nearby stalls, shelves, daily essentials (`flows/auth`, `layout`) |
+| `login`, `signup`, `forgot-password` | `/login`, `/signup`, `/forgot-password` | Done (`flows/auth`) |
+| login sheet + resume | `/login?next=…&intent=…` | Done (`flows/auth`) |
+| location bar / sheet | header location picker | Done (`flows/auth`) |
+| `onboarding` | — | Not on web: the market is the front door |
+| `search` | `/search` | PR 2 |
+| `products` (listing + filters) | `/products` | PR 2 |
+| `product/[slug]` | `/product/[slug]` | PR 2 |
+| `shop/[slug]` | `/shop/[slug]` | PR 2 |
+| `(tabs)/categories` | `/categories` | PR 2 |
+| `(tabs)/cart` | `/cart` | PR 3 |
+| `checkout`, `order-success` | `/checkout`, `/order-success` | PR 3 |
+| `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | PR 4 |
+| `(tabs)/wishlist` | `/wishlist` | PR 4 |
+| `(tabs)/account`, `account/*` | `/account/*` | PR 4 |
+| `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | PR 5 |
+| `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions/*` | PR 5 |
+| `chat/*` | `/chat/*` | PR 5 |
+| `tickets/*` | `/tickets/*` | PR 5 |
+
+## 6. Deploying
+
+A separate Vercel project with root directory `web/`:
+
+| Variable | Value |
+|---|---|
+| `API_URL` | the API's public base, e.g. `https://<api-project>.vercel.app/api/v1` |
+| `WEB_PROXY_SECRET` | random, ≥ 32 characters; the **same** value on the API project |
+
+The backend needs no CORS change: browsers only talk to the web origin.

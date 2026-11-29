@@ -347,6 +347,15 @@ Multilingual, typo-tolerant search for the app search bar and the admin/vendor p
 - [x] 7. Docs (API, DATABASE, ARCHITECTURE, TESTING, DEPLOYMENT checklist)
 - [ ] 8. Production: done 2026-10-31: AI env (14 vars) and `TYPESENSE_URL` set on the `haat-api` Vercel project, Typesense Cloud cluster `t97vm5jxn2iado1rp` has alias `products` -> `products_cloud` (251 docs), merged to main. Left: set `TYPESENSE_API_KEY` on Vercel, `vercel deploy --prod` for backend and portal. The backend creates its own `products_<ts>` collections on the nightly reindex
 
+## Phase 21 — Customer web store (ADR 0008, [WEB.md](WEB.md))
+
+- [x] 1. Foundation: `web/` app (Next 16.4.6, React 19.3, Tailwind 4, TS 7 typecheck), market-stall theme, cookie sessions + `proxy.ts`, server and browser API clients, `/api/*` pass-through (allow-list, CSRF), location picker, login/signup/forgot-password with resume-after-login, store page from `/home`; backend trusts the forwarded shopper IP with `WEB_PROXY_SECRET`; Vitest + Playwright (real backend, seeded local schema, Mailpit, 6 viewports, axe); CI job
+- [ ] 2. Catalog: search with suggestions and voice, listing with filters and sort, product page (gallery, variants, shop offers, reviews), shop page with membership plans, categories
+- [ ] 3. Basket and checkout: cart (shop conflict, switch shop, save for later), coupons, coins, addresses, quote, COD / UPI on delivery / pickup, idempotent order, order success
+- [ ] 4. Orders and account: order list and timeline, cancel, return, reviews, invoice; profile, addresses, coins, notifications, offers, referrals, wishlist, password change, logout
+- [ ] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets
+- [ ] 6. Ship: parity audit, Vercel project + env, production deploy checked through the Vercel MCP
+
 ## TODO
 
 - [ ] Pickup sweep on Vercel Hobby runs once a day with the daily cron: point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10-15 minutes, with the `CRON_SECRET` bearer
