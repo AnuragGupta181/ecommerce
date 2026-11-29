@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthPage, loginUrl, needsLogin, safeNext } from "@/lib/auth/routes";
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, isShopperToken, refreshSession, writeSession } from "@/lib/auth/session";
+import { shopperIp } from "@/lib/server/context";
 
 /**
  * Runs before every page: keeps the access token fresh before rendering starts, sends guests
@@ -14,7 +15,7 @@ export async function proxy(request: NextRequest) {
   if (isShopperToken(access)) return isAuthPage(pathname) && pathname !== "/forgot-password" ? toNext(request) : NextResponse.next();
   if (!refresh) return guestResponse(request);
 
-  const outcome = await refreshSession(refresh);
+  const outcome = await refreshSession(refresh, shopperIp(request.headers));
   // Backend unreachable: render the page (it shows its own error state) instead of logging out.
   if (outcome.kind === "unavailable") return NextResponse.next();
   if (outcome.kind === "invalid") {

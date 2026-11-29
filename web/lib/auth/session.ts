@@ -1,3 +1,4 @@
+import { contextHeaders } from "@/lib/server/context";
 import type { Session, User } from "@/lib/types";
 
 /**
@@ -80,11 +81,12 @@ export function parseProfile(raw: string | undefined): ShopperProfile | null {
 
 export type RefreshOutcome = { kind: "ok"; session: Session } | { kind: "invalid" } | { kind: "unavailable" };
 
-async function callRefresh(refreshToken: string): Promise<RefreshOutcome> {
+async function callRefresh(refreshToken: string, ip: string | undefined): Promise<RefreshOutcome> {
   try {
     const res = await fetch(`${API_URL}/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // The refresh limiter is per IP: without the shopper's IP, every web session shares one bucket.
+      headers: { "Content-Type": "application/json", ...contextHeaders({ ip }) },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
     });
@@ -103,12 +105,12 @@ const recentRefreshes = new Map<string, { outcome: Promise<RefreshOutcome>; unti
  * Prefetches and parallel API calls arrive with the same refresh token. Refresh tokens rotate,
  * so they must share one rotation per token instead of racing (the loser would be logged out).
  */
-export function refreshSession(refreshToken: string): Promise<RefreshOutcome> {
+export function refreshSession(refreshToken: string, ip?: string): Promise<RefreshOutcome> {
   const now = Date.now();
   for (const [token, entry] of recentRefreshes) if (entry.until < now) recentRefreshes.delete(token);
   const cached = recentRefreshes.get(refreshToken);
   if (cached) return cached.outcome;
-  const outcome = callRefresh(refreshToken);
+  const outcome = callRefresh(refreshToken, ip);
   recentRefreshes.set(refreshToken, { outcome, until: now + 15_000 });
   return outcome;
 }

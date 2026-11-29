@@ -3,6 +3,9 @@ import { cookies, headers } from "next/headers";
 import { ApiError, toApiError, type Envelope } from "@/lib/api-error";
 import { ACCESS_COOKIE, API_URL } from "@/lib/auth/session";
 import { LOCATION_COOKIE, locationHeaderFromCookie } from "@/lib/location";
+import { contextHeaders, shopperIp } from "./context";
+
+export { contextHeaders, shopperIp };
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -13,28 +16,6 @@ export function buildUrl(path: string, query: Query | URLSearchParams = {}): URL
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }
   return url;
-}
-
-/** The shopper's IP, as our edge saw it. Only meaningful with WEB_PROXY_SECRET set on both sides. */
-export function shopperIp(source: Headers): string | undefined {
-  const raw = source.get("x-vercel-forwarded-for") ?? source.get("x-forwarded-for") ?? source.get("x-real-ip");
-  return raw?.split(",")[0]?.trim() || undefined;
-}
-
-/**
- * Headers every backend call carries: location (prices depend on it) and, when configured,
- * the shopper's IP so rate limits count shoppers instead of this server.
- */
-export function contextHeaders(options: { token?: string; location?: string; ip?: string }): Record<string, string> {
-  const result: Record<string, string> = {};
-  if (options.token) result.Authorization = `Bearer ${options.token}`;
-  if (options.location) result["X-Location"] = options.location;
-  const secret = process.env.WEB_PROXY_SECRET;
-  if (secret && options.ip) {
-    result["X-Haat-Proxy-Secret"] = secret;
-    result["X-Haat-Client-IP"] = options.ip;
-  }
-  return result;
 }
 
 async function requestContext() {

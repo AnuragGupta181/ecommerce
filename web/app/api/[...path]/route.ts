@@ -21,7 +21,7 @@ async function currentToken(request: NextRequest): Promise<TokenState> {
   if (isShopperToken(access)) return { token: access, signedOut: false };
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refresh) return { signedOut: false };
-  const outcome = await refreshSession(refresh);
+  const outcome = await refreshSession(refresh, shopperIp(request.headers));
   if (outcome.kind === "ok") return { token: outcome.session.accessToken, refreshed: outcome.session, signedOut: false };
   // Backend unreachable: send the call as a guest rather than logging the shopper out.
   return { signedOut: outcome.kind === "invalid" };
@@ -62,7 +62,7 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/[...path]">)
     // A token the backend has revoked (password change, logout elsewhere): rotate once and retry.
     if (upstream.status === 401 && state.token && !state.refreshed) {
       const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
-      const outcome = refresh ? await refreshSession(refresh) : { kind: "invalid" as const };
+      const outcome = refresh ? await refreshSession(refresh, shopperIp(request.headers)) : { kind: "invalid" as const };
       if (outcome.kind === "ok") {
         state = { token: outcome.session.accessToken, refreshed: outcome.session, signedOut: false };
         upstream = await send(state.token);
