@@ -79,6 +79,8 @@ against a Postgres 17 service with `?schema=ci`, plus frontend typecheck and lin
 before calling a backend change done. Jobs run in parallel and only for apps whose folder changed
 (the `changes` job, dorny/paths-filter). A backend change also reruns web e2e, and editing
 `ci.yml` reruns everything. `CI result` is the single check to require on `main`.
+Deploys work the same way: each app's `vercel.json` has an `ignoreCommand` that skips the Vercel
+build when that folder is unchanged since the branch's last successful deploy.
 
 ## Backend source layout
 
