@@ -91,7 +91,7 @@ async function StockContent({ searchParams }: { searchParams: Promise<SearchPara
           </FilterSelect>
         </FilterBar>
         {items.length === 0 ? (
-          <EmptyState icon={Boxes} title="Nothing here yet" description="Add products from the Haat catalog or create your own." />
+          <EmptyState icon={Boxes} title="Nothing here yet" description="Add products from the GroLo catalog or create your own." />
         ) : (
           <>
             <Table minWidth={960}>

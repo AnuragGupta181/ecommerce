@@ -37,7 +37,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const role = session.user.role;
   if (!isPortalRole(role)) {
     await revokeRefreshToken(session.refreshToken);
-    return { error: "This account is for the Haat app. Shop owners and admins sign in here.", identifier };
+    return { error: "This account is for the GroLo app. Shop owners and admins sign in here.", identifier };
   }
 
   writeSession(await cookies(), session);

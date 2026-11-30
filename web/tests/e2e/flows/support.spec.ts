@@ -92,7 +92,7 @@ test("report a problem with an order: raise, reply, close, and list", async ({ p
   await expect(page).toHaveURL(orderUrl);
 });
 
-test("a ticket for Haat support needs no order", async ({ page }) => {
+test("a ticket for GroLo support needs no order", async ({ page }) => {
   await freshShopper(page);
   await page.goto("/tickets");
   await expect(page.getByText("No tickets")).toBeVisible();
@@ -103,7 +103,7 @@ test("a ticket for Haat support needs no order", async ({ page }) => {
   await field(page, "Details").fill("I have a new number and want to use it to sign in.");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page).toHaveURL(/\/tickets\/[A-Za-z0-9_-]+$/);
-  await expect(page.getByText("handled by Haat support")).toBeVisible();
+  await expect(page.getByText("handled by GroLo support")).toBeVisible();
 });
 
 test("support pages need a signed-in shopper", async ({ page }) => {

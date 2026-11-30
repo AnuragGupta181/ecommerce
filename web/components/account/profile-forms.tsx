@@ -24,11 +24,11 @@ function Referral({ fallbackCode }: { fallbackCode?: string | null }) {
   if (!code || !referrals.data?.enabled) return null;
   const refereeBonus = referrals.data?.refereeBonus ?? 25;
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/signup?ref=${encodeURIComponent(code)}`;
-  const message = `Shop on Haat! Use my referral code ${code} when you sign up to get ₹${refereeBonus} in coins.`;
+  const message = `Shop on GroLo! Use my referral code ${code} when you sign up to get ₹${refereeBonus} in coins.`;
 
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: "Haat", text: message, url });
+      if (navigator.share) await navigator.share({ title: "GroLo", text: message, url });
       else {
         await navigator.clipboard.writeText(`${message} ${url}`);
         toast.success("Invite copied");

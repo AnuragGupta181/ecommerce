@@ -28,7 +28,7 @@ async function loadShop(slug: string): Promise<VendorPage | null> {
 
 export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): Promise<Metadata> {
   const shop = await loadShop((await params).slug).catch(() => null);
-  return shop ? { title: shop.shopName, description: shop.description ?? `Order from ${shop.shopName} on Haat.` } : { title: "Shop" };
+  return shop ? { title: shop.shopName, description: shop.description ?? `Order from ${shop.shopName} on GroLo.` } : { title: "Shop" };
 }
 
 async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"] }) {

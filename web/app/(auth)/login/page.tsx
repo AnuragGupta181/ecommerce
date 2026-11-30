@@ -17,7 +17,7 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
       subtitle={next === "/" ? "Sign in to fill your basket." : "Sign in and we'll pick up where you left off."}
       footer={
         <>
-          New to Haat?{" "}
+          New to GroLo?{" "}
           <Link href={signupHref} className="font-semibold text-awning-deep hover:underline">
             Create an account
           </Link>

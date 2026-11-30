@@ -14,8 +14,8 @@ export type SettlementRows = {
 
 /** Net > 0: the platform pays the shop. Net < 0: the shop collected cash and owes the platform its commission. */
 export function netLabel(net: number): string {
-  if (net > 0) return `Haat pays the shop ${formatINR(net)}`;
-  if (net < 0) return `Shop pays Haat ${formatINR(-net)}`;
+  if (net > 0) return `GroLo pays the shop ${formatINR(net)}`;
+  if (net < 0) return `Shop pays GroLo ${formatINR(-net)}`;
   return "Nothing to transfer";
 }
 

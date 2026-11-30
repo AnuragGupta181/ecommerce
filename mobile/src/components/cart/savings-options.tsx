@@ -58,7 +58,7 @@ export function SavingsOptions({
       <View style={styles.row}>
         <Coins size={20} color={colors.brand700} />
         <View style={styles.flex}>
-          <Text variant="h3">Use Haat coins</Text>
+          <Text variant="h3">Use GroLo coins</Text>
           <Text variant="small" color={colors.ink500}>
             {summary.coinsAvailable > 0
               ? `Balance ${summary.coinsAvailable} · up to ${summary.coinsRedeemable} usable on this order`

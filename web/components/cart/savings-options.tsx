@@ -59,7 +59,7 @@ export function SavingsOptions({
       <label className="flex items-center gap-3 p-4">
         <Coins aria-hidden className="size-5 shrink-0 text-wood" />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Use Haat coins</span>
+          <span className="block font-semibold">Use GroLo coins</span>
           <span className="block text-sm text-muted">
             {summary.coinsAvailable > 0 ? `Balance ${summary.coinsAvailable} · up to ${summary.coinsRedeemable} usable on this order` : "No coins yet. Earn them on delivered orders."}
           </span>

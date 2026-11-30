@@ -24,7 +24,7 @@ export type VoiceState = "idle" | "requesting" | "listening" | "denied" | "unava
 /** Google's on-device recognizer: the only Android package that reports installed offline locales. */
 const ON_DEVICE_PACKAGE = "com.google.android.as";
 
-const DENIED_MESSAGE = "Haat needs microphone access to search by voice. You can turn it on in Settings.";
+const DENIED_MESSAGE = "GroLo needs microphone access to search by voice. You can turn it on in Settings.";
 const RESTRICTED_MESSAGE = "Speech recognition is blocked by this device's content and privacy restrictions.";
 
 function labelFor(locale: VoiceLocale): string {

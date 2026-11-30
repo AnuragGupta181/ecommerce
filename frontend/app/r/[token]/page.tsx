@@ -39,7 +39,7 @@ async function Schedule({ params }: { params: Promise<{ token: string }> }) {
   return (
     <>
       <header>
-        <p className="text-ink-500">{schedule.rider.shop ?? "Haat"}</p>
+        <p className="text-ink-500">{schedule.rider.shop ?? "GroLo"}</p>
         <h1 className="text-xl font-bold">
           {schedule.rider.name}, {formatDate(schedule.date)}
         </h1>

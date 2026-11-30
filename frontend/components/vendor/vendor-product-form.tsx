@@ -21,7 +21,7 @@ type VariantDraft = { key: number; label: string; sku: string; barcode: string; 
 let nextKey = 1;
 const blankVariant = (): VariantDraft => ({ key: nextKey++, label: "", sku: "", barcode: "", unit: "PIECE", mrp: "", price: "", costPrice: "", stock: "0" });
 
-/** A product that is not in the Haat catalog yet, listed at one of the shop's branches in the same step. */
+/** A product that is not in the GroLo catalog yet, listed at one of the shop's branches in the same step. */
 export function VendorProductForm({ branches, categories, brands, gstRates }: { branches: Option[]; categories: Option[]; brands: Option[]; gstRates: number[] }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");

@@ -44,7 +44,7 @@ async function SubscribersTable({ searchParams }: { searchParams: Promise<Search
         </FilterSelect>
       </FilterBar>
       {items.length === 0 ? (
-        <EmptyState icon={Users} title="No subscribers here" description="Customers subscribe to your plans from the Haat app." />
+        <EmptyState icon={Users} title="No subscribers here" description="Customers subscribe to your plans from the GroLo app." />
       ) : (
         <>
           <Table minWidth={900}>

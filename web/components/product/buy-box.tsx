@@ -48,7 +48,7 @@ export function BuyBox({ initial }: { initial: ProductDetail }) {
   const share = async () => {
     const url = window.location.href;
     try {
-      if (navigator.share) await navigator.share({ title: product.name, text: `${product.name} on Haat`, url });
+      if (navigator.share) await navigator.share({ title: product.name, text: `${product.name} on GroLo`, url });
       else {
         await navigator.clipboard.writeText(url);
         toast.success("Link copied");

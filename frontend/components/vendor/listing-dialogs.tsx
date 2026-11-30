@@ -263,7 +263,7 @@ export function AddFromCatalogButton({ branches }: { branches: { id: string; nam
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={picked ? `Sell ${picked.product.name} · ${picked.variant.label}` : "Add from the Haat catalog"}
+        title={picked ? `Sell ${picked.product.name} · ${picked.variant.label}` : "Add from the GroLo catalog"}
         wide
         footer={
           picked ? (

@@ -13,7 +13,7 @@ export default function CoinsScreen() {
 
   return (
     <Screen backdrop="offers">
-      <StackHeader title="Haat coins" />
+      <StackHeader title="GroLo coins" />
       {coins.isPending ? (
         <Loading />
       ) : coins.isError ? (

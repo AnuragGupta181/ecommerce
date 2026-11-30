@@ -10,7 +10,7 @@ export type SignupInput = {
   branch: BranchInput;
 };
 
-/** Public: the shop starts PENDING and the owner can sign in to set up stock while Haat reviews it. */
+/** Public: the shop starts PENDING and the owner can sign in to set up stock while GroLo reviews it. */
 export async function signupVendor(input: SignupInput) {
   return runAction(() => publicApi.post<{ vendor: { id: string; status: string } }>("/vendors/signup", input));
 }

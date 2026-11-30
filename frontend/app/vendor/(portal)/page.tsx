@@ -153,9 +153,9 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
 function ShopStatusNotice({ status, reason }: { status: VendorDashboard["shop"]["status"]; reason: string | null }) {
   if (status === "APPROVED") return null;
   const text = {
-    PENDING: "Your shop is waiting for approval. Set up your stock now; customers will see it once Haat approves the shop.",
-    REJECTED: `Your application was not approved${reason ? `: ${reason}` : "."} Contact Haat support to appeal.`,
-    SUSPENDED: `Your shop is suspended${reason ? `: ${reason}` : "."} It is hidden from customers and read-only until Haat reactivates it.`,
+    PENDING: "Your shop is waiting for approval. Set up your stock now; customers will see it once GroLo approves the shop.",
+    REJECTED: `Your application was not approved${reason ? `: ${reason}` : "."} Contact GroLo support to appeal.`,
+    SUSPENDED: `Your shop is suspended${reason ? `: ${reason}` : "."} It is hidden from customers and read-only until GroLo reactivates it.`,
   }[status];
   return (
     <div role="status" className={`flex items-start gap-3 rounded-card border p-4 ${status === "PENDING" ? "border-brand-200 bg-brand-50" : "border-transparent bg-danger-soft text-danger"}`}>

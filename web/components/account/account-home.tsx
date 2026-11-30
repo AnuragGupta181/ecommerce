@@ -51,7 +51,7 @@ export function AccountHome() {
         </div>
         <Link href="/account/coins" className="mx-5 mb-5 flex min-h-12 items-center justify-between rounded-xl bg-chalk px-4 text-on-chalk">
           <span className="flex items-center gap-2 font-semibold">
-            <Coins aria-hidden className="size-5" /> Haat coins
+            <Coins aria-hidden className="size-5" /> GroLo coins
           </span>
           <span className="font-display text-xl font-bold">{user?.coinBalance ?? "–"}</span>
         </Link>
@@ -63,7 +63,7 @@ export function AccountHome() {
             <MenuRow href="/orders" icon={Package} label="My orders" />
             <MenuRow href="/subscriptions" icon={Repeat} label="My subscriptions" />
             <MenuRow href="/account/addresses" icon={MapPin} label="Saved addresses" />
-            <MenuRow href="/account/coins" icon={Coins} label="Haat coins" hint={user ? String(user.coinBalance) : undefined} />
+            <MenuRow href="/account/coins" icon={Coins} label="GroLo coins" hint={user ? String(user.coinBalance) : undefined} />
             <MenuRow href="/account/memberships" icon={BadgeIndianRupee} label="Shop memberships" />
             {referrals.data?.enabled && <MenuRow href="/account/profile" icon={Share2} label="Refer & earn" hint={referrals.data.referralCode} />}
             <MenuRow href="/chat" icon={MessageCircle} label="Messages" hint={chatUnread.data ? `${chatUnread.data} new` : undefined} />

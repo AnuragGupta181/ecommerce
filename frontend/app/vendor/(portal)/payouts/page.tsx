@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Payouts" };
 export default function VendorPayoutsPage({ searchParams }: PageProps<"/vendor/payouts">) {
   return (
     <>
-      <PageHeader title="Payouts" description="What Haat owes you, or you owe Haat, after commission. Statements download as PDF." />
+      <PageHeader title="Payouts" description="What GroLo owes you, or you owe GroLo, after commission. Statements download as PDF." />
       <Suspense fallback={<TableSkeleton />}>
         <PayoutsContent searchParams={searchParams} />
       </Suspense>

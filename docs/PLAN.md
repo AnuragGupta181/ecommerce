@@ -387,6 +387,14 @@ Today: the four CI jobs already run in parallel (no `needs`), but every job runs
 
 Suggested order: 3, 5, 4 + 7, 8, 9, then the rest as needed (11 and 14 can wait).
 
+## Phase 23 — GroLo India brand (ADR 0010, [brand/](brand/README.md))
+
+Front end only. IDs, slug, project names, the mobile display name and the backend keep "Haat".
+
+- [x] 1. Logo and icons: masters in `docs/brand/`, a `Logo` component per app, favicons, apple icons, mobile app icon, adaptive icon and splash. Browser tab titles say GroLo. Web: header sign, new footer, sign-in cards (brown on cream / cream on wood). Portal: sidebar, topbar, login, vendor signup. App: home header, sign-in mark. The Next.js starter SVGs in `web/public/` are removed
+- [x] 2. Copy: "Haat coins", "Haat support", "on Haat" and the like say GroLo in web, frontend and mobile, comments included. Still "Haat" on purpose: `mobile/app.json` (display name and permission prompts), the web `applicationName`, the `X-Haat-*` headers, cookies and storage keys, the seeded "Haat Store" and test password, and everything the backend sends (emails, WhatsApp, PDFs)
+- [ ] 3. Later, separate decision: mobile theme from yellow to the web store's brown and wood
+
 ## Handoff — where the work stopped (2026-11-30)
 
 Continue in a new chat from here. Read this section, then Phase 21 and 22. The owner installed the `karpathy-guidelines` skill (user level) and wants it used: state assumptions, keep changes minimal and surgical, define a check for each step.

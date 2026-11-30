@@ -16,15 +16,15 @@ import { errorMessage, fieldErrors } from "@/lib/api";
 import { colors, spacing } from "@/lib/theme";
 import type { TicketCategory } from "@/lib/types";
 
-/** Shop problems go to the shop that can fix them; app, payment and account problems go to Haat. */
+/** Shop problems go to the shop that can fix them; app, payment and account problems go to GroLo. */
 const CATEGORIES: { value: TicketCategory; label: string; description: string }[] = [
   { value: "ORDER_ISSUE", label: "An order", description: "Missing, damaged or wrong items. The shop will help." },
   { value: "SUBSCRIPTION_ISSUE", label: "A subscription", description: "Late or missed deliveries. The shop will help." },
-  { value: "PAYMENT", label: "Payment or refund", description: "Haat support" },
-  { value: "VENDOR_COMPLAINT", label: "Complaint about a shop", description: "Haat support" },
-  { value: "APP_BUG", label: "The app isn't working", description: "Haat support" },
-  { value: "ACCOUNT", label: "My account", description: "Haat support" },
-  { value: "OTHER", label: "Something else", description: "Haat support" },
+  { value: "PAYMENT", label: "Payment or refund", description: "GroLo support" },
+  { value: "VENDOR_COMPLAINT", label: "Complaint about a shop", description: "GroLo support" },
+  { value: "APP_BUG", label: "The app isn't working", description: "GroLo support" },
+  { value: "ACCOUNT", label: "My account", description: "GroLo support" },
+  { value: "OTHER", label: "Something else", description: "GroLo support" },
 ];
 
 export default function NewTicketScreen() {

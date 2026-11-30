@@ -40,7 +40,7 @@ function failed(error: unknown, values?: Record<string, string>): FormState {
 async function startSession(session: Session): Promise<FormState | null> {
   if (session.user.role !== "CUSTOMER") {
     await revokeRefreshToken(session.refreshToken);
-    return { ok: false, message: "This account belongs to a shop or admin. Please use the Haat portal to sign in." };
+    return { ok: false, message: "This account belongs to a shop or admin. Please use the GroLo portal to sign in." };
   }
   writeSession(await cookies(), session);
   return null;

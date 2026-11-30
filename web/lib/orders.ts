@@ -56,7 +56,7 @@ export function billRows(order: Pick<OrderDetail, "itemsMrp" | "itemsTotal" | "c
     { label: "Discount", value: `− ${formatINR(order.itemsMrp - order.itemsTotal)}`, saving: true },
   ];
   if (order.couponDiscount) rows.push({ label: `Coupon ${order.couponCode ?? ""}`.trim(), value: `− ${formatINR(order.couponDiscount)}`, saving: true });
-  if (order.coinsUsed) rows.push({ label: "Haat coins", value: `− ${order.coinsUsed} coins`, saving: true });
+  if (order.coinsUsed) rows.push({ label: "GroLo coins", value: `− ${order.coinsUsed} coins`, saving: true });
   rows.push({ label: order.fulfilment === "PICKUP" ? "Pickup" : "Delivery", value: order.deliveryFee ? formatINR(order.deliveryFee) : "FREE" });
   return rows;
 }

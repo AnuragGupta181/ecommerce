@@ -32,7 +32,7 @@ export default function LoginScreen() {
       ) : null}
       <Button title="Login" loading={login.isPending} disabled={!identifier.trim() || !password} onPress={() => login.mutate({ identifier: identifier.trim(), password }, { onSuccess: finishAuth })} />
       <View style={styles.switch}>
-        <Text color={colors.ink500}>New to Haat?</Text>
+        <Text color={colors.ink500}>New to GroLo?</Text>
         <Pressable hitSlop={8} onPress={() => router.replace("/signup")}>
           <Text style={styles.bold}>Create an account</Text>
         </Pressable>

@@ -55,7 +55,7 @@ export default function AccountScreen() {
           </View>
         ) : (
           <View style={styles.guest}>
-            <Text variant="h2">Welcome to Haat</Text>
+            <Text variant="h2">Welcome to GroLo</Text>
             <Text color={colors.ink700}>Login to track orders, save addresses and earn coins.</Text>
             <View style={styles.buttons}>
               <Button title="Login" onPress={() => router.push("/login")} style={styles.flex} />
@@ -71,7 +71,7 @@ export default function AccountScreen() {
             <MenuRow icon={MessageCircle} label="Messages" hint={chatUnread.data ? `${chatUnread.data} new` : undefined} onPress={() => router.push("/chat")} />
             <MenuRow icon={LifeBuoy} label="Support tickets" onPress={() => router.push("/tickets")} />
             <MenuRow icon={MapPin} label="Saved addresses" onPress={() => router.push("/account/addresses")} />
-            <MenuRow icon={Coins} label="Haat coins" hint={String(user.coinBalance)} onPress={() => router.push("/account/coins")} />
+            <MenuRow icon={Coins} label="GroLo coins" hint={String(user.coinBalance)} onPress={() => router.push("/account/coins")} />
             <MenuRow icon={BadgeIndianRupee} label="Shop memberships" onPress={() => router.push("/account/memberships")} />
             <MenuRow icon={Share2} label="Refer & earn" hint={user.referralCode ?? undefined} onPress={() => router.push("/account/profile")} />
             <MenuRow icon={Bell} label="Notifications" hint={unread.data ? `${unread.data} new` : undefined} onPress={() => router.push("/account/notifications")} />

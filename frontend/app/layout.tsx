@@ -9,8 +9,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Haat Partner", template: "%s · Haat" },
-  description: "Admin and shop portal for Haat",
+  title: { default: "GroLo Partner", template: "%s · GroLo" },
+  description: "Admin and shop portal for GroLo India",
   robots: { index: false, follow: false },
 };
 

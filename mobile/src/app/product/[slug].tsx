@@ -84,7 +84,7 @@ export default function ProductDetailScreen() {
         title=""
         right={
           <>
-            <Pressable accessibilityLabel="Share" hitSlop={8} onPress={() => Share.share({ message: `${p.name} on Haat` })}>
+            <Pressable accessibilityLabel="Share" hitSlop={8} onPress={() => Share.share({ message: `${p.name} on GroLo` })}>
               <Share2 size={22} color={colors.ink900} />
             </Pressable>
             <Pressable

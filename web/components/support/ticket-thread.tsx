@@ -9,7 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { TICKET_AUTHOR, ticketHandledBy } from "@/lib/ticket-status";
 import { BackLink, Bubble, Composer, TicketStatusBadge } from "./parts";
 
-/** The app's ticket screen: the thread with the shop or Haat, a reply box, and close. Polls while open. */
+/** The app's ticket screen: the thread with the shop or GroLo, a reply box, and close. Polls while open. */
 export function TicketThread({ id }: { id: string }) {
   const ticket = useTicket(id);
   const reply = useReplyTicket(id);

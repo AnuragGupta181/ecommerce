@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Haat web store: "market stall" theme (docs/DESIGN.md §Web store). Red-and-cream awning,
+ * GroLo web store: "market stall" theme (docs/DESIGN.md §Web store). Red-and-cream awning,
  * wooden shelves, chalkboard price tags, a woven basket for the cart. Every text pairing below
  * was checked for WCAG AA (4.5:1). Surfaces are flat: no gradients, no glass.
  */
@@ -29,6 +29,8 @@
   --color-on-chalk: #f6f3ea;
 
   --color-leaf: #336b2d;
+  /* "INDIA" in the logo on the wooden sign; decorative, never body text. */
+  --color-sprout: #b8d98a;
   --color-danger: #a8322a;
   --color-badge: #d5534c;
 

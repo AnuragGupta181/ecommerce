@@ -57,7 +57,7 @@ export default function OrderDetailScreen() {
     ["Discount", `− ${formatINR(o.itemsMrp - o.itemsTotal)}`, colors.success],
   ];
   if (o.couponDiscount) rows.push([`Coupon ${o.couponCode ?? ""}`, `− ${formatINR(o.couponDiscount)}`, colors.success]);
-  if (o.coinsUsed) rows.push(["Haat coins", `− ${o.coinsUsed} coins`, colors.success]);
+  if (o.coinsUsed) rows.push(["GroLo coins", `− ${o.coinsUsed} coins`, colors.success]);
   rows.push([o.fulfilment === "PICKUP" ? "Pickup" : "Delivery", o.deliveryFee ? formatINR(o.deliveryFee) : "FREE"]);
 
   return (
