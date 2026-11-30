@@ -357,16 +357,18 @@ Multilingual, typo-tolerant search for the app search bar and the admin/vendor p
   - [x] 4b. Review fix: renaming updates the header at once. The `/api` route rewrites `haat_web_user` from the backend's `PATCH /profile` reply (`profileFromUpdate`, `writeProfile`), then the client calls `router.refresh()`
   - [x] 4c. Review fix: the "Refer & earn" card and account-menu row are hidden when `/profile/referrals` says `enabled: false`
   - [x] 4d. Verify and ship. The 11 e2e failures (order flows, basket flows, `/orders/[id]` layout) were not the network: the runs started before 06:00 IST, when every seeded shop is "Closed" (Sharma Dairy opens at 06:00), so placing an order timed out. `tests/e2e/support/prepare-db.mjs` now clears the seeded shop hours in the e2e schema (no hours = always open). 2026-11-30 05:38 IST: typecheck, lint, unit 90/90, e2e 183/183 in 7.7 min
-- [ ] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets; "Message shop" and "Report a problem" on order and shop pages; account-menu entries
+- [x] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets; "Message shop" and "Report a problem" on order and shop pages; account-menu entries. Built in three parallel slices, then mounted and checked together (parity table in WEB.md §5; flows `memberships`, `subscriptions`, `support`; layout and axe on the new signed-in pages)
+  - [ ] Later: a guest who taps a membership plan signs in and comes back to the shop page, but has to tap the plan again (needs a `membership` pending intent)
+  - [ ] Later: the customer ticket detail has `orderId` but no order number, so the ticket links "View the order" rather than "Order #…"
 - [ ] 6. Ship: parity audit, new Vercel project (working name `haat-store`, confirm first; never touch `haat-web`, the Expo export), env `API_URL` + `WEB_PROXY_SECRET` (same secret on `haat-api`), production deploy checked through the Vercel MCP (needs `authorize_team_access` for the team, link valid 10 minutes)
 
 ## Phase 22 — CI/CD: run and deploy only what changed
 
-Today: the four CI jobs already run in parallel (no `needs`), but every job runs on every PR, and each Vercel project (`haat-api`, `haat-admin`, `haat-web`) builds on every push, in parallel with CI rather than after it. `main` has no branch protection. Items 1-2 are done on branch `ci/path-filters` (commits 7b64525, ba5466b), not pushed yet.
+Today: the four CI jobs already run in parallel (no `needs`), but every job runs on every PR, and each Vercel project (`haat-api`, `haat-admin`, `haat-web`) builds on every push, in parallel with CI rather than after it. `main` has no branch protection. Items 1-3 are on `main` (#7).
 
 - [x] 1. **CI path filters.** A `changes` job (`dorny/paths-filter`) feeds each job an `if:`. `backend/**` runs backend + web (web e2e boots the API), `frontend/**` frontend, `mobile/**` mobile, `web/**` web, `ci.yml` everything, docs nothing. A `CI result` job (`if: always()`) fails when any job failed or was cancelled, and is the one check to require
 - [x] 2. **Deploy only the changed app.** Every `vercel.json` (`backend`, `frontend`, `mobile`, new `web`) has `ignoreCommand: [ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- .`. Exit 0 skips. No previous deploy, or an SHA outside the shallow clone, builds. Checked locally for all five cases
-- [ ] 3. Push `ci/path-filters`, open the PR (it runs every job once because it edits `ci.yml`), merge, then confirm on the next PR that only the touched jobs and deploys run
+- [x] 3. Push `ci/path-filters`, open the PR (it runs every job once because it edits `ci.yml`), merge, then confirm on the next PR that only the touched jobs and deploys run. Merged as #7; confirmed on #8 (mobile only: Mobile ran, the rest skipped) and #9 (Frontend skipped)
 - [ ] 4. **Deploy after CI passes.** Deploy from GitHub Actions after `CI result` (`vercel pull`, `vercel build`, `vercel deploy --prebuilt [--prod]`) and turn off Vercel's Git auto-deploys. Needs `VERCEL_TOKEN`, `VERCEL_ORG_ID` and per-project IDs as GitHub secrets (owner action)
 - [ ] 5. **Protect `main`.** Require PRs and the `CI result` check, block force pushes
 - [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
@@ -392,20 +394,21 @@ Continue in a new chat from here. Read this section, then Phase 21 and 22. The o
 **History so far**
 - `/init`: CLAUDE.md rewritten (paths, backend layout, CI, agent hooks, web store notes).
 - Customer web store `web/` planned and built in parts, one PR each, squash-merged so `main` stays clean (GitGuardian flagged test passwords in branch history once; fixed with Postgres trust auth and a random seed admin password):
-  - Part 1 (#2), part 2 (#4), part 3 (#5, merged as 7ca23b2) are on `main`.
-  - Part 4 is PR #6 (`feat/web-account`, head 342f6da), CI green, with three Codex findings fixed locally but not committed (Phase 21 item 4a-4d).
+  - Parts 1-4 are on `main`: #2, #4, #5, #6 (part 4, merged 2026-11-30 as 94b394f after the e2e shop-hours fix).
+  - Part 5 is on `feat/web-extras` (this PR).
+- 2026-11-30: #7 CI path filters and deploy skips (Phase 22 items 1-3), #8 mobile UPI amount still due, #9 no emoji in code (ADR 0009; docs keep their emoji, the owner's call).
 - Owner decisions: separate `web/` folder; red-and-cream market-stall palette for the web store only (app and admin keep DESIGN.md); tests use only the local Docker Postgres (`haat_test?schema=web_e2e`) and Mailpit, never Neon; a new Vercel project for the store on a `*.vercel.app` domain for now; merging PRs is allowed; **stop after each phase's PR merges and wait for the owner's OK before the next phase**.
-- CI/CD review: Phase 22 written; items 1-2 built on `ci/path-filters` (local only).
+- CI/CD review: Phase 22 written; items 1-3 on `main`.
 - Vercel: `haat-web` (https://haat-web.vercel.app) is the Expo web export of `mobile/` and is live; the API is https://haat-api7.vercel.app. The new store is not deployed yet.
 
 **Next steps, in order**
-1. `docker compose up -d`, then on `feat/web-account`: `cd web && pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e`.
-2. Commit the review fixes, push, reply on the three PR #6 comments, wait for CI, squash-merge #6. Stop and ask the owner before part 5.
-3. With the owner's OK: push `ci/path-filters` (Phase 22 item 3).
-4. Part 5, then part 6 (deploy), each after an OK.
+1. Merge the part 5 PR once CI is green.
+2. With the owner's OK: part 6 (parity audit and deploy as a new Vercel project; never touch `haat-web`).
+3. Phase 22 in the suggested order: 5 (protect `main`, require `CI result`), 4 + 7, 8, 9.
 
 **Open issues found on the way**
-- Fixed: mobile asked for the full `payable` in UPI links and "pay at the shop" copy (`pickup-card.tsx`, `upi-first-card.tsx`). Both now use `amountDue` in `mobile/src/lib/upi.ts` (copy of `web/lib/orders.ts`).
+- Mobile checks cannot run locally on Node 26 (no Corepack for Yarn 4, and `mobile/node_modules` is not installed); CI's Mobile job is the check.
+- Fixed (#8): mobile asked for the full `payable` in UPI links and "pay at the shop" copy (`pickup-card.tsx`, `upi-first-card.tsx`). Both now use `amountDue` in `mobile/src/lib/upi.ts` (copy of `web/lib/orders.ts`).
 - `docs/DEPLOYMENT.md` has the owner's uncommitted edits; leave it, and `docs/DEPLOYMENT_COST.md`, `docs/cost.md`, `.codex/config.toml`, `web/public/`, `web/app/favicon.ico`, out of commits.
 
 ## TODO
