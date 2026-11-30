@@ -54,6 +54,7 @@ Use **pnpm** in `backend/`, `frontend/` and `web/` (shared store at `D:/.pnpm-st
    - Follow [docs/DESIGN.md](docs/DESIGN.md): yellow `#FFC727` and white with ink `#1C1A14`.
    - Never put white text on yellow.
    - No gradients, glassmorphism or emoji decoration.
+   - No emoji in code or what it outputs: UI copy, notifications, seed and log output. Docs may use emoji. Icons are Lucide (`lucide-react` / `lucide-react-native`); use an Icons8 SVG only where Lucide has no fitting icon ([ADR 0009](docs/adr/0009-icons-lucide-no-emoji.md)).
 11. **Secrets** live only in `.env` files, which are gitignored. Never commit or print credentials. Update `.env.example` when adding variables.
 12. **Code style:**
     - Small focused files, named exports, no default exports except where frameworks require them.

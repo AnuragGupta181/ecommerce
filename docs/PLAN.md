@@ -410,6 +410,7 @@ Continue in a new chat from here. Read this section, then Phase 21 and 22. The o
 
 ## TODO
 
+- [x] No emoji (ADR 0009): rating `★` replaced by Lucide `Star` with screen-reader text (web listing filter and product reviews, mobile review bars) or words (mobile filter chips), seed and smoke output says `ok` / `FAIL`; docs keep their emoji (owner's call); rule added to AGENTS.md rule 10 and DESIGN.md §7. Lucide stays; Icons8 SVGs only where Lucide has no fit
 - [ ] Pickup sweep on Vercel Hobby runs once a day with the daily cron: point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10-15 minutes, with the `CRON_SECRET` bearer
 
 - [x] **Redis (Upstash)**, ADR 0002:

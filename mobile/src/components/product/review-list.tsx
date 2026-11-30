@@ -1,3 +1,4 @@
+import { Star } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import { RatingChip } from "@/components/ui/rating-chip";
 import { Text } from "@/components/ui/text";
@@ -20,9 +21,10 @@ export function RatingSummary({ rating }: { rating: ProductDetail["rating"] }) {
           const count = rating.breakdown[String(star)] ?? 0;
           return (
             <View key={star} style={styles.barRow}>
-              <Text variant="small" style={styles.star}>
-                {star}★
-              </Text>
+              <View style={styles.star} accessible accessibilityLabel={`${star} stars`}>
+                <Text variant="small">{star}</Text>
+                <Star size={11} color={colors.brand600} fill={colors.brand500} />
+              </View>
               <View style={styles.track}>
                 <View style={[styles.fill, { width: `${(count / max) * 100}%`, backgroundColor: star >= 3 ? colors.success : colors.danger }]} />
               </View>
@@ -57,7 +59,7 @@ const styles = StyleSheet.create({
   average: { alignItems: "center" },
   bars: { flex: 1, gap: 4 },
   barRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  star: { width: 24 },
+  star: { width: 28, flexDirection: "row", alignItems: "center", gap: 2 },
   track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
   count: { width: 28, textAlign: "right" },

@@ -229,5 +229,5 @@ export async function seedDemo() {
   await prisma.cartItem.create({ data: { userId: rahul.id, variantId: tomato.variantId, branchId: tomato.branchId, quantity: 1 } });
   await syncDemoPasswords(passwordHash);
 
-  console.log("✓ demo accounts and data (see docs/TEST_ACCOUNTS.md)");
+  console.log("ok: demo accounts and data (see docs/TEST_ACCOUNTS.md)");
 }

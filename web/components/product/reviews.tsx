@@ -76,7 +76,11 @@ export function Reviews({ product }: { product: Pick<ProductDetail, "id" | "rati
                 const share = rating.count ? Math.round((count / rating.count) * 100) : 0;
                 return (
                   <div key={star} className="flex items-center gap-2 text-sm">
-                    <dt className="w-6 shrink-0">{star}★</dt>
+                    <dt className="flex w-7 shrink-0 items-center gap-0.5">
+                      {star}
+                      <Star aria-hidden className="size-3 text-awning" fill="currentColor" />
+                      <span className="sr-only"> stars</span>
+                    </dt>
                     <dd className="flex flex-1 items-center gap-2">
                       <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-cream">
                         <span className="block h-full rounded-full bg-wood" style={{ width: `${share}%` }} />
