@@ -76,7 +76,11 @@ they run sequentially.
 
 CI (`.github/workflows/ci.yml`, Node 24) runs backend `typecheck → lint → test:unit → test:int`
 against a Postgres 17 service with `?schema=ci`, plus frontend typecheck and lint. Match that
-before calling a backend change done.
+before calling a backend change done. Jobs run in parallel and only for apps whose folder changed
+(the `changes` job, dorny/paths-filter). A backend change also reruns web e2e, and editing
+`ci.yml` reruns everything. `CI result` is the single check to require on `main`.
+Deploys work the same way: each app's `vercel.json` has an `ignoreCommand` that skips the Vercel
+build when that folder is unchanged since the branch's last successful deploy.
 
 ## Backend source layout
 

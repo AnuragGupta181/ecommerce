@@ -18,8 +18,48 @@ env:
   PNPM_VERSION: "12.9.1"
 
 jobs:
+  # Decides which app jobs run. A job whose folder did not change is skipped (shown as
+  # "skipped", which GitHub treats as passing), so a docs-only PR runs almost nothing.
+  changes:
+    name: Detect changed apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      mobile: ${{ steps.filter.outputs.mobile }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          # Editing this workflow reruns everything, so a CI change is always tested.
+          filters: |
+            ci: &ci
+              - '.github/workflows/ci.yml'
+            backend:
+              - *ci
+              - 'backend/**'
+            frontend:
+              - *ci
+              - 'frontend/**'
+            mobile:
+              - *ci
+              - 'mobile/**'
+            # The web e2e suite boots the real API, so a backend change reruns it too.
+            web:
+              - *ci
+              - 'web/**'
+              - 'backend/**'
+
   backend:
     name: Backend (typecheck, lint, tests)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -64,6 +104,8 @@ jobs:
 
   frontend:
     name: Frontend (typecheck, lint)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -85,6 +127,8 @@ jobs:
 
   mobile:
     name: Mobile (typecheck, lint, tests)
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -106,6 +150,8 @@ jobs:
 
   web:
     name: Web store (typecheck, lint, unit, e2e)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -167,3 +213,16 @@ jobs:
             web/playwright-report
             web/test-results
           retention-days: 7
+
+  # One stable check to require in branch protection: green when every job that ran passed.
+  ci-result:
+    name: CI result
+    if: always()
+    needs: [changes, backend, frontend, mobile, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail if any job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "All required jobs passed or were skipped."
