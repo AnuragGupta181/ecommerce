@@ -215,6 +215,14 @@ async function seedCoupons() {
   console.log(`ok: coupons (${coupons.length})`);
 }
 
+/**
+ * Photos from Wikimedia Commons, used under their licences (credits in docs/CREDITS.md):
+ * pills: "VariousPills.jpg" by Chaos, CC BY-SA 3.0; vegetables: "Fresh vegetables" by
+ * shankar s., CC BY 2.0.
+ */
+const MEDICINES_PHOTO = "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/VariousPills.jpg/1280px-VariousPills.jpg";
+const VEGETABLES_PHOTO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Fresh_vegetables_%287637461480%29.jpg/1280px-Fresh_vegetables_%287637461480%29.jpg";
+
 async function seedBanners(categories: SeedCategory[]) {
   const pick = (slug: string) => categories.find((category) => category.slug === slug);
   const grocery = pick("grocery");
@@ -236,7 +244,7 @@ async function seedBanners(categories: SeedCategory[]) {
       {
         title: "Medicines & Daily Healthcare",
         subtitle: "Flat 20% off on genuine healthcare & wellness",
-        imageUrl: medicines?.imageUrl ?? "https://placehold.co/600x600/FFC727/1C1A14/png?text=Medicines",
+        imageUrl: medicines?.imageUrl ?? MEDICINES_PHOTO,
         linkType: "CATEGORY",
         linkValue: "medicines",
         placement: "HOME_CAROUSEL",
@@ -245,7 +253,7 @@ async function seedBanners(categories: SeedCategory[]) {
       {
         title: "Farm-Fresh Vegetables",
         subtitle: "Hand-picked, clean & sorted daily",
-        imageUrl: vegetables?.imageUrl ?? "https://placehold.co/600x600/FFC727/1C1A14/png?text=Vegetables",
+        imageUrl: vegetables?.imageUrl ?? VEGETABLES_PHOTO,
         linkType: "CATEGORY",
         linkValue: "vegetables",
         placement: "HOME_CAROUSEL",

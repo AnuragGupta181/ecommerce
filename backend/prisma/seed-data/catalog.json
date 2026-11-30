@@ -7,7 +7,7 @@
     {
      "name": "Vegetables",
      "slug": "vegetables",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Vegetables"
+     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Fresh_vegetables_%287637461480%29.jpg/1280px-Fresh_vegetables_%287637461480%29.jpg"
     },
     {
      "name": "Fruits",
@@ -45,7 +45,7 @@
   {
    "name": "Medicines & Wellness",
    "slug": "medicines",
-   "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Medicines",
+   "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/VariousPills.jpg/1280px-VariousPills.jpg",
    "children": [
     {
      "name": "Pain Relief",
