@@ -1,0 +1,124 @@
+# Builds one app with the Vercel CLI and, for production, deploys it, smoke-tests the live domain
+# and rolls back on failure. Called from ci.yml after `CI result` passes, so nothing reaches
+# production without green CI (docs/PLAN.md Phase 22 items 4 and 7).
+name: Vercel deploy
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: App folder (backend, frontend, mobile, web); used in names and logs only.
+        required: true
+        type: string
+      project-id:
+        description: Vercel project ID (repository variable VERCEL_PROJECT_ID_*).
+        required: true
+        type: string
+      production:
+        description: Deploy to production. False builds only, which checks the token and the build on PRs.
+        required: true
+        type: boolean
+      smoke-url:
+        description: Production URL that must answer 200 after the deploy. Empty skips the smoke check.
+        required: false
+        type: string
+        default: ""
+    secrets:
+      VERCEL_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "12.9.1"
+  # Pinned; bump on purpose. Released 2026-11-14.
+  VERCEL_CLI: vercel@65.16.0
+
+jobs:
+  deploy:
+    name: ${{ inputs.production && 'Deploy' || 'Build' }} ${{ inputs.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Two production deploys of one app must never interleave; a PR build may be replaced.
+    concurrency:
+      group: vercel-${{ inputs.app }}-${{ inputs.production && 'production' || github.ref }}
+      cancel-in-progress: ${{ !inputs.production }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ inputs.project-id }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TARGET: ${{ inputs.production && 'production' || 'preview' }}
+    steps:
+      - name: Check the token
+        id: token
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::notice title=Vercel deploy skipped::Add the VERCEL_TOKEN repository secret to build and deploy ${{ inputs.app }} from Actions."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.ok == 'true'
+      - uses: pnpm/action-setup@v6
+        if: steps.token.outputs.ok == 'true'
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v6
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # mobile/ installs with Yarn 4 through Corepack, as its vercel.json does on Vercel.
+      - name: Enable Corepack
+        if: steps.token.outputs.ok == 'true'
+        run: corepack enable
+
+      # Run from the repository root: each project's root directory comes from its Vercel settings.
+      - name: Pull project settings and ${{ env.TARGET }} environment
+        if: steps.token.outputs.ok == 'true'
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
+
+      - name: Build
+        if: steps.token.outputs.ok == 'true'
+        run: npx --yes "$VERCEL_CLI" build ${{ inputs.production && '--prod' || '' }} --token="$VERCEL_TOKEN"
+
+      - name: Remember the current production deployment
+        id: previous
+        if: steps.token.outputs.ok == 'true' && inputs.production
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" ls --prod --token="$VERCEL_TOKEN" 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.vercel\.app' | head -1 || true)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Production before this deploy: ${url:-none}"
+
+      - name: Deploy to production
+        id: deploy
+        if: steps.token.outputs.ok == 'true' && inputs.production
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### ${{ inputs.app }} deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke check ${{ inputs.smoke-url }}
+        id: smoke
+        if: steps.token.outputs.ok == 'true' && inputs.production && inputs.smoke-url != ''
+        env:
+          SMOKE_URL: ${{ inputs.smoke-url }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$SMOKE_URL" || true)
+            echo "attempt $attempt: $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::$SMOKE_URL did not answer 200 after the deploy"
+          exit 1
+
+      # A failed smoke check puts the previous production deployment back on the domain.
+      - name: Roll back
+        if: failure() && steps.smoke.conclusion == 'failure'
+        run: |
+          npx --yes "$VERCEL_CLI" rollback ${{ steps.previous.outputs.url }} --yes --token="$VERCEL_TOKEN"
+          echo "### ${{ inputs.app }} rolled back to ${{ steps.previous.outputs.url || 'the previous production deployment' }}" >> "$GITHUB_STEP_SUMMARY"
