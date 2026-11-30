@@ -101,7 +101,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `account/profile`, `account/addresses`, `account/coins`, `account/notifications` | `/account/profile`, `/account/addresses`, `/account/coins`, `/account/notifications` | Done: profile (a rename updates the header at once), password change, refer & earn (hidden while referrals are switched off); address list with edit/delete; coin history; notifications with mark all read (`flows/account`) |
 | `account/offers` | `/offers` | Done, public like the app (`layout`) |
 | `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | PR 5 |
-| `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions/*` | PR 5 |
+| `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions`, `/subscriptions/[id]` | Done: public plan page (period, days, start date, slot, quantity, skip dates, payment plan, address; the server prices every date), sign in to subscribe; list; delivery calendar to skip or restore a day, pause and undo, account with instalments, receipts and statement PDFs, message shop, report a problem, renew, cancel with a reason (`flows/subscriptions`) |
 | `chat/*` | `/chat/*` | PR 5 |
 | `tickets/*` | `/tickets/*` | PR 5 |
 
