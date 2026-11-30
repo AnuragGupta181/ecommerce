@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Categories" };
 
 function Bubble({ category, size }: { category: Pick<CategoryNode, "name" | "imageUrl">; size: "lg" | "sm" }) {
   return (
-    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-wood-dark bg-cream ${size === "lg" ? "size-16" : "size-12"}`}>
+    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full border-[0.1875rem] border-wood-dark bg-cream ${size === "lg" ? "size-16" : "size-12"}`}>
       {category.imageUrl ? (
         <Image src={category.imageUrl} alt="" fill sizes="64px" className="object-cover" />
       ) : (
@@ -61,7 +61,7 @@ async function Aisles() {
             </Link>
           </div>
           {(root.children ?? []).length > 0 && (
-            <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <ul className="mt-4 grid grid-crates gap-2">
               {(root.children ?? []).map((child) => (
                 <li key={child.id}>
                   <Link href={listingHref({ category: child.slug }, child.name)} className="flex min-h-14 items-center gap-2 rounded-xl border-2 border-line px-2 py-1.5 hover:border-wood">

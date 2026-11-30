@@ -9,7 +9,7 @@ import type { ProductCard } from "@/lib/types";
 export function ProductGrid({ items, label }: { items: ProductCard[]; label: string }) {
   return (
     <Shelf>
-      <ul aria-label={label} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
+      <ul aria-label={label} className="grid grid-crates gap-2.5 sm:gap-3">
         {items.map((product, index) => (
           <li key={product.id} className="min-w-0">
             <ProductCrate product={product} index={index} priority={index < 2} />
@@ -49,7 +49,7 @@ export function Pagination({ meta, href }: { meta: PageMeta; href: (page: number
 
 export function EmptyShelf({ title, message, children }: { title: string; message: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border-[3px] border-dashed border-wood-light bg-surface px-5 py-10 text-center">
+    <div className="rounded-2xl border-[0.1875rem] border-dashed border-wood-light bg-surface px-5 py-10 text-center">
       <p className="font-display text-2xl font-bold">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-ink-soft">{message}</p>
       {children && <div className="mt-5">{children}</div>}
@@ -61,7 +61,7 @@ export function ListingSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading products" className="space-y-4">
       <div className="mx-auto h-14 w-64 animate-pulse rounded-xl bg-cream" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-crates gap-3">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-cream" />
         ))}

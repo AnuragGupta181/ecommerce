@@ -48,7 +48,7 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
         <Awning className="h-10 sm:h-14" stripes={10} />
         <div className="mt-8 flex flex-col items-center gap-3 text-center">
           {shop.logoUrl && (
-            <span className="relative size-20 overflow-hidden rounded-2xl border-[3px] border-wood-dark bg-surface">
+            <span className="relative size-20 overflow-hidden rounded-2xl border-[0.1875rem] border-wood-dark bg-surface">
               <Image src={shop.logoUrl} alt="" fill sizes="80px" className="object-cover" />
             </span>
           )}
@@ -72,7 +72,7 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
         <h2 id="branches-title" className="mb-3 font-display text-2xl font-bold">
           {shop.branches.length > 1 ? "Branches" : "Delivery"}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cards gap-3">
           {shop.branches.map((branch) => {
             const label = shopLabel(branch);
             return (

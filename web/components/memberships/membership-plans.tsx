@@ -37,7 +37,7 @@ export function MembershipPlans({ plans, shopName }: { plans: readonly Membershi
         </h2>
         <p className="text-ink-soft">Pay once, spend it at {shopName}.</p>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cards gap-3">
         {plans.map((plan) => {
           const offer = membershipOffer(plan);
           const busy = busyId === plan.id;

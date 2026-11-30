@@ -52,7 +52,7 @@ export function StoreFeedSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading the market" className="space-y-10">
       <div className="h-44 animate-pulse rounded-2xl bg-cream sm:h-56" />
-      <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-8">
+      <div className="grid grid-bubbles gap-3">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="aspect-square animate-pulse rounded-full bg-cream" />
         ))}

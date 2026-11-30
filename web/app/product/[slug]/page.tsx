@@ -70,7 +70,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
         </ol>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:gap-10">
         <Gallery images={product.images} name={product.name} />
         <BuyBox initial={product} />
       </div>

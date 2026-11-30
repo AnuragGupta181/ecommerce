@@ -30,11 +30,11 @@ export function CategoryBaskets({ categories }: { categories: CategoryNode[] }) 
   return (
     <section>
       <SectionHeading title="Browse the market" href="/categories" linkLabel="All categories" />
-      <ul className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-8">
+      <ul className="grid grid-bubbles gap-x-2 gap-y-4">
         {top.slice(0, 16).map((category) => (
           <li key={category.id}>
             <Link href={listingHref({ category: category.slug }, category.name)} className="group flex flex-col items-center gap-1.5 rounded-xl p-1 text-center">
-              <span className="relative grid aspect-square w-full max-w-24 place-items-center overflow-hidden rounded-full border-[3px] border-wood-dark bg-cream transition-transform motion-safe:group-hover:-translate-y-0.5">
+              <span className="relative grid aspect-square w-full max-w-24 place-items-center overflow-hidden rounded-full border-[0.1875rem] border-wood-dark bg-cream transition-transform motion-safe:group-hover:-translate-y-0.5">
                 {category.imageUrl ? (
                   <Image src={category.imageUrl} alt="" fill sizes="96px" className="object-cover" />
                 ) : (
@@ -58,7 +58,7 @@ export function NearbyStalls({ shops }: { shops: Shop[] }) {
   return (
     <section>
       <SectionHeading title="Stalls near you" />
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cards gap-3">
         {shops.slice(0, 6).map((shop) => (
           <li key={shop.branchId}>
             <Link href={`/shop/${shop.vendorSlug}`} className="block overflow-hidden rounded-2xl border-2 border-wood-dark bg-surface hover:shadow-crate">
@@ -92,7 +92,7 @@ export function ProductShelf({ title, items, href, first = false }: { title: str
     <section aria-label={title}>
       <HangingSign swing={first}>{title}</HangingSign>
       <Shelf className="mt-3">
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="grid grid-crates gap-2.5 sm:gap-3">
           {items.slice(0, 10).map((product, index) => (
             <li key={product.id} className="min-w-0">
               <ProductCrate product={product} index={index} priority={first && index < 2} />
@@ -120,7 +120,7 @@ export function DailyEssentials({ plans }: { plans: Plan[] }) {
     <section>
       <SectionHeading title="Daily essentials" />
       <p className="-mt-2 mb-3 text-ink-soft">Subscribe once, get it at your door every morning.</p>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cards gap-3">
         {plans.map((plan) => {
           const cheapest = Math.min(...plan.prices.map((price) => price.pricePerDelivery));
           return (
