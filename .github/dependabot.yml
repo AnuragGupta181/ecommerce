@@ -1,6 +1,6 @@
 # Weekly dependency PRs, one folder per app (each has its own lockfile).
-# A PR whose CI run passes is squash-merged by .github/workflows/dependabot-automerge.yml;
-# a failing PR stays open for the owner.
+# A patch or minor PR whose CI run passes is squash-merged by
+# .github/workflows/dependabot-automerge.yml; majors and failing PRs stay open for the owner.
 # CI path filters mean a PR for one app only runs that app's checks.
 version: 2
 
@@ -51,8 +51,9 @@ updates:
     open-pull-requests-limit: 5
     assignees: [AnuragGupta181]
     commit-message: { prefix: "deps(mobile)" }
-    # The Expo SDK pins these to versions that work together. Upgrade them with
-    # `npx expo install --fix` (or an SDK upgrade), never one at a time.
+    # The Expo SDK pins these to versions that work together (`npx expo install --check` lists
+    # them). Upgrade them with `npx expo install --fix` or an SDK upgrade, never one at a time:
+    # Babel 8, Jest 30 and eslint-config-expo 58 each passed CI but broke the SDK 57 bundle.
     ignore:
       - dependency-name: "expo"
       - dependency-name: "expo-*"
@@ -63,7 +64,17 @@ updates:
       - dependency-name: "react-native-*"
       - dependency-name: "@react-native/*"
       - dependency-name: "@react-native-community/*"
+      - dependency-name: "@react-native-async-storage/*"
       - dependency-name: "jest-expo"
+      - dependency-name: "jest"
+      - dependency-name: "@types/jest"
+      - dependency-name: "@babel/*"
+      - dependency-name: "babel-*"
+      - dependency-name: "eslint-config-expo"
+      - dependency-name: "@types/react"
+      - dependency-name: "@types/react-dom"
+      - dependency-name: "typescript"
+      - dependency-name: "metro*"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
