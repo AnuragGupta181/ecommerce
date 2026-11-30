@@ -413,6 +413,7 @@ Continue in a new chat from here. Read this section, then Phase 21 and 22. The o
 
 ## TODO
 
+- [ ] Live API: `GET /` alone returns 500 `FUNCTION_INVOCATION_FAILED` (every other unknown path is a JSON 404, and `/` is a 404 locally). Likely Vercel's Express preset picking `src/app.ts`, which exports a factory, as an entry for `/`. Harmless (nothing calls the bare root); check on a preview before changing the `haat-api` framework setting
 - [x] No emoji (ADR 0009): rating `★` replaced by Lucide `Star` with screen-reader text (web listing filter and product reviews, mobile review bars) or words (mobile filter chips), seed and smoke output says `ok` / `FAIL`; docs keep their emoji (owner's call); rule added to AGENTS.md rule 10 and DESIGN.md §7. Lucide stays; Icons8 SVGs only where Lucide has no fit
 - [ ] Pickup sweep on Vercel Hobby runs once a day with the daily cron: point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10-15 minutes, with the `CRON_SECRET` bearer
 

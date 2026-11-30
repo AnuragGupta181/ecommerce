@@ -47,7 +47,8 @@ test("recent searches and recently viewed come back on the search page", async (
   await expect(page).toHaveURL(/q=bread/);
 
   await page.goto("/search");
-  await expect(page.getByRole("button", { name: "bread", exact: true })).toBeVisible();
+  // Scoped: once "bread" has been searched in this run it can also show under Trending.
+  await expect(page.getByRole("region", { name: "Recent searches" }).getByRole("button", { name: "bread", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Recently viewed" }).getByRole("link", { name: /Milk/ }).first()).toBeVisible();
 });
 
