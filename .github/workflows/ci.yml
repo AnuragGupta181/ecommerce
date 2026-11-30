@@ -21,6 +21,10 @@ on:
   # "Run workflow" on main: every test job runs, then every app deploys. Use it to ship what a
   # skipped deploy missed, or to redeploy after an environment-variable change.
   workflow_dispatch:
+  # Nightly, 03:00 IST: the web layout checks at all six screen sizes (pushes check two). Runs
+  # only when web/ or backend/ changed in the last day, and never deploys.
+  schedule:
+    - cron: "30 21 * * *"
 
 # A newer push to a PR branch cancels the older run. Runs on main finish, because they deploy.
 concurrency:
@@ -48,17 +52,29 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       mobile: ${{ steps.filter.outputs.mobile }}
-      web: ${{ steps.filter.outputs.web }}
+      web: ${{ steps.filter.outputs.web || steps.nightly.outputs.web }}
       deploy-backend: ${{ steps.filter.outputs.deploy-backend }}
       deploy-frontend: ${{ steps.filter.outputs.deploy-frontend }}
       deploy-mobile: ${{ steps.filter.outputs.deploy-mobile }}
       deploy-web: ${{ steps.filter.outputs.deploy-web }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The nightly check looks back a day; other events compare through paths-filter.
+          fetch-depth: ${{ github.event_name == 'schedule' && 200 || 1 }}
+      - name: Anything for the nightly run?
+        id: nightly
+        if: github.event_name == 'schedule'
+        run: |
+          if [ -n "$(git log --since='25 hours ago' --format=%h -- web backend)" ]; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Nightly skipped::No change in web/ or backend/ in the last day."
+          fi
       - uses: dorny/paths-filter@v4
         id: filter
         # A manual run has no previous commit to compare with; it runs and deploys everything.
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
         with:
           # Editing this workflow reruns everything, so a CI change is always tested.
           filters: |
@@ -216,6 +232,8 @@ jobs:
           - 1025:1025
           - 8025:8025
     env:
+      # Layout checks: two screen sizes on pushes and PRs, all six nightly and on "Run workflow".
+      E2E_LAYOUT: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'quick' }}
       # e2e resets and seeds this schema; prepare-db refuses anything but a local web_e2e schema.
       E2E_DATABASE_URL: postgresql://haat@localhost:5432/haat_test?schema=web_e2e
       # Only so the backend's `prisma generate` (postinstall) can load prisma.config.ts.
