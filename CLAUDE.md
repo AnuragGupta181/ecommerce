@@ -88,6 +88,9 @@ jobs, so PR code never sees `VERCEL_TOKEN`; Vercel still makes the previews
 the `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID_*` repository variables; without the token they skip with
 a notice. `ignoreCommand` in each `vercel.json` still skips preview builds of unchanged folders; a
 redeploy of the same commit always builds, so an environment-variable change is applied by redeploying.
+To redeploy without a code change, run CI by hand on `main` (Actions -> CI -> Run workflow, or
+`gh workflow run CI --ref main`): every test job runs, then every app deploys. Deploy jobs start
+with `!cancelled()` because `CI result` depends on test jobs that skip when their app is unchanged.
 
 ## Backend source layout
 
