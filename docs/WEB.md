@@ -107,7 +107,14 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 
 ## 6. Deploying
 
-A separate Vercel project with root directory `web/`:
+Live at **https://haat-store-omega.vercel.app** (Vercel project `haat-store`, team
+`anuraggupta181s-projects`, region `sin1`). `haat-store.vercel.app` belongs to another account, so
+Vercel assigned the `-omega` name. `haat-web` is a different project: the Expo web export of
+`mobile/`; leave it alone.
+
+A separate Vercel project with root directory `web/`, connected to the GitHub repo, so `main`
+deploys to production and every PR gets a preview (behind Vercel login). `web/vercel.json` skips
+the build when `web/` is unchanged since the last deploy:
 
 | Variable | Value |
 |---|---|
@@ -115,3 +122,14 @@ A separate Vercel project with root directory `web/`:
 | `WEB_PROXY_SECRET` | random, ≥ 32 characters; the **same** value on the API project |
 
 The backend needs no CORS change: browsers only talk to the web origin.
+
+Both variables are set on `haat-store` (production and preview) and `WEB_PROXY_SECRET` on
+`haat-api`, as `sensitive` (write-only) values. To rotate the secret, set a new value on both
+projects, then redeploy both from the dashboard (or the Vercel MCP `create_deployment` with the
+current production `deploymentId`). A redeploy rebuilds the same commit, and the `ignoreCommand`
+lets that through; it skips only a new commit that leaves the app's folder unchanged.
+
+Checked after the first deploy (2026-11-30): store, product, shop, listing, categories, offers and
+login pages render; signed-in pages send guests to `/login?next=…`; `/api/*` returns the backend's
+JSON; `POST /api/auth/login` is not forwarded (404) and a cross-site write is refused (403); the
+demo customer signs in and opens orders, subscriptions, chat, tickets and memberships.

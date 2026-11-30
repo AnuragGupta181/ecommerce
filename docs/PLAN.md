@@ -360,7 +360,7 @@ Multilingual, typo-tolerant search for the app search bar and the admin/vendor p
 - [x] 5. Marketplace extras: memberships (UPI QR on desktop, UPI link on phones), plans and subscriptions, chat, support tickets; "Message shop" and "Report a problem" on order and shop pages; account-menu entries. Built in three parallel slices, then mounted and checked together (parity table in WEB.md §5; flows `memberships`, `subscriptions`, `support`; layout and axe on the new signed-in pages)
   - [ ] Later: a guest who taps a membership plan signs in and comes back to the shop page, but has to tap the plan again (needs a `membership` pending intent)
   - [ ] Later: the customer ticket detail has `orderId` but no order number, so the ticket links "View the order" rather than "Order #…"
-- [ ] 6. Ship: parity audit, new Vercel project (working name `haat-store`, confirm first; never touch `haat-web`, the Expo export), env `API_URL` + `WEB_PROXY_SECRET` (same secret on `haat-api`), production deploy checked through the Vercel MCP (needs `authorize_team_access` for the team, link valid 10 minutes)
+- [x] 6. Ship: parity audit, new Vercel project (working name `haat-store`, confirm first; never touch `haat-web`, the Expo export), env `API_URL` + `WEB_PROXY_SECRET` (same secret on `haat-api`), production deploy checked through the Vercel MCP (needs `authorize_team_access` for the team, link valid 10 minutes). Live 2026-11-30 at https://haat-store-omega.vercel.app (`haat-store.vercel.app` is taken by another account); checks in WEB.md §6
 
 ## Phase 22 — CI/CD: run and deploy only what changed
 
@@ -395,16 +395,16 @@ Continue in a new chat from here. Read this section, then Phase 21 and 22. The o
 - `/init`: CLAUDE.md rewritten (paths, backend layout, CI, agent hooks, web store notes).
 - Customer web store `web/` planned and built in parts, one PR each, squash-merged so `main` stays clean (GitGuardian flagged test passwords in branch history once; fixed with Postgres trust auth and a random seed admin password):
   - Parts 1-4 are on `main`: #2, #4, #5, #6 (part 4, merged 2026-11-30 as 94b394f after the e2e shop-hours fix).
-  - Part 5 is on `feat/web-extras` (this PR).
+  - Part 5 is on `main` (#10); the store is live (part 6).
 - 2026-11-30: #7 CI path filters and deploy skips (Phase 22 items 1-3), #8 mobile UPI amount still due, #9 no emoji in code (ADR 0009; docs keep their emoji, the owner's call).
 - Owner decisions: separate `web/` folder; red-and-cream market-stall palette for the web store only (app and admin keep DESIGN.md); tests use only the local Docker Postgres (`haat_test?schema=web_e2e`) and Mailpit, never Neon; a new Vercel project for the store on a `*.vercel.app` domain for now; merging PRs is allowed; **stop after each phase's PR merges and wait for the owner's OK before the next phase**.
 - CI/CD review: Phase 22 written; items 1-3 on `main`.
 - Vercel: `haat-web` (https://haat-web.vercel.app) is the Expo web export of `mobile/` and is live; the API is https://haat-api7.vercel.app. The new store is not deployed yet.
 
 **Next steps, in order**
-1. Merge the part 5 PR once CI is green.
-2. With the owner's OK: part 6 (parity audit and deploy as a new Vercel project; never touch `haat-web`).
-3. Phase 22 in the suggested order: 5 (protect `main`, require `CI result`), 4 + 7, 8, 9.
+1. The web store is complete and live (Phase 21 done). Follow-ups are the "Later" items under part 5.
+2. Phase 22 in the suggested order: 5 (protect `main`, require `CI result`; owner setting), 4 + 7 (needs `VERCEL_TOKEN`, `VERCEL_ORG_ID` and per-project IDs as GitHub secrets), 8, 9.
+3. Add the store to the URL table in `docs/DEPLOYMENT.md` once the owner's uncommitted edits there are in.
 
 **Open issues found on the way**
 - Mobile checks cannot run locally on Node 26 (no Corepack for Yarn 4, and `mobile/node_modules` is not installed); CI's Mobile job is the check.
@@ -413,6 +413,7 @@ Continue in a new chat from here. Read this section, then Phase 21 and 22. The o
 
 ## TODO
 
+- [ ] Live API: `GET /` alone returns 500 `FUNCTION_INVOCATION_FAILED` (every other unknown path is a JSON 404, and `/` is a 404 locally). Likely Vercel's Express preset picking `src/app.ts`, which exports a factory, as an entry for `/`. Harmless (nothing calls the bare root); check on a preview before changing the `haat-api` framework setting
 - [x] No emoji (ADR 0009): rating `★` replaced by Lucide `Star` with screen-reader text (web listing filter and product reviews, mobile review bars) or words (mobile filter chips), seed and smoke output says `ok` / `FAIL`; docs keep their emoji (owner's call); rule added to AGENTS.md rule 10 and DESIGN.md §7. Lucide stays; Icons8 SVGs only where Lucide has no fit
 - [ ] Pickup sweep on Vercel Hobby runs once a day with the daily cron: point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10-15 minutes, with the `CRON_SECRET` bearer
 
