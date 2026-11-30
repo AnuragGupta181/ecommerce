@@ -1,0 +1,78 @@
+# Weekly dependency PRs, one folder per app (each has its own lockfile).
+# Nothing auto-merges: merging to main deploys to production, so the owner reviews each PR.
+# CI path filters mean a PR for one app only runs that app's checks.
+version: 2
+
+updates:
+  - package-ecosystem: npm # pnpm lockfile
+    directory: /backend
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    assignees: [AnuragGupta181]
+    commit-message: { prefix: "deps(backend)" }
+    groups:
+      # Prisma's client, CLI and adapter must stay on one version.
+      prisma:
+        patterns: ["prisma", "@prisma/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm # pnpm lockfile
+    directory: /frontend
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    assignees: [AnuragGupta181]
+    commit-message: { prefix: "deps(frontend)" }
+    groups:
+      # Next and its ESLint config ship together; React follows Next.
+      next-react:
+        patterns: ["next", "eslint-config-next", "@next/*", "react", "react-dom", "@types/react", "@types/react-dom"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm # pnpm lockfile
+    directory: /web
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    assignees: [AnuragGupta181]
+    commit-message: { prefix: "deps(web)" }
+    groups:
+      next-react:
+        patterns: ["next", "eslint-config-next", "@next/*", "react", "react-dom", "@types/react", "@types/react-dom"]
+      playwright:
+        patterns: ["playwright", "@playwright/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm # Yarn 4 lockfile
+    directory: /mobile
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    assignees: [AnuragGupta181]
+    commit-message: { prefix: "deps(mobile)" }
+    # The Expo SDK pins these to versions that work together. Upgrade them with
+    # `npx expo install --fix` (or an SDK upgrade), never one at a time.
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "@react-native-community/*"
+      - dependency-name: "jest-expo"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Asia/Kolkata }
+    open-pull-requests-limit: 5
+    assignees: [AnuragGupta181]
+    commit-message: { prefix: "deps(actions)" }
+    groups:
+      actions:
+        patterns: ["*"]
