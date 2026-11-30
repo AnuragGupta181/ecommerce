@@ -79,6 +79,8 @@ against a Postgres 17 service with `?schema=ci`, plus frontend typecheck and lin
 before calling a backend change done. Jobs run in parallel and only for apps whose folder changed
 (the `changes` job, dorny/paths-filter). A backend change also reruns web e2e, and editing
 `ci.yml` reruns everything. `CI result` is the single check to require on `main`.
+A push or PR that only changes `docs/`, Markdown files or agent settings (`.claude/`, `.codex/`,
+`.cursor/`) starts no CI run at all (`paths-ignore` on the triggers).
 Production deploys run from Actions, not from Vercel's Git integration: after `CI result` passes
 on a push to `main`, `deploy-<app>` jobs (`.github/workflows/vercel-deploy.yml`) build each app
 whose own folder changed with the Vercel CLI, stage it (`--prebuilt --prod --skip-domain`),

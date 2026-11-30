@@ -1,9 +1,23 @@
 name: CI
 
+# A push or PR that only touches docs, Markdown or agent settings starts no run at all (saves
+# Actions minutes). If any other file changes too, the whole workflow runs as usual.
 on:
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".claude/**"
+      - ".codex/**"
+      - ".cursor/**"
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".claude/**"
+      - ".codex/**"
+      - ".cursor/**"
   # "Run workflow" on main: every test job runs, then every app deploys. Use it to ship what a
   # skipped deploy missed, or to redeploy after an environment-variable change.
   workflow_dispatch:
