@@ -2,7 +2,7 @@
  * Which pages need a signed-in shopper. Everything else (the store, products, shops, search,
  * categories) is open to guests; protected actions on those pages ask for login when used.
  */
-const PROTECTED_PREFIXES = ["/cart", "/checkout", "/order-success", "/orders", "/account", "/wishlist", "/chat", "/tickets", "/subscriptions", "/review", "/membership"];
+export const PROTECTED_PREFIXES = ["/cart", "/checkout", "/order-success", "/orders", "/account", "/wishlist", "/chat", "/tickets", "/subscriptions", "/review", "/membership"];
 
 export function needsLogin(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
