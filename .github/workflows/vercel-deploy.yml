@@ -97,7 +97,9 @@ jobs:
         id: deploy
         if: steps.token.outputs.ok == 'true'
         run: |
-          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --skip-domain --token="$VERCEL_TOKEN")
+          # One tgz instead of every build file: the Hobby plan allows 5,000 file uploads a day, and
+          # a single Next build output used most of that (deploy failed with "api-upload-free").
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --skip-domain --archive=tgz --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Staged: $url"
 
