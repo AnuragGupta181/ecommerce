@@ -405,7 +405,7 @@ Continue in a new chat from here. Read this section, then Phase 21 and 22. The o
 4. Part 5, then part 6 (deploy), each after an OK.
 
 **Open issues found on the way**
-- Mobile has the same UPI amount bug as 4a (`mobile/src/components/orders/pickup-card.tsx` and `upi-first-card.tsx` use `order.payable`). Fix with the same `payable - membershipUsed` rule (lib helpers are copied between `mobile/src/lib` and `web/lib`).
+- Fixed: mobile asked for the full `payable` in UPI links and "pay at the shop" copy (`pickup-card.tsx`, `upi-first-card.tsx`). Both now use `amountDue` in `mobile/src/lib/upi.ts` (copy of `web/lib/orders.ts`).
 - `docs/DEPLOYMENT.md` has the owner's uncommitted edits; leave it, and `docs/DEPLOYMENT_COST.md`, `docs/cost.md`, `.codex/config.toml`, `web/public/`, `web/app/favicon.ico`, out of commits.
 
 ## TODO
