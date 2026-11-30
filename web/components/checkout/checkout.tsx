@@ -98,7 +98,10 @@ export function Checkout() {
   const unavailable = data.items.some((line) => !line.available);
   // The server would refuse the order (SHOP_UNAVAILABLE); say so now and offer the way out.
   const shopBlocked = data.deliverable === false;
-  const ready = (pickup || !!address) && !!method && !unavailable && !shopBlocked && data.items.length > 0;
+  // While a new choice (pickup, address, coupon) is being priced the old quote stays on screen;
+  // placing the order then would send the old total and be refused as a price change.
+  const repricing = quote.isPlaceholderData;
+  const ready = (pickup || !!address) && !!method && !unavailable && !shopBlocked && data.items.length > 0 && !repricing;
   const productSlug = data.items[0]?.product.slug;
   const toPay = data.membership?.used ? data.membership.toPay : data.summary.payable;
 
@@ -274,8 +277,8 @@ export function Checkout() {
           </div>
         )}
         <PayBar payable={toPay} savings={data.summary.totalSavings}>
-          <button type="button" onClick={submit} disabled={!ready || place.isPending} aria-busy={place.isPending} className={payButtonClass}>
-            {place.isPending ? "Placing…" : "Place order"}
+          <button type="button" onClick={submit} disabled={!ready || place.isPending} aria-busy={place.isPending || repricing} className={payButtonClass}>
+            {place.isPending ? "Placing…" : repricing ? "Updating price…" : "Place order"}
           </button>
         </PayBar>
         {!pickup && !address && <p className="text-sm text-danger">Add a delivery address to place the order.</p>}
