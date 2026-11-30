@@ -226,7 +226,24 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
+      # Browser binaries are cached by Playwright version; the system libraries still come from apt.
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: pw-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      # Next's incremental build cache for the production build the e2e server runs.
+      - uses: actions/cache@v6
+        with:
+          path: web/.next/cache
+          key: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
