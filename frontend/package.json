@@ -10,20 +10,20 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "jsbarcode": "3.11.6",
-    "lucide-react": "^1.55.0",
+    "jsbarcode": "3.12.3",
+    "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "recharts": "^3.10.1",
+    "recharts": "^3.11.1",
     "server-only": "^0.0.1",
     "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
-    "@types/qrcode": "1.5.5",
+    "@types/qrcode": "1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
