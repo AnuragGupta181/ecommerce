@@ -49,15 +49,15 @@ describe("ticket draft from the URL", () => {
 
 describe("who handles a ticket", () => {
   const shop = { id: "v1", shopName: "Sharma Dairy" };
-  it("is the shop for minor tickets about it, otherwise Haat", () => {
+  it("is the shop for minor tickets about it, otherwise GroLo", () => {
     expect(ticketHandler({ level: "MINOR", vendor: shop })).toBe("Sharma Dairy");
-    expect(ticketHandler({ level: "MAJOR", vendor: shop })).toBe("Haat support");
-    expect(ticketHandler({ level: "MINOR", vendor: null })).toBe("Haat support");
+    expect(ticketHandler({ level: "MAJOR", vendor: shop })).toBe("GroLo support");
+    expect(ticketHandler({ level: "MINOR", vendor: null })).toBe("GroLo support");
   });
 
   it("prefers the server's handledBy on the detail screen", () => {
     expect(ticketHandledBy({ handledBy: "SHOP", level: "MAJOR", vendor: shop })).toBe("handled by Sharma Dairy");
-    expect(ticketHandledBy({ handledBy: "PLATFORM", level: "MINOR", vendor: shop })).toBe("handled by Haat support");
+    expect(ticketHandledBy({ handledBy: "PLATFORM", level: "MINOR", vendor: shop })).toBe("handled by GroLo support");
     expect(ticketHandledBy({ level: "MINOR", vendor: shop })).toBe("handled by Sharma Dairy");
   });
 });

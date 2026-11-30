@@ -66,7 +66,7 @@ test.describe("sign in to buy", () => {
       await field(page, "Email or phone").fill(email);
       await field(page, "Password").fill(DEMO.password);
       await page.getByRole("button", { name: "Sign in" }).click();
-      await expect(pageAlert(page)).toContainText("Haat portal");
+      await expect(pageAlert(page)).toContainText("GroLo portal");
       await expect(page.getByTestId("account-link")).toHaveText(/Sign in/);
     }
   });

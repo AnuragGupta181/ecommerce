@@ -27,7 +27,7 @@ describe("order helpers", () => {
       ["Items total (MRP)", "₹300"],
       ["Discount", "− ₹50"],
       ["Coupon HAAT50", "− ₹50"],
-      ["Haat coins", "− 20 coins"],
+      ["GroLo coins", "− 20 coins"],
       ["Delivery", "FREE"],
     ]);
     expect(billRows({ itemsMrp: 100, itemsTotal: 100, couponCode: null, couponDiscount: 0, coinsUsed: 0, fulfilment: "PICKUP", deliveryFee: 0 }).at(-1)?.label).toBe("Pickup");
