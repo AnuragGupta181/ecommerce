@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Logo } from "@/components/brand/logo";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useLoginPrompt } from "@/lib/login-prompt";
@@ -36,7 +37,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
               <Image key={item.key} source={item.source} contentFit="contain" style={[styles.produce, item.style]} accessible={false} />
             ))}
             <View style={styles.mark}>
-              <Text variant="h1">h</Text>
+              <Logo variant="mark" height={32} label="GroLo India" />
             </View>
           </View>
           <View style={styles.heading}>

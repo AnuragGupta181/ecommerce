@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Bell } from "lucide-react-native";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Logo } from "@/components/brand/logo";
 import { BannerCarousel } from "@/components/home/banner-carousel";
 import { CategoryStrip } from "@/components/home/category-strip";
 import { DailyEssentials } from "@/components/home/daily-essentials";
@@ -29,7 +30,7 @@ export default function HomeScreen() {
     <Screen>
       <View style={styles.header}>
         <View style={styles.greeting}>
-          <Text variant="h1">Haat</Text>
+          <Logo variant="wordmark" height={28} />
           <Text variant="small" color={colors.ink500}>
             {name ? `Hello, ${name}` : "Your neighbourhood store"}
           </Text>
@@ -79,7 +80,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  greeting: { flex: 1 },
+  greeting: { flex: 1, gap: spacing.xs },
   bell: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   unread: { position: "absolute", top: 9, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
   search: { padding: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
