@@ -8,7 +8,11 @@ import { formatDate } from "@/lib/format";
 import { backend } from "@/lib/server/backend";
 import type { Offer } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Offers & coupons" };
+export const metadata: Metadata = {
+  title: "Offers & coupons",
+  description: "Coupons and deals from shops on GroLo India. Apply them at checkout and pay on delivery.",
+  alternates: { canonical: "/offers" },
+};
 
 /** Public, like the app's offers screen: guests can see what they'd save. */
 async function Offers() {

@@ -6,7 +6,7 @@ import { EmptyShelf, ListingSkeleton, Pagination, ProductGrid } from "@/componen
 import { HangingSign } from "@/components/market/decor";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
-import { PAGE_SIZE, pageHref, parseListing, type ListingQuery } from "@/lib/listing";
+import { listingHref, PAGE_SIZE, pageHref, parseListing, type ListingQuery } from "@/lib/listing";
 import { backend } from "@/lib/server/backend";
 import type { Facets, ProductCard } from "@/lib/types";
 
@@ -16,10 +16,26 @@ function one(value: string | string[] | undefined): string | undefined {
   return (Array.isArray(value) ? value[0] : value) || undefined;
 }
 
+/**
+ * A category's own listing is a landing page worth indexing, with one canonical URL. Searches,
+ * filters, sorts and later pages are near-copies of it, so they are followed but not indexed.
+ */
 export async function generateMetadata({ searchParams }: PageProps<"/products">): Promise<Metadata> {
   const params = await searchParams;
-  const title = one(params.title) ?? (one(params.q) ? `Results for “${one(params.q)}”` : "All products");
-  return { title };
+  const q = one(params.q);
+  const category = one(params.category);
+  const title = one(params.title) ?? (q ? `Results for “${q}”` : "All products");
+  const extra = Object.keys(params).filter((key) => !["category", "title"].includes(key));
+  if (q || extra.length > 0) return { title, robots: { index: false, follow: true } };
+  if (category) {
+    const name = one(params.title) ?? category;
+    return {
+      title: `${name}: order online`,
+      description: `Shop ${name} from shops near you on GroLo India. Fresh stock, delivered by the shop, pay on delivery.`,
+      alternates: { canonical: listingHref({ category }, name) },
+    };
+  }
+  return { title, description: "Every product from shops in your neighbourhood, delivered. Pay on delivery.", alternates: { canonical: "/products" } };
 }
 
 async function Listing({ searchParams }: { searchParams: Params }) {

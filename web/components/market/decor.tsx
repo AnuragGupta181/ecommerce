@@ -56,12 +56,12 @@ export function Awning({ stripes = 12, letters = "", className = "" }: { stripes
 }
 
 /** Wooden sign hanging from two cords. Renders whatever heading level the page needs. */
-export function HangingSign({ as: Tag = "h2", children, swing = true, className = "" }: { as?: ElementType; children: ReactNode; swing?: boolean; className?: string }) {
+export function HangingSign({ as: Tag = "h2", id, children, swing = true, className = "" }: { as?: ElementType; id?: string; children: ReactNode; swing?: boolean; className?: string }) {
   return (
     <div className={`relative mx-auto w-max max-w-full origin-top pt-3 ${swing ? "motion-safe:animate-swing" : ""} ${className}`}>
       <span aria-hidden className="absolute top-0 left-6 h-3 w-0.5 bg-wood-dark" />
       <span aria-hidden className="absolute top-0 right-6 h-3 w-0.5 bg-wood-dark" />
-      <Tag className="rounded-xl border-[3px] border-wood-dark bg-sign px-4 py-2 font-display text-xl leading-tight font-bold tracking-tight text-on-wood shadow-crate sm:text-2xl">
+      <Tag id={id} className="rounded-xl border-[3px] border-wood-dark bg-sign px-4 py-2 font-display text-xl leading-tight font-bold tracking-tight text-on-wood shadow-crate sm:text-2xl">
         {children}
       </Tag>
     </div>

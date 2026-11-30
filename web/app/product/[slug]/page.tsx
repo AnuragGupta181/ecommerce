@@ -7,10 +7,12 @@ import { BuyBox } from "@/components/product/buy-box";
 import { Gallery } from "@/components/product/gallery";
 import { Reviews } from "@/components/product/reviews";
 import { ProductShelf } from "@/components/store/sections";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
 import { listingHref } from "@/lib/listing";
 import { backend } from "@/lib/server/backend";
+import { absoluteUrl, rupees, SITE_NAME } from "@/lib/site";
 import type { ProductCard, ProductDetail } from "@/lib/types";
 
 async function loadProduct(slug: string): Promise<ProductDetail | null> {
@@ -22,11 +24,81 @@ async function loadProduct(slug: string): Promise<ProductDetail | null> {
   }
 }
 
+/** A search snippet: the product's own words, or a sentence built from its brand and category. */
+function summary(product: ProductDetail): string {
+  const text = product.description.replace(/\s+/g, " ").trim();
+  if (text) return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
+  const brand = product.brand ? `${product.brand.name} ` : "";
+  return `Buy ${brand}${product.name} in ${product.category.name} from shops near you on ${SITE_NAME}. Pay on delivery.`;
+}
+
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const product = await loadProduct(slug).catch(() => null);
-  if (!product) return { title: "Product" };
-  return { title: product.name, description: product.description.slice(0, 160), openGraph: { images: product.images[0] ? [product.images[0].url] : [] } };
+  if (!product) return { title: "Product", robots: { index: false } };
+  const description = summary(product);
+  const path = `/product/${encodeURIComponent(product.slug)}`;
+  const images = product.images.slice(0, 4).map((image) => ({ url: image.url, alt: image.alt ?? product.name }));
+  return {
+    title: product.brand ? `${product.name} by ${product.brand.name}` : product.name,
+    description,
+    alternates: { canonical: path },
+    openGraph: { type: "website", url: path, title: product.name, description, images },
+    twitter: { card: images.length > 0 ? "summary_large_image" : "summary", title: product.name, description, images: images.map((i) => i.url) },
+  };
+}
+
+/** schema.org Product and BreadcrumbList, so search results can show price, stock and stars. */
+function productSchema(product: ProductDetail, crumbs: { name: string; slug: string }[]) {
+  const url = absoluteUrl(`/product/${encodeURIComponent(product.slug)}`);
+  const prices = product.variants.length > 0 ? product.variants.map((v) => v.price) : [product.price];
+  const inStock = product.variants.length > 0 ? product.variants.some((v) => v.inStock) : true;
+  const availability = inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const offers =
+    low === high
+      ? { "@type": "Offer", url, priceCurrency: "INR", price: rupees(low), availability, itemCondition: "https://schema.org/NewCondition" }
+      : { "@type": "AggregateOffer", url, priceCurrency: "INR", lowPrice: rupees(low), highPrice: rupees(high), offerCount: prices.length, availability };
+
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      description: summary(product),
+      url,
+      image: product.images.map((image) => image.url),
+      sku: product.variants[0]?.sku,
+      category: product.category.name,
+      ...(product.brand ? { brand: { "@type": "Brand", name: product.brand.name } } : {}),
+      offers,
+      ...(product.rating.count > 0
+        ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating.average.toFixed(1), reviewCount: product.rating.count, bestRating: 5, worstRating: 1 } }
+        : {}),
+      ...(product.topReviews.length > 0
+        ? {
+            review: product.topReviews.map((review) => ({
+              "@type": "Review",
+              author: { "@type": "Person", name: review.userName },
+              datePublished: review.createdAt.slice(0, 10),
+              reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5, worstRating: 1 },
+              ...(review.title ? { name: review.title } : {}),
+              ...(review.comment ? { reviewBody: review.comment } : {}),
+            })),
+          }
+        : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { name: "Market", url: absoluteUrl("/") },
+        ...crumbs.map((c) => ({ name: c.name, url: absoluteUrl(listingHref({ category: c.slug }, c.name)) })),
+        { name: product.name, url },
+      ].map((item, index) => ({ "@type": "ListItem", position: index + 1, name: item.name, item: item.url })),
+    },
+  ];
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -52,6 +124,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
 
   return (
     <div className="space-y-8">
+      <JsonLd data={productSchema(product, crumbs)} />
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-soft">
           <li>

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { SearchPanel } from "@/components/search/search-panel";
 import { listingHref } from "@/lib/listing";
 
-export const metadata: Metadata = { title: "Search" };
+export const metadata: Metadata = { title: "Search", robots: { index: false, follow: true } };
 
 /** `/search?q=…` (from the header, bookmarks or other sites) lands on the results listing. */
 async function SearchBody({ searchParams }: { searchParams: PageProps<"/search">["searchParams"] }) {

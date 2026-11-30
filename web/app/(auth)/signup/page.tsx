@@ -5,7 +5,7 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { SignupForm } from "@/components/auth/signup-form";
 import { safeNext } from "@/lib/auth/routes";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Create account", robots: { index: false, follow: true } };
 
 async function SignupBody({ searchParams }: { searchParams: PageProps<"/signup">["searchParams"] }) {
   const params = await searchParams;
