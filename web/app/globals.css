@@ -29,6 +29,8 @@
   --color-on-chalk: #f6f3ea;
 
   --color-leaf: #336b2d;
+  /* "INDIA" in the logo on the wooden sign; decorative, never body text. */
+  --color-sprout: #b8d98a;
   --color-danger: #a8322a;
   --color-badge: #d5534c;
 
