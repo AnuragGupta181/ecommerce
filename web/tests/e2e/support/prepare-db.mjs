@@ -34,4 +34,7 @@ execSync("npx tsx prisma/seed.ts", { cwd: backendDir, stdio: "inherit", env: pro
 const fixture = new pg.Client({ connectionString: url });
 await fixture.connect();
 await fixture.query(`UPDATE "${schema}"."Vendor" SET "counterUpi" = 'sharmadairy@testupi' WHERE "slug" = 'sharma-dairy'`);
+// Seeded shops keep real hours (Sharma Dairy opens at 06:00 IST), so a run outside them found every
+// shop "Closed" and the ordering flows timed out. No hours means always open (`isWithinHours`).
+await fixture.query(`UPDATE "${schema}"."Branch" SET "opensAt" = NULL, "closesAt" = NULL`);
 await fixture.end();
