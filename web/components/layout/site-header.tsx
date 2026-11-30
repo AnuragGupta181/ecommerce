@@ -2,6 +2,7 @@ import { UserRound } from "lucide-react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
+import { Logo } from "@/components/brand/logo";
 import { Bunting } from "@/components/market/decor";
 import { LocationPicker } from "@/components/location/location-picker";
 import { PROFILE_COOKIE, parseProfile } from "@/lib/auth/session";
@@ -9,10 +10,10 @@ import { LOCATION_COOKIE, parseLocation } from "@/lib/location";
 import { BasketLink } from "./basket-link";
 import { SearchBox } from "./search-box";
 
-function Logo() {
+function HeaderLogo() {
   return (
-    <Link href="/" aria-label="Haat — back to the market" className="shrink-0 rounded-xl border-[3px] border-wood-dark bg-sign px-3 py-1 font-display text-2xl leading-none font-bold text-on-wood shadow-crate sm:text-[1.7rem]">
-      Haat
+    <Link href="/" aria-label="GroLo India, back to the market" className="shrink-0 rounded-xl border-[3px] border-wood-dark bg-sign px-3 py-1.5 shadow-crate">
+      <Logo variant="wordmark" tone="sign" title="" className="h-5 w-auto sm:h-6" />
     </Link>
   );
 }
@@ -27,7 +28,7 @@ export async function SiteHeader() {
   return (
     <HeaderFrame>
       <div className="flex items-center gap-2 sm:gap-3">
-        <Logo />
+        <HeaderLogo />
         <LocationPicker location={location} compact />
         <Suspense fallback={<div className="hidden flex-1 lg:block" />}>
           <SearchBox className="hidden flex-1 lg:block" />
@@ -66,7 +67,7 @@ export function SiteHeaderFallback() {
   return (
     <HeaderFrame>
       <div className="flex items-center gap-3">
-        <Logo />
+        <HeaderLogo />
         <div className="h-11 w-40 rounded-xl bg-cream" />
       </div>
       <div className="mt-2 h-12 rounded-xl bg-cream lg:hidden" />
