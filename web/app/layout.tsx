@@ -3,6 +3,7 @@ import { Baloo_2, Mukta } from "next/font/google";
 import { Suspense } from "react";
 import { PendingIntent } from "@/components/auth/pending-intent";
 import { BottomTabs } from "@/components/layout/bottom-tabs";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader, SiteHeaderFallback } from "@/components/layout/site-header";
 import { Providers } from "@/components/providers";
 import { readProfile } from "@/lib/server/session";
@@ -13,7 +14,7 @@ const baloo = Baloo_2({ subsets: ["latin", "devanagari"], variable: "--font-balo
 const mukta = Mukta({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600", "700"], variable: "--font-mukta", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Haat — your neighbourhood market, delivered", template: "%s · Haat" },
+  title: { default: "GroLo India — your neighbourhood market, delivered", template: "%s · GroLo" },
   description: "Groceries, dairy, bakery and daily needs from shops near you. Order online, pay on delivery.",
   applicationName: "Haat",
 };
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="main" className="mx-auto w-full max-w-7xl px-4 pt-4 pb-10 sm:px-6">
             {children}
           </main>
+          <SiteFooter />
           <Suspense>
             <BottomTabs />
             <PendingIntent />
