@@ -48,7 +48,13 @@ function workerCount(): number | string {
   return process.env.CI ? 4 : "50%";
 }
 
-const viewports = {
+/**
+ * Every size we support. E2E_LAYOUT=quick (CI on pushes and PRs) keeps the two extremes, which
+ * catch nearly all layout breaks; the full set runs nightly, on "Run workflow" and locally.
+ */
+const QUICK_VIEWPORTS = ["phone-375", "desktop-1920"];
+
+const allViewports = {
   "phone-375": { ...devices["iPhone SE"], viewport: { width: 375, height: 667 } },
   "phone-412": { ...devices["Pixel 7"] },
   "tablet-768": { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true },
@@ -56,6 +62,10 @@ const viewports = {
   "laptop-1366": { viewport: { width: 1366, height: 768 } },
   "desktop-1920": { viewport: { width: 1920, height: 1080 } },
 };
+
+const viewports = Object.fromEntries(
+  Object.entries(allViewports).filter(([name]) => process.env.E2E_LAYOUT !== "quick" || QUICK_VIEWPORTS.includes(name)),
+);
 
 export default defineConfig({
   testDir: "tests/e2e",
