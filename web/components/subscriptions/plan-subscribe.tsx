@@ -47,6 +47,9 @@ export function PlanSubscribe({ plan, firstDay }: { plan: Plan; firstDay: string
   );
   const quote = useSubscriptionQuote(signedIn ? input : null);
   const q = quote.data;
+  // keepPreviousData shows the last total while a new quote loads; subscribing then would send the
+  // new inputs under the old price, so only a quote for the current inputs may be submitted.
+  const quoteReady = Boolean(q) && !quote.isPlaceholderData && !quote.isError;
 
   const canSubscribe = plan.isActive && !plan.isFull && plan.shop.deliverable && weekdays > 0 && !!period;
   const label = shopLabel(plan.shop);
@@ -267,7 +270,7 @@ export function PlanSubscribe({ plan, firstDay }: { plan: Plan; firstDay: string
             </dl>
           )}
         </Panel>
-        <button type="button" onClick={submit} disabled={!canSubscribe || (signedIn && !q) || subscribe.isPending} aria-busy={subscribe.isPending} className={`${buttonPrimary} w-full`}>
+        <button type="button" onClick={submit} disabled={!canSubscribe || (signedIn && !quoteReady) || subscribe.isPending} aria-busy={subscribe.isPending} className={`${buttonPrimary} w-full`}>
           {subscribe.isPending ? "Subscribing…" : buttonLabel}
         </button>
         {!signedIn && canSubscribe && <p className="text-center text-sm text-muted">You&apos;ll sign in first, then come straight back here.</p>}

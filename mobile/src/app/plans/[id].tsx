@@ -63,6 +63,9 @@ export default function PlanScreen() {
     [p, chosenPeriod, startDate, weekdays, quantity, slot, skipDates, paymentPlan, address?.id],
   );
   const quote = useSubscriptionQuote(isLoggedIn ? input : null);
+  // keepPreviousData shows the last total while a new quote loads; subscribing then would send the
+  // new inputs under the old price, so only a quote for the current inputs may be submitted.
+  const quoteReady = Boolean(quote.data) && !quote.isPlaceholderData && !quote.isError;
 
   if (plan.isPending) {
     return (
@@ -234,7 +237,7 @@ export default function PlanScreen() {
       <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
         <Button
           title={!p.shop.deliverable ? "Shop doesn't deliver here" : p.isFull ? "Plan is full" : quote.data ? `Subscribe · ${formatINR(quote.data.breakdown.total)}` : "Subscribe"}
-          disabled={!canSubscribe || (isLoggedIn && !quote.data)}
+          disabled={!canSubscribe || (isLoggedIn && !quoteReady)}
           loading={subscribe.isPending}
           onPress={submit}
         />
