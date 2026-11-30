@@ -74,9 +74,10 @@ pnpm test:e2e                  # Playwright, see §4
   - `layout/`: every page on 375, 412, 768, 1024, 1366 and 1920 px. No sideways scroll, the right
     navigation for the size, tap targets ≥ 24 px, axe WCAG 2.2 AA (no serious or critical issues),
     full-page screenshots in `test-results/`.
-  - Parallelism: flows run one at a time (they share the database and build on each other's
-    rows); layout checks run fully parallel alongside them on the other workers (4 in CI, half the
-    cores locally, `E2E_WORKERS` to override). CI caches the Playwright browser and Next's build
+  - Parallelism: flows run first, one at a time (they share the database, build on each
+    other's rows and change shop prices); layout checks then run fully parallel (4 workers in CI,
+    half the cores locally, `E2E_WORKERS` to override). Locally that is about 6.5 min instead of
+    16; on CI's small private-repo runner the gain is small because it has few cores. CI caches the Playwright browser and Next's build
     cache. Sharding across runners is not used: each shard would repeat the ~1.5 min setup and
     build, which costs more Actions minutes on this private repo than it saves.
 
