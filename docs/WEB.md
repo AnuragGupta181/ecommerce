@@ -71,7 +71,9 @@ pnpm test:e2e                  # Playwright, see §4
   starts the web on :3100, and reads emails (password-reset OTP) from Mailpit. Needs
   `docker compose up -d postgres mailpit`.
   - `flows/`: user journeys on a 1366 px Chromium.
-  - `layout/`: every page on 375, 412, 768, 1024, 1366 and 1920 px. No sideways scroll, the right
+  - `layout/`: every page on 375, 412, 768, 1024, 1366 and 1920 px (`E2E_LAYOUT=quick` keeps
+    only 375 and 1920; CI uses that on pushes and PRs, and the full six nightly at 03:00 IST,
+    only when `web/` or `backend/` changed that day, and on "Run workflow"). No sideways scroll, the right
     navigation for the size, tap targets ≥ 24 px, axe WCAG 2.2 AA (no serious or critical issues),
     full-page screenshots in `test-results/`.
   - Parallelism: flows run first, one at a time (they share the database, build on each

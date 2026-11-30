@@ -62,6 +62,7 @@ pnpm test                              # vitest unit
 pnpm test:e2e                          # Playwright: seeds a local web_e2e schema, boots API :4100 + web :3100
 pnpm exec playwright test --project=flows -g "forgot password"   # one flow
 E2E_SKIP_BUILD=1 pnpm test:e2e         # reuse the last `next build`
+E2E_LAYOUT=quick pnpm test:e2e         # layout checks at 375 and 1920 px only, as CI pushes run
 pnpm typecheck && pnpm lint            # TypeScript 7 (typescript7 alias) + ESLint
 
 # repo root — end-to-end smoke against a running, seeded API (dev DB only, creates real rows)
