@@ -81,9 +81,10 @@ before calling a backend change done. Jobs run in parallel and only for apps who
 `ci.yml` reruns everything. `CI result` is the single check to require on `main`.
 Production deploys run from Actions, not from Vercel's Git integration: after `CI result` passes
 on a push to `main`, `deploy-<app>` jobs (`.github/workflows/vercel-deploy.yml`) build each app
-whose own folder changed with the Vercel CLI, deploy it with `--prebuilt --prod`, smoke-test the
-live domain and roll back on failure. On PRs the same jobs only build, and Vercel still makes the
-previews (`git.deploymentEnabled` is off for `main` only). They need the `VERCEL_TOKEN` secret and
+whose own folder changed with the Vercel CLI, stage it (`--prebuilt --prod --skip-domain`),
+`promote` it, smoke-test the live domain and roll back on failure. Pull requests never run these
+jobs, so PR code never sees `VERCEL_TOKEN`; Vercel still makes the previews
+(`git.deploymentEnabled` is off for `main` only). They need the `VERCEL_TOKEN` secret and
 the `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID_*` repository variables; without the token they skip with
 a notice. `ignoreCommand` in each `vercel.json` still skips preview builds of unchanged folders; a
 redeploy of the same commit always builds, so an environment-variable change is applied by redeploying.

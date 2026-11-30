@@ -241,19 +241,18 @@ jobs:
         run: exit 1
       - run: echo "All required jobs passed or were skipped."
 
-  # Deploys run only after `CI result` passed, and only for apps whose folder changed. On a PR they
-  # build without deploying (Vercel's Git integration still makes the previews); on main they
-  # deploy to production, smoke-test the live domain and roll back on failure.
-  # Forks get no secrets, so their builds skip with a notice.
+  # Production deploys: pushes to main only, after `CI result` passed, for apps whose own folder
+  # changed. Each one is staged, promoted, smoke-tested on the live domain and rolled back on
+  # failure. Pull requests never run these jobs, so PR code never sees VERCEL_TOKEN; Vercel's Git
+  # integration makes the previews.
   deploy-backend:
     name: Vercel (backend)
     needs: [changes, ci-result]
-    if: needs.ci-result.result == 'success' && needs.changes.outputs.deploy-backend == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && needs.changes.outputs.deploy-backend == 'true'
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: backend
       project-id: ${{ vars.VERCEL_PROJECT_ID_API }}
-      production: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       smoke-url: https://haat-api7.vercel.app/api/v1/health
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -261,12 +260,11 @@ jobs:
   deploy-frontend:
     name: Vercel (frontend)
     needs: [changes, ci-result]
-    if: needs.ci-result.result == 'success' && needs.changes.outputs.deploy-frontend == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && needs.changes.outputs.deploy-frontend == 'true'
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: frontend
       project-id: ${{ vars.VERCEL_PROJECT_ID_ADMIN }}
-      production: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       # The admin's only production domain sits behind Vercel login, so it has no smoke check.
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -274,12 +272,11 @@ jobs:
   deploy-mobile:
     name: Vercel (mobile web export)
     needs: [changes, ci-result]
-    if: needs.ci-result.result == 'success' && needs.changes.outputs.deploy-mobile == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && needs.changes.outputs.deploy-mobile == 'true'
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: mobile
       project-id: ${{ vars.VERCEL_PROJECT_ID_MOBILE }}
-      production: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       smoke-url: https://haat-web.vercel.app/
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -287,12 +284,11 @@ jobs:
   deploy-web:
     name: Vercel (web store)
     needs: [changes, ci-result]
-    if: needs.ci-result.result == 'success' && needs.changes.outputs.deploy-web == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && needs.changes.outputs.deploy-web == 'true'
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: web
       project-id: ${{ vars.VERCEL_PROJECT_ID_WEB }}
-      production: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       smoke-url: https://haat-store-omega.vercel.app/
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
