@@ -41,6 +41,13 @@ const backendEnv: Record<string, string> = {
   HOME: process.env.HOME ?? "",
 };
 
+/** E2E_WORKERS is "4" or "50%"; Playwright wants a number or a percentage string. */
+function workerCount(): number | string {
+  const raw = process.env.E2E_WORKERS;
+  if (raw) return raw.endsWith("%") ? raw : Number(raw);
+  return process.env.CI ? 4 : "50%";
+}
+
 const viewports = {
   "phone-375": { ...devices["iPhone SE"], viewport: { width: 375, height: 667 } },
   "phone-412": { ...devices["Pixel 7"] },
@@ -53,13 +60,14 @@ const viewports = {
 export default defineConfig({
   testDir: "tests/e2e",
   /*
-   * Flows share one seeded database and build on each other's rows, so they run one at a time
-   * (`workers: 1` on that project). Layout checks only read, or sign up a fresh shopper of their
-   * own, so they spread over the remaining workers and run alongside the flows. They were 84% of
-   * the suite's time when everything ran on one worker. E2E_WORKERS overrides the total.
+   * Flows share one seeded database and build on each other's rows (some change shop prices), so
+   * they run first, one at a time (`workers: 1`). Layout checks then run fully parallel: they only
+   * read, or sign up a fresh shopper of their own, and they start after the flows so a price
+   * change mid-checkout cannot trip them. They were 84% of the suite's time on one worker.
+   * E2E_WORKERS overrides the total.
    */
   fullyParallel: false,
-  workers: process.env.E2E_WORKERS ?? (process.env.CI ? 4 : "50%"),
+  workers: workerCount(),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
@@ -80,6 +88,7 @@ export default defineConfig({
       name: `layout-${name}`,
       testMatch: /layout\/.*\.spec\.ts/,
       fullyParallel: true,
+      dependencies: ["flows"],
       use: { ...devices["Desktop Chrome"], ...device, browserName: "chromium" as const },
     })),
   ],
