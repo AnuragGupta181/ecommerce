@@ -35,3 +35,6 @@ Thumbs.db
 *.tsbuildinfo
 
 
+
+# Claude Code worktrees are full checkouts of other branches
+.claude/worktrees/

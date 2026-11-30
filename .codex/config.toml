@@ -1,0 +1,2 @@
+[mcp_servers.typesense-cloud]
+url = "https://cloud.typesense.org/mcp/v1"
