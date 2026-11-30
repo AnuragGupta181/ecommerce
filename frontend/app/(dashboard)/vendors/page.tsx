@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Vendors" };
 export default function VendorsPage({ searchParams }: PageProps<"/vendors">) {
   return (
     <>
-      <PageHeader title="Vendors" description="Shops selling on Haat. Approve new sign-ups, set commission and suspend if needed." />
+      <PageHeader title="Vendors" description="Shops selling on GroLo. Approve new sign-ups, set commission and suspend if needed." />
       <Suspense fallback={<TableSkeleton />}>
         <VendorsTable searchParams={searchParams} />
       </Suspense>

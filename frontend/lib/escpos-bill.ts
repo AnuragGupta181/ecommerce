@@ -36,7 +36,7 @@ export function billLines(bill: CounterBill, width: PaperWidth): ReceiptLine[] {
   lines.push({ left: "TOTAL", right: rs(bill.total), bold: true, big: true });
   for (const part of bill.payments) lines.push({ left: PAYMENT_LABEL[part.mode] ?? "Other", right: rs(part.amount) });
   if (bill.changeDue) lines.push({ left: "Change", right: rs(bill.changeDue) });
-  if (bill.coinsEarned) lines.push({ left: `+${bill.coinsEarned} Haat coins`, center: true });
+  if (bill.coinsEarned) lines.push({ left: `+${bill.coinsEarned} GroLo coins`, center: true });
   lines.push({ left: "Thank you! Visit again.", center: true });
   return lines;
 }

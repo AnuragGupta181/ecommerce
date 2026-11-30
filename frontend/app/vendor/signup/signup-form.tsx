@@ -38,7 +38,7 @@ export function SignupForm() {
         <div className="flex flex-col gap-3 p-6">
           <h2 className="text-lg font-bold">Thanks! Your shop is waiting for approval.</h2>
           <p className="text-ink-700">
-            We will email {owner.email} once Haat has checked your details. You can sign in now to add your products and stock; customers will see them after approval.
+            We will email {owner.email} once GroLo has checked your details. You can sign in now to add your products and stock; customers will see them after approval.
           </p>
           <Link href="/login" className="inline-flex h-10 w-fit items-center rounded-control bg-brand-500 px-4 font-semibold text-ink-900 hover:bg-brand-400">
             Sign in
@@ -133,7 +133,7 @@ export function SignupForm() {
           Already selling? Sign in
         </Link>
         <Button type="submit" pending={pending}>
-          Apply to sell on Haat
+          Apply to sell on GroLo
         </Button>
       </div>
     </form>

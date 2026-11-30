@@ -68,7 +68,7 @@ export function HardwareDialog({ settings, onChange }: { settings: HardwareSetti
               <Button size="sm" variant="outline" onClick={() => void attempt("Printer connected", () => connectPrinter(settings))}>
                 Connect printer
               </Button>
-              <Button size="sm" variant="outline" onClick={() => void attempt("Test page sent", () => printDirect(settings, [{ left: "Haat counter test", center: true, bold: true }, { left: "Printer works", right: "OK" }]))}>
+              <Button size="sm" variant="outline" onClick={() => void attempt("Test page sent", () => printDirect(settings, [{ left: "GroLo counter test", center: true, bold: true }, { left: "Printer works", right: "OK" }]))}>
                 Test print
               </Button>
             </div>

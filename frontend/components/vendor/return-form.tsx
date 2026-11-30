@@ -14,7 +14,7 @@ const modes: { value: RefundMode; label: string }[] = [
   { value: "CASH", label: "Cash back" },
   { value: "UPI", label: "UPI back" },
   { value: "EXCHANGE", label: "Exchange (credit for a new bill)" },
-  { value: "COINS", label: "Haat coins" },
+  { value: "COINS", label: "GroLo coins" },
 ];
 
 /** Pick what comes back on a counter bill; stock returns to its batches and a credit note prints. */

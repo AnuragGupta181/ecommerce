@@ -18,7 +18,7 @@ export default function NewVendorProductPage() {
       <Link href="/vendor/stock" className="mb-4 inline-flex items-center gap-1.5 font-semibold text-ink-500 hover:text-ink-900">
         <ArrowLeft size={16} /> Products & stock
       </Link>
-      <PageHeader title="New product" description="For items not in the Haat catalog. Search the catalog first so customers see one product with every shop's offer." />
+      <PageHeader title="New product" description="For items not in the GroLo catalog. Search the catalog first so customers see one product with every shop's offer." />
       <Suspense fallback={<TableSkeleton rows={6} />}>
         <FormLoader />
       </Suspense>

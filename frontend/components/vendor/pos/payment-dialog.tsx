@@ -214,7 +214,7 @@ export function PaymentDialog({
               ) : (
                 <div className="flex flex-col gap-1">
                   <TagBadges tags={account.tags} empty={<Badge tone="info">First visit</Badge>} />
-                  <p className="text-xs text-ink-500">No Haat account on this number{account.pendingCoins ? ` yet (${account.pendingCoins} coins waiting)` : ""}. Coins earned now wait until they sign up.</p>
+                  <p className="text-xs text-ink-500">No GroLo account on this number{account.pendingCoins ? ` yet (${account.pendingCoins} coins waiting)` : ""}. Coins earned now wait until they sign up.</p>
                 </div>
               )
             ) : null}
