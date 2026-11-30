@@ -80,7 +80,8 @@ before calling a backend change done. Jobs run in parallel and only for apps who
 (the `changes` job, dorny/paths-filter). A backend change also reruns web e2e, and editing
 `ci.yml` reruns everything. `CI result` is the single check to require on `main`.
 Deploys work the same way: each app's `vercel.json` has an `ignoreCommand` that skips the Vercel
-build when that folder is unchanged since the branch's last successful deploy.
+build when a new commit leaves that folder unchanged since the branch's last successful deploy. A
+redeploy of the same commit always builds, so an environment-variable change is applied by redeploying.
 
 ## Backend source layout
 
