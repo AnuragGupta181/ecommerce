@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader, SiteHeaderFallback } from "@/components/layout/site-header";
 import { Providers } from "@/components/providers";
 import { readProfile } from "@/lib/server/session";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Both families carry Devanagari, so Hindi product names render in the same voice as English.
@@ -14,9 +15,17 @@ const baloo = Baloo_2({ subsets: ["latin", "devanagari"], variable: "--font-balo
 const mukta = Mukta({ subsets: ["latin", "devanagari"], weight: ["400", "500", "600", "700"], variable: "--font-mukta", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "GroLo India — your neighbourhood market, delivered", template: "%s · GroLo" },
-  description: "Groceries, dairy, bakery and daily needs from shops near you. Order online, pay on delivery.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME}: ${SITE_TAGLINE}`, template: "%s · GroLo" },
+  description: SITE_DESCRIPTION,
   applicationName: "Haat",
+  keywords: ["grocery delivery", "local shops", "kirana", "online grocery", "fruits and vegetables", "dairy", "cash on delivery", "GroLo"],
+  // Phone numbers and addresses in shop pages stay plain text, not iOS auto-links.
+  formatDetection: { telephone: false, address: false, email: false },
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_IN", title: `${SITE_NAME}: ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: `${SITE_NAME}: ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  appleWebApp: { title: "GroLo", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
