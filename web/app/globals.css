@@ -44,8 +44,8 @@
   --font-sans: var(--font-mukta), system-ui, sans-serif;
 
   --radius-stall: 1.5rem;
-  --shadow-stall: 0 20px 50px rgb(85 48 16 / 0.15);
-  --shadow-crate: 0 6px 18px rgb(57 31 9 / 0.18);
+  --shadow-stall: 0 1.25rem 3.125rem rgb(85 48 16 / 0.15);
+  --shadow-crate: 0 0.375rem 1.125rem rgb(57 31 9 / 0.18);
 
   --animate-sway: sway 4.2s ease-in-out infinite;
   --animate-swing: swing 5.2s ease-in-out infinite;
@@ -66,7 +66,14 @@
 }
 
 @layer base {
+  /*
+   * One fluid scale. Every size in the store is in rem, so the root size scales the whole page
+   * together: 16px up to a 1280px-wide window, then growing with the width to 22px (about 2560px).
+   * It is a percentage of the browser's own text size, so the shopper's settings and zoom still
+   * apply. Past the top it stops growing and the grids add columns instead of leaving margins.
+   */
   html {
+    font-size: clamp(100%, 0.6rem + 0.5vw, 137.5%);
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 6rem;
   }
@@ -80,8 +87,8 @@
     overflow-x: clip;
   }
   :focus-visible {
-    outline: 3px solid var(--color-awning-deep);
-    outline-offset: 2px;
+    outline: 0.1875rem solid var(--color-awning-deep);
+    outline-offset: 0.125rem;
     border-radius: 0.5rem;
   }
   button,
@@ -111,7 +118,7 @@
     );
   }
   .woven {
-    background-image: repeating-linear-gradient(90deg, var(--color-wood) 0 8px, var(--color-wood-light) 8px 14px);
+    background-image: repeating-linear-gradient(90deg, var(--color-wood) 0 0.5rem, var(--color-wood-light) 0.5rem 0.875rem);
   }
 }
 
@@ -125,3 +132,25 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Layout helpers. The page uses the full window width with a fluid gutter, and grids fill it
+ * with as many columns as fit, so a wide or zoomed-out window shows more items, not side margins.
+ */
+@utility shell {
+  width: 100%;
+  padding-inline: clamp(1rem, 2.5vw, 3rem);
+}
+@utility grid-crates {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--fill-min, 9.25rem)), 1fr));
+  @media (width >= 40rem) {
+    --fill-min: 11.5rem;
+  }
+}
+@utility grid-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+@utility grid-bubbles {
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+}
+
