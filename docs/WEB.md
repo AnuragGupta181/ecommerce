@@ -106,7 +106,26 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `chat/*` | `/chat`, `/chat/[id]` | Done: conversations with unread counts; thread polls every 5 s while visible (`after=` cursor, merged in `lib/chat-thread.ts`), live log region, Enter sends; opened from an order the messages carry it; guests on a shop sign in through the `chat` intent (`flows/support`) |
 | `tickets/*` | `/tickets`, `/tickets/new`, `/tickets/[id]` | Done: list with status and who handles it; raise about an order, a subscription, a shop or Haat (`?orderId=`, `?subscriptionId=`, `?category=` preselect); thread polls every 15 s, reply, close (`flows/support`) |
 
-## 6. Deploying
+## 6. Search engines and sharing
+
+Public pages are built to be found and shared; signed-in pages are kept out of search.
+
+- **`app/robots.ts`**: allows the store and disallows `/api/`, the sign-in pages and every
+  signed-in prefix (`PROTECTED_PREFIXES` in `lib/auth/routes.ts`, so the two lists cannot drift).
+- **`app/sitemap.ts`**: home, categories, offers, every category listing, product and shop. It
+  reads the catalog as a guest and is cached for an hour (`"use cache"` + `cacheLife("hours")`).
+  If the API is down, that hour's sitemap holds only the fixed pages.
+- **Metadata:** `metadataBase` comes from `lib/site.ts`, so canonical and Open Graph URLs are
+  absolute. Product, shop, category listing, categories and offers pages set a canonical URL,
+  description and share card. Searches, filtered, sorted or paged listings, `/search` and the
+  sign-in pages are `noindex, follow`.
+- **Structured data** (`components/seo/json-ld.tsx`): `Organization` + `WebSite` with a
+  sitelinks search box on the home page, `Product` (price in rupees, stock, rating, reviews) +
+  `BreadcrumbList` on product pages, `GroceryStore` on shop pages. Prices use the guest price.
+- **Share card:** `app/opengraph-image.tsx` draws the logo on the wooden sign (1200 × 630). Product
+  pages use the product's own photos instead. `app/manifest.ts` makes the store installable.
+
+## 7. Deploying
 
 Live at **https://haat-store-omega.vercel.app** (Vercel project `haat-store`, team
 `anuraggupta181s-projects`, region `sin1`). `haat-store.vercel.app` belongs to another account, so
@@ -121,6 +140,7 @@ the build when `web/` is unchanged since the last deploy:
 |---|---|
 | `API_URL` | the API's public base, e.g. `https://<api-project>.vercel.app/api/v1` |
 | `WEB_PROXY_SECRET` | random, ≥ 32 characters; the **same** value on the API project |
+| `SITE_URL` | optional; the public origin for canonical URLs, the sitemap and share cards. Unset, it falls back to Vercel's production URL. Set it when a custom domain arrives |
 
 The backend needs no CORS change: browsers only talk to the web origin.
 
