@@ -1,4 +1,6 @@
-# Merges a Dependabot PR once its CI run has passed (owner's decision, 2026-11-30).
+# Merges a Dependabot PR once its CI run has passed (owner's decision, 2026-11-30), but only
+# for patch and minor updates. A PR with any major update stays open for the owner: on 2026-11-30 Babel 8, TypeScript 6 and an Expo 58 package passed
+# CI here yet are not safe on Expo SDK 57.
 # It runs after CI finishes rather than using GitHub auto-merge, so it needs no branch
 # protection and can never merge before CI: it acts only on a successful run, and only if
 # the PR head is still the commit that run tested.
@@ -32,6 +34,21 @@ jobs:
             --jq '.[] | select(.author.login == "app/dependabot") | .number')
           if [ -z "$pr" ]; then
             echo "No open Dependabot PR for $HEAD_BRANCH; nothing to merge."
+            exit 0
+          fi
+          # Dependabot writes one "Bumps x from A to B" / "Updates `x` from A to B" line per package;
+          # only those lines count, not "from ... to" in the release notes it quotes.
+          gh pr view "$pr" --repo "$REPO" --json title,body --jq '.title + "\n" + .body' > pr.txt
+          major=$(python3 - <<'PY'
+          import re
+          text = open("pr.txt").read()
+          pairs = re.findall(r"^(?:Bumps|Updates) .*? from `?v?(\d+)[^\s`]* to `?v?(\d+)", text, re.M)
+          print(any(old != new for old, new in pairs))
+          PY
+          )
+          if [ "$major" = "True" ]; then
+            echo "PR #$pr has a major update; leaving it for the owner to review."
+            gh pr comment "$pr" --repo "$REPO" --body "CI passed. Not auto-merged: this is a major update, so it needs a review first."
             exit 0
           fi
           # --match-head-commit refuses the merge if Dependabot pushed again after this CI run.

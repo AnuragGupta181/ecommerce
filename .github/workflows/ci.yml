@@ -140,7 +140,7 @@ jobs:
       - run: pnpm lint
 
   mobile:
-    name: Mobile (typecheck, lint, tests)
+    name: Mobile (typecheck, lint, tests, bundle)
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
@@ -161,6 +161,10 @@ jobs:
       - run: yarn typecheck
       - run: yarn lint
       - run: yarn test
+      # Bundles the app the way Metro does for a release. Typecheck, lint and Jest all passed on
+      # Babel 8, which Expo SDK 57 cannot bundle; this step fails on that kind of mismatch.
+      - run: npx expo install --check
+      - run: npx expo export --platform web --output-dir dist
 
   web:
     name: Web store (typecheck, lint, unit, e2e)
