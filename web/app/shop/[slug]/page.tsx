@@ -9,12 +9,14 @@ import { Awning, HangingSign } from "@/components/market/decor";
 import { MembershipPlans } from "@/components/memberships/membership-plans";
 import { ShopDailyEssentials } from "@/components/subscriptions/shop-daily-essentials";
 import { ShopSupportActions } from "@/components/support/support-actions";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
 import { formatINR } from "@/lib/format";
 import { listingHref } from "@/lib/listing";
 import { OFFER_LABEL, shopLabel, shopMeta } from "@/lib/product";
 import { backend } from "@/lib/server/backend";
+import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import type { ProductCard, VendorPage } from "@/lib/types";
 
 async function loadShop(slug: string): Promise<VendorPage | null> {
@@ -26,9 +28,39 @@ async function loadShop(slug: string): Promise<VendorPage | null> {
   }
 }
 
+function shopSummary(shop: VendorPage): string {
+  const text = shop.description?.replace(/\s+/g, " ").trim();
+  if (text) return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
+  return `Order groceries and daily needs from ${shop.shopName}${shop.address ? `, ${shop.address}` : ""} on ${SITE_NAME}. Delivered by the shop, pay on delivery.`;
+}
+
 export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): Promise<Metadata> {
   const shop = await loadShop((await params).slug).catch(() => null);
-  return shop ? { title: shop.shopName, description: shop.description ?? `Order from ${shop.shopName} on GroLo.` } : { title: "Shop" };
+  if (!shop) return { title: "Shop", robots: { index: false } };
+  const description = shopSummary(shop);
+  const path = `/shop/${encodeURIComponent(shop.slug)}`;
+  return {
+    title: shop.shopName,
+    description,
+    alternates: { canonical: path },
+    openGraph: { type: "website", url: path, title: shop.shopName, description, ...(shop.logoUrl ? { images: [{ url: shop.logoUrl, alt: shop.shopName }] } : {}) },
+  };
+}
+
+/** schema.org GroceryStore, so the shop can appear as a local business in search. */
+function shopSchema(shop: VendorPage) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "GroceryStore",
+    name: shop.shopName,
+    url: absoluteUrl(`/shop/${encodeURIComponent(shop.slug)}`),
+    description: shopSummary(shop),
+    ...(shop.logoUrl ? { image: shop.logoUrl, logo: shop.logoUrl } : {}),
+    ...(shop.phone ? { telephone: shop.phone } : {}),
+    ...(shop.address ? { address: { "@type": "PostalAddress", streetAddress: shop.address, addressCountry: "IN" } } : {}),
+    paymentAccepted: "Cash, UPI",
+    currenciesAccepted: "INR",
+  };
 }
 
 async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"] }) {
@@ -44,6 +76,7 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
 
   return (
     <div className="space-y-8">
+      <JsonLd data={shopSchema(shop)} />
       <section className="overflow-hidden rounded-[1.5rem] border border-wood-light/60 bg-cream px-3 pt-4 pb-6 shadow-stall sm:px-6">
         <Awning className="h-10 sm:h-14" stripes={10} />
         <div className="mt-8 flex flex-col items-center gap-3 text-center">
