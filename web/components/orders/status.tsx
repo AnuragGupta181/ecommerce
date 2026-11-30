@@ -19,7 +19,7 @@ export function StatusTimeline({ timeline }: { timeline: OrderDetail["timeline"]
         return (
           <li key={step.status} className="flex gap-3">
             <span aria-hidden className="flex flex-col items-center">
-              <span className={`mt-1 size-4 rounded-full border-[3px] ${done ? "border-leaf bg-leaf" : "border-line bg-surface"}`} />
+              <span className={`mt-1 size-4 rounded-full border-[0.1875rem] ${done ? "border-leaf bg-leaf" : "border-line bg-surface"}`} />
               {!last && <span className={`w-0.5 flex-1 ${nextDone ? "bg-leaf" : "bg-line"}`} />}
             </span>
             <span className="pb-4">

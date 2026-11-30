@@ -24,7 +24,7 @@ async function Offers() {
   }
   if (offers.length === 0) return <EmptyShelf title="No offers right now" message="Check back soon for new deals." />;
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cards gap-3">
       {offers.map((offer) => (
         <li key={offer.code} className="rounded-2xl border-2 border-dashed border-wood-light bg-surface p-4">
           <span className="inline-flex items-center gap-1 rounded-lg bg-chalk px-2 py-1 font-display font-bold tracking-wider text-on-chalk">

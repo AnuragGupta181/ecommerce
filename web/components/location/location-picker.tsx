@@ -85,7 +85,7 @@ export function LocationPicker({ location, compact = false }: { location: Delive
           event.preventDefault();
           setOpen(false);
         }}
-        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border-[3px] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
+        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
       >
         <div className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">

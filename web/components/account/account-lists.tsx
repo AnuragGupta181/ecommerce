@@ -85,7 +85,7 @@ export function CoinsHistory() {
   const data = coins.data;
   return (
     <div className="space-y-4">
-      <section aria-label="Balance" className="rounded-2xl border-[3px] border-wood-dark bg-chalk p-5 text-on-chalk">
+      <section aria-label="Balance" className="rounded-2xl border-[0.1875rem] border-wood-dark bg-chalk p-5 text-on-chalk">
         <p className="text-sm">Available balance</p>
         <p className="font-display text-5xl font-bold">{data.balance}</p>
         <p className="mt-1 text-sm">

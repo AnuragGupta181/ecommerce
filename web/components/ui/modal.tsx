@@ -23,7 +23,7 @@ export function Modal({ open, onClose, title, description, children, wide = fals
         event.preventDefault();
         onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] rounded-2xl border-[3px] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50 ${wide ? "w-[min(40rem,calc(100vw-2rem))]" : "w-[min(30rem,calc(100vw-2rem))]"}`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50 ${wide ? "w-[min(40rem,calc(100vw-2rem))]" : "w-[min(30rem,calc(100vw-2rem))]"}`}
     >
       {open && (
         <div className="p-5 sm:p-6">

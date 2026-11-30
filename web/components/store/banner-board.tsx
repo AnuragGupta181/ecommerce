@@ -26,7 +26,7 @@ export function BannerBoard({ banners }: { banners: Banner[] }) {
         {banners.map((banner, index) => {
           const link = bannerHref(banner);
           const body = (
-            <div className="relative h-44 overflow-hidden rounded-2xl border-[3px] border-wood-dark bg-chalk sm:h-56">
+            <div className="relative h-44 overflow-hidden rounded-2xl border-[0.1875rem] border-wood-dark bg-chalk sm:h-56">
               <Image src={banner.imageUrl} alt="" fill priority={index === 0} sizes="(min-width: 1024px) 50vw, 90vw" className="object-cover opacity-45" />
               <div className="relative flex h-full flex-col justify-end p-4 text-on-chalk sm:p-6">
                 <p className="font-display text-2xl leading-tight font-bold sm:text-3xl">{banner.title}</p>

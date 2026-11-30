@@ -44,7 +44,7 @@ export function ConfirmDialog({
         event.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border-[3px] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
     >
       <div className="p-5 sm:p-6">
         <h2 id="confirm-title" className="font-display text-xl font-bold">
