@@ -40,7 +40,7 @@ export default function TicketsScreen() {
                 </Text>
               </View>
               <Text variant="small" color={colors.ink500}>
-                {item.number} · {item.level === "MINOR" && item.vendor ? item.vendor.shopName : "Haat support"}
+                {item.number} · {item.level === "MINOR" && item.vendor ? item.vendor.shopName : "GroLo support"}
                 {item.order ? ` · ${item.order.orderNumber}` : ""} · {formatDateTime(item.lastMessageAt)}
               </Text>
             </Pressable>

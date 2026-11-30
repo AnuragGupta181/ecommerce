@@ -30,7 +30,7 @@ export function OrderShopCard({ order }: { order: OrderDetail }) {
           ) : null}
         </Pressable>
       ) : (
-        <Text>Haat</Text>
+        <Text>GroLo</Text>
       )}
       <View style={styles.actions}>
         {vendor ? (

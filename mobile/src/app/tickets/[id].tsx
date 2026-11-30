@@ -14,7 +14,7 @@ import { formatDateTime } from "@/lib/format";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
 import { TICKET_STATUS } from "@/lib/ticket-status";
 
-const AUTHOR = { CUSTOMER: "You", VENDOR: "Shop", ADMIN: "Haat support", SYSTEM: "Update" } as const;
+const AUTHOR = { CUSTOMER: "You", VENDOR: "Shop", ADMIN: "GroLo support", SYSTEM: "Update" } as const;
 
 export default function TicketScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,7 +56,7 @@ export default function TicketScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <Text variant="h2">{t.subject}</Text>
           <Text variant="small" color={TICKET_STATUS[t.status].color}>
-            {TICKET_STATUS[t.status].label} · {t.handledBy === "SHOP" && t.vendor ? `handled by ${t.vendor.shopName}` : "handled by Haat support"}
+            {TICKET_STATUS[t.status].label} · {t.handledBy === "SHOP" && t.vendor ? `handled by ${t.vendor.shopName}` : "handled by GroLo support"}
           </Text>
           {t.messages.map((message) => (
             <View key={message.id} style={[styles.bubble, message.mine ? styles.mine : message.authorRole === "SYSTEM" ? styles.system : styles.theirs]}>
