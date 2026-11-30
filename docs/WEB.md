@@ -40,7 +40,8 @@ Market-stall theme, used by `web/` only (the app and portal keep [DESIGN.md](DES
 
 - Fonts: **Baloo 2** (display) and **Mukta** (body), both with Devanagari for Hindi names.
 - Pieces (`components/market/`): `Awning`, `Bunting`, `HangingSign`, `Shelf`, `ShopkeeperNote`,
-  `PriceTag`; products are `ProductCrate`s, the cart is a woven basket with a count.
+  `PriceTag`; products are `ProductCrate`s, the cart is a woven basket with a count. The home
+  banner's awning has "GROLO" painted on it, one letter per stripe (`Awning letters`).
   Adapted from bonkersui's MarketStall (upstream file kept in `web/bonkersui/` for reference).
 - Phones and tablets under 1024 px get the app's five bottom tabs (Market, Categories, Basket,
   Wishlist, Account); desktop puts search, account and basket in the awning header.

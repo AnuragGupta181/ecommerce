@@ -21,8 +21,13 @@ export function Bunting({ flags = 15, className = "" }: { flags?: number; classN
   );
 }
 
-/** Striped canopy with a scalloped valance. `stripes` sets how many red/cream pairs fit. */
-export function Awning({ stripes = 12, className = "" }: { stripes?: number; className?: string }) {
+/**
+ * Striped canopy with a scalloped valance. `stripes` sets how many red/cream stripes fit.
+ * `letters` paints one letter per stripe, centred, like a name painted on a shop awning. It is
+ * decoration only; the page's real heading names the place.
+ */
+export function Awning({ stripes = 12, letters = "", className = "" }: { stripes?: number; letters?: string; className?: string }) {
+  const first = Math.floor((stripes - letters.length) / 2);
   return (
     <div aria-hidden className={`relative ${className}`}>
       <div className="awning-stripes h-full w-full border-2 border-wood-dark border-b-0" style={{ "--stripes": stripes } as CSSProperties} />
@@ -31,6 +36,21 @@ export function Awning({ stripes = 12, className = "" }: { stripes?: number; cla
           <span key={i} className={`block h-5 flex-1 rounded-b-full border-2 border-t-0 border-wood-dark ${i % 2 === 0 ? "bg-awning" : "bg-cream"}`} />
         ))}
       </div>
+      {letters ? (
+        <div className="absolute inset-x-0 top-0 -bottom-4 flex justify-between gap-1 px-1">
+          {Array.from({ length: stripes }, (_, i) => {
+            const letter = letters[i - first];
+            return (
+              <span
+                key={i}
+                className={`flex flex-1 items-center justify-center pb-1 font-display text-3xl leading-none font-extrabold sm:text-5xl lg:text-6xl ${i % 2 === 0 ? "text-awning-ink" : "text-ink"}`}
+              >
+                {letter ?? ""}
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
