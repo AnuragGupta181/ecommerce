@@ -144,7 +144,7 @@ function ShopCard({ order }: { order: Order }) {
           )}
         </Link>
       ) : (
-        <p className="font-semibold">Haat</p>
+        <p className="font-semibold">GroLo</p>
       )}
       {/* The app's three things to do about an order: talk to the shop, get the invoice, report a problem. */}
       <div className="mt-3 flex flex-wrap gap-2">

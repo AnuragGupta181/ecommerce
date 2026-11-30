@@ -41,7 +41,7 @@ export async function StoreFeed() {
         <ShopkeeperNote>
           {settings.freeDeliveryThreshold > 0 ? <>Free delivery on orders above {formatINR(settings.freeDeliveryThreshold)}. </> : null}
           {settings.codEnabled ? "Pay in cash or UPI when your order arrives. " : null}
-          {settings.coinMaxRedeemPercent > 0 ? `Use Haat Coins for up to ${settings.coinMaxRedeemPercent}% of an order.` : null}
+          {settings.coinMaxRedeemPercent > 0 ? `Use GroLo Coins for up to ${settings.coinMaxRedeemPercent}% of an order.` : null}
         </ShopkeeperNote>
       )}
     </div>

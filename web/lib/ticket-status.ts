@@ -13,21 +13,21 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; tone: TicketTo
   CLOSED: { label: "Closed", tone: "done" },
 };
 
-/** Shop problems go to the shop that can fix them; app, payment and account problems go to Haat (mobile tickets/new.tsx). */
+/** Shop problems go to the shop that can fix them; app, payment and account problems go to GroLo (mobile tickets/new.tsx). */
 export const TICKET_CATEGORIES: { value: TicketCategory; label: string; description: string }[] = [
   { value: "ORDER_ISSUE", label: "An order", description: "Missing, damaged or wrong items. The shop will help." },
   { value: "SUBSCRIPTION_ISSUE", label: "A subscription", description: "Late or missed deliveries. The shop will help." },
-  { value: "PAYMENT", label: "Payment or refund", description: "Haat support" },
-  { value: "VENDOR_COMPLAINT", label: "Complaint about a shop", description: "Haat support" },
-  { value: "APP_BUG", label: "The website isn't working", description: "Haat support" },
-  { value: "ACCOUNT", label: "My account", description: "Haat support" },
-  { value: "OTHER", label: "Something else", description: "Haat support" },
+  { value: "PAYMENT", label: "Payment or refund", description: "GroLo support" },
+  { value: "VENDOR_COMPLAINT", label: "Complaint about a shop", description: "GroLo support" },
+  { value: "APP_BUG", label: "The website isn't working", description: "GroLo support" },
+  { value: "ACCOUNT", label: "My account", description: "GroLo support" },
+  { value: "OTHER", label: "Something else", description: "GroLo support" },
 ];
 
 export const TICKET_AUTHOR: Record<TicketDetail["messages"][number]["authorRole"], string> = {
   CUSTOMER: "You",
   VENDOR: "Shop",
-  ADMIN: "Haat support",
+  ADMIN: "GroLo support",
   SYSTEM: "Update",
 };
 
@@ -61,14 +61,14 @@ export function ticketDraftFromParams(params: URLSearchParams): TicketDraftParam
   return { category, orderId: validOrder, subscriptionId: validSubscription };
 }
 
-/** Who answers: the shop for minor tickets about it, otherwise Haat (mobile tickets/index.tsx). */
+/** Who answers: the shop for minor tickets about it, otherwise GroLo (mobile tickets/index.tsx). */
 export function ticketHandler(ticket: Pick<TicketSummary, "level" | "vendor">): string {
-  return ticket.level === "MINOR" && ticket.vendor ? ticket.vendor.shopName : "Haat support";
+  return ticket.level === "MINOR" && ticket.vendor ? ticket.vendor.shopName : "GroLo support";
 }
 
 /** The detail screen's line, which prefers the server's own `handledBy` when it sends one. */
 export function ticketHandledBy(ticket: Pick<TicketDetail, "handledBy" | "level" | "vendor">): string {
   if (ticket.handledBy === "SHOP" && ticket.vendor) return `handled by ${ticket.vendor.shopName}`;
-  if (ticket.handledBy === "PLATFORM") return "handled by Haat support";
+  if (ticket.handledBy === "PLATFORM") return "handled by GroLo support";
   return `handled by ${ticketHandler(ticket)}`;
 }
