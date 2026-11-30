@@ -12,7 +12,7 @@ import { SearchBox } from "./search-box";
 
 function HeaderLogo() {
   return (
-    <Link href="/" aria-label="GroLo India, back to the market" className="shrink-0 rounded-xl border-[3px] border-wood-dark bg-sign px-3 py-1.5 shadow-crate">
+    <Link href="/" aria-label="GroLo India, back to the market" className="shrink-0 rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-3 py-1.5 shadow-crate">
       <Logo variant="wordmark" tone="sign" title="" className="h-5 w-auto sm:h-6" />
     </Link>
   );
@@ -57,7 +57,7 @@ function HeaderFrame({ children }: { children: React.ReactNode }) {
     <header className="sticky top-0 z-40 border-b-4 border-awning bg-page/95 backdrop-blur-none">
       <div aria-hidden className="awning-stripes h-2.5 [--stripes:24]" />
       <Bunting flags={21} className="hidden pt-0.5 sm:flex" />
-      <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 sm:py-3">{children}</div>
+      <div className="shell py-2 sm:py-3">{children}</div>
     </header>
   );
 }

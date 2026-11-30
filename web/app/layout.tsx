@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={<SiteHeaderFallback />}>
             <SiteHeader />
           </Suspense>
-          <main id="main" className="mx-auto w-full max-w-7xl px-4 pt-4 pb-10 sm:px-6">
+          <main id="main" className="shell pt-4 pb-10">
             {children}
           </main>
           <SiteFooter />
