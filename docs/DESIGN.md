@@ -116,6 +116,8 @@ There are deliberately no purple/blue gradients, glassmorphism, neon glows or em
 
 ## 7. Iconography and imagery
 
+- **Logo:** GroLo India ([docs/brand/](brand/README.md), [ADR 0010](adr/0010-grolo-brand.md)). Use each app's `Logo` component, never a typed name. Use ink on white or yellow; the reversed version (yellow on ink) goes only on dark surfaces. Headers use the wordmark; sign-in pages and the web footer use the full lockup with "INDIA".
+
 - Icons come from Lucide (`lucide-react` / `lucide-react-native`) at 1.75 stroke width.
 - **No emoji or pictographic characters** (★ ✓ 🌐 and the like) in code or what it outputs: UI copy, notifications, seed and log output (docs may use them). A rating star is Lucide's `Star` with screen-reader text ("4 stars"); a chip that only takes text says it in words. Log output uses `ok` / `FAIL`.
 - **Icons8** only where Lucide has no fitting icon: pick it with the Icons8 MCP, commit the SVG to the app and render it with `currentColor`, like a Lucide icon. No hotlinked PNGs. See [ADR 0009](adr/0009-icons-lucide-no-emoji.md).
