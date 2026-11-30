@@ -100,7 +100,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `(tabs)/account` | `/account` | Done: profile card, coins, menu, help, log out (`flows/account`) |
 | `account/profile`, `account/addresses`, `account/coins`, `account/notifications` | `/account/profile`, `/account/addresses`, `/account/coins`, `/account/notifications` | Done: profile (a rename updates the header at once), password change, refer & earn (hidden while referrals are switched off); address list with edit/delete; coin history; notifications with mark all read (`flows/account`) |
 | `account/offers` | `/offers` | Done, public like the app (`layout`) |
-| `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | PR 5 |
+| `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | Done: plan cards on the shop page (guests sign in first), pay the shop's UPI (QR drawn locally on desktop, UPI link on phones), optional UPI reference, "I have paid", cancel, polls while the shop decides; memberships with deposit, bonus, expiry and recent activity, open purchases on top (`flows/memberships`) |
 | `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions/*` | PR 5 |
 | `chat/*` | `/chat/*` | PR 5 |
 | `tickets/*` | `/tickets/*` | PR 5 |

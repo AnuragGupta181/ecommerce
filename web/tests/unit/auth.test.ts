@@ -42,6 +42,12 @@ describe("protected pages", () => {
     expect(needsLogin("/cartoons")).toBe(false);
   });
 
+  it("guards membership payments but not the memberships a shop page sells", () => {
+    expect(needsLogin("/membership/abc")).toBe(true);
+    expect(needsLogin("/account/memberships")).toBe(true);
+    expect(needsLogin("/memberships-info")).toBe(false);
+  });
+
   it("knows the auth pages", () => {
     expect(isAuthPage("/login")).toBe(true);
     expect(isAuthPage("/signup")).toBe(true);
