@@ -1,12 +1,13 @@
 "use client";
 
-import { Bell, ChevronRight, Coins, HelpCircle, LogOut, MapPin, Package, Share2, Tag, UserRound, type LucideIcon } from "lucide-react";
+import { BadgeIndianRupee, Bell, ChevronRight, Coins, HelpCircle, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { logout } from "@/app/(auth)/actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { useMe, useReferralSummary, useSettings, useUnreadCount } from "@/hooks/use-account";
+import { useChatUnread } from "@/hooks/use-support";
 
 function MenuRow({ href, icon: Icon, label, hint }: { href: string; icon: LucideIcon; label: string; hint?: string }) {
   return (
@@ -25,6 +26,7 @@ function MenuRow({ href, icon: Icon, label, hint }: { href: string; icon: Lucide
 export function AccountHome() {
   const me = useMe();
   const unread = useUnreadCount();
+  const chatUnread = useChatUnread();
   const settings = useSettings();
   const referrals = useReferralSummary();
   const [confirming, setConfirming] = useState(false);
@@ -59,9 +61,13 @@ export function AccountHome() {
         <nav aria-label="Account">
           <ul className="divide-y divide-line overflow-hidden rounded-2xl border-2 border-line bg-surface">
             <MenuRow href="/orders" icon={Package} label="My orders" />
+            <MenuRow href="/subscriptions" icon={Repeat} label="My subscriptions" />
             <MenuRow href="/account/addresses" icon={MapPin} label="Saved addresses" />
             <MenuRow href="/account/coins" icon={Coins} label="Haat coins" hint={user ? String(user.coinBalance) : undefined} />
+            <MenuRow href="/account/memberships" icon={BadgeIndianRupee} label="Shop memberships" />
             {referrals.data?.enabled && <MenuRow href="/account/profile" icon={Share2} label="Refer & earn" hint={referrals.data.referralCode} />}
+            <MenuRow href="/chat" icon={MessageCircle} label="Messages" hint={chatUnread.data ? `${chatUnread.data} new` : undefined} />
+            <MenuRow href="/tickets" icon={LifeBuoy} label="Support tickets" />
             <MenuRow href="/account/notifications" icon={Bell} label="Notifications" hint={unread.data ? `${unread.data} new` : undefined} />
             <MenuRow href="/account/profile" icon={UserRound} label="Edit profile" />
             <MenuRow href="/offers" icon={Tag} label="Offers & coupons" />

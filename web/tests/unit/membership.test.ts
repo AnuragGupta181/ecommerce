@@ -1,4 +1,4 @@
-import { durationLabel, membershipOffer, purchaseStatus } from "@/lib/membership";
+import { claimReference, durationLabel, entryAmount, membershipOffer, openPurchases, purchaseStatus } from "@/lib/membership";
 
 
 describe("durationLabel", () => {
@@ -41,5 +41,33 @@ describe("purchaseStatus", () => {
     expect(purchaseStatus({ ...base, status: "CONFIRMED" }).open).toBe(false);
     expect(purchaseStatus({ ...base, status: "REJECTED", rejectReason: "Money not received" }).body).toContain("Money not received");
     expect(purchaseStatus({ ...base, status: "CANCELLED" }).open).toBe(false);
+  });
+});
+
+describe("entryAmount", () => {
+  it("adds deposit and bonus into one signed amount", () => {
+    const join = entryAmount({ depositDelta: 100_000, bonusDelta: 10_000 });
+    expect(join.credit).toBe(true);
+    expect(join.text).toMatch(/^\+/);
+    expect(join.text).toContain("1,100");
+    const spend = entryAmount({ depositDelta: -9_000, bonusDelta: -1_000 });
+    expect(spend.credit).toBe(false);
+    expect(spend.text).toMatch(/^−/);
+    expect(spend.text).toContain("100");
+  });
+});
+
+describe("openPurchases", () => {
+  it("keeps only purchases still waiting on the shopper or the shop", () => {
+    const list = [{ status: "PENDING" }, { status: "CLAIMED" }, { status: "CONFIRMED" }, { status: "REJECTED" }, { status: "CANCELLED" }] as const;
+    expect(openPurchases(list).map((purchase) => purchase.status)).toEqual(["PENDING", "CLAIMED"]);
+    expect(openPurchases(undefined)).toEqual([]);
+  });
+});
+
+describe("claimReference", () => {
+  it("trims the reference and leaves it out when blank", () => {
+    expect(claimReference("  4321 5678 ")).toBe("4321 5678");
+    expect(claimReference("   ")).toBeUndefined();
   });
 });

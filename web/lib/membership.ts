@@ -1,5 +1,5 @@
 import { formatINR } from "@/lib/format";
-import type { MembershipPlanOffer, MembershipPurchase } from "@/lib/types";
+import type { Membership, MembershipPlanOffer, MembershipPurchase } from "@/lib/types";
 
 /** "1 year", "6 months" or "45 days": how long a plan's bonus lasts, in the words a shopper uses. */
 export function durationLabel(days: number): string {
@@ -32,4 +32,30 @@ export function purchaseStatus(purchase: Pick<MembershipPurchase, "status" | "de
     case "CANCELLED":
       return { title: "Cancelled", body: "Nothing was charged by the app.", open: false };
   }
+}
+
+/** How each ledger entry reads in the shopper's history. */
+export const ENTRY_LABEL: Record<Membership["entries"][number]["type"], string> = {
+  JOIN: "Joined",
+  SPEND: "Spent",
+  RETURN: "Back from an order",
+  REFUND: "Refunded",
+  EXPIRE: "Bonus expired",
+};
+
+/** One ledger entry as one signed amount: deposit and bonus move together, so the shopper sees one number. */
+export function entryAmount(entry: Pick<Membership["entries"][number], "depositDelta" | "bonusDelta">) {
+  const total = entry.depositDelta + entry.bonusDelta;
+  return { credit: total >= 0, text: `${total >= 0 ? "+" : "−"}${formatINR(Math.abs(total))}` };
+}
+
+/** Purchases still waiting on the shopper or the shop; the memberships page lists them first. */
+export function openPurchases<T extends Pick<MembershipPurchase, "status">>(purchases: readonly T[] | undefined): T[] {
+  return (purchases ?? []).filter((purchase) => purchase.status === "PENDING" || purchase.status === "CLAIMED");
+}
+
+/** The optional UPI reference as the API takes it: trimmed, and left out when blank. */
+export function claimReference(raw: string): string | undefined {
+  const reference = raw.trim();
+  return reference || undefined;
 }

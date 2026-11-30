@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { UpiPay } from "@/components/payments/upi-pay";
+import { MessageShopButton, ReportProblemLink } from "@/components/support/support-actions";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { Modal } from "@/components/ui/modal";
 import { useAddresses, useOpenDocument } from "@/hooks/use-account";
@@ -145,22 +146,27 @@ function ShopCard({ order }: { order: Order }) {
       ) : (
         <p className="font-semibold">Haat</p>
       )}
-      {order.invoiceNumber && (
-        <button
-          type="button"
-          disabled={invoice.isPending}
-          aria-busy={invoice.isPending}
-          onClick={() =>
-            invoice.mutate(
-              { kind: "invoice", id: order.id },
-              { onSuccess: (url) => window.location.assign(url), onError: (error) => toast.error("Couldn't open the invoice", { description: errorMessage(error) }) },
-            )
-          }
-          className={`${secondary} mt-3`}
-        >
-          <FileText aria-hidden className="size-4" /> {invoice.isPending ? "Preparing…" : "Download invoice"}
-        </button>
-      )}
+      {/* The app's three things to do about an order: talk to the shop, get the invoice, report a problem. */}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {vendor && <MessageShopButton vendorId={vendor.id} orderId={order.id} className={secondary} />}
+        {order.invoiceNumber && (
+          <button
+            type="button"
+            disabled={invoice.isPending}
+            aria-busy={invoice.isPending}
+            onClick={() =>
+              invoice.mutate(
+                { kind: "invoice", id: order.id },
+                { onSuccess: (url) => window.location.assign(url), onError: (error) => toast.error("Couldn't open the invoice", { description: errorMessage(error) }) },
+              )
+            }
+            className={secondary}
+          >
+            <FileText aria-hidden className="size-4" /> {invoice.isPending ? "Preparing…" : "Download invoice"}
+          </button>
+        )}
+        <ReportProblemLink href={`/tickets/new?${new URLSearchParams({ orderId: order.id, category: "ORDER_ISSUE" }).toString()}`} className={secondary} />
+      </div>
     </Card>
   );
 }

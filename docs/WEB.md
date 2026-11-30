@@ -20,7 +20,7 @@ browser ──► web (Next.js 16, Vercel)                      ──► backen
 | Browser API client | `lib/client/api.ts` | Calls `/api/*`, adds the `x-haat-web` CSRF header on writes |
 | Pass-through | `app/api/[...path]/route.ts`, `lib/server/forward-rules.ts` | Shopper endpoints only; never `admin`, `vendor`, `cron` or token-minting `auth/*` |
 | Location | `lib/location.ts`, `components/location/` | `haat_loc` cookie → `X-Location` on every call. GPS, pincode, coordinates or a preset area |
-| Sign in to act | `hooks/use-require-auth.ts`, `lib/intent.ts`, `components/auth/pending-intent.tsx` | A guest's add-to-basket or wishlist rides through login as `?intent=` and completes on return |
+| Sign in to act | `hooks/use-require-auth.ts`, `lib/intent.ts`, `components/auth/pending-intent.tsx` | A guest's add-to-basket, wishlist or "Message shop" rides through login as `?intent=` and completes on return |
 
 Pages are partially prerendered (`cacheComponents`): the shell is static, and the shopper-specific
 parts stream in behind `<Suspense>`. Anything that reads cookies, or the clock, sits inside one.
@@ -95,15 +95,15 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `(tabs)/cart` | `/cart` | Done: shop header with switch shop, quantity, save for later, remove, coupons, coins, server price details (`flows/checkout`) |
 | `checkout`, `order-success` | `/checkout`, `/order-success` | Done: delivery or pickup, address, items, membership balance, payment methods (pay-later rules), note, idempotent order, price-changed / shop-unavailable / prepaid-only handling; quote total equals order total (`flows/checkout`) |
 | `account/address-form` | `/account/addresses/new`, `/account/addresses/[id]` | Done (needed by checkout): GPS pin, `?next=` back to checkout (`flows/checkout`) |
-| `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | Done: filters as links, load more; live timeline, pickup code, pay the shop by UPI for the amount still due after any membership (QR drawn locally, UPI link, "I have paid"), deliver instead, rider call/WhatsApp, invoice, bill, cancel/return with reasons; star rating (`flows/account`). "Message shop" and "Report a problem" come with PR 5 |
+| `orders/index`, `orders/[id]`, `review` | `/orders`, `/orders/[id]`, `/review` | Done: filters as links, load more; live timeline, pickup code, pay the shop by UPI for the amount still due after any membership (QR drawn locally, UPI link, "I have paid"), deliver instead, rider call/WhatsApp, invoice, bill, cancel/return with reasons; star rating (`flows/account`); "Message shop" and "Report a problem" (`flows/support`) |
 | `(tabs)/wishlist` | `/wishlist` | Done (`flows/account`) |
 | `(tabs)/account` | `/account` | Done: profile card, coins, menu, help, log out (`flows/account`) |
 | `account/profile`, `account/addresses`, `account/coins`, `account/notifications` | `/account/profile`, `/account/addresses`, `/account/coins`, `/account/notifications` | Done: profile (a rename updates the header at once), password change, refer & earn (hidden while referrals are switched off); address list with edit/delete; coin history; notifications with mark all read (`flows/account`) |
 | `account/offers` | `/offers` | Done, public like the app (`layout`) |
-| `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | PR 5 |
-| `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions/*` | PR 5 |
-| `chat/*` | `/chat/*` | PR 5 |
-| `tickets/*` | `/tickets/*` | PR 5 |
+| `membership/[id]`, `account/memberships` | `/account/memberships`, `/membership/[id]` | Done: plan cards on the shop page (guests sign in first), pay the shop's UPI (QR drawn locally on desktop, UPI link on phones), optional UPI reference, "I have paid", cancel, polls while the shop decides; memberships with deposit, bonus, expiry and recent activity, open purchases on top (`flows/memberships`) |
+| `plans/[id]`, `subscriptions/*` | `/plans/[id]`, `/subscriptions`, `/subscriptions/[id]` | Done: public plan page (period, days, start date, slot, quantity, skip dates, payment plan, address; the server prices every date), sign in to subscribe; list; delivery calendar to skip or restore a day, pause and undo, account with instalments, receipts and statement PDFs, message shop, report a problem, renew, cancel with a reason (`flows/subscriptions`) |
+| `chat/*` | `/chat`, `/chat/[id]` | Done: conversations with unread counts; thread polls every 5 s while visible (`after=` cursor, merged in `lib/chat-thread.ts`), live log region, Enter sends; opened from an order the messages carry it; guests on a shop sign in through the `chat` intent (`flows/support`) |
+| `tickets/*` | `/tickets`, `/tickets/new`, `/tickets/[id]` | Done: list with status and who handles it; raise about an order, a subscription, a shop or Haat (`?orderId=`, `?subscriptionId=`, `?category=` preselect); thread polls every 15 s, reply, close (`flows/support`) |
 
 ## 6. Deploying
 

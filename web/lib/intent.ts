@@ -5,7 +5,8 @@
  */
 export type Intent =
   | { kind: "cart"; variantId: string; quantity: number; branchId?: string }
-  | { kind: "wishlist"; productId: string };
+  | { kind: "wishlist"; productId: string }
+  | { kind: "chat"; vendorId: string };
 
 export const INTENT_PARAM = "intent";
 
@@ -13,6 +14,7 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function formatIntent(intent: Intent): string {
   if (intent.kind === "wishlist") return `wishlist:${intent.productId}`;
+  if (intent.kind === "chat") return `chat:${intent.vendorId}`;
   return ["cart", intent.variantId, String(intent.quantity), intent.branchId].filter(Boolean).join(":");
 }
 
@@ -21,6 +23,7 @@ export function parseIntent(raw: string | null | undefined): Intent | null {
   if (!raw) return null;
   const [kind, ...parts] = raw.split(":");
   if (kind === "wishlist" && parts.length === 1 && ID.test(parts[0])) return { kind, productId: parts[0] };
+  if (kind === "chat" && parts.length === 1 && ID.test(parts[0])) return { kind, vendorId: parts[0] };
   if (kind === "cart" && (parts.length === 2 || parts.length === 3)) {
     const [variantId, qty, branchId] = parts;
     const quantity = Number(qty);
