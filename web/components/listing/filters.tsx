@@ -67,7 +67,7 @@ function FilterGroups({ current, facets }: { current: Current; facets: Facets | 
         {RATING_OPTIONS.map((rating) => (
           <Option key={rating} selected={current.rating === rating} href={withFilter(current, { rating: current.rating === rating ? undefined : rating })}>
             {rating}
-            <Star aria-hidden className="mx-0.5 inline size-3.5 align-[-2px]" fill="currentColor" />
+            <Star aria-hidden className="mx-0.5 inline size-3.5 align-[-0.125rem]" fill="currentColor" />
             <span className="sr-only"> stars</span> &amp; above
           </Option>
         ))}

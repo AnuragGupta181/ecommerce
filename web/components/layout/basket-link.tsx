@@ -11,8 +11,8 @@ export function BasketLink() {
   const { data: count = 0 } = useCartCount();
   return (
     <Link href="/cart" className="relative grid min-h-11 min-w-11 place-items-center" data-testid="basket-link">
-      <span className="woven relative grid h-9 w-16 place-items-center rounded-t-lg rounded-b-2xl border-[3px] border-wood-dark text-[0.7rem] font-bold tracking-tight text-on-wood">
-        <span aria-hidden className="absolute -top-3 left-3 right-3 h-3 rounded-t-full border-[3px] border-b-0 border-wood-dark" />
+      <span className="woven relative grid h-9 w-16 place-items-center rounded-t-lg rounded-b-2xl border-[0.1875rem] border-wood-dark text-[0.7rem] font-bold tracking-tight text-on-wood">
+        <span aria-hidden className="absolute -top-3 left-3 right-3 h-3 rounded-t-full border-[0.1875rem] border-b-0 border-wood-dark" />
         {/* Solid strip behind the word: cream on the woven stripes alone is only ~3:1. */}
         <span className="rounded bg-wood-dark px-1 leading-4">Basket</span>
       </span>

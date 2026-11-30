@@ -51,13 +51,13 @@ export function UpiPay({
 
   return (
     <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
-      <div className="mx-auto rounded-2xl border-[3px] border-wood-dark bg-surface p-2">
+      <div className="mx-auto rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-2">
         {qr ? (
           // A data: URL rendered here; next/image adds nothing for it.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={qr} alt={`UPI QR code to pay ${formatINR(amount)} to ${payee}`} width={200} height={200} className="size-[200px]" />
+          <img src={qr} alt={`UPI QR code to pay ${formatINR(amount)} to ${payee}`} width={200} height={200} className="size-[12.5rem]" />
         ) : (
-          <div aria-hidden className="size-[200px] animate-pulse rounded-xl bg-cream" />
+          <div aria-hidden className="size-[12.5rem] animate-pulse rounded-xl bg-cream" />
         )}
       </div>
       <div className="space-y-3">

@@ -41,7 +41,7 @@ export function AccountHome() {
       <section aria-label="Your profile" className="overflow-hidden rounded-2xl border-2 border-line bg-surface">
         <div aria-hidden className="awning-stripes h-3 [--stripes:12]" />
         <div className="flex items-center gap-4 p-5">
-          <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full border-[3px] border-wood-dark bg-sign font-display text-2xl font-bold text-on-wood">
+          <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full border-[0.1875rem] border-wood-dark bg-sign font-display text-2xl font-bold text-on-wood">
             {user?.name.charAt(0).toUpperCase() ?? "·"}
           </span>
           <div className="min-w-0">

@@ -11,7 +11,7 @@ export function Gallery({ images, name }: { images: ProductDetail["images"]; nam
 
   return (
     <div>
-      <div className="relative aspect-square overflow-hidden rounded-2xl border-[3px] border-wood-dark bg-surface">
+      <div className="relative aspect-square overflow-hidden rounded-2xl border-[0.1875rem] border-wood-dark bg-surface">
         {current ? (
           <Image src={current.url} alt={current.alt ?? name} fill priority sizes="(min-width: 1024px) 40vw, 92vw" className="object-contain p-4" />
         ) : (

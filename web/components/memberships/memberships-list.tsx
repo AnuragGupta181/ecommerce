@@ -49,7 +49,7 @@ export function MembershipsList() {
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {memberships.data.map((membership) => (
-            <li key={membership.id} data-testid="membership-card" className="rounded-2xl border-[3px] border-wood-dark bg-chalk p-5 text-on-chalk">
+            <li key={membership.id} data-testid="membership-card" className="rounded-2xl border-[0.1875rem] border-wood-dark bg-chalk p-5 text-on-chalk">
               <p className="text-sm">
                 <Link href={`/shop/${membership.vendor.slug}`} className="font-semibold underline-offset-2 hover:underline">
                   {membership.vendor.shopName}

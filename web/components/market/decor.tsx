@@ -61,7 +61,7 @@ export function HangingSign({ as: Tag = "h2", children, swing = true, className 
     <div className={`relative mx-auto w-max max-w-full origin-top pt-3 ${swing ? "motion-safe:animate-swing" : ""} ${className}`}>
       <span aria-hidden className="absolute top-0 left-6 h-3 w-0.5 bg-wood-dark" />
       <span aria-hidden className="absolute top-0 right-6 h-3 w-0.5 bg-wood-dark" />
-      <Tag className="rounded-xl border-[3px] border-wood-dark bg-sign px-4 py-2 font-display text-xl leading-tight font-bold tracking-tight text-on-wood shadow-crate sm:text-2xl">
+      <Tag className="rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-4 py-2 font-display text-xl leading-tight font-bold tracking-tight text-on-wood shadow-crate sm:text-2xl">
         {children}
       </Tag>
     </div>
@@ -70,7 +70,7 @@ export function HangingSign({ as: Tag = "h2", children, swing = true, className 
 
 /** A wooden shelf the products sit on. */
 export function Shelf({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border-[3px] border-wood-dark bg-wood-light p-2.5 sm:p-4 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border-[0.1875rem] border-wood-dark bg-wood-light p-2.5 sm:p-4 ${className}`}>{children}</div>;
 }
 
 /** Paper note pinned beside the stall, for the shopkeeper's message. */

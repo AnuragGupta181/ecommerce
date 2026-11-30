@@ -92,7 +92,7 @@ export function SearchPanel() {
         <label htmlFor={inputId} className="sr-only">
           Search for products, brands and more
         </label>
-        <div className="flex items-center gap-2 rounded-2xl border-[3px] border-wood-dark bg-surface px-3 focus-within:border-awning-deep">
+        <div className="flex items-center gap-2 rounded-2xl border-[0.1875rem] border-wood-dark bg-surface px-3 focus-within:border-awning-deep">
           <Search aria-hidden className="size-5 shrink-0 text-muted" />
           <input
             ref={input}
