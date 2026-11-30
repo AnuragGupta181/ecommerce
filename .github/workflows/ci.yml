@@ -38,7 +38,7 @@ jobs:
       deploy-web: ${{ steps.filter.outputs.deploy-web }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           # Editing this workflow reruns everything, so a CI change is always tested.
