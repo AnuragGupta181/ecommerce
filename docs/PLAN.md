@@ -377,7 +377,7 @@ Today: the four CI jobs already run in parallel (no `needs`), but every job runs
 - [ ] 9. **Split the web job**: fast checks (typecheck, lint, unit) and e2e as two parallel jobs, so lint errors show in about 2 minutes, not 10
 - [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service
 - [ ] 11. **Shard Playwright** across 2-3 runners (`--shard=i/n`, merge reports) once e2e passes about 15 minutes
-- [ ] 12. **Dependabot or Renovate**: weekly grouped update PRs per app folder. Path filters keep them cheap
+- [x] 12. **Dependabot** (`.github/dependabot.yml`): weekly PRs on Monday 06:00 IST per app folder plus GitHub Actions, minor and patch grouped, Prisma and Next/React kept in step, Expo SDK packages left to `npx expo install --fix`. `dependabot-automerge.yml` squash-merges a Dependabot PR after its CI run passes (only the commit CI tested); failing PRs stay open. Such a merge is made with `GITHUB_TOKEN`, which does not start CI on `main`, so it reaches production with the next ordinary merge. Security alerts and updates are on in the repo settings
 - [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
 - [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile
 - [ ] 15. **Secret scanning on push**: turn on GitHub push protection alongside GitGuardian on PRs
