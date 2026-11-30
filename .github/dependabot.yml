@@ -1,5 +1,6 @@
 # Weekly dependency PRs, one folder per app (each has its own lockfile).
-# Nothing auto-merges: merging to main deploys to production, so the owner reviews each PR.
+# A PR whose CI run passes is squash-merged by .github/workflows/dependabot-automerge.yml;
+# a failing PR stays open for the owner.
 # CI path filters mean a PR for one app only runs that app's checks.
 version: 2
 

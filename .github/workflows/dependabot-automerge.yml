@@ -1,0 +1,38 @@
+# Merges a Dependabot PR once its CI run has passed (owner's decision, 2026-11-30).
+# It runs after CI finishes rather than using GitHub auto-merge, so it needs no branch
+# protection and can never merge before CI: it acts only on a successful run, and only if
+# the PR head is still the commit that run tested.
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash-merge the tested commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh pr list --repo "$REPO" --head "$HEAD_BRANCH" --state open --json number,author \
+            --jq '.[] | select(.author.login == "app/dependabot") | .number')
+          if [ -z "$pr" ]; then
+            echo "No open Dependabot PR for $HEAD_BRANCH; nothing to merge."
+            exit 0
+          fi
+          # --match-head-commit refuses the merge if Dependabot pushed again after this CI run.
+          gh pr merge "$pr" --repo "$REPO" --squash --delete-branch --match-head-commit "$HEAD_SHA"
