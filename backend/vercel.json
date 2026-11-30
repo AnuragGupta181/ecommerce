@@ -14,5 +14,6 @@
       "path": "/api/v1/cron/daily",
       "schedule": "30 12 * * *"
     }
-  ]
+  ],
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- ."
 }

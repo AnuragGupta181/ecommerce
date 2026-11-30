@@ -117,6 +117,8 @@ There are deliberately no purple/blue gradients, glassmorphism, neon glows or em
 ## 7. Iconography and imagery
 
 - Icons come from Lucide (`lucide-react` / `lucide-react-native`) at 1.75 stroke width.
+- **No emoji or pictographic characters** (★ ✓ 🌐 and the like) in code or what it outputs: UI copy, notifications, seed and log output (docs may use them). A rating star is Lucide's `Star` with screen-reader text ("4 stars"); a chip that only takes text says it in words. Log output uses `ok` / `FAIL`.
+- **Icons8** only where Lucide has no fitting icon: pick it with the Icons8 MCP, commit the SVG to the app and render it with `currentColor`, like a Lucide icon. No hotlinked PNGs. See [ADR 0009](adr/0009-icons-lucide-no-emoji.md).
 - Product images sit on a `canvas` background with `contain` fit, so they are never cropped.
 - Empty states use a simple line icon in a `brand-100` circle, a short title and one action.
 - **Backdrops:** faint grocery photos (transparent webp, bundled in `mobile/assets/backdrop` and `frontend/public/backdrop`) sit behind pages, themed to the page: orders show rice and potatoes, subscriptions milk and eggs, support lemon and kiwi, payouts and reports coffee and water. Opacity stays at 7–14% so text contrast is unaffected. They never take touches or screen-reader focus, and the portal hides them below `md`. Sign-in and signup pages use the same photos at full strength on `brand-100`.
@@ -135,4 +137,4 @@ There are deliberately no purple/blue gradients, glassmorphism, neon glows or em
 The web store uses its own market-stall theme: red `#b94b3e` and cream `#f4e7cd` awning, bunting,
 wooden shelves, chalkboard price tags and a woven basket. It applies **only** to `web/`; the mobile
 app and the portal keep the tokens above. Its tokens, fonts and components are in
-[WEB.md](WEB.md) §2. The same rules hold there: flat surfaces, no glass, no emoji decoration, WCAG AA.
+[WEB.md](WEB.md) §2. The same rules hold there: flat surfaces, no glass, no emoji (§7), WCAG AA.

@@ -95,7 +95,7 @@ export function FilterSheet({ visible, value, facets, onClose, onApply }: { visi
       <Text variant="h3">Customer rating</Text>
       <View style={styles.chips}>
         {[4, 3].map((rating) => (
-          <Chip key={rating} label={`${rating}★ & above`} selected={draft.rating === rating} onPress={() => setDraft({ ...draft, rating: draft.rating === rating ? undefined : rating })} />
+          <Chip key={rating} label={`${rating} stars & above`} selected={draft.rating === rating} onPress={() => setDraft({ ...draft, rating: draft.rating === rating ? undefined : rating })} />
         ))}
       </View>
       <Text variant="h3">Discount</Text>
