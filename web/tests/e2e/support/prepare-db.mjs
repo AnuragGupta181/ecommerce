@@ -28,3 +28,13 @@ if (rows.length > 0) {
 await client.end();
 
 execSync("npx tsx prisma/seed.ts", { cwd: backendDir, stdio: "inherit", env: process.env });
+
+// The seed gives no shop a UPI ID, so pay-by-UPI screens would never render. Give Sharma Dairy a
+// test counter UPI so e2e covers the QR and "I have paid" flows.
+const fixture = new pg.Client({ connectionString: url });
+await fixture.connect();
+await fixture.query(`UPDATE "${schema}"."Vendor" SET "counterUpi" = 'sharmadairy@testupi' WHERE "slug" = 'sharma-dairy'`);
+// Seeded shops keep real hours (Sharma Dairy opens at 06:00 IST), so a run outside them found every
+// shop "Closed" and the ordering flows timed out. No hours means always open (`isWithinHours`).
+await fixture.query(`UPDATE "${schema}"."Branch" SET "opensAt" = NULL, "closesAt" = NULL`);
+await fixture.end();

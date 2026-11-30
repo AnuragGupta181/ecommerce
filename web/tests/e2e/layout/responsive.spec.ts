@@ -13,6 +13,7 @@ const PAGES = [
   { path: "/product/sports-sneakers-off-white-red", ready: (page: Page) => expect(page.getByRole("group", { name: "Options" })).toBeVisible() },
   { path: "/shop/sharma-dairy", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
   { path: "/categories", ready: (page: Page) => expect(page.getByRole("heading", { name: "All aisles" })).toBeVisible() },
+  { path: "/offers", ready: (page: Page) => expect(page.getByRole("heading", { level: 1, name: "Offers & coupons" })).toBeVisible() },
   { path: "/search", ready: (page: Page) => expect(page.getByRole("searchbox", { name: /Search for products/ })).toBeVisible() },
 ];
 

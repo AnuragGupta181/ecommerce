@@ -1,0 +1,339 @@
+"use client";
+
+import { FileText, MessageCircle, Phone } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { UpiPay } from "@/components/payments/upi-pay";
+import { ErrorBoard } from "@/components/ui/error-board";
+import { Modal } from "@/components/ui/modal";
+import { useAddresses, useOpenDocument } from "@/hooks/use-account";
+import { useCancelOrder, useClaimUpiPayment, useDeliverInstead, useOrder, useRequestReturn } from "@/hooks/use-orders";
+import { errorMessage } from "@/lib/api-error";
+import { formatDate, formatINR } from "@/lib/format";
+import { CANCEL_REASONS, RETURN_REASONS, amountDue, billRows, whatsappLink } from "@/lib/orders";
+import { PAYMENT_LABEL } from "@/lib/payment-methods";
+import { variantLabel } from "@/lib/variant";
+import type { OrderDetail as Order } from "@/lib/types";
+import { ReasonDialog } from "./reason-dialog";
+import { StatusBadge, StatusTimeline } from "./status";
+
+function Card({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-bold">{title}</h2>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const secondary = "inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-3 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60";
+
+function PickupCard({ order }: { order: Order }) {
+  const pickup = order.pickup;
+  const claim = useClaimUpiPayment();
+  const deliver = useDeliverInstead();
+  const [choosing, setChoosing] = useState(false);
+  const addresses = useAddresses();
+  if (!pickup) return null;
+  const shopName = order.vendor?.shopName ?? "the shop";
+
+  return (
+    <Card title="Pickup at the shop">
+      {pickup.code && (
+        <div className="mb-3 rounded-xl bg-chalk px-4 py-3 text-center text-on-chalk">
+          <p className="text-sm">Show this code at the counter</p>
+          <p className="font-display text-4xl font-bold tracking-[0.3em]" aria-label={`Pickup code ${pickup.code.split("").join(" ")}`}>
+            {pickup.code}
+          </p>
+        </div>
+      )}
+      {pickup.shopAddress && (
+        <p className="text-ink-soft">
+          {shopName}, {pickup.shopAddress}
+        </p>
+      )}
+      <p className={`mt-1 font-semibold ${pickup.paid ? "text-leaf" : "text-ink-soft"}`}>
+        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop, or by UPI now.`}
+      </p>
+      {order.actions.canClaimUpi && pickup.shopUpi && !pickup.paymentClaimed && (
+        <div className="mt-4">
+          <UpiPay upiId={pickup.shopUpi} payee={shopName} amount={amountDue(order)} note={order.orderNumber} paying={claim.isPending} onPaid={() => claim.mutate({ id: order.id }, { onError: (error) => toast.error("Couldn't update", { description: errorMessage(error) }) })} />
+        </div>
+      )}
+      {order.actions.canDeliverInstead && (
+        <button type="button" onClick={() => setChoosing(true)} className={`${secondary} mt-4`}>
+          Can&apos;t come? Deliver instead
+        </button>
+      )}
+      <Modal open={choosing} onClose={() => setChoosing(false)} title="Deliver instead?" description={`A delivery partner brings it to you. ${pickup.paid ? "It is paid, so delivery is free." : "You pay on delivery, with the shop's delivery fee."}`}>
+        {(addresses.data ?? []).length === 0 ? (
+          <p className="text-ink-soft">
+            Add a delivery address first.{" "}
+            <Link href={`/account/addresses/new?next=${encodeURIComponent(`/orders/${order.id}`)}`} className="font-semibold text-awning-deep underline">
+              Add address
+            </Link>
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {(addresses.data ?? []).map((address) => (
+              <li key={address.id}>
+                <button
+                  type="button"
+                  disabled={deliver.isPending}
+                  onClick={() =>
+                    deliver.mutate(
+                      { id: order.id, addressId: address.id },
+                      { onSuccess: () => setChoosing(false), onError: (error) => toast.error("Couldn't change to delivery", { description: errorMessage(error) }) },
+                    )
+                  }
+                  className="flex min-h-12 w-full items-center rounded-xl border-2 border-line px-3 text-left hover:border-wood"
+                >
+                  {address.line1}, {address.city} {address.pincode}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
+    </Card>
+  );
+}
+
+function UpiFirstCard({ order }: { order: Order }) {
+  const upi = order.upiToShop;
+  const claim = useClaimUpiPayment();
+  if (!upi) return null;
+  const shopName = order.vendor?.shopName ?? "the shop";
+  return (
+    <Card title="Pay the shop by UPI">
+      <p className={`font-semibold ${upi.paid ? "text-leaf" : "text-ink-soft"}`}>
+        {upi.paid
+          ? "Paid. The shop is sending your order."
+          : upi.paymentClaimed
+            ? "You said you paid. The shop sends your order once it sees the money."
+            : `Pay ${formatINR(amountDue(order))} to ${shopName}. Your order leaves once the shop sees the money.`}
+      </p>
+      {order.actions.canClaimUpi && upi.shopUpi && !upi.paymentClaimed && (
+        <div className="mt-4">
+          <UpiPay upiId={upi.shopUpi} payee={shopName} amount={amountDue(order)} note={order.orderNumber} paying={claim.isPending} onPaid={() => claim.mutate({ id: order.id }, { onError: (error) => toast.error("Couldn't update", { description: errorMessage(error) }) })} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function ShopCard({ order }: { order: Order }) {
+  const invoice = useOpenDocument();
+  const vendor = order.vendor;
+  return (
+    <Card title="Sold by">
+      {vendor ? (
+        <Link href={`/shop/${vendor.slug}`} className="hover:underline">
+          <span className="block font-semibold">{vendor.shopName}</span>
+          {order.branch && (
+            <span className="block text-sm text-ink-soft">
+              {order.branch.name}
+              {order.distanceKm ? ` · ${order.distanceKm} km away` : ""}
+            </span>
+          )}
+        </Link>
+      ) : (
+        <p className="font-semibold">Haat</p>
+      )}
+      {order.invoiceNumber && (
+        <button
+          type="button"
+          disabled={invoice.isPending}
+          aria-busy={invoice.isPending}
+          onClick={() =>
+            invoice.mutate(
+              { kind: "invoice", id: order.id },
+              { onSuccess: (url) => window.location.assign(url), onError: (error) => toast.error("Couldn't open the invoice", { description: errorMessage(error) }) },
+            )
+          }
+          className={`${secondary} mt-3`}
+        >
+          <FileText aria-hidden className="size-4" /> {invoice.isPending ? "Preparing…" : "Download invoice"}
+        </button>
+      )}
+    </Card>
+  );
+}
+
+/** The app's order screen, polling while open so the timeline moves. */
+export function OrderDetail({ id }: { id: string }) {
+  const order = useOrder(id);
+  const cancel = useCancelOrder();
+  const requestReturn = useRequestReturn();
+  const [dialog, setDialog] = useState<"cancel" | "return" | null>(null);
+
+  if (order.isPending) return <div aria-busy="true" aria-label="Loading order" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (order.isError) return <ErrorBoard title="We couldn't find that order" message={errorMessage(order.error)} action={{ href: "/orders", label: "Your orders" }} />;
+
+  const o = order.data;
+  const mutation = dialog === "return" ? requestReturn : cancel;
+  const wa = whatsappLink(o.rider?.whatsapp);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-3xl font-bold">Order #{o.orderNumber}</h1>
+        <StatusBadge status={o.status} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="space-y-4">
+          <Card title="Status">
+            <StatusTimeline timeline={o.timeline} />
+            {o.cancelReason && <p className="text-ink-soft">Reason: {o.cancelReason}</p>}
+            {o.returnReason && <p className="text-ink-soft">Return reason: {o.returnReason}</p>}
+          </Card>
+          {o.fulfilment === "PICKUP" && <PickupCard order={o} />}
+          {o.upiToShop && <UpiFirstCard order={o} />}
+          {o.rider && (
+            <Card title="Your delivery partner">
+              <p className="font-semibold">{o.rider.name}</p>
+              <p className="text-sm text-ink-soft">
+                {o.rider.vehicleType}
+                {o.rider.vehicleNumber ? ` · ${o.rider.vehicleNumber}` : ""}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href={`tel:${o.rider.phone}`} className={secondary}>
+                  <Phone aria-hidden className="size-4" /> Call {o.rider.name.split(" ")[0]}
+                </a>
+                {wa && (
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className={secondary}>
+                    <MessageCircle aria-hidden className="size-4" /> WhatsApp
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </a>
+                )}
+              </div>
+            </Card>
+          )}
+          <Card title={`Items (${o.items.length})`}>
+            <ul className="divide-y divide-line">
+              {o.items.map((item) => (
+                <li key={item.id} className="py-3">
+                  <div className="flex items-center gap-3">
+                    <Link href={`/product/${item.productSlug}`} className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-page">
+                      {item.imageUrl && <Image src={item.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />}
+                      <span className="sr-only">{item.productName}</span>
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/product/${item.productSlug}`} className="line-clamp-2 font-semibold hover:underline">
+                        {item.productName}
+                      </Link>
+                      <p className="text-sm text-muted">
+                        {variantLabel(item.variantLabel) ? `${variantLabel(item.variantLabel)} · ` : ""}Qty {item.quantity}
+                      </p>
+                    </div>
+                    <p className="font-semibold">{formatINR(item.lineTotal)}</p>
+                  </div>
+                  {item.canReview && (
+                    <Link
+                      href={`/review?${new URLSearchParams({ productId: item.productId, name: item.productName, imageUrl: item.imageUrl ?? "", orderId: o.id }).toString()}`}
+                      className={`${secondary} mt-2`}
+                    >
+                      Rate &amp; review<span className="sr-only"> {item.productName}</span>
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+        <div className="space-y-4 lg:sticky lg:top-36">
+          <ShopCard order={o} />
+          {o.fulfilment === "DELIVERY" && (
+            <Card title="Delivery address">
+              <p className="font-semibold">{o.shippingAddress.name}</p>
+              <p className="text-ink-soft">
+                {[o.shippingAddress.line1, o.shippingAddress.line2, o.shippingAddress.landmark].filter(Boolean).join(", ")}
+                <br />
+                {o.shippingAddress.city}, {o.shippingAddress.state} {o.shippingAddress.pincode}
+              </p>
+              <p className="text-sm text-muted">{o.shippingAddress.phone}</p>
+            </Card>
+          )}
+          <Card title="Payment">
+            <p className="text-ink-soft">
+              {PAYMENT_LABEL[o.paymentMethod]} · {o.paymentStatus.toLowerCase()}
+            </p>
+            <dl className="mt-2 space-y-1.5">
+              {billRows(o).map((row) => (
+                <div key={row.label} className="flex justify-between gap-3">
+                  <dt className="text-ink-soft">{row.label}</dt>
+                  <dd className={row.saving ? "font-semibold text-leaf" : ""}>{row.value}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3 border-t-2 border-dashed border-line pt-2">
+                <dt className="font-display text-lg font-bold">Total</dt>
+                <dd className="font-display text-lg font-bold">{formatINR(o.payable)}</dd>
+              </div>
+              {o.membershipUsed ? (
+                <>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-ink-soft">Paid from membership</dt>
+                    <dd className="font-semibold text-leaf">− {formatINR(o.membershipUsed)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="font-semibold">Left to pay</dt>
+                    <dd className="font-semibold">{formatINR(o.payable - o.membershipUsed)}</dd>
+                  </div>
+                </>
+              ) : null}
+            </dl>
+            {o.coinsEarned ? (
+              <p className="mt-2 text-sm font-semibold text-leaf">You earned {o.coinsEarned} coins on this order</p>
+            ) : o.coinsToEarn ? (
+              <p className="mt-2 text-sm text-ink-soft">{o.coinsToEarn} coins will be credited on delivery</p>
+            ) : null}
+            <p className="mt-2 text-sm text-muted">Placed on {formatDate(o.createdAt)}</p>
+          </Card>
+          {(o.actions.canCancel || o.actions.canReturn) && (
+            <div className="flex flex-col gap-2">
+              {o.actions.canCancel && (
+                <button type="button" onClick={() => setDialog("cancel")} className="min-h-12 rounded-xl border-2 border-danger px-4 font-semibold text-danger hover:bg-cream">
+                  Cancel order
+                </button>
+              )}
+              {o.actions.canReturn && (
+                <button type="button" onClick={() => setDialog("return")} className="min-h-12 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream">
+                  Request return
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      <ReasonDialog
+        key={dialog ?? "closed"}
+        open={dialog !== null}
+        title={dialog === "return" ? "Why are you returning?" : "Why are you cancelling?"}
+        reasons={dialog === "return" ? RETURN_REASONS : CANCEL_REASONS}
+        confirmLabel={dialog === "return" ? "Request return" : "Cancel order"}
+        busy={mutation.isPending}
+        error={mutation.error ? errorMessage(mutation.error) : null}
+        onClose={() => {
+          mutation.reset();
+          setDialog(null);
+        }}
+        onConfirm={(reason) =>
+          mutation.mutate(
+            { id: o.id, reason },
+            {
+              onSuccess: () => {
+                setDialog(null);
+                toast.success(dialog === "return" ? "Return requested" : "Order cancelled");
+              },
+            },
+          )
+        }
+      />
+    </div>
+  );
+}

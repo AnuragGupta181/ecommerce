@@ -304,4 +304,6 @@ GitHub ─► CI (lint, type-check, test)
    └─► Mobile: EAS Build ─► Play Store / App Store, EAS Update    WhatsApp Cloud API
 ```
 
-Live today, all on Vercel: the API (`backend/`, serverless Express), the portal (`frontend/`) and the app's web build (`mobile/`, `expo export`). Render or AWS come later; see [DEPLOYMENT.md](DEPLOYMENT.md) §0.
+Live today, all on Vercel: the API (`backend/`, serverless Express), the portal (`frontend/`) and the app's web build (`mobile/`, `expo export`). Render or AWS come later; see [DEPLOYMENT.md](DEPLOYMENT.md) §0. The customer web store (`web/`) gets its own Vercel project in Phase 21 part 6.
+
+CI and deploys run per app: each CI job and each Vercel project should run only when its folder changes, and deploys should wait for CI. The plan and status are in [PLAN.md](PLAN.md) Phase 22 (items 1-2 built on branch `ci/path-filters`, not merged yet).
