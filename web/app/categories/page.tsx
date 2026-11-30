@@ -9,7 +9,11 @@ import { listingHref } from "@/lib/listing";
 import { backend } from "@/lib/server/backend";
 import type { CategoryNode } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Categories" };
+export const metadata: Metadata = {
+  title: "Shop by category",
+  description: "Fruit and vegetables, dairy, bakery, staples, snacks and household needs from shops near you on GroLo India.",
+  alternates: { canonical: "/categories" },
+};
 
 function Bubble({ category, size }: { category: Pick<CategoryNode, "name" | "imageUrl">; size: "lg" | "sm" }) {
   return (
