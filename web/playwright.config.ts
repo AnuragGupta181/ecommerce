@@ -52,9 +52,14 @@ const viewports = {
 
 export default defineConfig({
   testDir: "tests/e2e",
-  // Flows share one seeded database and create real rows; keep them ordered and predictable.
+  /*
+   * Flows share one seeded database and build on each other's rows, so they run one at a time
+   * (`workers: 1` on that project). Layout checks only read, or sign up a fresh shopper of their
+   * own, so they spread over the remaining workers and run alongside the flows. They were 84% of
+   * the suite's time when everything ran on one worker. E2E_WORKERS overrides the total.
+   */
   fullyParallel: false,
-  workers: 1,
+  workers: process.env.E2E_WORKERS ?? (process.env.CI ? 4 : "50%"),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
@@ -69,11 +74,12 @@ export default defineConfig({
   },
   projects: [
     // Functional flows run once, on a laptop-sized Chromium.
-    { name: "flows", testMatch: /flows\/.*\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
+    { name: "flows", testMatch: /flows\/.*\.spec\.ts/, workers: 1, use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } } },
     // Layout checks run on every size we support.
     ...Object.entries(viewports).map(([name, device]) => ({
       name: `layout-${name}`,
       testMatch: /layout\/.*\.spec\.ts/,
+      fullyParallel: true,
       use: { ...devices["Desktop Chrome"], ...device, browserName: "chromium" as const },
     })),
   ],
