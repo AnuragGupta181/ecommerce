@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/api";
 import { formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
 import type { OrderDetail } from "@/lib/types";
-import { upiLink } from "@/lib/upi";
+import { amountDue, upiLink } from "@/lib/upi";
 
 /** A pickup order: the code to show at the counter, paying the shop by UPI, or switching to delivery. */
 export function PickupCard({ order }: { order: OrderDetail }) {
@@ -21,7 +21,7 @@ export function PickupCard({ order }: { order: OrderDetail }) {
 
   function payByUpi() {
     if (!pickup?.shopUpi) return;
-    void Linking.openURL(upiLink({ upiId: pickup.shopUpi, payee: shopName, amount: order.payable, note: order.orderNumber })).catch(() => Alert.alert("No UPI app found", `Pay ${formatINR(order.payable)} to ${pickup.shopUpi} and tap "I have paid".`));
+    void Linking.openURL(upiLink({ upiId: pickup.shopUpi, payee: shopName, amount: amountDue(order), note: order.orderNumber })).catch(() => Alert.alert("No UPI app found", `Pay ${formatINR(amountDue(order))} to ${pickup.shopUpi} and tap "I have paid".`));
   }
 
   function confirmPaid() {
@@ -59,12 +59,12 @@ export function PickupCard({ order }: { order: OrderDetail }) {
         </Text>
       ) : null}
       <Text variant="small" color={pickup.paid ? colors.success : colors.ink500}>
-        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(order.payable)} at the shop, or by UPI now.`}
+        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop, or by UPI now.`}
       </Text>
       <View style={styles.actions}>
         {order.actions.canClaimUpi && pickup.shopUpi && !pickup.paymentClaimed ? (
           <>
-            <Button title={`Pay ${formatINR(order.payable)} by UPI`} small onPress={payByUpi} />
+            <Button title={`Pay ${formatINR(amountDue(order))} by UPI`} small onPress={payByUpi} />
             <Button title="I have paid" variant="outline" small loading={claim.isPending} onPress={confirmPaid} />
           </>
         ) : null}
