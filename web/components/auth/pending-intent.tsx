@@ -12,8 +12,8 @@ import { INTENT_PARAM, parseIntent, withoutIntent } from "@/lib/intent";
 
 /**
  * Finishes what a guest started before we asked them to sign in: back on the page, signed in,
- * the item goes into the basket (or wishlist) and the intent leaves the URL so a reload
- * doesn't repeat it.
+ * the item goes into the basket (or wishlist, or the shop's chat opens) and the intent leaves
+ * the URL so a reload doesn't repeat it.
  */
 export function PendingIntent() {
   const { signedIn } = useSession();
@@ -35,6 +35,13 @@ export function PendingIntent() {
     if (!intent) return;
     if (intent.kind === "cart") {
       addToBasket({ variantId: intent.variantId, quantity: intent.quantity, branchId: intent.branchId }, "Your item");
+      return;
+    }
+    if (intent.kind === "chat") {
+      api
+        .post<{ id: string }>(`/chat/vendors/${intent.vendorId}`)
+        .then((conversation) => router.push(`/chat/${conversation.id}`))
+        .catch((error: unknown) => toast.error("Couldn't open chat", { description: errorMessage(error) }));
       return;
     }
     api
