@@ -264,7 +264,7 @@ export async function seedVendors() {
         create: { ...seed.owner, role: "VENDOR", vendorId: vendor.id, vendorRole: "OWNER", passwordHash },
       });
     }
-    console.log(`✓ vendor ${vendor.shopName} (${vendor.status}, ${listings} listings)`);
+    console.log(`ok: vendor ${vendor.shopName} (${vendor.status}, ${listings} listings)`);
   }
 
   // Existing riders work for the platform shop; each demo vendor gets one of its own.
@@ -277,5 +277,5 @@ export async function seedVendors() {
     create: { name: "Mohan (milk)", phone: "+919844444444", whatsapp: "+919844444444", vehicleType: "BICYCLE", vendorId: sharma.id },
   });
   await prisma.user.updateMany({ where: { role: "ADMIN", isSuperAdmin: false, email: (process.env.ADMIN_SEED_EMAIL ?? "admin@haat.local").toLowerCase() }, data: { isSuperAdmin: true } });
-  console.log("✓ vendor riders, super admin");
+  console.log("ok: vendor riders, super admin");
 }

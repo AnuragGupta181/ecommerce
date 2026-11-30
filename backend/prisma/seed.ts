@@ -40,7 +40,7 @@ async function seedAdmin() {
   await prisma.user.create({
     data: { name: "Store Admin", email, role: "ADMIN", isSuperAdmin: true, passwordHash: await bcrypt.hash(password, 12) },
   });
-  console.log(`✓ admin created: ${email}`);
+  console.log(`ok: admin created: ${email}`);
 }
 
 async function seedSettings() {
@@ -56,7 +56,7 @@ async function seedSettings() {
       adminWhatsapp: "+919800000000",
     },
   });
-  console.log("✓ settings");
+  console.log("ok: settings");
 }
 
 async function seedCategories(categories: SeedCategory[]) {
@@ -76,7 +76,7 @@ async function seedCategories(categories: SeedCategory[]) {
       ids.set(child.slug, sub.id);
     }
   }
-  console.log(`✓ categories (${ids.size} sub-categories)`);
+  console.log(`ok: categories (${ids.size} sub-categories)`);
   return ids;
 }
 
@@ -84,7 +84,7 @@ async function seedBrands(products: SeedProduct[]) {
   const names = [...new Set(products.map((product) => product.brand).filter((brand): brand is string => !!brand))];
   await prisma.brand.createMany({ data: names.map((name) => ({ name, slug: slugify(name) })), skipDuplicates: true });
   const brands = await prisma.brand.findMany({ select: { id: true, name: true } });
-  console.log(`✓ brands (${brands.length})`);
+  console.log(`ok: brands (${brands.length})`);
   return new Map(brands.map((brand) => [brand.name, brand.id]));
 }
 
@@ -165,7 +165,7 @@ async function seedProducts(products: SeedProduct[], categoryIds: Map<string, st
     });
     created += 1;
   }
-  console.log(`✓ products (${created} new, ${updated} preferred updated)`);
+  console.log(`ok: products (${created} new, ${updated} preferred updated)`);
 }
 
 async function seedReviews(products: SeedProduct[]) {
@@ -199,7 +199,7 @@ async function seedReviews(products: SeedProduct[]) {
     UPDATE "Product" p SET "ratingAvg" = r.avg, "ratingCount" = r.cnt
     FROM (SELECT "productId", AVG(rating)::float AS avg, COUNT(*)::int AS cnt FROM "Review" WHERE "isHidden" = false GROUP BY "productId") r
     WHERE p.id = r."productId"`;
-  console.log(`✓ reviews (${count} new)`);
+  console.log(`ok: reviews (${count} new)`);
 }
 
 async function seedCoupons() {
@@ -212,7 +212,7 @@ async function seedCoupons() {
     { code: "MEGA20", description: "Mega sale: 20% off", type: "PERCENT" as const, value: 20, maxDiscount: 50_000, minOrderValue: 199_900, endsAt: in90Days, usageLimit: 500 },
   ];
   await prisma.coupon.createMany({ data: coupons, skipDuplicates: true });
-  console.log(`✓ coupons (${coupons.length})`);
+  console.log(`ok: coupons (${coupons.length})`);
 }
 
 async function seedBanners(categories: SeedCategory[]) {
@@ -261,7 +261,7 @@ async function seedBanners(categories: SeedCategory[]) {
       },
     ],
   });
-  console.log("✓ banners (groceries & medicines prioritized)");
+  console.log("ok: banners (groceries & medicines prioritized)");
 }
 
 async function seedSearchTerms() {
@@ -286,7 +286,7 @@ async function seedSearchTerms() {
       create: { term: t.term, count: t.count },
     });
   }
-  console.log("✓ search terms");
+  console.log("ok: search terms");
 }
 
 async function seedRiders() {
@@ -298,7 +298,7 @@ async function seedRiders() {
     ],
     skipDuplicates: true,
   });
-  console.log("✓ riders");
+  console.log("ok: riders");
 }
 
 /**
@@ -324,7 +324,7 @@ async function seedOpeningBatches() {
     })),
     skipDuplicates: true,
   });
-  console.log(`✓ opening stock batches (${listings.length})`);
+  console.log(`ok: opening stock batches (${listings.length})`);
 }
 
 async function main() {

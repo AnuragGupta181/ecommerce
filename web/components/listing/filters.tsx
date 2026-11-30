@@ -1,4 +1,4 @@
-import { Check, SlidersHorizontal, X } from "lucide-react";
+import { Check, SlidersHorizontal, Star, X } from "lucide-react";
 import Link from "next/link";
 import { formatINR } from "@/lib/format";
 import { DISCOUNT_OPTIONS, PRICE_BANDS, RATING_OPTIONS, SORTS, activeFilterCount, withFilter, type ListingQuery } from "@/lib/listing";
@@ -66,7 +66,9 @@ function FilterGroups({ current, facets }: { current: Current; facets: Facets | 
       <Group title="Customer rating">
         {RATING_OPTIONS.map((rating) => (
           <Option key={rating} selected={current.rating === rating} href={withFilter(current, { rating: current.rating === rating ? undefined : rating })}>
-            {rating}★ &amp; above
+            {rating}
+            <Star aria-hidden className="mx-0.5 inline size-3.5 align-[-2px]" fill="currentColor" />
+            <span className="sr-only"> stars</span> &amp; above
           </Option>
         ))}
       </Group>

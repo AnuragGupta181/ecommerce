@@ -50,11 +50,11 @@ async function step(name, fn) {
   try {
     const value = await fn();
     passed++;
-    console.log(`  ✓ ${name}`);
+    console.log(`  ok  ${name}`);
     return value;
   } catch (error) {
     failures.push(`${name}: ${error.message}`);
-    console.log(`  ✗ ${name}\n      ${error.message}`);
+    console.log(`  FAIL ${name}\n      ${error.message}`);
     return undefined;
   }
 }
