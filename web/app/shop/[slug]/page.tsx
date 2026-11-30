@@ -6,6 +6,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyShelf, ListingSkeleton, ProductGrid } from "@/components/listing/product-grid";
 import { Awning, HangingSign } from "@/components/market/decor";
+import { MembershipPlans } from "@/components/memberships/membership-plans";
+import { ShopDailyEssentials } from "@/components/subscriptions/shop-daily-essentials";
+import { ShopSupportActions } from "@/components/support/support-actions";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
 import { formatINR } from "@/lib/format";
@@ -61,6 +64,7 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
               <Phone aria-hidden className="size-4" /> Call the shop
             </a>
           )}
+          <ShopSupportActions vendorId={shop.id} />
         </div>
       </section>
 
@@ -87,6 +91,9 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
           })}
         </ul>
       </section>
+
+      <MembershipPlans plans={shop.membershipPlans ?? []} shopName={shop.shopName} />
+      <ShopDailyEssentials vendorSlug={slug} />
 
       <section aria-labelledby="shop-products-title">
         <div className="mb-3 flex items-end justify-between gap-3">

@@ -37,7 +37,7 @@ test("message the shop about an order, and find the chat in Messages", async ({ 
   await expect(page.getByRole("heading", { level: 1, name: "Sharma Dairy" })).toBeVisible();
   await expect(page.getByText("Your messages are linked to this order")).toBeVisible();
 
-  const box = field(page, "Message Sharma Dairy");
+  const box = field(page, "Message Sharma Dairy & Kirana");
   await box.fill("Is the pickup counter open after 8 pm?");
   await box.press("Enter");
   const log = page.getByRole("log", { name: "Messages with Sharma Dairy" });

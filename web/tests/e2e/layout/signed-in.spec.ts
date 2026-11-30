@@ -38,6 +38,11 @@ const TARGETS: Target[] = [
   { name: "/account/notifications", open: visit("/account/notifications"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible() },
   { name: "/wishlist", open: visit("/wishlist"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Wishlist" })).toBeVisible() },
   { name: "/review", open: visit("/review?productId=x&name=Milk"), ready: (page) => expect(page.getByRole("button", { name: "Submit review" })).toBeVisible() },
+  { name: "/subscriptions", open: visit("/subscriptions"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "My subscriptions" })).toBeVisible() },
+  { name: "/account/memberships", open: visit("/account/memberships"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Shop memberships" })).toBeVisible() },
+  { name: "/chat", open: visit("/chat"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible() },
+  { name: "/tickets", open: visit("/tickets"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Help & support" })).toBeVisible() },
+  { name: "/tickets/new", open: visit("/tickets/new"), ready: (page) => expect(page.getByRole("heading", { level: 1, name: "Raise a ticket" })).toBeVisible() },
 ];
 
 for (const target of TARGETS) {

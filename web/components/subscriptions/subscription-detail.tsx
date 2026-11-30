@@ -10,7 +10,8 @@ import { Field } from "@/components/ui/form";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { Modal } from "@/components/ui/modal";
 import { useOpenDocument } from "@/hooks/use-account";
-import { useCancelSubscription, useOpenShopChat, usePauseSubscription, useRenewSubscription, useResumePause, useSkipDelivery, useSubscription } from "@/hooks/use-subscriptions";
+import { useOpenChat } from "@/hooks/use-support";
+import { useCancelSubscription, usePauseSubscription, useRenewSubscription, useResumePause, useSkipDelivery, useSubscription } from "@/hooks/use-subscriptions";
 import { errorMessage } from "@/lib/api-error";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { instalmentLabel, PERIOD_LABEL, pauseEndOptions, SUBSCRIPTION_STATUS_LABEL } from "@/lib/subscriptions";
@@ -137,7 +138,7 @@ export function SubscriptionDetail({ id }: { id: string }) {
   const resume = useResumePause(id);
   const renew = useRenewSubscription(id);
   const openDocument = useOpenDocument();
-  const openChat = useOpenShopChat();
+  const openChat = useOpenChat();
   const [dialog, setDialog] = useState<"pause" | "cancel" | null>(null);
 
   if (sub.isPending) return <div aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-2xl bg-cream" />;

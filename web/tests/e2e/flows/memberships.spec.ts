@@ -36,7 +36,7 @@ async function freshShopper(page: Page) {
 }
 
 function planButton(page: Page) {
-  return page.getByRole("button", { name: new RegExp(`Buy the ${PLAN.name} membership`) });
+  return page.getByRole("button", { name: new RegExp(`${PLAN.name}.*Buy this membership`) });
 }
 
 async function startPurchase(page: Page) {

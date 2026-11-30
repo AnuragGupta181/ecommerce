@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
-import type { ChatMessage, Conversation, SubscriptionSummary, TicketDetail, TicketInput, TicketSummary } from "@/lib/types";
+import type { ChatMessage, Conversation, TicketDetail, TicketInput, TicketSummary } from "@/lib/types";
 import { useLiveInterval } from "./use-live-interval";
 
 /** Chat has no sockets (same as the app): open threads poll every few seconds, the inbox a little slower. */
@@ -34,14 +34,6 @@ export function useReplyTicket(id: string) {
 export function useCloseTicket(id: string) {
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: () => api.patch(`/tickets/${id}/status`, { status: "CLOSED" }), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tickets"] }) });
-}
-
-/**
- * The shopper's subscriptions, for "which subscription is this about?". Same key, endpoint and
- * shape as the app's useSubscriptions, so it shares the cache with the subscriptions pages.
- */
-export function useSubscriptionChoices(enabled: boolean) {
-  return useQuery({ queryKey: ["subscriptions", "list"], enabled, queryFn: () => api.get<SubscriptionSummary[]>("/subscriptions", { limit: 50 }) });
 }
 
 export function useConversations() {

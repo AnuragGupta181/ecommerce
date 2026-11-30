@@ -35,8 +35,8 @@ export function useSubscribe() {
   return useMutation({ mutationFn: (input: SubscriptionInput & { addressId: string }) => api.post<{ id: string }>("/subscriptions", input), onSuccess: invalidate });
 }
 
-export function useSubscriptions() {
-  return useQuery({ queryKey: ["subscriptions", "list"], queryFn: () => api.get<SubscriptionSummary[]>("/subscriptions", { limit: 50 }) });
+export function useSubscriptions(enabled = true) {
+  return useQuery({ queryKey: ["subscriptions", "list"], enabled, queryFn: () => api.get<SubscriptionSummary[]>("/subscriptions", { limit: 50 }) });
 }
 
 export function useSubscription(id: string) {
@@ -68,7 +68,3 @@ export function useRenewSubscription(id: string) {
   return useMutation({ mutationFn: () => api.post<{ id: string }>(`/subscriptions/${id}/renew`), onSuccess: invalidate });
 }
 
-/** Opens (or reuses) the shopper's thread with this shop, as the app's "Message shop" does. */
-export function useOpenShopChat() {
-  return useMutation({ mutationFn: (vendorId: string) => api.post<{ id: string }>(`/chat/vendors/${vendorId}`) });
-}

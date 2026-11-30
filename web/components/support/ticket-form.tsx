@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
 import { useOrders } from "@/hooks/use-orders";
-import { useCreateTicket, useSubscriptionChoices } from "@/hooks/use-support";
+import { useSubscriptions } from "@/hooks/use-subscriptions";
+import { useCreateTicket } from "@/hooks/use-support";
 import { errorMessage, fieldErrors } from "@/lib/api-error";
 import { canSubmitTicket, TICKET_CATEGORIES, ticketDraftFromParams } from "@/lib/ticket-status";
 import type { TicketCategory } from "@/lib/types";
@@ -46,7 +47,7 @@ export function TicketForm() {
   const [message, setMessage] = useState("");
   const create = useCreateTicket();
   const orders = useOrders(undefined);
-  const subscriptions = useSubscriptionChoices(category === "SUBSCRIPTION_ISSUE");
+  const subscriptions = useSubscriptions(category === "SUBSCRIPTION_ISSUE");
   const errors = fieldErrors(create.error);
   const formError = create.error && !Object.keys(errors).length ? errorMessage(create.error) : undefined;
   const recentOrders = orders.data?.pages.flatMap((page) => page.data).slice(0, 8) ?? [];

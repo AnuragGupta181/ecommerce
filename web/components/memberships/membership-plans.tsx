@@ -48,7 +48,6 @@ export function MembershipPlans({ plans, shopName }: { plans: readonly Membershi
                 onClick={() => buy(plan)}
                 disabled={busyId !== null}
                 aria-busy={busy}
-                aria-label={`Buy the ${plan.name} membership: ${offer.headline}`}
                 className="flex h-full w-full flex-col gap-1 rounded-2xl border-2 border-wood-light bg-cream p-4 text-left hover:border-wood-dark disabled:opacity-70"
               >
                 <span className="flex items-center gap-2 font-semibold">
