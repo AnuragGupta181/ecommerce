@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/text";
 import { useChangePassword, useReferralSummary, useUpdateProfile } from "@/hooks/use-account";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 export default function ProfileScreen() {
   const user = useAuthStore((state) => state.user);
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   codeText: {
-    fontFamily: "PlusJakartaSans_800ExtraBold",
+    fontFamily: fonts.extrabold,
     letterSpacing: 2,
     color: colors.ink900,
   },

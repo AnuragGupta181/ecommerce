@@ -32,7 +32,7 @@ export default function OnboardingScreen() {
       </Pressable>
       <View style={styles.center}>
         <View style={styles.badge}>
-          <slide.icon size={56} color={colors.ink900} strokeWidth={1.5} />
+          <slide.icon size={56} color={colors.surface} strokeWidth={1.5} />
         </View>
         <Text variant="display" style={styles.text}>
           {slide.title}

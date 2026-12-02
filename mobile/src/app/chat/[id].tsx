@@ -72,7 +72,7 @@ export default function ChatScreen() {
             onPress={send}
             style={[styles.send, (!body.trim() || thread.send.isPending) && styles.disabled]}
           >
-            <Send size={18} color={colors.ink900} />
+            <Send size={18} color={colors.surface} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>

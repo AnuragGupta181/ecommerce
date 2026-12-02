@@ -38,7 +38,7 @@ export default function AccountScreen() {
         {user ? (
           <View style={styles.profile}>
             <View style={styles.avatar}>
-              <Text variant="h2">{user.name.charAt(0).toUpperCase()}</Text>
+              <Text variant="h2" color={colors.surface}>{user.name.charAt(0).toUpperCase()}</Text>
             </View>
             <View style={styles.flex}>
               <Text variant="h2" numberOfLines={1}>

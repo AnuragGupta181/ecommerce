@@ -48,7 +48,7 @@ export default function ChatsScreen() {
                 ) : null}
                 {item.unread > 0 ? (
                   <View style={styles.badge}>
-                    <Text variant="small">{item.unread}</Text>
+                    <Text variant="small" color={colors.surface}>{item.unread}</Text>
                   </View>
                 ) : null}
               </View>

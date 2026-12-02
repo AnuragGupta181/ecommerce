@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, Loading } from "@/components/ui/state-view";
 import { Text } from "@/components/ui/text";
 import { useMarkAllRead, useNotifications } from "@/hooks/use-account";
 import { formatDateTime } from "@/lib/format";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 export default function NotificationsScreen() {
   const notifications = useNotifications();
@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
   unread: { backgroundColor: colors.brand50, borderColor: colors.brand200 },
   flex: { flex: 1, gap: 3 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand600, marginTop: 6 },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
 });
