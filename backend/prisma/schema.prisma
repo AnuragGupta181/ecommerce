@@ -1063,7 +1063,7 @@ model Referral {
 
 model Settings {
   id                      Int      @id @default(1)
-  storeName               String   @default("Haat")
+  storeName               String   @default("GroLo")
   supportEmail            String   @default("support@haat.local")
   supportPhone            String   @default("")
   adminEmail              String   @default("")

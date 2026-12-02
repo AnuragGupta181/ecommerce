@@ -144,10 +144,10 @@ async function remind(order: { id: string; orderNumber: string; userId: string; 
   const phone = (order.shippingAddress as { phone?: string }).phone;
   const text =
     order.paymentStatus === "PAID"
-      ? `Haat: your order ${order.orderNumber} is waiting at ${shopName}. Can't come? Open the order in the app and choose delivery.`
-      : `Haat: please collect order ${order.orderNumber} (${formatINR(order.payable)}) from ${shopName}. Unpaid pickups are cancelled ${Math.round(cancelAfterMins / 60)} hours after ordering.`;
+      ? `GroLo: your order ${order.orderNumber} is waiting at ${shopName}. Can't come? Open the order in the app and choose delivery.`
+      : `GroLo: please collect order ${order.orderNumber} (${formatINR(order.payable)}) from ${shopName}. Unpaid pickups are cancelled ${Math.round(cancelAfterMins / 60)} hours after ordering.`;
   await sendWhatsAppText({ recipientType: "CUSTOMER", to: phone, template: "pickup_reminder", text, orderId: order.id });
-  await createInAppNotification(order.userId, "ORDER", "Your pickup is waiting", text.replace(/^Haat: /, ""), { orderId: order.id });
+  await createInAppNotification(order.userId, "ORDER", "Your pickup is waiting", text.replace(/^GroLo: /, ""), { orderId: order.id });
 }
 
 /**

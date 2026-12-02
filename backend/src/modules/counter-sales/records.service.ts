@@ -118,7 +118,7 @@ export async function createReturn(vendorId: string, input: CounterReturnInput, 
   // window, is the owner's call: in person, or with the owner's PIN.
   const late = Date.now() > sale.createdAt.getTime() + vendor.counterReturnDays * 86_400_000;
   const approval = late || input.refundMode !== "EXCHANGE" ? await ownerApproval(vendorId, actor, input.ownerPin, late ? `A return after ${vendor.counterReturnDays} days` : "A refund") : null;
-  if (input.refundMode === "COINS" && !sale.customerUserId) throw AppError.badRequest("A coins refund needs the customer's Haat account on the bill");
+  if (input.refundMode === "COINS" && !sale.customerUserId) throw AppError.badRequest("A coins refund needs the customer's GroLo account on the bill");
 
   const byId = new Map(lines.map((line) => [line.item.id, line]));
   const picked = input.lines.map((row) => {

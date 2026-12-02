@@ -140,7 +140,7 @@ export async function createCounterBill(vendorId: string, input: CounterSaleInpu
       if (coinPaise % PAISE_PER_COIN !== 0) throw AppError.badRequest("Coins pay whole rupees");
       const coinsUsed = coinPaise / PAISE_PER_COIN;
       if (coinsUsed > 0) {
-        if (!customer || customer.role !== "CUSTOMER" || customer.isBlocked) throw AppError.badRequest("Coins need the phone number of the customer's Haat account");
+        if (!customer || customer.role !== "CUSTOMER" || customer.isBlocked) throw AppError.badRequest("Coins need the phone number of the customer's GroLo account");
         const cap = counterCoinsRedeemable({ total: bill.total, balance: customer.coinBalance, maxPercent: settings.coinMaxRedeemPercent, maxPerBill: settings.counterCoinMaxPerBill });
         if (coinsUsed > cap) throw AppError.badRequest(`At most ${cap} coins can be used on this bill`);
       }
@@ -319,8 +319,8 @@ async function notifyCounterCoins(vendorId: string, alert: CoinAlert) {
   const shop = vendor?.shopName ?? "the shop";
   const parts = [alert.coinsUsed ? `${alert.coinsUsed} coins used` : null, alert.coinsEarned ? `${alert.coinsEarned} coins earned` : null].filter(Boolean).join(" and ");
   const text = alert.registered
-    ? `Haat: ${parts} at ${shop} on bill ${alert.number}. Not you? Reply to this message.`
-    : `Haat: you earned ${alert.coinsEarned} coins at ${shop}. Sign up on the Haat app with this number to get them.`;
+    ? `GroLo: ${parts} at ${shop} on bill ${alert.number}. Not you? Reply to this message.`
+    : `GroLo: you earned ${alert.coinsEarned} coins at ${shop}. Sign up on the GroLo app with this number to get them.`;
   await sendWhatsAppText({ recipientType: "CUSTOMER", to: alert.phone, template: "counter_coins", text });
   if (alert.userId) await createInAppNotification(alert.userId, "PROMO", "Coins at the counter", `${parts} at ${shop}, bill ${alert.number}.`);
 }

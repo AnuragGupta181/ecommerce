@@ -84,7 +84,7 @@ async function vendorData(vendorId: string, range: ReportRange) {
 export async function vendorWorkbook(vendorId: string, range: ReportRange) {
   const data = await vendorData(vendorId, range);
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Haat";
+  workbook.creator = "GroLo";
 
   // Sales lines (online + counter) with profit.
   // costTotal is exact per sale (summed over the batches the units left); `cost` is per unit, for display.
@@ -333,7 +333,7 @@ export async function gstWorkbook(vendorId: string, month: string) {
   }
 
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Haat";
+  workbook.creator = "GroLo";
   const summary = sheet(workbook, "HSN summary", [
     { header: "HSN", key: "hsn", width: 12 },
     { header: "GST %", key: "rate", width: 8 },

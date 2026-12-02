@@ -208,7 +208,7 @@ const statusCopy: Partial<Record<OrderStatus, { title: string; email: boolean; m
     title: "Delivered",
     email: true,
     message: ({ coinsEarned }) =>
-      coinsEarned > 0 ? `Your order was delivered. You earned ${coinsEarned} Haat Coins!` : "Your order was delivered.",
+      coinsEarned > 0 ? `Your order was delivered. You earned ${coinsEarned} GroLo Coins!` : "Your order was delivered.",
   },
   CANCELLED: {
     title: "Order cancelled",
@@ -258,7 +258,7 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus, re
   // The pickup code goes where the customer will look for it at the shop.
   if (status === "READY_FOR_PICKUP") {
     const phone = (order.shippingAddress as { phone?: string } | null)?.phone;
-    tasks.push(deliver({ channel: "WHATSAPP", recipientType: "CUSTOMER", recipient: phone, template: "pickup_ready", rendered: { subject: copy.title, text: `Haat: ${order.orderNumber} ${message}`, html: "" }, orderId }));
+    tasks.push(deliver({ channel: "WHATSAPP", recipientType: "CUSTOMER", recipient: phone, template: "pickup_ready", rendered: { subject: copy.title, text: `GroLo: ${order.orderNumber} ${message}`, html: "" }, orderId }));
   }
   await Promise.all(tasks);
 }

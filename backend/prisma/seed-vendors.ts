@@ -35,7 +35,7 @@ const VENDORS: VendorSeed[] = [
   {
     vendor: {
       slug: "haat",
-      shopName: "Haat Store",
+      shopName: "GroLo Store",
       description: "The platform's own store with the full catalog.",
       phone: "+919800000000",
       email: "store@haat.local",
