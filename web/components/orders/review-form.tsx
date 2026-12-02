@@ -40,20 +40,20 @@ export function ReviewForm() {
   };
 
   return (
-    <form onSubmit={send} className="mx-auto max-w-xl space-y-5 rounded-2xl border-2 border-line bg-surface p-5">
+    <form onSubmit={send} className="mx-auto max-w-xl space-y-5 rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-center gap-3">
         {imageUrl && /^https?:\/\//.test(imageUrl) && (
           <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-page">
             <Image src={imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />
           </span>
         )}
-        <p className="font-semibold">{name}</p>
+        <p className="font-semibold text-ink">{name}</p>
       </div>
       <fieldset>
-        <legend className="mb-2 font-display text-lg font-bold">Your rating</legend>
+        <legend className="mb-2 font-display text-lg font-bold text-ink">Your rating</legend>
         <div className="flex justify-center gap-1">
           {[1, 2, 3, 4, 5].map((value) => (
-            <label key={value} className="grid size-12 cursor-pointer place-items-center rounded-xl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
+            <label key={value} className="grid size-12 cursor-pointer place-items-center rounded-xl has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning">
               <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} className="sr-only" />
               <Star aria-hidden className={`size-9 ${value <= rating ? "text-awning" : "text-line"}`} fill={value <= rating ? "currentColor" : "none"} />
               <span className="sr-only">
@@ -71,17 +71,17 @@ export function ReviewForm() {
         <label htmlFor="review-title" className="font-semibold">
           Title <span className="font-normal text-muted">(optional)</span>
         </label>
-        <input id="review-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className="mt-1 min-h-12 w-full rounded-xl border-2 border-line bg-page px-3 focus:border-wood" aria-invalid={errors.title ? true : undefined} />
+        <input id="review-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} className="mt-1 min-h-12 w-full rounded-xl border border-line bg-page px-3 focus:border-awning" aria-invalid={errors.title ? true : undefined} />
         {errors.title && <p className="mt-1 text-sm text-danger">{errors.title}</p>}
       </div>
       <div>
         <label htmlFor="review-comment" className="font-semibold">
           Your review <span className="font-normal text-muted">(optional)</span>
         </label>
-        <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} rows={5} className="mt-1 w-full rounded-xl border-2 border-line bg-page px-3 py-2 focus:border-wood" aria-invalid={errors.comment ? true : undefined} />
+        <textarea id="review-comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={2000} rows={5} className="mt-1 w-full rounded-xl border border-line bg-page px-3 py-2 focus:border-awning" aria-invalid={errors.comment ? true : undefined} />
         {errors.comment && <p className="mt-1 text-sm text-danger">{errors.comment}</p>}
       </div>
-      <button type="submit" disabled={!rating || submit.isPending} aria-busy={submit.isPending} className="min-h-12 w-full rounded-xl bg-awning-deep px-4 font-display text-lg font-bold text-awning-ink hover:bg-awning disabled:opacity-50">
+      <button type="submit" disabled={!rating || submit.isPending} aria-busy={submit.isPending} className="min-h-12 w-full rounded-xl bg-awning px-4 font-display text-base font-bold text-awning-ink hover:bg-awning-deep disabled:opacity-50">
         {submit.isPending ? "Sending…" : "Submit review"}
       </button>
     </form>

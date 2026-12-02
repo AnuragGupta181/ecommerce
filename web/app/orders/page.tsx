@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Your orders" };
 export default function OrdersPage() {
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">Your orders</h1>
+      <h1 className="font-display text-xl font-bold text-ink sm:text-2xl">Your orders</h1>
       <Suspense>
         <OrderList />
       </Suspense>

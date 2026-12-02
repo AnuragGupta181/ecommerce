@@ -2,10 +2,10 @@ import { STATUS_LABEL, statusTone } from "@/lib/orders";
 import { formatDateTime } from "@/lib/format";
 import type { OrderDetail, OrderStatus } from "@/lib/types";
 
-const TONE = { good: "bg-cream text-leaf", bad: "bg-cream text-danger", moving: "bg-chalk text-on-chalk" } as const;
+const TONE = { good: "border-leaf text-leaf", bad: "border-danger text-danger", moving: "border-awning text-awning" } as const;
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  return <span className={`inline-block rounded-full px-3 py-0.5 text-sm font-semibold ${TONE[statusTone(status)]}`}>{STATUS_LABEL[status]}</span>;
+  return <span className={`inline-block rounded-full border bg-surface px-3 py-0.5 text-sm font-semibold ${TONE[statusTone(status)]}`}>{STATUS_LABEL[status]}</span>;
 }
 
 /** The server sends the steps and their timestamps; a step without one is still ahead. */

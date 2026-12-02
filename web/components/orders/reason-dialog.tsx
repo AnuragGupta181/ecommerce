@@ -40,8 +40,8 @@ export function ReasonDialog({
         <fieldset className="space-y-2">
           <legend className="sr-only">{title}</legend>
           {[...reasons, "Other"].map((option) => (
-            <label key={option} className="flex min-h-11 items-center gap-3 rounded-xl border-2 border-line px-3 has-[:checked]:border-awning-deep has-[:checked]:bg-cream">
-              <input type="radio" name="reason" value={option} checked={choice === option} onChange={() => setChoice(option)} className="size-6 accent-awning-deep" />
+            <label key={option} className="flex min-h-11 items-center gap-3 rounded-xl border border-line px-3 has-[:checked]:border-awning has-[:checked]:bg-cream">
+              <input type="radio" name="reason" value={option} checked={choice === option} onChange={() => setChoice(option)} className="size-6 accent-awning" />
               {option}
             </label>
           ))}
@@ -51,7 +51,7 @@ export function ReasonDialog({
             <label htmlFor="reason-other" className="font-semibold">
               Tell us more
             </label>
-            <textarea id="reason-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={300} rows={3} className="mt-1 w-full rounded-xl border-2 border-line bg-page px-3 py-2 focus:border-wood" />
+            <textarea id="reason-other" value={other} onChange={(e) => setOther(e.target.value)} maxLength={300} rows={3} className="mt-1 w-full rounded-xl border border-line bg-page px-3 py-2 focus:border-awning" />
           </div>
         )}
         {error && (
@@ -59,7 +59,7 @@ export function ReasonDialog({
             {error}
           </p>
         )}
-        <button type="submit" disabled={!reason || busy} aria-busy={busy} className="min-h-12 w-full rounded-xl bg-danger px-4 font-semibold text-awning-ink hover:bg-awning-deep disabled:opacity-50">
+        <button type="submit" disabled={!reason || busy} aria-busy={busy} className="min-h-12 w-full rounded-xl bg-danger px-4 font-semibold text-awning-ink hover:opacity-90 disabled:opacity-50">
           {busy ? "Working…" : confirmLabel}
         </button>
       </form>

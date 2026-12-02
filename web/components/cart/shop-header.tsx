@@ -27,7 +27,7 @@ export function ShopHeader({ shop, deliverable }: { shop: Shop; deliverable: boo
           <span className="block truncate font-display text-lg font-bold text-ink">{shop.vendorName}</span>
           <span className="block text-sm text-ink-soft">{shopMeta(shop)}</span>
         </Link>
-        <span className={`rounded-full bg-cream px-2 py-0.5 text-sm font-semibold ${label === "AVAILABLE" ? "text-leaf" : "text-danger"}`}>{OFFER_LABEL[label]}</span>
+        <span className={`rounded-full border border-line bg-surface px-2.5 py-0.5 text-sm font-semibold ${label === "AVAILABLE" ? "text-leaf" : "text-danger"}`}>{OFFER_LABEL[label]}</span>
         <button type="button" onClick={() => setOpen(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line px-3 font-semibold text-awning hover:bg-cream sm:w-auto">
           <ArrowLeftRight aria-hidden className="size-4" /> Switch shop
         </button>

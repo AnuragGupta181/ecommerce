@@ -22,9 +22,9 @@ import { StatusBadge, StatusTimeline } from "./status";
 
 function Card({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+    <section aria-label={title} className="rounded-xl border border-line bg-surface p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-bold">{title}</h2>
+        <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
         {right}
       </div>
       {children}
@@ -32,7 +32,7 @@ function Card({ title, children, right }: { title: string; children: React.React
   );
 }
 
-const secondary = "inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-3 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60";
+const secondary = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 font-semibold text-awning hover:bg-cream disabled:opacity-60";
 
 function PickupCard({ order }: { order: Order }) {
   const pickup = order.pickup;
@@ -46,9 +46,9 @@ function PickupCard({ order }: { order: Order }) {
   return (
     <Card title="Pickup at the shop">
       {pickup.code && (
-        <div className="mb-3 rounded-xl bg-chalk px-4 py-3 text-center text-on-chalk">
+        <div className="mb-3 rounded-xl border border-line bg-page px-4 py-3 text-center text-ink">
           <p className="text-sm">Show this code at the counter</p>
-          <p className="font-display text-4xl font-bold tracking-[0.3em]" aria-label={`Pickup code ${pickup.code.split("").join(" ")}`}>
+          <p className="font-display text-3xl font-bold text-awning tracking-[0.3em]" aria-label={`Pickup code ${pickup.code.split("").join(" ")}`}>
             {pickup.code}
           </p>
         </div>
@@ -75,7 +75,7 @@ function PickupCard({ order }: { order: Order }) {
         {(addresses.data ?? []).length === 0 ? (
           <p className="text-ink-soft">
             Add a delivery address first.{" "}
-            <Link href={`/account/addresses/new?next=${encodeURIComponent(`/orders/${order.id}`)}`} className="font-semibold text-awning-deep underline">
+            <Link href={`/account/addresses/new?next=${encodeURIComponent(`/orders/${order.id}`)}`} className="font-semibold text-awning underline">
               Add address
             </Link>
           </p>
@@ -92,7 +92,7 @@ function PickupCard({ order }: { order: Order }) {
                       { onSuccess: () => setChoosing(false), onError: (error) => toast.error("Couldn't change to delivery", { description: errorMessage(error) }) },
                     )
                   }
-                  className="flex min-h-12 w-full items-center rounded-xl border-2 border-line px-3 text-left hover:border-wood"
+                  className="flex min-h-12 w-full items-center rounded-xl border border-line px-3 text-left hover:border-awning"
                 >
                   {address.line1}, {address.city} {address.pincode}
                 </button>
@@ -178,7 +178,7 @@ export function OrderDetail({ id }: { id: string }) {
   const requestReturn = useRequestReturn();
   const [dialog, setDialog] = useState<"cancel" | "return" | null>(null);
 
-  if (order.isPending) return <div aria-busy="true" aria-label="Loading order" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (order.isPending) return <div aria-busy="true" aria-label="Loading order" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (order.isError) return <ErrorBoard title="We couldn't find that order" message={errorMessage(order.error)} action={{ href: "/orders", label: "Your orders" }} />;
 
   const o = order.data;
@@ -188,7 +188,7 @@ export function OrderDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-3xl font-bold">Order #{o.orderNumber}</h1>
+        <h1 className="font-display text-xl font-bold text-ink sm:text-2xl">Order #{o.orderNumber}</h1>
         <StatusBadge status={o.status} />
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -230,7 +230,7 @@ export function OrderDetail({ id }: { id: string }) {
                       <span className="sr-only">{item.productName}</span>
                     </Link>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/product/${item.productSlug}`} className="line-clamp-2 font-semibold hover:underline">
+                      <Link href={`/product/${item.productSlug}`} className="line-clamp-2 font-semibold text-ink hover:underline">
                         {item.productName}
                       </Link>
                       <p className="text-sm text-muted">
@@ -269,16 +269,16 @@ export function OrderDetail({ id }: { id: string }) {
             <p className="text-ink-soft">
               {PAYMENT_LABEL[o.paymentMethod]} · {o.paymentStatus.toLowerCase()}
             </p>
-            <dl className="mt-2 space-y-1.5">
+            <dl className="mt-3 space-y-2">
               {billRows(o).map((row) => (
                 <div key={row.label} className="flex justify-between gap-3">
                   <dt className="text-ink-soft">{row.label}</dt>
                   <dd className={row.saving ? "font-semibold text-leaf" : ""}>{row.value}</dd>
                 </div>
               ))}
-              <div className="flex justify-between gap-3 border-t-2 border-dashed border-line pt-2">
-                <dt className="font-display text-lg font-bold">Total</dt>
-                <dd className="font-display text-lg font-bold">{formatINR(o.payable)}</dd>
+              <div className="flex justify-between gap-3 border-t border-line pt-2">
+                <dt className="font-display text-lg font-bold text-ink">Total</dt>
+                <dd className="font-display text-lg font-bold text-ink">{formatINR(o.payable)}</dd>
               </div>
               {o.membershipUsed ? (
                 <>
@@ -303,12 +303,12 @@ export function OrderDetail({ id }: { id: string }) {
           {(o.actions.canCancel || o.actions.canReturn) && (
             <div className="flex flex-col gap-2">
               {o.actions.canCancel && (
-                <button type="button" onClick={() => setDialog("cancel")} className="min-h-12 rounded-xl border-2 border-danger px-4 font-semibold text-danger hover:bg-cream">
+                <button type="button" onClick={() => setDialog("cancel")} className="min-h-12 rounded-xl border border-danger px-4 font-semibold text-danger hover:bg-cream">
                   Cancel order
                 </button>
               )}
               {o.actions.canReturn && (
-                <button type="button" onClick={() => setDialog("return")} className="min-h-12 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream">
+                <button type="button" onClick={() => setDialog("return")} className="min-h-12 rounded-xl border border-line px-4 font-semibold text-awning hover:bg-cream">
                   Request return
                 </button>
               )}
