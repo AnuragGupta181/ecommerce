@@ -32,7 +32,7 @@ export function UpiPay({
 
   useEffect(() => {
     let live = true;
-    QRCode.toDataURL(link, { margin: 1, width: 240, color: { dark: "#2f3a3a", light: "#fffaf1" } })
+    QRCode.toDataURL(link, { margin: 1, width: 240, color: { dark: "#0b1f33", light: "#ffffff" } })
       .then((url) => live && setQr(url))
       .catch(() => live && setQr(null));
     return () => {
@@ -51,7 +51,7 @@ export function UpiPay({
 
   return (
     <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
-      <div className="mx-auto rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-2">
+      <div className="mx-auto rounded-xl border border-line bg-surface p-2">
         {qr ? (
           // A data: URL rendered here; next/image adds nothing for it.
           // eslint-disable-next-line @next/next/no-img-element
@@ -62,16 +62,16 @@ export function UpiPay({
       </div>
       <div className="space-y-3">
         <p>
-          Scan with any UPI app to pay <strong className="font-display text-lg">{formatINR(amount)}</strong> to {payee}.
+          Scan with any UPI app to pay <strong className="font-display text-lg text-ink">{formatINR(amount)}</strong> to {payee}.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <code className="rounded-lg bg-chalk px-2 py-1 font-semibold text-on-chalk">{upiId}</code>
+          <code className="rounded-lg bg-page px-2 py-1 font-semibold text-ink">{upiId}</code>
           <button type="button" onClick={copy} className="flex min-h-11 items-center gap-1 rounded-xl px-3 font-semibold text-ink-soft hover:bg-cream">
             <Copy aria-hidden className="size-4" /> Copy UPI ID
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href={link} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream">
+          <a href={link} className="flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 font-semibold text-awning hover:bg-cream">
             <Smartphone aria-hidden className="size-4" /> Open UPI app
           </a>
           <button
@@ -79,7 +79,7 @@ export function UpiPay({
             onClick={onPaid}
             disabled={paying}
             aria-busy={paying}
-            className="min-h-11 rounded-xl bg-awning-deep px-4 font-semibold text-awning-ink hover:bg-awning disabled:opacity-60"
+            className="min-h-11 rounded-xl bg-awning px-4 font-semibold text-awning-ink hover:bg-awning-deep disabled:opacity-60"
           >
             {paying ? "Telling the shop…" : "I have paid"}
           </button>

@@ -25,9 +25,9 @@ type Problem = { message: string; cartLink?: boolean } | null;
 
 function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-2xl border-2 border-line bg-surface p-4">
+    <section aria-label={title} className="rounded-xl border border-line bg-surface p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-display text-lg font-bold">{title}</h2>
+        <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
         {action}
       </div>
       {children}
@@ -37,8 +37,8 @@ function Section({ title, children, action }: { title: string; children: React.R
 
 function Choice({ name, checked, onChange, label, description }: { name: string; checked: boolean; onChange: () => void; label: string; description?: string }) {
   return (
-    <label className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-line px-3 py-2 has-[:checked]:border-awning-deep has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="size-6 shrink-0 accent-awning-deep" />
+    <label className="flex min-h-14 items-center gap-3 rounded-xl border border-line px-3 py-2 has-[:checked]:border-awning has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning">
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="size-6 shrink-0 accent-awning" />
       <span>
         <span className="block font-semibold">{label}</span>
         {description && <span className="block text-sm text-ink-soft">{description}</span>}
@@ -86,7 +86,7 @@ export function Checkout() {
   const settings = useSettings();
   const place = usePlaceOrder();
 
-  if (addresses.isPending || quote.isPending) return <div aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (addresses.isPending || quote.isPending) return <div aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (quote.isError) return <ErrorBoard title="We couldn't price your order" message={errorMessage(quote.error)} action={{ href: "/cart", label: "Back to basket" }} />;
 
   const data = quote.data;
@@ -154,7 +154,7 @@ export function Checkout() {
             title="Deliver to"
             action={
               addresses.data && addresses.data.length > 0 ? (
-                <Link href={`/account/addresses/new?next=${encodeURIComponent(here)}`} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold text-awning-deep hover:underline">
+                <Link href={`/account/addresses/new?next=${encodeURIComponent(here)}`} className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold text-awning hover:underline">
                   <Plus aria-hidden className="size-4" /> Add new
                 </Link>
               ) : null
@@ -175,7 +175,7 @@ export function Checkout() {
                 ))}
               </fieldset>
             ) : (
-              <Link href={`/account/addresses/new?next=${encodeURIComponent(here)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-wood-dark font-semibold text-wood-dark hover:bg-cream">
+              <Link href={`/account/addresses/new?next=${encodeURIComponent(here)}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-dashed border-awning font-semibold text-awning hover:bg-cream">
                 <MapPin aria-hidden className="size-5" /> Add a delivery address
               </Link>
             )}
@@ -212,13 +212,13 @@ export function Checkout() {
                   {formatINR(membership.depositBalance)} deposit{membership.bonusBalance ? ` + ${formatINR(membership.bonusBalance)} bonus` : ""}. Pays up to {formatINR(membership.available)} here.
                 </span>
               </span>
-              <input type="checkbox" role="switch" checked={useMembership} onChange={(e) => setUseMembership(e.target.checked)} aria-label="Pay from membership" className="size-6 accent-awning-deep" />
+              <input type="checkbox" role="switch" checked={useMembership} onChange={(e) => setUseMembership(e.target.checked)} aria-label="Pay from membership" className="size-6 accent-awning" />
             </label>
           </Section>
         )}
 
         <Section title="Payment">
-          {payLater && <p className="mb-3 rounded-xl bg-cream px-3 py-2 text-ink-soft">{payLaterNote(payLater)}</p>}
+          {payLater && <p className="mb-3 rounded-xl bg-page px-3 py-2 text-ink-soft">{payLaterNote(payLater)}</p>}
           {methods.length > 0 ? (
             <fieldset className="space-y-2">
               <legend className="sr-only">Payment method</legend>
@@ -231,8 +231,8 @@ export function Checkout() {
           )}
         </Section>
 
-        <section className="rounded-2xl border-2 border-line bg-surface p-4">
-          <label htmlFor="order-note" className="font-display text-lg font-bold">
+        <section className="rounded-xl border border-line bg-surface p-4">
+          <label htmlFor="order-note" className="font-display text-lg font-bold text-ink">
             {pickup ? "Note for the shop" : "Delivery note"} <span className="font-sans text-sm font-normal text-muted">(optional)</span>
           </label>
           <textarea
@@ -242,14 +242,14 @@ export function Checkout() {
             maxLength={200}
             rows={2}
             placeholder="E.g. ring the bell twice"
-            className="mt-2 w-full rounded-xl border-2 border-line bg-page px-3 py-2 focus:border-wood"
+            className="mt-2 w-full rounded-xl border border-line bg-page px-3 py-2 focus:border-awning"
           />
         </section>
       </div>
 
       <aside aria-label="Order summary" className="space-y-3 lg:sticky lg:top-36">
         {shopBlocked && (
-          <div role="alert" className="rounded-2xl border-2 border-danger bg-surface p-4 text-danger">
+          <div role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
             <p className="font-semibold">{shopUnavailableMessage(data.shop ?? null, pickup)}</p>
             {items ? (
               productSlug && (
@@ -267,7 +267,7 @@ export function Checkout() {
         <SavingsOptions summary={data.summary} coupon={coupon} useCoins={useCoins} onCoupon={setCoupon} onToggleCoins={setUseCoins} />
         <PriceDetails summary={data.summary} toPay={data.membership?.used ? { label: "To pay after membership", amount: data.membership.toPay } : undefined} />
         {problem && (
-          <div role="alert" className="rounded-2xl border-2 border-danger bg-surface p-4 text-danger">
+          <div role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
             <p className="font-semibold">{problem.message}</p>
             {problem.cartLink && (
               <Link href="/cart" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">

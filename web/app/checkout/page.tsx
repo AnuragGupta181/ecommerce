@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Checkout" };
 export default function CheckoutPage() {
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">Checkout</h1>
-      <Suspense fallback={<div aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-2xl bg-cream" />}>
+      <h1 className="font-display text-xl font-bold text-ink sm:text-2xl">Checkout</h1>
+      <Suspense fallback={<div aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <Checkout />
       </Suspense>
     </div>
