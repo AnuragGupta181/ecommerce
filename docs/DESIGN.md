@@ -114,6 +114,11 @@ white.
 
 ## 5. Components
 
+On mobile Home and the customer web store below the desktop breakpoint, scrolling down hides the
+shopping header. A short upward scroll brings search back in place. Before an area is selected,
+the header shows the location card. After selection, a tappable area label replaces the tagline
+under the logo. Keep the header visible while the location picker or search field is active.
+
 Web names are in `web/components/`. Mobile builds the same pieces in React Native.
 
 - **Header band:** navy `awning` band with the white-on-navy lockup, search and basket. The courier

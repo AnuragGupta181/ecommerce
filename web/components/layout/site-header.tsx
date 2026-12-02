@@ -10,18 +10,19 @@ import { HeaderBasket } from "./basket-link";
 import { NotificationBell } from "./notification-bell";
 import { PROFILE_COOKIE, parseProfile } from "@/lib/auth/session";
 import { LOCATION_COOKIE, parseLocation } from "@/lib/location";
+import { ScrollHeader } from "./scroll-header";
 import { SearchBox } from "./search-box";
 
 /**
  * Phones and tablets: the navy wordmark with the tagline, as in the app. Desktop: the navy sign.
  * The label includes the visible tagline so voice control matches what is on screen (WCAG 2.5.3).
  */
-function HeaderLogo() {
+function HeaderLogo({ selected = false }: { selected?: boolean }) {
   return (
     <Link href="/" aria-label="GroLo India, your neighbourhood store, back to the market" className="shrink-0 rounded-xl">
       <span className="flex flex-col gap-0.5 lg:hidden">
         <Logo variant="wordmark" title="" className="h-7 w-auto self-start" />
-        <span className="text-xs font-semibold text-ink-soft">
+        <span hidden={selected} className="text-xs font-semibold text-ink-soft">
           Your neighbourhood store
         </span>
       </span>
@@ -43,15 +44,15 @@ export async function SiteHeader() {
     <HeaderFrame>
       {/* Phones and tablets: logo and bell, then the location card on its own row, then search.
           Desktop: one row. Phones float the basket at the bottom right instead (FloatingBasket). */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 lg:flex-nowrap lg:gap-3">
-        <HeaderLogo />
+      <div className={location ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 lg:flex lg:gap-3" : "flex flex-wrap items-center gap-x-2 gap-y-3 lg:flex-nowrap lg:gap-3"}>
+        <HeaderLogo selected={Boolean(location)} />
         <Suspense fallback={<div className="hidden flex-1 lg:block" />}>
           <SearchBox className="hidden flex-1 lg:block" />
         </Suspense>
-        <div className="order-last w-full lg:order-none lg:w-auto">
+        <div className={location ? "col-start-1 row-start-2 min-w-0" : "order-last w-full lg:order-none lg:w-auto"}>
           <LocationPicker location={location} compact />
         </div>
-        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+        <div className="col-start-2 row-start-1 row-span-2 ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
           <Link
             href={profile ? "/account" : "/login"}
             className="hidden min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-ink hover:bg-cream sm:flex"
@@ -73,13 +74,13 @@ export async function SiteHeader() {
 
 function HeaderFrame({ children }: { children: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 bg-page/95 backdrop-blur-none lg:border-b-4 lg:border-awning">
+    <ScrollHeader>
       {/* The app has no awning strip: phones get the bunting alone, hanging from the top edge. */}
       <div aria-hidden className="awning-stripes hidden h-2.5 [--stripes:24] lg:block" />
       <Bunting flags={21} className="flex overflow-hidden lg:overflow-visible lg:pt-0.5" />
       <div className="shell py-2 sm:py-3">{children}</div>
       <HeaderRider />
-    </header>
+    </ScrollHeader>
   );
 }
 

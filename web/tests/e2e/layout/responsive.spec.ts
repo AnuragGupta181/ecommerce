@@ -26,3 +26,22 @@ for (const { path, ready } of PAGES) {
     await checkLayout(page, testInfo, path);
   });
 }
+
+test("phone header returns on a short upward scroll with the saved area and search", async ({ page, context, baseURL }) => {
+  test.skip((page.viewportSize()?.width ?? 1024) >= 1024);
+  await setLocation(context, baseURL!);
+  await page.goto("/");
+  const header = page.getByRole("banner").first();
+  const area = header.getByRole("button", { name: /Delivering to/ });
+  await expect(area).toBeVisible();
+  await expect(header.getByText("Your neighbourhood store")).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 550));
+  await expect.poll(() => header.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(1);
+  await page.evaluate(() => window.scrollBy(0, -12));
+  await expect.poll(() => header.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await header.getByRole("searchbox").focus();
+  await page.evaluate(() => window.scrollBy(0, 100));
+  await expect(header.getByRole("searchbox")).toBeInViewport();
+  await area.click();
+  await expect(page.getByRole("dialog", { name: "Where should we deliver?" })).toBeVisible();
+});

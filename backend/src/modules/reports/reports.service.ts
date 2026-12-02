@@ -279,7 +279,7 @@ export async function platformWorkbook(range: ReportRange) {
   totals.addRow({ metric: "Period", value: range.label });
   totals.addRow({ metric: "Vendors", value: vendors.length });
   totals.addRow({ metric: "Commission earned (online)", value: rupees(platformCommission) }).getCell(2).numFmt = MONEY;
-  return { filename: `haat-platform-${range.label}.xlsx`, buffer: Buffer.from(await workbook.xlsx.writeBuffer()) };
+  return { filename: `grolo-platform-${range.label}.xlsx`, buffer: Buffer.from(await workbook.xlsx.writeBuffer()) };
 }
 
 export const gstReportQuery = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/, "Use YYYY-MM") });
