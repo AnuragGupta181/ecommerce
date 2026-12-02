@@ -279,6 +279,14 @@
   }
 }
 
+/* Decoration arrives after the content (components/decor/after-content.tsx), so it fades in
+ * instead of popping. Opacity only: the elements keep their own resting opacity. */
+.art-appear {
+  animation: art-appear 0.6s ease-out both;
+}
+@keyframes art-appear {
+  from { opacity: 0; }
+}
 @keyframes art-float {
   from { transform: translateY(0); }
   to { transform: translateY(-0.5rem); }

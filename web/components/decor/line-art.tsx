@@ -1,10 +1,12 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { AfterContent } from "./after-content";
 
 /**
  * Thin navy line drawings (Icons8 Ouch, "Notion Line Art") that sit faintly behind the store.
  * Decoration only: aria-hidden, no pointer events, never under a card (cards are opaque white).
  * The CSS that sizes, fades and animates them lives in globals.css under the blue theme preview.
+ * Every layer waits in <AfterContent> so the page's own content loads first.
  */
 
 type Art = { src: string; w: number; h: number };
@@ -35,37 +37,46 @@ const PAGE: { art: keyof typeof ART; top: string; side: "left" | "right"; tilt: 
   { art: "walker", top: "88%", side: "right", tilt: 7 },
 ];
 
+/** Shown at most 160 px wide, so the 320 px source already covers 2x screens: no optimizer pass. */
 function Drawing({ art, className = "", style }: { art: Art; className?: string; style?: CSSProperties }) {
-  return <Image src={art.src} alt="" width={art.w} height={art.h} loading="lazy" draggable={false} className={`h-auto select-none ${className}`} style={style} />;
+  return (
+    <Image src={art.src} alt="" width={art.w} height={art.h} unoptimized loading="lazy" fetchPriority="low" draggable={false} className={`h-auto select-none ${className}`} style={style} />
+  );
 }
 
 /** Faint drawings down both sides of the home page. Needs a `relative isolate` parent. */
 export function PageLineArt() {
   return (
-    <div aria-hidden className="line-art-layer">
-      {PAGE.map(({ art, top, side, tilt, float }) => (
-        <Drawing key={art} art={ART[art]} className={`line-art line-art-${side} ${float ? "line-art-float" : ""}`} style={{ top, rotate: `${tilt}deg` }} />
-      ))}
-    </div>
+    <AfterContent>
+      <div aria-hidden className="line-art-layer art-appear">
+        {PAGE.map(({ art, top, side, tilt, float }) => (
+          <Drawing key={art} art={ART[art]} className={`line-art line-art-${side} ${float ? "line-art-float" : ""}`} style={{ top, rotate: `${tilt}deg` }} />
+        ))}
+      </div>
+    </AfterContent>
   );
 }
 
 /** A small courier riding along the header's bottom border. */
 export function HeaderRider() {
   return (
-    <div aria-hidden className="header-rider-track">
-      <Drawing art={ART.bike} className="header-rider" />
-    </div>
+    <AfterContent>
+      <div aria-hidden className="header-rider-track art-appear">
+        <Drawing art={ART.bike} className="header-rider" />
+      </div>
+    </AfterContent>
   );
 }
 
 /** A row of shop-life scenes across the top of the footer. */
 export function FooterScene() {
   return (
-    <div aria-hidden className="footer-scene">
-      {(["shop", "bike", "shopper", "truck", "parcel", "walker"] as const).map((key) => (
-        <Drawing key={key} art={ART[key]} className="footer-scene-item" />
-      ))}
-    </div>
+    <AfterContent>
+      <div aria-hidden className="footer-scene art-appear">
+        {(["shop", "bike", "shopper", "truck", "parcel", "walker"] as const).map((key) => (
+          <Drawing key={key} art={ART[key]} className="footer-scene-item" />
+        ))}
+      </div>
+    </AfterContent>
   );
 }

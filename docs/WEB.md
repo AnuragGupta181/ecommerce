@@ -50,6 +50,9 @@ Old market-stall token names are kept, so `awning` and `chalk` now mean navy and
   uses the compact white card. The home banner's awning has "GROLO" painted on it, one letter per stripe.
 - Decor (`components/decor/line-art.tsx`): faint Icons8 Ouch line-art drawings in the page gutters, a
   courier rider driving along the header band, and a footer scene. Credit in [CREDITS.md](CREDITS.md).
+  They are not in the server HTML: `components/decor/after-content.tsx` mounts them after the
+  `load` event once the browser is idle (2 s cap), then fades them in, so content and product
+  photos load first. Data Saver skips them. Served as the 320 px source (`unoptimized`, low priority).
 - Phones and tablets under 1024 px: an app-style header (bunting, navy wordmark with the tagline,
   a round notification bell with an unread dot, the location as a full-width card, a soft search
   field), four bottom tabs (the active icon redraws and pops on tap) and a floating basket
@@ -111,6 +114,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | — | not found | Themed 404 for unknown pages and products |
 | `search` | `/search` | Done: typeahead with live prices, recent searches, trending, popular categories, recently viewed, buy again, new arrivals, browser voice search EN/HI (`flows/catalog`) |
 | `products` (listing + filters) | `/products` | Done: same sorts and filters as the app as real links, pagination, brand facets (`flows/catalog`) |
+| — | `/category/[slug]` | A category's landing page: name, breadcrumb and sub-category links from `GET /categories/:slug`, same shelf and filters. Old `/products?category=x[&title=]` URLs answer 308 here (`proxy.ts`) |
 | `product/[slug]` | `/product/[slug]` | Done: gallery, options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
 | `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying come with PR 5 |
 | `(tabs)/categories` | `/categories` | Done: every aisle with jump links (`flows/catalog`) |
@@ -133,16 +137,20 @@ Public pages are built to be found and shared; signed-in pages are kept out of s
 
 - **`app/robots.ts`**: allows the store and disallows `/api/`, the sign-in pages and every
   signed-in prefix (`PROTECTED_PREFIXES` in `lib/auth/routes.ts`, so the two lists cannot drift).
-- **`app/sitemap.ts`**: home, categories, offers, every category listing, product and shop. It
+- **`app/sitemap.ts`**: home, categories, offers, every `/category/<slug>`, product and shop. It
   reads the catalog as a guest and is cached for an hour (`"use cache"` + `cacheLife("hours")`).
   If the API is down, that hour's sitemap holds only the fixed pages.
 - **Metadata:** `metadataBase` comes from `lib/site.ts`, so canonical and Open Graph URLs are
-  absolute. Product, shop, category listing, categories and offers pages set a canonical URL,
+  absolute. Product, shop, category, categories and offers pages set a canonical URL,
   description and share card. Searches, filtered, sorted or paged listings, `/search` and the
-  sign-in pages are `noindex, follow`.
+  sign-in pages are `noindex, follow`. A category alone always links to `/category/<slug>`
+  (`listingHref`), the one indexable URL for it; adding a filter or sort moves to `/products?...`.
 - **Structured data** (`components/seo/json-ld.tsx`): `Organization` + `WebSite` with a
   sitelinks search box on the home page, `Product` (price in rupees, stock, rating, reviews) +
-  `BreadcrumbList` on product pages, `GroceryStore` on shop pages. Prices use the guest price.
+  `BreadcrumbList` on product and category pages, `GroceryStore` on shop pages. Prices use the guest price.
+- **Loading order:** the first banner and the first two product photos use `loading="eager"` +
+  `fetchPriority="high"` (Next 16 deprecated `priority`); decoration waits until after load.
+  Plan and next steps (custom domain, Search Console, off-site work): [SEO-PLAN.md](SEO-PLAN.md).
 - **Share card:** `app/opengraph-image.tsx` draws the logo on the navy sign (1200 × 630). Product
   pages use the product's own photos instead. `app/manifest.ts` makes the store installable.
 

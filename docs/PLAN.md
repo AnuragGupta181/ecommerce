@@ -408,6 +408,15 @@ Two sessions in one tree (web and mobile), split in [design/WORKSTREAMS.md](desi
 - [ ] Admin portal (`frontend/`) still yellow; migrate later
 - [ ] Typesense key mismatch locally (HTTP 401): recreate the container with `docker compose --env-file backend/.env up -d --force-recreate typesense`, then `pnpm search:reindex`. Search falls back to Postgres meanwhile
 
+## Phase 25 — Web SEO and loading order ([SEO-PLAN.md](SEO-PLAN.md), 2026-12-03)
+
+- [x] Line-art decoration mounts after load + idle, fades in, skipped on Data Saver, served at source size
+- [x] `/category/[slug]` landing pages with breadcrumb JSON-LD and sub-category links; old `/products?category=` URLs 308 there; sitemap and every link moved
+- [x] `priority` on images replaced with `loading="eager"` + `fetchPriority="high"`
+- [x] Checked: web typecheck, lint, unit 115, build, e2e 114 (quick layout)
+- [ ] Custom GroLo domain: set `SITE_URL`, Search Console, Bing (steps in SEO-PLAN.md §4)
+- [ ] Google Business Profile, directory listings, reviews (SEO-PLAN.md §5)
+
 ## Handoff — where the work stopped (2026-12-02)
 
 Phase 24 is done and live (web https://haat-store-omega.vercel.app, mobile web https://haat-web.vercel.app,

@@ -82,7 +82,7 @@ export function PlanSubscribe({ plan, firstDay }: { plan: Plan; firstDay: string
       <div className="space-y-4">
         <section aria-label="Plan details" className="flex gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
           <span className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-cream sm:size-32">
-            {plan.product.imageUrl && <Image src={plan.product.imageUrl} alt="" fill sizes="128px" className="object-contain p-2" priority />}
+            {plan.product.imageUrl && <Image src={plan.product.imageUrl} alt="" fill sizes="128px" className="object-contain p-2" loading="eager" />}
           </span>
           <div className="min-w-0 space-y-1">
             <h1 className="font-display text-xl leading-tight font-bold text-ink sm:text-2xl">{plan.name}</h1>

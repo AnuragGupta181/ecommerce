@@ -10,8 +10,11 @@ test.beforeEach(async ({ context, baseURL }) => {
 });
 
 /** Card prices on the listing, in rupees, in page order. */
+/** Visible crates only: Next keeps the previous page mounted but hidden (React <Activity>). */
 async function listedPrices(page: Page): Promise<number[]> {
-  const texts = await page.getByTestId("product-crate").getByTestId("product-price").allInnerTexts();
+  const crates = page.getByTestId("product-crate").filter({ visible: true });
+  await expect(crates.first()).toBeVisible();
+  const texts = await crates.getByTestId("product-price").allInnerTexts();
   return texts.map((text) => Number(text.replace(/[^0-9.]/g, "")));
 }
 
@@ -53,8 +56,8 @@ test("recent searches and recently viewed come back on the search page", async (
 });
 
 test("listing filters and sort are links that change the URL and the shelf", async ({ page }) => {
-  await page.goto("/products?category=grocery&title=Grocery");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grocery");
+  await page.goto("/category/grocery");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grocery & Fresh");
   const sidebar = page.getByRole("complementary", { name: "Sort and filters" });
 
   await sidebar.getByRole("link", { name: "Price: low to high" }).click();
@@ -131,8 +134,22 @@ test("categories list every aisle and lead to its listing", async ({ page }) => 
   await page.goto("/categories");
   await expect(page.getByRole("heading", { level: 1, name: "All aisles" })).toBeVisible();
   await page.getByRole("link", { name: "Shop all Grocery & Fresh" }).click();
-  await expect(page).toHaveURL(/\/products\?category=grocery/);
+  await expect(page).toHaveURL(/\/category\/grocery$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Grocery & Fresh");
+});
+
+test("old category URLs move permanently to the clean landing page", async ({ page, request }) => {
+  const response = await request.get("/products?category=grocery&title=Grocery", { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers().location).toMatch(/\/category\/grocery$/);
+
+  await page.goto("/category/grocery");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/category\/grocery$/);
+});
+
+test("an unknown category shows the market's not-found page", async ({ page }) => {
+  await page.goto("/category/no-such-aisle");
+  await expect(page.getByRole("heading", { name: "This stall isn't here" })).toBeVisible();
 });
 
 test("an unknown product shows the market's not-found page", async ({ page }) => {

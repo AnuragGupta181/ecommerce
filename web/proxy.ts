@@ -1,14 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthPage, loginUrl, needsLogin, safeNext } from "@/lib/auth/routes";
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, isShopperToken, refreshSession, writeSession } from "@/lib/auth/session";
+import { legacyCategoryTarget } from "@/lib/listing";
 import { shopperIp } from "@/lib/server/context";
 
 /**
  * Runs before every page: keeps the access token fresh before rendering starts, sends guests
  * on protected pages to login (with a way back), and keeps signed-in shoppers off the login page.
+ * Old category listings move permanently to their clean URL first, so search engines and shared
+ * links carry over.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  if (pathname === "/products") {
+    const target = legacyCategoryTarget(request.nextUrl.searchParams);
+    if (target) return NextResponse.redirect(new URL(target, request.url), 308);
+  }
   const access = request.cookies.get(ACCESS_COOKIE)?.value;
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
 

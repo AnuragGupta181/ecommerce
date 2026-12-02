@@ -80,6 +80,9 @@ export type PriceTier = { quantity: number; price: number; mrp: number };
 
 export type CategoryNode = { id: string; name: string; slug: string; imageUrl: string | null; parentId: string | null; children?: CategoryNode[] };
 
+/** GET /categories/:slug: one category with its parent and direct children. */
+export type CategoryDetail = CategoryNode & { parent: CategoryNode | null; children: CategoryNode[] };
+
 export type Banner = {
   id: string;
   title: string;

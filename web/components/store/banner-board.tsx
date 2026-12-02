@@ -27,7 +27,7 @@ export function BannerBoard({ banners }: { banners: Banner[] }) {
           const link = bannerHref(banner);
           const body = (
             <div className="relative h-28 overflow-hidden rounded-xl bg-chalk sm:h-36">
-              <Image src={banner.imageUrl} alt="" fill priority={index === 0} sizes="(min-width: 1024px) 50vw, 90vw" className="object-cover opacity-55" />
+              <Image src={banner.imageUrl} alt="" fill loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} sizes="(min-width: 1024px) 50vw, 90vw" className="object-cover opacity-55" />
               <div className="relative flex h-full flex-col justify-end p-3 text-on-chalk sm:p-4">
                 <p className="line-clamp-2 font-display text-lg leading-tight font-bold sm:text-xl">{banner.title}</p>
                 {banner.subtitle && <p className="mt-0.5 line-clamp-1 max-w-md text-xs sm:text-sm">{banner.subtitle}</p>}

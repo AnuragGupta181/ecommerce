@@ -8,7 +8,7 @@ const PAGES = [
   { path: "/login", ready: (page: Page) => expect(page.getByRole("button", { name: "Sign in" })).toBeVisible() },
   { path: "/signup", ready: (page: Page) => expect(page.getByRole("button", { name: "Create account" })).toBeVisible() },
   { path: "/forgot-password", ready: (page: Page) => expect(page.getByRole("button", { name: "Send reset code" })).toBeVisible() },
-  { path: "/products?category=grocery&title=Grocery", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
+  { path: "/category/grocery", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
   { path: "/product/milk", ready: (page: Page) => expect(page.getByRole("button", { name: "Buy now" })).toBeVisible() },
   { path: "/product/sports-sneakers-off-white-red", ready: (page: Page) => expect(page.getByRole("group", { name: "Options" })).toBeVisible() },
   { path: "/shop/sharma-dairy", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },

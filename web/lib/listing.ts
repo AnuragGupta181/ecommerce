@@ -20,7 +20,15 @@ export const LISTING_KEYS = ["q", "category", "brand", "minPrice", "maxPrice", "
 
 type Raw = Partial<Record<string, string | number | boolean | undefined>>;
 
+/** A category's own landing page: the one indexable URL for it. */
+export function categoryHref(slug: string): string {
+  return `/category/${encodeURIComponent(slug)}`;
+}
+
+/** A category alone gets its clean landing page; any other filter needs the generic listing. */
 export function listingHref(query: Raw, title?: string): string {
+  const keys = LISTING_KEYS.filter((key) => query[key] !== undefined && query[key] !== "" && query[key] !== false);
+  if (keys.length === 1 && keys[0] === "category") return categoryHref(String(query.category));
   const params = new URLSearchParams();
   for (const key of LISTING_KEYS) {
     const value = query[key];
@@ -54,6 +62,17 @@ export function parseListing(params: Record<string, string | string[] | undefine
     ids: one("ids"),
     vendor: one("vendor"),
   };
+}
+
+/**
+ * Where an old category listing (`/products?category=x`, optionally with `title`) now lives, or
+ * null when the URL carries anything else and stays a filtered listing.
+ */
+export function legacyCategoryTarget(search: URLSearchParams): string | null {
+  const category = search.get("category");
+  if (!category) return null;
+  for (const key of search.keys()) if (key !== "category" && key !== "title") return null;
+  return categoryHref(category);
 }
 
 export type BannerLink = { href: string; external: boolean } | null;

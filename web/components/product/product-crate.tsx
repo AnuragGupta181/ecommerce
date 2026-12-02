@@ -44,7 +44,8 @@ export function ProductCrate({ product, priority = false }: { product: ProductCa
               src={product.imageUrl}
               alt=""
               fill
-              priority={priority}
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
               sizes="(min-width: 1280px) 220px, (min-width: 768px) 30vw, 45vw"
               className="object-contain p-1.5"
             />

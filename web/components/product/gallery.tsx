@@ -13,7 +13,7 @@ export function Gallery({ images, name }: { images: ProductDetail["images"]; nam
     <div>
       <div className="relative aspect-square overflow-hidden rounded-xl border border-line bg-surface">
         {current ? (
-          <Image src={current.url} alt={current.alt ?? name} fill priority sizes="(min-width: 1024px) 40vw, 92vw" className="object-contain p-4" />
+          <Image src={current.url} alt={current.alt ?? name} fill loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 40vw, 92vw" className="object-contain p-4" />
         ) : (
           <div aria-hidden className="grid h-full place-items-center font-display text-6xl text-wood-light">
             {name.slice(0, 1)}

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
 import type { Envelope } from "@/lib/api-error";
+import { categoryHref } from "@/lib/listing";
 import { buildUrl } from "@/lib/server/backend";
 import type { CategoryNode, ProductCard } from "@/lib/types";
 import { absoluteUrl } from "@/lib/site";
@@ -17,11 +18,6 @@ async function fetchGuest<T>(path: string, query: Record<string, string | number
   } catch {
     return null;
   }
-}
-
-/** Next writes sitemap URLs into the XML as they are, so `&` in a query string must be escaped. */
-function xmlUrl(path: string): string {
-  return absoluteUrl(path).replace(/&/g, "&amp;");
 }
 
 function flatten(nodes: CategoryNode[]): CategoryNode[] {
@@ -44,7 +40,7 @@ async function catalogEntries(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...categories.map((c) => ({
-      url: xmlUrl(`/products?category=${encodeURIComponent(c.slug)}&title=${encodeURIComponent(c.name)}`),
+      url: absoluteUrl(categoryHref(c.slug)),
       changeFrequency: "daily" as const,
       priority: 0.7,
     })),
