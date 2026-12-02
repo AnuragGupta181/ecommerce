@@ -5,7 +5,24 @@ the wordmark "GroLo" with a smile cut into the G, plus "INDIA" in green under "L
 is drawn as a path. It uses no font file, so there is no licence to track and it renders the same
 everywhere.
 
-## Files
+## Current files (blue theme)
+
+The blue set replaces the yellow and wood files below ([ADR 0011](../adr/0011-blue-theme.md)).
+Colours: navy `#0B3D6B` and tan text `#9A5A1F` (on light), white on navy (reversed).
+
+| File | Use |
+|---|---|
+| `grolo-lockup-blue.svg` | Primary: navy "GroLo" + tan "INDIA", transparent background, on white or Alice blue |
+| `grolo-lockup-blue-alice.svg` | Same lockup on an Alice blue `#F0F6FC` rounded plate (social cards, previews) |
+| `grolo-lockup-blue-reversed.svg` | White lockup on a navy plate, for the navy header band and dark surfaces |
+| `grolo-icon-blue.svg` | The G, white on a navy rounded tile: app icon, favicon, avatar |
+
+Use these in new work. The web app icons (`web/app/icon.svg`, `favicon.ico`, `apple-icon.png`) are
+already this tile. The mobile `assets/` PNGs are still the yellow tile until mobile is migrated.
+
+## Legacy files (yellow and wood, do not use in new work)
+
+Kept because files are never deleted in this repo. Used by the admin portal until it is migrated.
 
 | File | Use |
 |---|---|
@@ -35,7 +52,7 @@ an `<img>` of these files. It takes `variant` (`lockup`, `wordmark`, `mark`) and
 - Use "INDIA" in the full lockup only when "INDIA" is at least about 8 px tall. Below that, use
   the wordmark.
 - Leave clear space on every side equal to the height of the "o" counter.
-- Never put a white logo on yellow. Use the reversed version only on ink or other dark surfaces.
+- Never put a white logo on a light surface. Use the reversed (white) version only on navy or other dark surfaces. Never put tan text on a dark surface.
 - Don't stretch, outline, add shadows or gradients, or re-set the letters in a font.
 - Smallest size: wordmark 16 px tall, the G alone 16 px.
 
