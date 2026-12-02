@@ -25,7 +25,8 @@ import type { Checkout } from "./orders.types.js";
 
 function generateOrderNumber(now = new Date()): string {
   const yymmdd = now.toISOString().slice(2, 10).replace(/-/g, "");
-  return `HT${yymmdd}${randomDigits(5)}`;
+  // GL = GroLo. Orders placed before the rebrand keep their HT numbers (printed on bills).
+  return `GL${yymmdd}${randomDigits(5)}`;
 }
 
 /** Lines to buy and the shop selling them: the cart's shop, or the chosen/best shop for "buy now". */

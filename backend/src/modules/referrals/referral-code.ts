@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import type { Db } from "../../infra/db/prisma.js";
 
 const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+/** Brand prefix of every referral code, e.g. GROLO4X8K. */
+export const REFERRAL_PREFIX = "GROLO";
+/** Codes handed out before the rebrand; migration 20261202030000 renamed them to GROLO. */
+const LEGACY_PREFIX = "HAAT";
 
 export function randomReferralSuffix(length = 4): string {
   let result = "";
@@ -15,7 +19,7 @@ export function randomReferralSuffix(length = 4): string {
 }
 
 export function generateCandidateReferralCode(): string {
-  return `HAAT${randomReferralSuffix(4)}`;
+  return `${REFERRAL_PREFIX}${randomReferralSuffix(4)}`;
 }
 
 export async function ensureUniqueReferralCode(db: Db): Promise<string> {
@@ -25,11 +29,13 @@ export async function ensureUniqueReferralCode(db: Db): Promise<string> {
     if (!existing) return candidate;
   }
   // Safe fallback if multiple collisions occur
-  return `HAAT${Date.now().toString(36).slice(-4).toUpperCase()}`;
+  return `${REFERRAL_PREFIX}${Date.now().toString(36).slice(-4).toUpperCase()}`;
 }
 
 export function normalizeReferralCode(raw?: string | null): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim().toUpperCase();
-  return trimmed.length > 0 ? trimmed : undefined;
+  if (trimmed.length === 0) return undefined;
+  // A HAAT code someone already shared still works: it now lives under the GROLO prefix.
+  return trimmed.startsWith(LEGACY_PREFIX) ? REFERRAL_PREFIX + trimmed.slice(LEGACY_PREFIX.length) : trimmed;
 }

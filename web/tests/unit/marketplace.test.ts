@@ -155,7 +155,7 @@ describe("batch prices", () => {
 
 describe("pickup payments", () => {
   it("builds a UPI link for the exact amount in rupees", () => {
-    const link = upiLink({ upiId: "shop@okicici", payee: "Sharma Store", amount: 12_050, note: "HT261108" });
+    const link = upiLink({ upiId: "shop@okicici", payee: "Sharma Store", amount: 12_050, note: "GL261108" });
     expect(link.startsWith("upi://pay?")).toBe(true);
     const params = new URLSearchParams(link.slice("upi://pay?".length));
     expect(params.get("pa")).toBe("shop@okicici");

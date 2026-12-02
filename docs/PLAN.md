@@ -37,7 +37,7 @@ Legend: `[x]` done · `[~]` in progress · `[ ]` todo
 - [x] Pricing engine (pure, unit tested): MRP, discount, coupon, coins, delivery fee, savings
 - [x] Coupons: validate/apply, list available for user, admin CRUD
 - [x] Coins: ledger, balance, earn on delivery, redeem at checkout, admin adjust
-- [x] Referral system: unique uppercase code (`HAAT4X8K`), attribution validation (self/cyclic guards), delivery rewards, cancel/return reversal
+- [x] Referral system: unique uppercase code (`GROLO4X8K`), attribution validation (self/cyclic guards), delivery rewards, cancel/return reversal
 - [x] Checkout → order placement in a DB transaction (stock decrement, coupon usage, coins debit)
 - [x] Orders: list/detail for customer, cancel (restock + refund coins), return request
 - [x] Inventory: stock movements log, admin adjust, low-stock list

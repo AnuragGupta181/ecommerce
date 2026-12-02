@@ -4,16 +4,18 @@ import { generateCandidateReferralCode, normalizeReferralCode } from "../../src/
 import { validateReferralAttribution } from "../../src/modules/referrals/referrals.service.js";
 
 describe("referral code generation and normalization", () => {
-  it("generates uppercase alphanumeric codes prefixed with HAAT and length 8", () => {
+  it("generates uppercase alphanumeric codes prefixed with GROLO and length 9", () => {
     for (let i = 0; i < 20; i++) {
       const code = generateCandidateReferralCode();
-      expect(code).toMatch(/^HAAT[2-9A-HJ-NP-Z]{4}$/);
-      expect(code.length).toBe(8);
+      expect(code).toMatch(/^GROLO[2-9A-HJ-NP-Z]{4}$/);
+      expect(code.length).toBe(9);
     }
   });
 
   it("normalizes referral code to uppercase and trimmed", () => {
-    expect(normalizeReferralCode("  haat4x8k ")).toBe("HAAT4X8K");
+    expect(normalizeReferralCode("  grolo4x8k ")).toBe("GROLO4X8K");
+    // Codes shared before the rebrand map onto their renamed GROLO code.
+    expect(normalizeReferralCode(" haat4x8k")).toBe("GROLO4X8K");
     expect(normalizeReferralCode("")).toBeUndefined();
     expect(normalizeReferralCode(null)).toBeUndefined();
     expect(normalizeReferralCode(undefined)).toBeUndefined();
@@ -23,7 +25,7 @@ describe("referral code generation and normalization", () => {
 describe("referral attribution business rules", () => {
   const mockSettings = {
     id: 1,
-    storeName: "Haat",
+    storeName: "GroLo",
     supportEmail: "support@haat.local",
     supportPhone: "",
     adminEmail: "",
@@ -51,7 +53,7 @@ describe("referral attribution business rules", () => {
     isBlocked: false,
     avatarUrl: null,
     coinBalance: 0,
-    referralCode: "HAAT4X8K",
+    referralCode: "GROLO4X8K",
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -67,7 +69,7 @@ describe("referral attribution business rules", () => {
       },
       user: {
         findUnique: async ({ where }: { where: { referralCode?: string; id?: string } }) => {
-          if (where.referralCode === "HAAT4X8K") {
+          if (where.referralCode === "GROLO4X8K") {
             return overrides.referrerUser !== undefined ? overrides.referrerUser : referrerUser;
           }
           return null;
@@ -83,7 +85,7 @@ describe("referral attribution business rules", () => {
     const db = createMockDb({ referralEnabled: false });
     await expect(
       validateReferralAttribution(db, {
-        referralCode: "HAAT4X8K",
+        referralCode: "GROLO4X8K",
         refereeEmail: "bob@example.com",
         refereePhone: "+919123456789",
       }),
@@ -94,7 +96,7 @@ describe("referral attribution business rules", () => {
     const db = createMockDb({ referrerUser: null });
     await expect(
       validateReferralAttribution(db, {
-        referralCode: "HAATINVALID",
+        referralCode: "GROLOINVALID",
         refereeEmail: "bob@example.com",
         refereePhone: "+919123456789",
       }),
@@ -105,7 +107,7 @@ describe("referral attribution business rules", () => {
     const db = createMockDb();
     await expect(
       validateReferralAttribution(db, {
-        referralCode: "HAAT4X8K",
+        referralCode: "GROLO4X8K",
         refereeEmail: "other@example.com",
         refereePhone: "+919999999999",
         refereeId: "user-referrer-1",
@@ -117,7 +119,7 @@ describe("referral attribution business rules", () => {
     const db = createMockDb();
     await expect(
       validateReferralAttribution(db, {
-        referralCode: "HAAT4X8K",
+        referralCode: "GROLO4X8K",
         refereeEmail: "ALICE@EXAMPLE.COM",
         refereePhone: "+919999999999",
       }),
@@ -128,7 +130,7 @@ describe("referral attribution business rules", () => {
     const db = createMockDb();
     await expect(
       validateReferralAttribution(db, {
-        referralCode: "HAAT4X8K",
+        referralCode: "GROLO4X8K",
         refereeEmail: "bob@example.com",
         refereePhone: "+919876543210",
       }),
@@ -145,7 +147,7 @@ describe("referral attribution business rules", () => {
 
     await expect(
       validateReferralAttribution(db, {
-        referralCode: "HAAT4X8K",
+        referralCode: "GROLO4X8K",
         refereeEmail: "bob@example.com",
         refereePhone: "+919123456789",
         refereeId: "user-bob-referee",

@@ -83,7 +83,7 @@ The shopping experience follows Flipkart: browse, search, filter, wishlist, cart
   - Redeemed at checkout: 1 coin = ₹1, capped at `maxRedeemPercent` of the post-coupon amount. The default cap is 20%.
   - Every coin change is a ledger entry.
 - **Referral system:**
-  - Unique uppercase alphanumeric code (e.g. `HAAT4X8K`) assigned to each customer upon account creation or migration.
+  - Unique uppercase alphanumeric code (e.g. `GROLO4X8K`) assigned to each customer upon account creation or migration.
   - Attribution during registration or before first order. Self-referrals (same user ID, email, or phone) and cyclic referrals (A refers B and B refers A) rejected with `400 BAD_REQUEST`. Max 1 referrer per referee, immutable once applied.
   - Trigger: Strictly on referee's first `DELIVERED` order. Referrer receives ₹50 worth of coins (`BONUS`), referee receives ₹25 worth of coins (`BONUS`).
   - Reversal: If the triggering order is marked `CANCELLED` or `RETURNED`, compensating ledger entries (`REVERSE`) reverse pending/awarded coins without driving balances negative.

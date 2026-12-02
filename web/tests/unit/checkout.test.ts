@@ -1,12 +1,12 @@
 import { orderSuccessHref, parseOrderSuccess, paymentNextStep } from "@/lib/checkout";
 
 describe("order success", () => {
-  const order = { id: "ord_1", orderNumber: "HT-1042", payable: 23_450, coinsToEarn: 23 };
+  const order = { id: "ord_1", orderNumber: "GL-1042", payable: 23_450, coinsToEarn: 23 };
 
   it("round-trips through the success URL", () => {
     const href = orderSuccessHref(order, "UPI_ON_DELIVERY");
     const params = Object.fromEntries(new URL(href, "http://x").searchParams);
-    expect(parseOrderSuccess(params)).toEqual({ id: "ord_1", orderNumber: "HT-1042", payable: 23_450, coins: 23, method: "UPI_ON_DELIVERY" });
+    expect(parseOrderSuccess(params)).toEqual({ id: "ord_1", orderNumber: "GL-1042", payable: 23_450, coins: 23, method: "UPI_ON_DELIVERY" });
   });
 
   it("refuses tampered or missing values instead of showing them", () => {

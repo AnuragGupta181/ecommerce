@@ -48,7 +48,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 
 | Model | Purpose | Notable columns |
 |---|---|---|
-| `User` | customers, admins, vendor staff | `role` CUSTOMER\|ADMIN\|VENDOR, `vendorId` + `vendorRole` OWNER\|STAFF for vendor logins, `isSuperAdmin`, `isBlocked`, `coinBalance` (denormalised, changed only via `changeCoins`), `referralCode` (unique uppercase, e.g. `HAAT4X8K`). Pay-later risk ([ADR 0006](adr/0006-customer-trust-and-membership.md)): `codBlockedUntil?` (set by cancels, only pushed later), `isDefaulter`, `defaulterReason?`, `defaulterAt?` (admin flag: prepaid only, not blocked) |
+| `User` | customers, admins, vendor staff | `role` CUSTOMER\|ADMIN\|VENDOR, `vendorId` + `vendorRole` OWNER\|STAFF for vendor logins, `isSuperAdmin`, `isBlocked`, `coinBalance` (denormalised, changed only via `changeCoins`), `referralCode` (unique uppercase, e.g. `GROLO4X8K`). Pay-later risk ([ADR 0006](adr/0006-customer-trust-and-membership.md)): `codBlockedUntil?` (set by cancels, only pushed later), `isDefaulter`, `defaulterReason?`, `defaulterAt?` (admin flag: prepaid only, not blocked) |
 | `RefreshToken` | sessions | `tokenHash` (SHA-256), `revokedAt`, `rotatedAt` (set only by rotation, so a racing refresh can be told apart from logout or theft), `expiresAt` |
 | `PasswordReset` | OTP reset | `otpHash`, `attempts` (max 5), `expiresAt` (10 min) |
 | `Address` | address book | `isDefault` (one per user, enforced in the service), `lat`/`lng` delivery point |
