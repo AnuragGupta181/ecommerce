@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { MessageCircle, Phone } from "lucide-react-native";
 import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { LineArt } from "@/components/decor/line-art";
 import { DailyEssentials } from "@/components/home/daily-essentials";
 import { ProductRail } from "@/components/product/product-rail";
 import { MembershipPlans } from "@/components/shop/membership-plans";
@@ -34,6 +35,7 @@ export default function ShopScreen() {
   if (shop.isPending) {
     return (
       <Screen backdrop="shop">
+      <LineArt preset="shop" />
         <StackHeader title="" />
         <Loading layout="grid" />
       </Screen>
@@ -42,6 +44,7 @@ export default function ShopScreen() {
   if (shop.isError) {
     return (
       <Screen backdrop="shop">
+      <LineArt preset="shop" />
         <StackHeader title="" />
         <ErrorState error={shop.error} onRetry={() => shop.refetch()} />
       </Screen>
@@ -53,6 +56,7 @@ export default function ShopScreen() {
 
   return (
     <Screen backdrop="shop">
+      <LineArt preset="shop" />
       <StackHeader title={s.shopName} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.section}>

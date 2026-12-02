@@ -2,6 +2,7 @@ import { Image } from "expo-image";
 import { LayoutGrid } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LineArt } from "@/components/decor/line-art";
 import { CategoryBubble } from "@/components/home/category-strip";
 import { TAB_BAR_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export default function CategoriesScreen() {
 
   return (
     <Screen backdrop="browse" tab>
+      <LineArt preset="categories" />
       <View style={styles.header}>
         <Text variant="h1">Categories</Text>
         <SearchBar />

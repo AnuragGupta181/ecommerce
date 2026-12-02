@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft, Mic, Search, X } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { LineArt } from "@/components/decor/line-art";
 import { VoiceSearchModal } from "@/components/search/voice-search-modal";
 import { SearchLanding } from "@/components/search/search-landing";
 import { Screen } from "@/components/ui/screen";
@@ -46,6 +47,7 @@ export default function SearchScreen() {
   const data = suggestions.data;
   return (
     <Screen>
+      <LineArt preset="search" />
       <View style={styles.bar}>
         <Pressable accessibilityLabel="Go back" hitSlop={12} onPress={() => router.back()}>
           <ChevronLeft size={24} color={colors.ink900} />

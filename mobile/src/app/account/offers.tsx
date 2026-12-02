@@ -1,5 +1,6 @@
 import { Tag } from "lucide-react-native";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { LineArt } from "@/components/decor/line-art";
 import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/state-view";
@@ -13,6 +14,7 @@ export default function OffersScreen() {
 
   return (
     <Screen backdrop="offers">
+      <LineArt preset="offers" />
       <StackHeader title="Offers & coupons" />
       {coupons.isPending ? (
         <Loading />
