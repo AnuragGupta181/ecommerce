@@ -12,14 +12,6 @@ import type { OfferLabel, ProductCard } from "@/lib/types";
 
 const SHOP_STATE: Record<OfferLabel, string | null> = { AVAILABLE: null, CLOSED: "closed now", OUT_OF_STOCK: "out of stock", TOO_FAR: "too far" };
 
-/**
- * Seed products without a photo use a placehold.co tile in the old yellow. Under the blue theme
- * preview it is redrawn light blue with navy text; real photos pass through unchanged.
- */
-function themedPlaceholder(url: string): string {
-  return url.startsWith("https://placehold.co/") ? url.replace("/FFC727/1C1A14/", "/DCEAF7/0B3D6B/") : url;
-}
-
 /** Can this card add straight to the basket, or does the shopper need the product page first? */
 export function quickAddVariant(product: ProductCard): string | null {
   if (!product.inStock || !product.defaultVariantId || product.variantCount > 1) return null;
@@ -49,7 +41,7 @@ export function ProductCrate({ product, priority = false }: { product: ProductCa
         <div className="relative aspect-[6/5]">
           {product.imageUrl ? (
             <Image
-              src={themedPlaceholder(product.imageUrl)}
+              src={product.imageUrl}
               alt=""
               fill
               priority={priority}
