@@ -8,7 +8,7 @@ import { useOpenChat } from "@/hooks/use-support";
 import { useRequireAuth } from "@/hooks/use-require-auth";
 import { errorMessage } from "@/lib/api-error";
 
-export const supportButtonClass = "inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60";
+export const supportButtonClass = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60";
 
 /**
  * Opens (or finds) the chat with a shop. Guests sign in first and the chat opens when they come

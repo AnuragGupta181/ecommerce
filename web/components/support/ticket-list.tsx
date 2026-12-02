@@ -29,10 +29,10 @@ export function TicketList() {
   }
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {tickets.data.map((ticket) => (
         <li key={ticket.id}>
-          <Link href={`/tickets/${ticket.id}`} data-testid="ticket-card" className="block rounded-2xl border-2 border-line bg-surface p-4 hover:border-wood">
+          <Link href={`/tickets/${ticket.id}`} data-testid="ticket-card" className="block rounded-xl border border-line bg-surface p-4 hover:border-awning">
             <span className="flex items-start justify-between gap-2">
               <span className="line-clamp-2 font-semibold">{ticket.subject}</span>
               <TicketStatusBadge status={ticket.status} />

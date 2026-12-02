@@ -12,7 +12,7 @@ import type { TicketCategory } from "@/lib/types";
 
 function Choice({ name, checked, onChange, label, description }: { name: string; checked: boolean; onChange: () => void; label: string; description?: string }) {
   return (
-    <label className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-line px-3 py-2 has-[:checked]:border-awning-deep has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
+    <label className="flex min-h-14 items-center gap-3 rounded-xl border border-line px-3 py-2 has-[:checked]:border-awning-deep has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
       <input type="radio" name={name} checked={checked} onChange={onChange} className="size-6 shrink-0 accent-awning-deep" />
       <span className="min-w-0">
         <span className="block font-semibold">{label}</span>
@@ -24,7 +24,7 @@ function Choice({ name, checked, onChange, label, description }: { name: string;
 
 function Group({ id, legend, error, children }: { id: string; legend: string; error?: string; children: React.ReactNode }) {
   return (
-    <fieldset className="space-y-2 rounded-2xl border-2 border-line bg-surface p-4 sm:p-5" aria-describedby={error ? `${id}-error` : undefined}>
+    <fieldset className="min-w-0 space-y-2 rounded-xl border border-line bg-surface p-4 sm:p-5" aria-describedby={error ? `${id}-error` : undefined}>
       <legend className="float-left mb-1 w-full font-display text-lg font-bold">{legend}</legend>
       {error && (
         <p id={`${id}-error`} className="clear-both text-sm font-medium text-danger">
@@ -71,7 +71,7 @@ export function TicketForm() {
           { onSuccess: (ticket) => router.replace(`/tickets/${ticket.id}`) },
         );
       }}
-      className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
+      className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
     >
       <Group id="ticket-category" legend="What is it about?">
         {TICKET_CATEGORIES.map((option) => (
@@ -103,7 +103,7 @@ export function TicketForm() {
           </Group>
         )}
 
-        <section aria-labelledby="ticket-details-title" className="space-y-3 rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+        <section aria-labelledby="ticket-details-title" className="space-y-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
           <h2 id="ticket-details-title" className="font-display text-lg font-bold">
             Tell us more
           </h2>
@@ -121,7 +121,7 @@ export function TicketForm() {
               placeholder="What happened, and what would fix it?"
               aria-invalid={errors.message ? true : undefined}
               aria-describedby={errors.message ? "ticket-message-error" : undefined}
-              className="mt-1 w-full rounded-xl border-2 border-line bg-page px-3 py-2 placeholder:text-muted focus:border-wood aria-invalid:border-danger"
+              className="mt-1 w-full rounded-xl border border-line bg-page px-3 py-2 placeholder:text-muted focus:border-awning aria-invalid:border-danger"
             />
             {errors.message && (
               <p id="ticket-message-error" className="mt-1 text-sm font-medium text-danger">

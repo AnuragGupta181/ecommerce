@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Messages" };
 export default function ChatsPage() {
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">Messages</h1>
+      <h1 className="font-display text-xl font-bold text-ink">Messages</h1>
       <Suspense>
         <ConversationList />
       </Suspense>

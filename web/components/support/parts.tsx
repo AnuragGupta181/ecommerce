@@ -8,7 +8,7 @@ import type { TicketStatus } from "@/lib/types";
 
 const TONE: Record<TicketTone, string> = {
   waiting: "bg-cream text-awning-deep",
-  moving: "bg-chalk text-on-chalk",
+  moving: "bg-awning text-awning-ink",
   good: "bg-cream text-leaf",
   done: "bg-page text-muted",
 };
@@ -20,7 +20,7 @@ export function TicketStatusBadge({ status }: { status: TicketStatus }) {
 
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-11 items-center gap-1 font-semibold text-wood-dark hover:underline">
+    <Link href={href} className="inline-flex min-h-11 items-center gap-1 font-semibold text-awning-deep hover:underline">
       <ArrowLeft aria-hidden className="size-4" /> {children}
     </Link>
   );
@@ -29,18 +29,18 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
 export type BubbleSide = "mine" | "theirs" | "system";
 
 const BUBBLE: Record<BubbleSide, string> = {
-  mine: "ml-auto border-awning/40 bg-cream",
-  theirs: "mr-auto border-line bg-surface",
+  mine: "ml-auto border-awning bg-awning text-awning-ink",
+  theirs: "mr-auto border-line bg-cream text-ink",
   system: "mx-auto border-dashed border-line bg-page text-ink-soft",
 };
 
 /** One message. The author is spelt out for screen readers, since sides are only visual. */
 export function Bubble({ side, author, time, children }: { side: BubbleSide; author: string; time: string; children: ReactNode }) {
   return (
-    <li className={`w-fit max-w-[85%] rounded-2xl border-2 px-3 py-2 ${BUBBLE[side]}`}>
-      <p className="text-sm font-semibold text-ink-soft">{author}</p>
-      <div className="break-words whitespace-pre-line">{children}</div>
-      <p className="mt-1 text-xs text-muted">{time}</p>
+    <li className={`w-fit max-w-[85%] rounded-xl border px-3 py-2 ${BUBBLE[side]}`}>
+      <p className={`text-xs font-semibold ${side === "mine" ? "text-awning-ink" : "text-ink-soft"}`}>{author}</p>
+      <div className="text-sm break-words whitespace-pre-line">{children}</div>
+      <p className={`mt-1 text-xs ${side === "mine" ? "text-awning-ink" : "text-muted"}`}>{time}</p>
     </li>
   );
 }
@@ -62,7 +62,7 @@ export function Composer({ label, placeholder, sending, maxLength, onSend }: { l
         event.preventDefault();
         submit();
       }}
-      className="flex items-end gap-2 border-t-2 border-line bg-surface p-3"
+      className="flex items-end gap-2 border-t border-line bg-surface p-3"
     >
       <label htmlFor="composer" className="sr-only">
         {label}
@@ -80,7 +80,7 @@ export function Composer({ label, placeholder, sending, maxLength, onSend }: { l
         rows={2}
         maxLength={maxLength}
         placeholder={placeholder}
-        className="max-h-40 min-h-12 flex-1 resize-y rounded-xl border-2 border-line bg-page px-3 py-2 placeholder:text-muted focus:border-wood"
+        className="max-h-40 min-h-12 flex-1 resize-y rounded-xl border border-line bg-page px-3 py-2 placeholder:text-muted focus:border-awning"
       />
       <button
         type="submit"
@@ -96,5 +96,5 @@ export function Composer({ label, placeholder, sending, maxLength, onSend }: { l
 }
 
 export function ListSkeleton({ label }: { label: string }) {
-  return <div aria-busy="true" aria-label={label} className="h-64 animate-pulse rounded-2xl bg-cream" />;
+  return <div aria-busy="true" aria-label={label} className="h-64 animate-pulse rounded-xl bg-cream" />;
 }

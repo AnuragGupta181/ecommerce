@@ -30,8 +30,8 @@ export function ConversationList() {
     <ul className="space-y-2">
       {conversations.data.map((conversation) => (
         <li key={conversation.id}>
-          <Link href={`/chat/${conversation.id}`} data-testid="conversation" className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-line bg-surface p-3 hover:border-wood">
-            <span aria-hidden className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-cream text-wood-dark">
+          <Link href={`/chat/${conversation.id}`} data-testid="conversation" className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-awning">
+            <span aria-hidden className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-cream text-awning-deep">
               {conversation.vendor.logoUrl ? <Image src={conversation.vendor.logoUrl} alt="" fill sizes="44px" className="object-cover" /> : <Store className="size-5" />}
             </span>
             <span className="min-w-0 flex-1">

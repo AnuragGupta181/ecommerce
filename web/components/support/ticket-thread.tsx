@@ -15,7 +15,7 @@ export function TicketThread({ id }: { id: string }) {
   const reply = useReplyTicket(id);
   const close = useCloseTicket(id);
 
-  if (ticket.isPending) return <div aria-busy="true" aria-label="Loading ticket" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (ticket.isPending) return <div aria-busy="true" aria-label="Loading ticket" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (ticket.isError) return <ErrorBoard title="We couldn't find that ticket" message={errorMessage(ticket.error)} action={{ href: "/tickets", label: "Your tickets" }} />;
 
   const t = ticket.data;
@@ -27,7 +27,7 @@ export function TicketThread({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-muted">{t.number}</p>
-          <h1 className="font-display text-3xl font-bold break-words">{t.subject}</h1>
+          <h1 className="font-display text-xl font-bold text-ink break-words">{t.subject}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-ink-soft">
             <TicketStatusBadge status={t.status} />
             <span>{ticketHandledBy(t)}</span>
@@ -45,14 +45,14 @@ export function TicketThread({ id }: { id: string }) {
             disabled={close.isPending}
             aria-busy={close.isPending}
             onClick={() => close.mutate(undefined, { onSuccess: () => toast.success("Ticket closed"), onError: (error) => toast.error("Couldn't close the ticket", { description: errorMessage(error) }) })}
-            className="inline-flex min-h-11 items-center rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60"
           >
             {close.isPending ? "Closing…" : "Close ticket"}
           </button>
         )}
       </div>
 
-      <section aria-label="Ticket conversation" className="overflow-hidden rounded-2xl border-2 border-line bg-surface">
+      <section aria-label="Ticket conversation" className="overflow-hidden rounded-xl border border-line bg-surface">
         <div role="log" aria-label="Ticket messages" className="p-3">
           <ul className="flex flex-col gap-2">
             {t.messages.map((message) => (
@@ -63,7 +63,7 @@ export function TicketThread({ id }: { id: string }) {
           </ul>
         </div>
         {closed ? (
-          <p className="border-t-2 border-line bg-page p-4 text-center text-ink-soft">
+          <p className="border-t border-line bg-page p-4 text-center text-ink-soft">
             This ticket is closed.{" "}
             <Link href="/tickets/new" className="font-semibold text-awning-deep underline">
               Raise a new one

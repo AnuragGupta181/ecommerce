@@ -40,8 +40,8 @@ export function ChatThread({ id }: { id: string }) {
   return (
     <div className="space-y-3">
       <BackLink href="/chat">Messages</BackLink>
-      <h1 className="font-display text-3xl font-bold">{shopName}</h1>
-      <section aria-label={`Conversation with ${shopName}`} className="overflow-hidden rounded-2xl border-2 border-line bg-surface">
+      <h1 className="font-display text-xl font-bold text-ink">{shopName}</h1>
+      <section aria-label={`Conversation with ${shopName}`} className="overflow-hidden rounded-xl border border-line bg-surface">
         {thread.isPending ? (
           <div aria-busy="true" aria-label="Loading conversation" className="h-[55vh] animate-pulse bg-cream" />
         ) : thread.error && !count ? (
@@ -69,7 +69,7 @@ export function ChatThread({ id }: { id: string }) {
             )}
           </div>
         )}
-        {orderId && <p className="border-t-2 border-line bg-page px-3 py-2 text-sm text-ink-soft">Your messages are linked to this order, so the shop knows which one you mean.</p>}
+        {orderId && <p className="border-t border-line bg-page px-3 py-2 text-sm text-ink-soft">Your messages are linked to this order, so the shop knows which one you mean.</p>}
         <Composer
           label={`Message ${shopName}`}
           placeholder="Message the shop"
