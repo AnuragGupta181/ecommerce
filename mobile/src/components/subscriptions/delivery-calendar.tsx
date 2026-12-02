@@ -46,7 +46,7 @@ export function DeliveryCalendar({ deliveries, onToggle }: { deliveries: Drop[];
                     style={[styles.cell, look ? { backgroundColor: look.bg } : null, drop?.canChange ? styles.changeable : null]}
                   >
                     {date ? (
-                      <Text variant="small" color={look?.fg ?? colors.ink300}>
+                      <Text variant="small" color={look?.fg ?? colors.ink500}>
                         {Number(date.slice(8))}
                       </Text>
                     ) : null}

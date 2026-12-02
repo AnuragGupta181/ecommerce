@@ -20,7 +20,7 @@ export function StatusTimeline({ timeline }: { timeline: OrderDetail["timeline"]
               {last ? null : <View style={[styles.line, nextDone && styles.lineDone]} />}
             </View>
             <View style={styles.text}>
-              <Text variant="h3" color={done ? colors.ink900 : colors.ink300}>
+              <Text variant="h3" color={done ? colors.ink900 : colors.ink500}>
                 {STATUS_LABEL[step.status]}
               </Text>
               {step.at ? (

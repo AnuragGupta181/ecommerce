@@ -76,7 +76,7 @@ export default function TicketScreen() {
           </Text>
         ) : (
           <View style={[styles.composer, { paddingBottom: insets.bottom + spacing.sm }]}>
-            <TextInput style={styles.input} value={body} onChangeText={setBody} placeholder="Write a reply" placeholderTextColor={colors.ink300} multiline />
+            <TextInput style={styles.input} value={body} onChangeText={setBody} placeholder="Write a reply" placeholderTextColor={colors.ink500} multiline />
             <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!body.trim() || reply.isPending} onPress={send} style={[styles.send, (!body.trim() || reply.isPending) && styles.disabled]}>
               <Send size={18} color={colors.surface} />
             </Pressable>

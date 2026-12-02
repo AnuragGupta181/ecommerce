@@ -64,7 +64,7 @@ export default function ChatScreen() {
           />
         )}
         <View style={[styles.composer, { paddingBottom: insets.bottom + spacing.sm }]}>
-          <TextInput style={styles.input} value={body} onChangeText={setBody} placeholder="Message the shop" placeholderTextColor={colors.ink300} multiline />
+          <TextInput style={styles.input} value={body} onChangeText={setBody} placeholder="Message the shop" placeholderTextColor={colors.ink500} multiline />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Send"

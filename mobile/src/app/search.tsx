@@ -60,7 +60,7 @@ export default function SearchScreen() {
             value={q}
             onChangeText={setQ}
             placeholder="Search for products, brands and more"
-            placeholderTextColor={colors.ink300}
+            placeholderTextColor={colors.ink500}
             returnKeyType="search"
             onSubmitEditing={() => submit(q)}
             style={styles.input}

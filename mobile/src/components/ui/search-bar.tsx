@@ -9,7 +9,7 @@ export function SearchBar({ placeholder = "Search for products, brands and more"
   return (
     <Pressable accessibilityRole="search" accessibilityLabel="Search" onPress={() => router.push("/search")} style={({ pressed }) => [styles.bar, pressed && styles.pressed]}>
       <Search size={18} color={colors.ink500} />
-      <Text color={colors.ink300} numberOfLines={1} style={styles.text}>
+      <Text color={colors.ink500} numberOfLines={1} style={styles.text}>
         {placeholder}
       </Text>
       <Pressable

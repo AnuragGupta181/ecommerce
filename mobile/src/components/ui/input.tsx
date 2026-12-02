@@ -20,7 +20,7 @@ export function Input({ label, error, hint, style, secureTextEntry, ...props }: 
       ) : null}
       <View>
         <TextInput
-          placeholderTextColor={colors.ink300}
+          placeholderTextColor={colors.ink500}
           style={[styles.input, secureTextEntry ? styles.withToggle : null, error ? styles.invalid : null, style]}
           secureTextEntry={secureTextEntry && !revealed}
           {...props}
