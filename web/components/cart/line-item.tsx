@@ -12,13 +12,13 @@ import { formatINR } from "@/lib/format";
 import type { CartLine } from "@/lib/types";
 
 function QuantityStepper({ name, value, max, disabled, onChange }: { name: string; value: number; max: number; disabled: boolean; onChange: (value: number) => void }) {
-  const button = "grid size-11 place-items-center rounded-xl text-wood-dark hover:bg-cream disabled:opacity-40";
+  const button = "grid size-11 place-items-center rounded-xl text-awning hover:bg-cream disabled:opacity-40";
   return (
-    <div role="group" aria-label={`Quantity of ${name}`} className="inline-flex items-center rounded-xl border-2 border-wood-dark bg-surface">
+    <div role="group" aria-label={`Quantity of ${name}`} className="inline-flex items-center rounded-xl border border-line bg-surface">
       <button type="button" aria-label={`One fewer ${name}`} disabled={disabled || value <= 1} onClick={() => onChange(value - 1)} className={button}>
         <Minus aria-hidden className="size-4" />
       </button>
-      <output aria-live="polite" className="min-w-8 text-center font-display text-lg font-bold">
+      <output aria-live="polite" className="min-w-8 text-center font-display text-base font-bold">
         {value}
       </output>
       <button type="button" aria-label={`One more ${name}`} disabled={disabled || value >= max} onClick={() => onChange(value + 1)} className={button}>
@@ -38,7 +38,7 @@ export function LineItem({ line }: { line: CartLine }) {
   const onError = (error: unknown) => toast.error("Couldn't update your basket", { description: errorMessage(error) });
 
   return (
-    <li data-testid="basket-line" aria-busy={busy} className={`rounded-2xl border-2 p-3 sm:p-4 ${line.available ? "border-line bg-surface" : "border-danger bg-surface"} ${busy ? "opacity-70" : ""}`}>
+    <li data-testid="basket-line" aria-busy={busy} className={`rounded-xl border p-3 sm:p-4 ${line.available ? "border-line bg-surface" : "border-danger bg-surface"} ${busy ? "opacity-70" : ""}`}>
       <div className="flex gap-3">
         <Link href={`/product/${line.product.slug}`} className="relative size-20 shrink-0 overflow-hidden rounded-xl border border-line bg-page sm:size-24">
           {line.product.imageUrl && <Image src={line.product.imageUrl} alt="" fill sizes="96px" className="object-contain p-1" />}
@@ -46,12 +46,12 @@ export function LineItem({ line }: { line: CartLine }) {
         </Link>
         <div className="min-w-0 flex-1">
           {line.product.brand && <p className="text-xs font-medium tracking-wide text-muted uppercase">{line.product.brand}</p>}
-          <Link href={`/product/${line.product.slug}`} className="line-clamp-2 font-semibold hover:underline">
+          <Link href={`/product/${line.product.slug}`} className="line-clamp-2 font-semibold text-ink hover:underline">
             {line.product.name}
           </Link>
           {variantLabel(line.variant.label) && <p className="text-sm text-muted">{variantLabel(line.variant.label)}</p>}
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-lg font-bold">{formatINR(line.lineTotal)}</span>
+            <span className="font-display text-lg font-bold text-ink">{formatINR(line.lineTotal)}</span>
             {discount > 0 && (
               <>
                 <s className="text-sm text-muted">{formatINR(line.lineMrp)}</s>

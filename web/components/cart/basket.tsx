@@ -27,14 +27,14 @@ export function Basket() {
   const [useCoins, setUseCoins] = useState(false);
   const cart = useCart({ coupon, useCoins });
 
-  if (cart.isPending) return <div aria-busy="true" aria-label="Loading your basket" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (cart.isPending) return <div aria-busy="true" aria-label="Loading your basket" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (cart.isError) return <ErrorBoard title="Your basket is out of reach" message={errorMessage(cart.error)} />;
 
   const { items, summary, shop, deliverable } = cart.data;
   if (items.length === 0) {
     return (
       <EmptyShelf title="Your basket is empty" message="Add items you like and they'll show up here.">
-        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-awning-deep px-5 font-semibold text-awning-ink hover:bg-awning">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-awning px-5 font-semibold text-awning-ink hover:bg-awning-deep">
           <ShoppingBasket aria-hidden className="size-5" /> Start shopping
         </Link>
       </EmptyShelf>

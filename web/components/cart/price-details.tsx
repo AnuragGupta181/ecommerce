@@ -12,20 +12,20 @@ export function PriceDetails({ summary, toPay }: { summary: PriceSummary; toPay?
   rows.push({ label: "Delivery", value: summary.deliveryFee ? formatINR(summary.deliveryFee) : "FREE", saving: !summary.deliveryFee });
 
   return (
-    <section aria-labelledby="price-details-title" className="rounded-2xl border-2 border-line bg-surface p-4">
-      <h2 id="price-details-title" className="font-display text-lg font-bold">
+    <section aria-labelledby="price-details-title" className="rounded-xl border border-line bg-surface p-4">
+      <h2 id="price-details-title" className="font-display text-lg font-bold text-ink">
         Price details
       </h2>
-      <dl className="mt-2 space-y-1.5">
+      <dl className="mt-3 space-y-2">
         {rows.map((row) => (
           <div key={row.label} className="flex justify-between gap-3">
             <dt className="text-ink-soft">{row.label}</dt>
             <dd className={row.saving ? "font-semibold text-leaf" : ""}>{row.value}</dd>
           </div>
         ))}
-        <div className="flex justify-between gap-3 border-t-2 border-dashed border-line pt-2">
-          <dt className="font-display text-lg font-bold">Total amount</dt>
-          <dd className="font-display text-lg font-bold" data-testid="payable">
+        <div className="flex justify-between gap-3 border-t border-line pt-2">
+          <dt className="font-display text-lg font-bold text-ink">Total amount</dt>
+          <dd className="font-display text-lg font-bold text-ink" data-testid="payable">
             {formatINR(summary.payable)}
           </dd>
         </div>
@@ -36,8 +36,8 @@ export function PriceDetails({ summary, toPay }: { summary: PriceSummary; toPay?
           </div>
         )}
       </dl>
-      {summary.amountForFreeDelivery > 0 && <p className="mt-2 text-sm font-semibold text-awning-deep">Add {formatINR(summary.amountForFreeDelivery)} more for free delivery</p>}
-      {summary.totalSavings > 0 && <p className="mt-2 rounded-lg bg-cream px-3 py-1.5 text-sm font-semibold text-leaf">You will save {formatINR(summary.totalSavings)} on this order</p>}
+      {summary.amountForFreeDelivery > 0 && <p className="mt-2 text-sm font-semibold text-awning">Add {formatINR(summary.amountForFreeDelivery)} more for free delivery</p>}
+      {summary.totalSavings > 0 && <p className="mt-3 rounded-lg bg-page px-3 py-1.5 text-sm font-semibold text-leaf">You will save {formatINR(summary.totalSavings)} on this order</p>}
       {summary.coinsToEarn > 0 && <p className="mt-2 text-sm text-ink-soft">You&apos;ll earn {summary.coinsToEarn} coins when this order is delivered</p>}
     </section>
   );

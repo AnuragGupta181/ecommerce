@@ -10,18 +10,18 @@ export function PayBar({ payable, savings, children }: { payable: number; saving
   return (
     <>
       <div aria-hidden className="h-20 lg:hidden" />
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t-4 border-awning bg-surface px-4 py-3 sm:px-6 lg:static lg:rounded-2xl lg:border-2 lg:border-line lg:px-4">
-      <div className="flex w-full items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-2xl leading-none font-bold">{formatINR(payable)}</p>
-          {savings > 0 && <p className="mt-1 text-sm font-semibold text-leaf">You save {formatINR(savings)}</p>}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface px-4 py-3 shadow-crate sm:px-6 lg:static lg:rounded-xl lg:border lg:px-4 lg:shadow-none">
+        <div className="flex w-full items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl leading-none font-bold text-ink">{formatINR(payable)}</p>
+            {savings > 0 && <p className="mt-1 text-sm font-semibold text-leaf">You save {formatINR(savings)}</p>}
+          </div>
+          <div className="shrink-0">{children}</div>
         </div>
-        <div className="shrink-0">{children}</div>
-      </div>
       </div>
     </>
   );
 }
 
 export const payButtonClass =
-  "inline-grid min-h-12 place-items-center rounded-xl bg-awning-deep px-5 font-display text-lg font-bold text-awning-ink hover:bg-awning disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "inline-grid min-h-12 place-items-center rounded-xl bg-awning px-5 font-display text-base font-bold text-awning-ink hover:bg-awning-deep disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";

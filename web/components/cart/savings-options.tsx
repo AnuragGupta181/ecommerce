@@ -25,9 +25,9 @@ export function SavingsOptions({
   const applied = coupon && !summary.couponError;
 
   return (
-    <section aria-label="Coupons and coins" className="divide-y-2 divide-dashed divide-line rounded-2xl border-2 border-line bg-surface">
+    <section aria-label="Coupons and coins" className="divide-y divide-line rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-3 p-4">
-        <Tag aria-hidden className="size-5 shrink-0" />
+        <Tag aria-hidden className="size-5 shrink-0 text-awning" />
         <div className="min-w-0 flex-1">
           {applied ? (
             <>
@@ -52,12 +52,12 @@ export function SavingsOptions({
             <X aria-hidden className="size-5" />
           </button>
         ) : null}
-        <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-xl border-2 border-wood-dark px-3 font-semibold text-wood-dark hover:bg-cream">
+        <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-xl border border-line px-3 font-semibold text-awning hover:bg-cream">
           {coupon ? "Change" : "View offers"}
         </button>
       </div>
       <label className="flex items-center gap-3 p-4">
-        <Coins aria-hidden className="size-5 shrink-0 text-wood" />
+        <Coins aria-hidden className="size-5 shrink-0 text-awning" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Use GroLo coins</span>
           <span className="block text-sm text-muted">
@@ -70,7 +70,7 @@ export function SavingsOptions({
           checked={useCoins}
           disabled={summary.coinsRedeemable === 0}
           onChange={(event) => onToggleCoins(event.target.checked)}
-          className="size-6 shrink-0 accent-awning-deep"
+          className="size-6 shrink-0 accent-awning"
         />
       </label>
       <CouponDialog open={open} onClose={() => setOpen(false)} onApply={(code) => onCoupon(code)} />
@@ -108,19 +108,19 @@ function CouponDialog({ open, onClose, onApply }: { open: boolean; onClose: () =
           onChange={(event) => setCode(event.target.value)}
           placeholder="Enter coupon code"
           autoCapitalize="characters"
-          className="min-h-11 min-w-0 flex-1 rounded-xl border-2 border-line bg-page px-3 uppercase focus:border-wood"
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-page px-3 uppercase focus:border-awning"
         />
-        <button type="submit" disabled={!code.trim()} className="min-h-11 rounded-xl bg-awning-deep px-4 font-semibold text-awning-ink hover:bg-awning disabled:opacity-50">
+        <button type="submit" disabled={!code.trim()} className="min-h-11 rounded-xl bg-awning px-4 font-semibold text-awning-ink hover:bg-awning-deep disabled:opacity-50">
           Apply
         </button>
       </form>
       {coupons.isPending && <p className="mt-3 text-sm text-muted">Loading offers…</p>}
       <ul className="mt-3 max-h-[50dvh] space-y-2 overflow-y-auto">
         {coupons.data?.map((coupon) => (
-          <li key={coupon.code} className={`rounded-xl border-2 border-dashed p-3 ${coupon.applicable ? "border-wood-light" : "border-line opacity-80"}`}>
+          <li key={coupon.code} className={`rounded-xl border border-dashed p-3 ${coupon.applicable ? "border-awning" : "border-line opacity-80"}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="inline-block rounded-md bg-chalk px-2 py-0.5 text-sm font-bold text-on-chalk">{coupon.code}</span>
+                <span className="inline-block rounded-md bg-awning px-2 py-0.5 text-sm font-bold text-awning-ink">{coupon.code}</span>
                 <p className="mt-1 font-semibold">{coupon.title}</p>
                 <p className="text-sm text-ink-soft">{coupon.description}</p>
                 {coupon.minOrderValue ? <p className="text-sm text-muted">On orders above {formatINR(coupon.minOrderValue)}</p> : null}
@@ -131,7 +131,7 @@ function CouponDialog({ open, onClose, onApply }: { open: boolean; onClose: () =
                 disabled={!coupon.applicable}
                 onClick={() => apply(coupon.code)}
                 aria-label={`Apply ${coupon.code}`}
-                className="min-h-11 shrink-0 rounded-xl border-2 border-wood-dark px-3 font-semibold text-wood-dark hover:bg-cream disabled:opacity-50"
+                className="min-h-11 shrink-0 rounded-xl border border-line px-3 font-semibold text-awning hover:bg-cream disabled:opacity-50"
               >
                 Apply
               </button>

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Your basket" };
 export default function CartPage() {
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">Your basket</h1>
+      <h1 className="font-display text-xl font-bold text-ink sm:text-2xl">Your basket</h1>
       <Suspense>
         <Basket />
       </Suspense>
