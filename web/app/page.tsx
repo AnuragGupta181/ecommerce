@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageLineArt } from "@/components/decor/line-art";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -8,7 +8,6 @@ import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** Browser bar colour for the blue theme preview; other pages keep the layout default. */
-export const viewport: Viewport = { themeColor: "#0b3d6b" };
 
 /** Who runs the site, and the sitelinks search box Google can show under the result. */
 const SITE_SCHEMA = [
@@ -26,7 +25,7 @@ const SITE_SCHEMA = [
 /** There is no landing page: the market is the front door. */
 export default function StorePage() {
   return (
-    <div data-theme-preview="blue" className="relative isolate space-y-5 sm:space-y-6">
+    <div data-feed className="relative isolate space-y-5 sm:space-y-6">
       <PageLineArt />
       <JsonLd data={SITE_SCHEMA} />
       <h1 className="sr-only">Today&apos;s market on GroLo India: groceries and daily needs from shops near you</h1>

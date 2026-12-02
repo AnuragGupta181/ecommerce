@@ -1,51 +1,57 @@
 @import "tailwindcss";
 
 /*
- * GroLo web store: "market stall" theme (docs/DESIGN.md §Web store). Red-and-cream awning,
- * wooden shelves, chalkboard price tags, a woven basket for the cart. Every text pairing below
+ * GroLo web store: blue theme (docs/DESIGN.md, tokens in docs/design/tokens.json). Alice blue
+ * page, white cards, navy actions and a tan accent. Every text pairing below
  * was checked for WCAG AA (4.5:1). Surfaces are flat: no gradients, no glass.
  */
 @theme {
-  --color-page: #fdf3e3;
-  --color-surface: #fffaf1;
-  --color-cream: #f4e7cd;
-  --color-cream-strong: #f8e6c5;
-  --color-ink: #3a2414;
-  --color-ink-soft: #6e4b2b;
-  --color-muted: #7a5d43;
-  --color-line: #e6cfa9;
+  /* Alice blue page, white cards, navy ink and actions, one tan accent. Token names keep the
+     market-stall vocabulary (awning, wood, chalk) so components did not need renaming. */
+  --color-page: #f0f6fc;
+  --color-surface: #ffffff;
+  --color-cream: #e2edf8;
+  --color-cream-strong: #d6e6f6;
+  --color-ink: #0b1f33;
+  --color-ink-soft: #2e4a66;
+  --color-muted: #4a6380;
+  --color-line: #c8d9eb;
 
-  --color-awning: #b94b3e;
-  --color-awning-deep: #9a3b30;
-  --color-awning-ink: #fff7e7;
+  --color-awning: #0b3d6b;
+  --color-awning-deep: #0a3560;
+  --color-awning-ink: #ffffff;
 
-  --color-wood-dark: #6b4a2b;
-  --color-wood: #8a5a2f;
-  --color-wood-light: #b5793f;
-  --color-sign: #7d4e2a;
-  --color-on-wood: #fff4df;
+  --color-wood-dark: #0b3d6b;
+  --color-wood: #0f4a80;
+  --color-wood-light: #c8d9eb;
+  --color-sign: #0b3d6b;
+  --color-on-wood: #ffffff;
 
-  --color-chalk: #2f3a3a;
-  --color-on-chalk: #f6f3ea;
+  --color-chalk: #0b3d6b;
+  --color-on-chalk: #ffffff;
 
-  --color-leaf: #336b2d;
-  /* "INDIA" in the logo on the wooden sign; decorative, never body text. */
-  --color-sprout: #b8d98a;
-  --color-danger: #a8322a;
-  --color-badge: #d5534c;
+  --color-leaf: #2e7d4f;
+  /* The tan accent: heading marks, the INDIA badge on navy. Decorative, never body text. */
+  --color-sprout: #d69a5e;
+  --color-danger: #b3261e;
+  --color-badge: #b3261e;
 
-  --color-bunting-1: #d96c4f;
-  --color-bunting-2: #f0bc74;
-  --color-bunting-3: #84a866;
-  --color-bunting-4: #6f8fb3;
-  --color-bunting-5: #c98a3a;
+  --color-bunting-1: #0b3d6b;
+  --color-bunting-2: #d69a5e;
+  --color-bunting-3: #5b8dc4;
+  --color-bunting-4: #9cc0e6;
+  --color-bunting-5: #1f5a94;
+
+  --color-logo-word: #0b3d6b;
+  /* Tan darkened to pass AA as text on white and Alice blue. */
+  --color-logo-india: #9a5a1f;
 
   --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
   --font-sans: var(--font-mukta), system-ui, sans-serif;
 
   --radius-stall: 1.5rem;
-  --shadow-stall: 0 1.25rem 3.125rem rgb(85 48 16 / 0.15);
-  --shadow-crate: 0 0.375rem 1.125rem rgb(57 31 9 / 0.18);
+  --shadow-stall: 0 0.75rem 2rem rgb(11 31 51 / 0.1);
+  --shadow-crate: 0 0.25rem 0.75rem rgb(11 31 51 / 0.12);
 
   --animate-sway: sway 4.2s ease-in-out infinite;
   --animate-swing: swing 5.2s ease-in-out infinite;
@@ -118,85 +124,22 @@
     );
   }
   .woven {
-    background-image: repeating-linear-gradient(90deg, var(--color-wood) 0 0.5rem, var(--color-wood-light) 0.5rem 0.875rem);
+    background-image: repeating-linear-gradient(90deg, var(--color-awning) 0 0.5rem, var(--color-bunting-3) 0.5rem 0.875rem);
   }
 }
 
 /*
- * Blue theme preview. It applies only while a page marks itself with data-theme-preview="blue"
- * (the home page for now), so the other pages keep the market colours until this is approved.
- * Token names stay the same and only their values change, so components need no edits.
- * Every text pairing was checked for WCAG AA (4.5:1).
+ * Line-art decoration (components/decor/line-art.tsx). Pages opt in with <PageLineArt />; the
+ * header rider and footer scene are on every page. Faint enough (8-12%) that text over it keeps its contrast; cards are opaque.
  */
-:root:has([data-theme-preview="blue"]) {
-  --color-page: #f0f6fc;
-  --color-surface: #ffffff;
-  --color-cream: #e2edf8;
-  --color-cream-strong: #d6e6f6;
-  --color-ink: #0b1f33;
-  --color-ink-soft: #2e4a66;
-  --color-muted: #4a6380;
-  --color-line: #c8d9eb;
-
-  --color-awning: #0b3d6b;
-  --color-awning-deep: #0a3560;
-  --color-awning-ink: #ffffff;
-
-  --color-wood-dark: #0b3d6b;
-  --color-wood: #0f4a80;
-  --color-wood-light: #c8d9eb;
-  --color-sign: #0b3d6b;
-  --color-on-wood: #ffffff;
-
-  --color-chalk: #0b3d6b;
-  --color-on-chalk: #ffffff;
-
-  --color-leaf: #2e7d4f;
-  --color-sprout: #d69a5e;
-  --color-danger: #b3261e;
-  --color-badge: #b3261e;
-
-  --color-bunting-1: #0b3d6b;
-  --color-bunting-2: #d69a5e;
-  --color-bunting-3: #5b8dc4;
-  --color-bunting-4: #9cc0e6;
-  --color-bunting-5: #1f5a94;
-
-  --color-logo-word: #0b3d6b;
-  --color-logo-india: #9a5a1f;
-
-  --shadow-stall: 0 0.75rem 2rem rgb(11 31 51 / 0.1);
-  --shadow-crate: 0 0.25rem 0.75rem rgb(11 31 51 / 0.12);
-
-  /* Desktop reads best in a centred column, not edge to edge. */
-  & .shell {
-    max-width: 80rem;
-    margin-inline: auto;
-  }
-  /* The basket keeps its weave in two blues; tan stripes read as noise at this size. */
-  & .woven {
-    background-image: repeating-linear-gradient(90deg, #0b3d6b 0 0.5rem, #5b8dc4 0.5rem 0.875rem);
-  }
-}
-
-/*
- * Line-art decoration (components/decor/line-art.tsx). Hidden everywhere except under the blue
- * theme preview. Faint enough (8-12%) that text over it keeps its contrast; cards are opaque.
- */
-.line-art-layer,
-.header-rider-track,
-.footer-scene {
-  display: none;
-}
-:root:has([data-theme-preview="blue"]) {
-  & .line-art-layer {
-    display: block;
+@layer components {
+  .line-art-layer {
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
   }
-  & .line-art {
+  .line-art {
     position: absolute;
     width: 6rem;
     opacity: 0.08;
@@ -206,13 +149,13 @@
    * The gutter is the shell padding plus the space beside the 80rem column; 1.75rem absorbs a
    * desktop scrollbar (100vw counts it) and the corners a tilted drawing swings out.
    */
-  & .line-art-layer {
+  .line-art-layer {
     --art-out: min(11rem, max(0rem, (100vw - 80rem) / 2) + clamp(1rem, 2.5vw, 3rem) - 1.75rem);
   }
-  & .line-art-left {
+  .line-art-left {
     left: calc(-1 * var(--art-out));
   }
-  & .line-art-right {
+  .line-art-right {
     right: calc(-1 * var(--art-out));
   }
   /*
@@ -220,38 +163,43 @@
    * can hang half off the screen without making the page scroll sideways.
    */
   @media (width < 64rem) {
-    & .line-art-layer {
+    .line-art-layer {
       inset-inline: calc(-1 * clamp(1rem, 2.5vw, 3rem));
       overflow: clip;
     }
-    & .line-art {
+    .line-art {
       width: 8rem;
       opacity: 0.1;
     }
-    & .line-art-left {
+    .line-art-left {
       left: -2.75rem;
     }
-    & .line-art-right {
+    .line-art-right {
       right: -2.75rem;
     }
   }
   @media (width >= 64rem) {
-    & .line-art {
+    .line-art {
       width: 10rem;
       opacity: 0.12;
     }
   }
-  & .line-art-float {
+  .line-art-float {
     animation: art-float 6s ease-in-out infinite alternate;
   }
 
+  /* Desktop reads best in a centred column, not edge to edge. */
+  .shell {
+    max-width: 80rem;
+    margin-inline: auto;
+  }
+
   /* The header rider passes behind the logo, search and basket, showing in the gaps. */
-  & header > .shell {
+  header > .shell {
     position: relative;
     z-index: 1;
   }
-  & .header-rider-track {
-    display: block;
+  .header-rider-track {
     position: absolute;
     inset-inline: 0;
     bottom: 0;
@@ -259,7 +207,7 @@
     overflow: hidden;
     pointer-events: none;
   }
-  & .header-rider {
+  .header-rider {
     height: 1.75rem;
     width: auto;
     opacity: 0.35;
@@ -267,15 +215,15 @@
   }
 
   /* Behind the footer content and clipped by it, so the footer keeps its own height. */
-  & footer {
+  footer {
     position: relative;
     overflow: hidden;
   }
-  & footer > .shell {
+  footer > .shell {
     position: relative;
     z-index: 1;
   }
-  & .footer-scene {
+  .footer-scene {
     display: flex;
     position: absolute;
     inset: 0;
@@ -284,33 +232,33 @@
     gap: 1rem;
     pointer-events: none;
   }
-  & .footer-scene-item {
+  .footer-scene-item {
     height: 5rem;
     width: auto;
     opacity: 0.16;
   }
-  & .footer-scene-item:nth-child(odd) {
+  .footer-scene-item:nth-child(odd) {
     rotate: -7deg;
     translate: 0 0.75rem;
   }
-  & .footer-scene-item:nth-child(even) {
+  .footer-scene-item:nth-child(even) {
     rotate: 6deg;
     translate: 0 -0.5rem;
   }
-  & .footer-scene-item:nth-child(n + 4) {
+  .footer-scene-item:nth-child(n + 4) {
     display: none;
   }
   @media (width >= 40rem) {
-    & .footer-scene-item {
+    .footer-scene-item {
       height: 6.5rem;
     }
-    & .footer-scene-item:nth-child(n + 4) {
+    .footer-scene-item:nth-child(n + 4) {
       display: block;
     }
   }
 
-  /* A short tan mark before each home section heading. */
-  & [data-theme-preview] section h2::before {
+  /* A short tan mark before each home section heading (the feed marks itself data-feed). */
+  [data-feed] section h2::before {
     content: "";
     display: inline-block;
     width: 0.25rem;
@@ -323,7 +271,7 @@
 
   /* Sections rise in as they scroll into view; browsers without scroll timelines show them as-is. */
   @supports (animation-timeline: view()) {
-    & [data-theme-preview] section {
+    [data-feed] section {
       animation: art-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 30%;
@@ -377,7 +325,7 @@
   }
   .line-art-float,
   .header-rider,
-  [data-theme-preview] section {
+  [data-feed] section {
     animation: none !important;
     transform: none !important;
   }
