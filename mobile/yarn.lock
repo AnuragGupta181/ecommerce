@@ -1221,13 +1221,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo-google-fonts/plus-jakarta-sans@npm:^0.4.2":
-  version: 0.4.2
-  resolution: "@expo-google-fonts/plus-jakarta-sans@npm:0.4.2"
-  checksum: 10c0/a2c90e344dd974c6f332b3285173ac28b0de5e37517d5ea959117578ae02550720ab233417d7da42637db7ebbfded86648814198795ca35bd2b49fc164084bb7
-  languageName: node
-  linkType: hard
-
 "@expo/cli@npm:^57.0.35":
   version: 57.0.35
   resolution: "@expo/cli@npm:57.0.35"
@@ -6411,7 +6404,6 @@ __metadata:
     "@babel/core": "npm:^7.29.0"
     "@expo-google-fonts/baloo-2": "npm:^0.4.2"
     "@expo-google-fonts/mukta": "npm:^0.4.1"
-    "@expo-google-fonts/plus-jakarta-sans": "npm:^0.4.2"
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native/jest-preset": "npm:0.86.3"
     "@tanstack/react-query": "npm:^5.108.4"
