@@ -66,7 +66,7 @@ function CountBubble({ count }: { count: number }) {
 
 const styles = StyleSheet.create({
   float: { position: "absolute", right: 16, zIndex: 40 },
-  target: { minWidth: 72, minHeight: 56, alignItems: "center", justifyContent: "flex-end", paddingTop: 12, ...shadow.float },
+  target: { minWidth: 72, minHeight: 68, alignItems: "center", justifyContent: "flex-end", paddingTop: 12, ...shadow.float },
   handle: {
     position: "absolute",
     top: 2,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   },
   body: {
     width: 64,
-    height: 36,
+    height: 48,
     borderWidth: 3,
     borderColor: colors.brand500,
     borderTopLeftRadius: 8,
