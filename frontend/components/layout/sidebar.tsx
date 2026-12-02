@@ -7,15 +7,19 @@ import { NavList, SidebarNav } from "./sidebar-nav";
 
 export function Sidebar({ portal }: { portal: Portal }) {
   return (
-    <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col overflow-y-auto border-r border-line bg-surface lg:flex">
-      <Link href={homeHref(portal)} className="flex h-16 items-center gap-2.5 border-b border-line px-6">
-        <Logo variant="wordmark" className="h-6 w-auto" />
-        <span className="text-base font-semibold text-ink-500">{portal === "vendor" ? "Shop" : "Admin"}</span>
-      </Link>
-      <Suspense fallback={<NavList portal={portal} superAdmin={false} pathname={null} />}>
-        <ProfileAwareNav portal={portal} />
-      </Suspense>
-    </aside>
+    <div className="hidden w-[248px] shrink-0 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-20 flex w-[248px] flex-col overflow-hidden border-r border-line bg-surface">
+        <Link href={homeHref(portal)} className="flex h-16 shrink-0 items-center gap-2.5 border-b border-line px-6">
+          <Logo variant="wordmark" className="h-6 w-auto" />
+          <span className="text-base font-semibold text-ink-500">{portal === "vendor" ? "Shop" : "Admin"}</span>
+        </Link>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-12">
+          <Suspense fallback={<NavList portal={portal} superAdmin={false} pathname={null} />}>
+            <ProfileAwareNav portal={portal} />
+          </Suspense>
+        </div>
+      </aside>
+    </div>
   );
 }
 

@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import { PressScale } from "@/components/ui/press-scale";
 import { Text } from "@/components/ui/text";
 import { useCartCount } from "@/hooks/use-cart";
-import { colors, fonts, shadow } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 
 const STRIPES = 8;
 
@@ -66,7 +66,7 @@ function CountBubble({ count }: { count: number }) {
 
 const styles = StyleSheet.create({
   float: { position: "absolute", right: 16, zIndex: 40 },
-  target: { minWidth: 72, minHeight: 68, alignItems: "center", justifyContent: "flex-end", paddingTop: 12, ...shadow.float },
+  target: { minWidth: 72, minHeight: 68, alignItems: "center", justifyContent: "flex-end", paddingTop: 12 },
   handle: {
     position: "absolute",
     top: 2,
