@@ -209,7 +209,7 @@ export function PlanSubscribe({ plan, firstDay }: { plan: Plan; firstDay: string
             }
           >
             {addresses.isPending ? (
-              <div aria-busy="true" aria-label="Loading addresses" className="h-14 animate-pulse rounded-xl bg-cream" />
+              <div role="status" aria-busy="true" aria-label="Loading addresses" className="h-14 animate-pulse rounded-xl bg-cream" />
             ) : addresses.data?.length ? (
               <fieldset className="space-y-2">
                 <legend className="sr-only">Delivery address</legend>

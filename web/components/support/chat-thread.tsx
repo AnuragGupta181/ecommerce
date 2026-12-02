@@ -43,7 +43,7 @@ export function ChatThread({ id }: { id: string }) {
       <h1 className="font-display text-xl font-bold text-ink">{shopName}</h1>
       <section aria-label={`Conversation with ${shopName}`} className="overflow-hidden rounded-xl border border-line bg-surface">
         {thread.isPending ? (
-          <div aria-busy="true" aria-label="Loading conversation" className="h-[55vh] animate-pulse bg-cream" />
+          <div role="status" aria-busy="true" aria-label="Loading conversation" className="h-[55vh] animate-pulse bg-cream" />
         ) : thread.error && !count ? (
           <div className="p-3">
             <ErrorBoard title="This conversation is out of reach" message={errorMessage(thread.error)} action={{ href: "/chat", label: "All messages" }} />

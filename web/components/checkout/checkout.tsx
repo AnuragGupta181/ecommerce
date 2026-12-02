@@ -86,7 +86,7 @@ export function Checkout() {
   const settings = useSettings();
   const place = usePlaceOrder();
 
-  if (addresses.isPending || quote.isPending) return <div aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (addresses.isPending || quote.isPending) return <div role="status" aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (quote.isError) return <ErrorBoard title="We couldn't price your order" message={errorMessage(quote.error)} action={{ href: "/cart", label: "Back to basket" }} />;
 
   const data = quote.data;

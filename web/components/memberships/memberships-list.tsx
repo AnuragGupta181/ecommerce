@@ -13,7 +13,7 @@ import { ENTRY_LABEL, entryAmount, openPurchases, purchaseStatus } from "@/lib/m
 export function MembershipsList() {
   const memberships = useMemberships();
   const purchases = useMembershipPurchases();
-  if (memberships.isPending) return <div aria-busy="true" aria-label="Loading memberships" className="h-64 animate-pulse rounded-xl bg-cream" />;
+  if (memberships.isPending) return <div role="status" aria-busy="true" aria-label="Loading memberships" className="h-64 animate-pulse rounded-xl bg-cream" />;
   if (memberships.isError) return <ErrorBoard title="Your memberships are out of reach" message={errorMessage(memberships.error)} action={null} />;
   const waiting = openPurchases(purchases.data);
 

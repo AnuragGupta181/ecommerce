@@ -10,7 +10,7 @@ export default function NewTicketPage() {
     <div className="space-y-4">
       <BackLink href="/tickets">Help &amp; support</BackLink>
       <h1 className="font-display text-xl font-bold text-ink">Raise a ticket</h1>
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading form" className="h-96 animate-pulse rounded-xl bg-cream" />}>
+      <Suspense fallback={<div role="status" aria-busy="true" aria-label="Loading form" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <TicketForm />
       </Suspense>
     </div>

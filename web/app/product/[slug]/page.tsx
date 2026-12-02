@@ -202,7 +202,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
 
 function ProductSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading product" className="grid gap-6 lg:grid-cols-2">
+    <div role="status" aria-busy="true" aria-label="Loading product" className="grid gap-6 lg:grid-cols-2">
       <div className="aspect-square animate-pulse rounded-xl bg-cream" />
       <div className="space-y-4">
         <div className="h-10 w-3/4 animate-pulse rounded-xl bg-cream" />

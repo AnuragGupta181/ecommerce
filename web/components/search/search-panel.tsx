@@ -246,7 +246,7 @@ export function SearchPanel() {
               <ProductShelf title="New arrivals" items={landing.data.newArrivals} href={listingHref({ sort: "newest" }, "New arrivals")} />
             </>
           )}
-          {landing.isPending && viewed !== null && <div aria-busy="true" aria-label="Loading ideas" className="h-64 animate-pulse rounded-xl bg-cream" />}
+          {landing.isPending && viewed !== null && <div role="status" aria-busy="true" aria-label="Loading ideas" className="h-64 animate-pulse rounded-xl bg-cream" />}
         </div>
       )}
     </div>

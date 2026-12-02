@@ -90,7 +90,7 @@ export default function CategoriesPage() {
         <span aria-hidden className="h-[0.85em] w-1 shrink-0 rounded-full bg-sprout" />
         All aisles
       </h1>
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading categories" className="h-96 animate-pulse rounded-xl bg-cream" />}>
+      <Suspense fallback={<div role="status" aria-busy="true" aria-label="Loading categories" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <Aisles />
       </Suspense>
     </div>

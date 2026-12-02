@@ -12,7 +12,7 @@ import { errorMessage } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { Address } from "@/lib/types";
 
-const loading = (label: string) => <div aria-busy="true" aria-label={label} className="h-64 animate-pulse rounded-xl bg-cream" />;
+const loading = (label: string) => <div role="status" aria-busy="true" aria-label={label} className="h-64 animate-pulse rounded-xl bg-cream" />;
 
 export function AddressList() {
   const addresses = useAddresses();

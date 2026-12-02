@@ -31,7 +31,7 @@ async function AddressBody({ params, searchParams }: PageProps<"/account/address
 export default function AddressPage(props: PageProps<"/account/addresses/[id]">) {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading" className="h-96 animate-pulse rounded-xl bg-cream" />}>
+      <Suspense fallback={<div role="status" aria-busy="true" aria-label="Loading" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <AddressBody {...props} />
       </Suspense>
     </div>

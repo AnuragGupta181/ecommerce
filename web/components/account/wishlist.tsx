@@ -9,7 +9,7 @@ import { errorMessage } from "@/lib/api-error";
 
 export function Wishlist() {
   const wishlist = useWishlist();
-  if (wishlist.isPending) return <div aria-busy="true" aria-label="Loading wishlist" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (wishlist.isPending) return <div role="status" aria-busy="true" aria-label="Loading wishlist" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (wishlist.isError) return <ErrorBoard title="Your wishlist is out of reach" message={errorMessage(wishlist.error)} action={null} />;
   if (wishlist.data.length === 0) {
     return (

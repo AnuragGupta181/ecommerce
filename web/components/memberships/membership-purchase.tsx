@@ -18,7 +18,7 @@ const secondary = "inline-flex min-h-11 items-center rounded-xl border border-aw
 /** Paying for a shop membership: the shop's UPI (QR or link), then "I have paid", then the shop confirms. */
 export function MembershipPurchase({ id }: { id: string }) {
   const purchases = useMembershipPurchases();
-  if (purchases.isPending) return <div aria-busy="true" aria-label="Loading membership" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (purchases.isPending) return <div role="status" aria-busy="true" aria-label="Loading membership" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (purchases.isError) return <ErrorBoard title="This membership is out of reach" message={errorMessage(purchases.error)} action={{ href: "/account/memberships", label: "Your memberships" }} />;
   // The API has no single-purchase read; the list holds the last 20, which covers any purchase a shopper is paying.
   const purchase = purchases.data.find((item) => item.id === id);

@@ -56,7 +56,7 @@ export function EmptyShelf({ title, message, children }: { title: string; messag
 
 export function ListingSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading products" className="space-y-4">
+    <div role="status" aria-busy="true" aria-label="Loading products" className="space-y-4">
       <div className="h-8 w-48 animate-pulse rounded-lg bg-cream" />
       <div className="grid grid-crates gap-2 sm:gap-3">
         {Array.from({ length: 8 }, (_, i) => (

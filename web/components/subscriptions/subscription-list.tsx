@@ -13,7 +13,7 @@ import { PERIOD_LABEL, subscriptionLine } from "@/lib/subscriptions";
 export function SubscriptionList() {
   const subscriptions = useSubscriptions();
 
-  if (subscriptions.isPending) return <div aria-busy="true" aria-label="Loading subscriptions" className="h-64 animate-pulse rounded-xl bg-cream" />;
+  if (subscriptions.isPending) return <div role="status" aria-busy="true" aria-label="Loading subscriptions" className="h-64 animate-pulse rounded-xl bg-cream" />;
   if (subscriptions.isError) return <ErrorBoard title="Your subscriptions are out of reach" message={errorMessage(subscriptions.error)} action={null} />;
   if (subscriptions.data.length === 0) {
     return (

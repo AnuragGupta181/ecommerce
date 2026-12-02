@@ -11,7 +11,7 @@ async function Body({ params }: { params: PageProps<"/tickets/[id]">["params"] }
 
 export default function TicketPage({ params }: PageProps<"/tickets/[id]">) {
   return (
-    <Suspense fallback={<div aria-busy="true" aria-label="Loading ticket" className="h-96 animate-pulse rounded-xl bg-cream" />}>
+    <Suspense fallback={<div role="status" aria-busy="true" aria-label="Loading ticket" className="h-96 animate-pulse rounded-xl bg-cream" />}>
       <Body params={params} />
     </Suspense>
   );

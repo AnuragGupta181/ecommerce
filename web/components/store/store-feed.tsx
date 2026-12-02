@@ -58,7 +58,7 @@ export async function StoreFeed() {
 
 export function StoreFeedSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading the market" className="space-y-5">
+    <div role="status" aria-busy="true" aria-label="Loading the market" className="space-y-5">
       <div className="h-28 animate-pulse rounded-xl bg-cream sm:h-36" />
       <div className="flex gap-2 overflow-hidden">
         {Array.from({ length: 6 }, (_, i) => (

@@ -50,7 +50,7 @@ export default function OffersPage() {
         <span aria-hidden className="h-[0.85em] w-1 shrink-0 rounded-full bg-sprout" />
         Offers &amp; coupons
       </h1>
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading offers" className="h-64 animate-pulse rounded-xl bg-cream" />}>
+      <Suspense fallback={<div role="status" aria-busy="true" aria-label="Loading offers" className="h-64 animate-pulse rounded-xl bg-cream" />}>
         <Offers />
       </Suspense>
     </div>

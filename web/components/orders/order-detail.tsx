@@ -178,7 +178,7 @@ export function OrderDetail({ id }: { id: string }) {
   const requestReturn = useRequestReturn();
   const [dialog, setDialog] = useState<"cancel" | "return" | null>(null);
 
-  if (order.isPending) return <div aria-busy="true" aria-label="Loading order" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (order.isPending) return <div role="status" aria-busy="true" aria-label="Loading order" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (order.isError) return <ErrorBoard title="We couldn't find that order" message={errorMessage(order.error)} action={{ href: "/orders", label: "Your orders" }} />;
 
   const o = order.data;

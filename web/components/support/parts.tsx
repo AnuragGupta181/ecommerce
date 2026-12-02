@@ -96,5 +96,5 @@ export function Composer({ label, placeholder, sending, maxLength, onSend }: { l
 }
 
 export function ListSkeleton({ label }: { label: string }) {
-  return <div aria-busy="true" aria-label={label} className="h-64 animate-pulse rounded-xl bg-cream" />;
+  return <div role="status" aria-busy="true" aria-label={label} className="h-64 animate-pulse rounded-xl bg-cream" />;
 }

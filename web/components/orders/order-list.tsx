@@ -37,7 +37,7 @@ export function OrderList() {
       </nav>
 
       {orders.isPending ? (
-        <div aria-busy="true" aria-label="Loading orders" className="h-64 animate-pulse rounded-xl bg-cream" />
+        <div role="status" aria-busy="true" aria-label="Loading orders" className="h-64 animate-pulse rounded-xl bg-cream" />
       ) : orders.isError ? (
         <ErrorBoard title="Your orders are out of reach" message={errorMessage(orders.error)} action={null} />
       ) : items.length === 0 ? (

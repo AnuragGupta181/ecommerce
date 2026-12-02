@@ -27,7 +27,7 @@ export function Basket() {
   const [useCoins, setUseCoins] = useState(false);
   const cart = useCart({ coupon, useCoins });
 
-  if (cart.isPending) return <div aria-busy="true" aria-label="Loading your basket" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (cart.isPending) return <div role="status" aria-busy="true" aria-label="Loading your basket" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (cart.isError) return <ErrorBoard title="Your basket is out of reach" message={errorMessage(cart.error)} />;
 
   const { items, summary, shop, deliverable } = cart.data;

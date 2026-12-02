@@ -15,7 +15,7 @@ export function TicketThread({ id }: { id: string }) {
   const reply = useReplyTicket(id);
   const close = useCloseTicket(id);
 
-  if (ticket.isPending) return <div aria-busy="true" aria-label="Loading ticket" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (ticket.isPending) return <div role="status" aria-busy="true" aria-label="Loading ticket" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (ticket.isError) return <ErrorBoard title="We couldn't find that ticket" message={errorMessage(ticket.error)} action={{ href: "/tickets", label: "Your tickets" }} />;
 
   const t = ticket.data;

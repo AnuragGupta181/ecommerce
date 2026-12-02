@@ -141,7 +141,7 @@ export function SubscriptionDetail({ id }: { id: string }) {
   const openChat = useOpenChat();
   const [dialog, setDialog] = useState<"pause" | "cancel" | null>(null);
 
-  if (sub.isPending) return <div aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (sub.isPending) return <div role="status" aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (sub.isError) return <ErrorBoard title="We couldn't find that subscription" message={errorMessage(sub.error)} action={{ href: "/subscriptions", label: "My subscriptions" }} />;
 
   const s = sub.data;

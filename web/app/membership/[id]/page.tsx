@@ -13,7 +13,7 @@ export default function MembershipPurchasePage({ params }: PageProps<"/membershi
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="font-display text-xl font-bold text-ink">Membership</h1>
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading membership" className="h-96 animate-pulse rounded-xl bg-cream" />}>
+      <Suspense fallback={<div role="status" aria-busy="true" aria-label="Loading membership" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <Body params={params} />
       </Suspense>
     </div>

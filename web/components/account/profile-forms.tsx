@@ -121,7 +121,7 @@ function Password() {
 
 export function ProfileForms() {
   const me = useMe();
-  if (!me.data) return <div aria-busy="true" aria-label="Loading profile" className="h-96 animate-pulse rounded-xl bg-cream" />;
+  if (!me.data) return <div role="status" aria-busy="true" aria-label="Loading profile" className="h-96 animate-pulse rounded-xl bg-cream" />;
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
       <div className="space-y-4">
