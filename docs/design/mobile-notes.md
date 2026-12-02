@@ -31,11 +31,11 @@ fonts, brand name and the listed motion are done in `mobile/` (2026-12-02), not 
 
 ## Skipped, and why
 
-- `PageBackdrop` grocery photos (Categories, Offers, Shop, Account) and the auth hero photos are
-  kept. They come from the old theme and sit under the new line art; waiting for the owner's call.
-- `ink300` (`#9CC0E6`) is below AA as text. It is still used for `TextInput` placeholders and empty
-  calendar days. Waiting for the owner's call on moving those to `ink500`.
-- `@expo-google-fonts/plus-jakarta-sans` is still in `package.json`, though nothing imports it.
+- `PageBackdrop` grocery photos (Categories, Offers, Shop, Account) and the auth hero photos stay
+  under the line art: owner's decision (2026-12-02).
+- Done after the owner's call (2026-12-02): text that used `ink300` (placeholders, search bar
+  hint, pending timeline steps, empty calendar days) now uses `ink500` for AA; `ink300` stays for
+  dots, borders and disabled icons. `@expo-google-fonts/plus-jakarta-sans` is removed.
 - Checked on Expo web only (Chrome, phone size). Not yet checked on an Android or iOS device.
 
 ## GroLo codes, credits and basket (2026-12-02, brief: MOBILE-PROMPT-BRAND.md)
