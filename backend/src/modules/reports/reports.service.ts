@@ -52,8 +52,8 @@ const MONEY = '"₹"#,##0.00';
 function sheet(workbook: ExcelJS.Workbook, name: string, columns: { header: string; key: string; width?: number; money?: boolean }[]) {
   const ws = workbook.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] });
   ws.columns = columns.map((column) => ({ header: column.header, key: column.key, width: column.width ?? 16, style: column.money ? { numFmt: MONEY } : {} }));
-  ws.getRow(1).font = { bold: true };
-  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFC727" } };
+  ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B3D6B" } };
   return ws;
 }
 
