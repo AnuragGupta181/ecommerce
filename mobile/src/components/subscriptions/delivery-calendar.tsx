@@ -8,10 +8,10 @@ type Drop = SubscriptionDetail["deliveries"][number];
 
 const STATUS_STYLE: Record<DeliveryStatus, { bg: string; fg: string; label: string }> = {
   SCHEDULED: { bg: colors.brand100, fg: colors.ink900, label: "Coming" },
-  DELIVERED: { bg: colors.successSoft, fg: colors.success, label: "Delivered" },
+  DELIVERED: { bg: colors.success, fg: colors.surface, label: "Delivered" },
   SKIPPED: { bg: colors.canvas, fg: colors.ink500, label: "Skipped" },
   MISSED: { bg: colors.dangerSoft, fg: colors.danger, label: "Missed" },
-  CANCELLED: { bg: colors.canvas, fg: colors.ink300, label: "Cancelled" },
+  CANCELLED: { bg: colors.canvas, fg: colors.ink500, label: "Cancelled" },
 };
 
 /** Month grid of the subscription's drops. Tap an upcoming day to skip it (or bring it back). */
