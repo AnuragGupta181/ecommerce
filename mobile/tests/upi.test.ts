@@ -11,6 +11,6 @@ describe("amountDue", () => {
 
 describe("upiLink", () => {
   it("sends the amount in rupees", () => {
-    expect(upiLink({ upiId: "shop@upi", payee: "Shop", amount: amountDue({ payable: 50_000, membershipUsed: 20_000 }), note: "HT-1" })).toContain("am=300.00");
+    expect(upiLink({ upiId: "shop@upi", payee: "Shop", amount: amountDue({ payable: 50_000, membershipUsed: 20_000 }), note: "GL-1" })).toContain("am=300.00");
   });
 });
