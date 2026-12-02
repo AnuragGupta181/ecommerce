@@ -145,3 +145,7 @@ npx eas update --branch production   # JS-only hotfixes
 - Check `GET /api/v1/health` for `cache: degraded`, and `GET /api/v1/admin/health/deep` for a live Redis round trip.
 - Use Neon's pooled connection string for the app. Keep Prisma's pool small per instance (`connection_limit`).
 - Move notification sending to a queue (BullMQ + Redis) when volume grows. The `notify` service is already isolated behind one interface.
+
+## 6. Cost analysis
+
+For a full month-by-month cost breakdown, 500 DAU projections, cloud platform comparisons (AWS ECS vs. Azure vs. Render/Railway), and AI API vs. self-hosting analysis, see [DEPLOYMENT_COST.md](DEPLOYMENT_COST.md).
