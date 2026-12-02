@@ -17,7 +17,7 @@ Product photos from `cdn.dummyjson.com` are DummyJSON's demo images.
 | Rating star (`web/public/icons/star-icons8.png`) | Icons8 icon | [Icons8 licence](https://icons8.com/license): free use needs a link back to icons8.com |
 | Line-art decoration and empty states (`web/public/illustrations/*.webp`) | Icons8 Ouch, style "Notion Line Art" | free tier needs a credit link, or a paid plan removes it |
 
-Required credit before launch: a visible link, for example "Illustrations and icons by
-[Icons8](https://icons8.com)", in the web footer and the mobile About screen. Remove this
+Required credit: a visible link, "Illustrations and icons by
+[Icons8](https://icons8.com)". Web: in the footer (done 2026-12-02). Mobile: the About screen. Remove this
 requirement only if the owner confirms a paid plan that covers these files. See
 [ADR 0009](adr/0009-icons-lucide-no-emoji.md).
