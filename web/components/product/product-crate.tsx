@@ -70,8 +70,9 @@ export function ProductCrate({ product, priority = false }: { product: ProductCa
       </button>
 
       <div className="mt-1.5 flex flex-1 flex-col gap-1 px-0.5 text-ink">
-        <h3 className="line-clamp-2 min-h-[2.6em] text-sm leading-tight font-semibold">
-          <Link href={href} className="hover:underline">
+        <h3 className="text-sm leading-tight font-semibold">
+          {/* Block-level with two lines reserved, so the name is a full-size tap target (WCAG 2.5.8). */}
+          <Link href={href} className="line-clamp-2 min-h-[2.6em] hover:underline">
             {product.name}
           </Link>
         </h3>
