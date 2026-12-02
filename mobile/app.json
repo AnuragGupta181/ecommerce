@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Haat",
+    "name": "GroLo",
     "slug": "haat",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFC727",
+        "backgroundColor": "#0B3D6B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -34,14 +34,14 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
-          "backgroundColor": "#FFC727"
+          "backgroundColor": "#0B3D6B"
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Haat uses the microphone so you can search for products by voice.",
-          "speechRecognitionPermission": "Haat uses speech recognition to turn what you say into a product search.",
+          "microphonePermission": "GroLo uses the microphone so you can search for products by voice.",
+          "speechRecognitionPermission": "GroLo uses speech recognition to turn what you say into a product search.",
           "androidSpeechServicePackages": ["com.google.android.as", "com.google.android.googlequicksearchbox"]
         }
       ]
