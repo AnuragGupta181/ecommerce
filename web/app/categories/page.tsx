@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { HangingSign } from "@/components/market/decor";
+import { PageLineArt } from "@/components/decor/line-art";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
 import { listingHref } from "@/lib/listing";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 function Bubble({ category, size }: { category: Pick<CategoryNode, "name" | "imageUrl">; size: "lg" | "sm" }) {
   return (
-    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full border-[0.1875rem] border-wood-dark bg-cream ${size === "lg" ? "size-16" : "size-12"}`}>
+    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-cream ${size === "lg" ? "size-16" : "size-12"}`}>
       {category.imageUrl ? (
         <Image src={category.imageUrl} alt="" fill sizes="64px" className="object-cover" />
       ) : (
@@ -38,12 +38,12 @@ async function Aisles() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <nav aria-label="Jump to an aisle">
-        <ul className="flex flex-wrap justify-center gap-2">
+        <ul className="flex flex-wrap gap-1.5">
           {roots.map((root) => (
             <li key={root.id}>
-              <a href={`#aisle-${root.slug}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-line bg-surface px-4 font-semibold hover:border-wood">
+              <a href={`#aisle-${root.slug}`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-awning">
                 {root.name}
               </a>
             </li>
@@ -51,24 +51,24 @@ async function Aisles() {
         </ul>
       </nav>
       {roots.map((root) => (
-        <section key={root.id} id={`aisle-${root.slug}`} aria-labelledby={`aisle-${root.slug}-title`} className="scroll-mt-40 rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+        <section key={root.id} id={`aisle-${root.slug}`} aria-labelledby={`aisle-${root.slug}-title`} className="scroll-mt-40 rounded-xl border border-line bg-surface p-3.5 sm:p-4">
           <div className="flex flex-wrap items-center gap-3">
             <Bubble category={root} size="lg" />
-            <h2 id={`aisle-${root.slug}-title`} className="flex-1 font-display text-2xl font-bold">
+            <h2 id={`aisle-${root.slug}-title`} className="flex-1 font-display text-lg font-bold text-ink">
               {root.name}
             </h2>
             <Link
               href={listingHref({ category: root.slug }, root.name)}
-              className="inline-flex min-h-11 items-center rounded-xl bg-awning-deep px-4 font-semibold text-awning-ink hover:bg-awning"
+              className="inline-flex min-h-11 items-center rounded-xl bg-awning px-4 text-sm font-semibold text-awning-ink hover:bg-awning-deep"
             >
               Shop all<span className="sr-only">&nbsp;{root.name}</span>
             </Link>
           </div>
           {(root.children ?? []).length > 0 && (
-            <ul className="mt-4 grid grid-crates gap-2">
+            <ul className="mt-3 grid grid-crates gap-2">
               {(root.children ?? []).map((child) => (
                 <li key={child.id}>
-                  <Link href={listingHref({ category: child.slug }, child.name)} className="flex min-h-14 items-center gap-2 rounded-xl border-2 border-line px-2 py-1.5 hover:border-wood">
+                  <Link href={listingHref({ category: child.slug }, child.name)} className="flex min-h-14 items-center gap-2 rounded-xl border border-line bg-page px-2 py-1.5 hover:border-awning">
                     <Bubble category={child} size="sm" />
                     <span className="min-w-0 text-sm leading-tight font-semibold">{child.name}</span>
                   </Link>
@@ -84,11 +84,13 @@ async function Aisles() {
 
 export default function CategoriesPage() {
   return (
-    <div className="space-y-6">
-      <HangingSign as="h1" swing={false}>
+    <div className="relative isolate space-y-4">
+      <PageLineArt />
+      <h1 className="flex items-center gap-1.5 font-display text-xl leading-tight font-bold text-ink">
+        <span aria-hidden className="h-[0.85em] w-1 shrink-0 rounded-full bg-sprout" />
         All aisles
-      </HangingSign>
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading categories" className="h-96 animate-pulse rounded-2xl bg-cream" />}>
+      </h1>
+      <Suspense fallback={<div aria-busy="true" aria-label="Loading categories" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <Aisles />
       </Suspense>
     </div>

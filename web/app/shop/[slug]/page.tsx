@@ -5,7 +5,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyShelf, ListingSkeleton, ProductGrid } from "@/components/listing/product-grid";
-import { Awning, HangingSign } from "@/components/market/decor";
+import { PageLineArt } from "@/components/decor/line-art";
+import { SectionTitle } from "@/components/store/sections";
 import { MembershipPlans } from "@/components/memberships/membership-plans";
 import { ShopDailyEssentials } from "@/components/subscriptions/shop-daily-essentials";
 import { ShopSupportActions } from "@/components/support/support-actions";
@@ -75,41 +76,43 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
   const products = await backend.page<ProductCard>("/products", { vendor: slug, sort: "popular", limit: 24 }).catch(() => ({ data: [] as ProductCard[], meta: undefined }));
 
   return (
-    <div className="space-y-8">
+    <div className="relative isolate space-y-5">
+      <PageLineArt />
       <JsonLd data={shopSchema(shop)} />
-      <section className="overflow-hidden rounded-[1.5rem] border border-wood-light/60 bg-cream px-3 pt-4 pb-6 shadow-stall sm:px-6">
-        <Awning className="h-10 sm:h-14" stripes={10} />
-        <div className="mt-8 flex flex-col items-center gap-3 text-center">
+      <section className="rounded-xl border border-line bg-surface p-3.5 sm:p-4">
+        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-start sm:text-left">
           {shop.logoUrl && (
-            <span className="relative size-20 overflow-hidden rounded-2xl border-[0.1875rem] border-wood-dark bg-surface">
+            <span className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-page sm:size-20">
               <Image src={shop.logoUrl} alt="" fill sizes="80px" className="object-cover" />
             </span>
           )}
-          <HangingSign as="h1" swing={false}>
-            {shop.shopName}
-          </HangingSign>
-          {shop.description && <p className="max-w-2xl text-ink-soft">{shop.description}</p>}
-          <p className="text-sm text-muted">
-            {shop.listingCount} items · {shop.deliveredOrders} orders delivered
-          </p>
-          {shop.phone && (
-            <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-surface">
-              <Phone aria-hidden className="size-4" /> Call the shop
-            </a>
-          )}
-          <ShopSupportActions vendorId={shop.id} />
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-2 sm:items-start">
+            <h1 className="font-display text-xl leading-tight font-bold text-ink sm:text-2xl">{shop.shopName}</h1>
+            {shop.description && <p className="max-w-2xl text-ink-soft">{shop.description}</p>}
+            <p className="text-sm text-ink-soft">
+              {shop.listingCount} items · {shop.deliveredOrders} orders delivered
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+              {shop.phone && (
+                <a href={`tel:${shop.phone}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 text-sm font-semibold text-awning-deep hover:bg-cream">
+                  <Phone aria-hidden className="size-4" /> Call the shop
+                </a>
+              )}
+              <ShopSupportActions vendorId={shop.id} />
+            </div>
+          </div>
         </div>
       </section>
 
       <section aria-labelledby="branches-title">
-        <h2 id="branches-title" className="mb-3 font-display text-2xl font-bold">
-          {shop.branches.length > 1 ? "Branches" : "Delivery"}
-        </h2>
-        <ul className="grid grid-cards gap-3">
+        <div className="mb-2">
+          <SectionTitle id="branches-title">{shop.branches.length > 1 ? "Branches" : "Delivery"}</SectionTitle>
+        </div>
+        <ul className="grid grid-cards gap-2 sm:gap-3">
           {shop.branches.map((branch) => {
             const label = shopLabel(branch);
             return (
-              <li key={branch.branchId} className="rounded-2xl border-2 border-line bg-surface p-4">
+              <li key={branch.branchId} className="rounded-xl border border-line bg-surface p-3">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{branch.branchName}</p>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ${label === "AVAILABLE" ? "bg-cream text-leaf" : "bg-cream text-danger"}`}>{OFFER_LABEL[label]}</span>
@@ -129,12 +132,10 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
       <ShopDailyEssentials vendorSlug={slug} />
 
       <section aria-labelledby="shop-products-title">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <h2 id="shop-products-title" className="font-display text-2xl font-bold">
-            From this shop
-          </h2>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <SectionTitle id="shop-products-title">From this shop</SectionTitle>
           {(products.meta?.total ?? 0) > products.data.length && (
-            <Link href={listingHref({ vendor: slug, sort: "popular" }, shop.shopName)} className="inline-flex min-h-11 items-center font-semibold text-awning-deep hover:underline">
+            <Link href={listingHref({ vendor: slug, sort: "popular" }, shop.shopName)} className="inline-flex min-h-11 items-center text-sm font-semibold text-awning-deep hover:underline">
               See all {products.meta?.total} items
             </Link>
           )}

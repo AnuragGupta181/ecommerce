@@ -1,6 +1,7 @@
 import { Tag } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageLineArt } from "@/components/decor/line-art";
 import { EmptyShelf } from "@/components/listing/product-grid";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
@@ -24,15 +25,15 @@ async function Offers() {
   }
   if (offers.length === 0) return <EmptyShelf title="No offers right now" message="Check back soon for new deals." />;
   return (
-    <ul className="grid grid-cards gap-3">
+    <ul className="grid grid-cards gap-2 sm:gap-3">
       {offers.map((offer) => (
-        <li key={offer.code} className="rounded-2xl border-2 border-dashed border-wood-light bg-surface p-4">
-          <span className="inline-flex items-center gap-1 rounded-lg bg-chalk px-2 py-1 font-display font-bold tracking-wider text-on-chalk">
+        <li key={offer.code} className="rounded-xl border border-dashed border-line bg-surface p-3.5">
+          <span className="inline-flex items-center gap-1 rounded-lg bg-awning px-2 py-1 font-display font-bold tracking-wider text-awning-ink">
             <Tag aria-hidden className="size-4" /> {offer.code}
           </span>
-          <p className="mt-2 font-display text-lg font-bold">{offer.title}</p>
+          <p className="mt-2 font-display text-base font-bold text-ink">{offer.title}</p>
           <p className="text-ink-soft">{offer.description}</p>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-ink-soft">
             {[offer.firstOrderOnly ? "First order only" : null, offer.endsAt ? `Valid till ${formatDate(offer.endsAt)}` : null].filter(Boolean).join(" · ") || "Apply at checkout"}
           </p>
         </li>
@@ -43,9 +44,13 @@ async function Offers() {
 
 export default function OffersPage() {
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">Offers &amp; coupons</h1>
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading offers" className="h-64 animate-pulse rounded-2xl bg-cream" />}>
+    <div className="relative isolate space-y-3">
+      <PageLineArt />
+      <h1 className="flex items-center gap-1.5 font-display text-xl leading-tight font-bold text-ink">
+        <span aria-hidden className="h-[0.85em] w-1 shrink-0 rounded-full bg-sprout" />
+        Offers &amp; coupons
+      </h1>
+      <Suspense fallback={<div aria-busy="true" aria-label="Loading offers" className="h-64 animate-pulse rounded-xl bg-cream" />}>
         <Offers />
       </Suspense>
     </div>
