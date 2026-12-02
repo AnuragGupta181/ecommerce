@@ -9,6 +9,7 @@ import { StackHeader } from "@/components/ui/stack-header";
 import { ErrorState, Loading } from "@/components/ui/state-view";
 import { Text } from "@/components/ui/text";
 import { useCancelMembershipPurchase, useClaimMembershipPurchase, useMembershipPurchases } from "@/hooks/use-account";
+import { goBack } from "@/lib/navigation";
 import { errorMessage } from "@/lib/api";
 import { formatINR } from "@/lib/format";
 import { durationLabel, purchaseStatus } from "@/lib/membership";
@@ -74,7 +75,7 @@ export default function MembershipPurchaseScreen() {
                 title="Cancel"
                 variant="ghost"
                 loading={cancel.isPending}
-                onPress={() => cancel.mutate(purchase.id, { onSuccess: () => router.back(), onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
+                onPress={() => cancel.mutate(purchase.id, { onSuccess: goBack, onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
               />
             </View>
           ) : null}
@@ -83,7 +84,7 @@ export default function MembershipPurchaseScreen() {
               title="Cancel this request"
               variant="ghost"
               loading={cancel.isPending}
-              onPress={() => cancel.mutate(purchase.id, { onSuccess: () => router.back(), onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
+              onPress={() => cancel.mutate(purchase.id, { onSuccess: goBack, onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
             />
           ) : null}
           {purchase.status === "CONFIRMED" ? <Button title="See my memberships" onPress={() => router.replace("/account/memberships")} /> : null}

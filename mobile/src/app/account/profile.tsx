@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet, View } from "react-native";
@@ -9,6 +8,7 @@ import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useChangePassword, useReferralSummary, useUpdateProfile } from "@/hooks/use-account";
+import { goBack } from "@/lib/navigation";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
@@ -88,7 +88,7 @@ export default function ProfileScreen() {
             onPress={() =>
               update.mutate(
                 { name: name.trim(), phone: phone.trim() || undefined },
-                { onSuccess: () => router.back(), onError: (error) => Object.keys(fieldErrors(error)).length || Alert.alert("Couldn't save", errorMessage(error)) },
+                { onSuccess: goBack, onError: (error) => Object.keys(fieldErrors(error)).length || Alert.alert("Couldn't save", errorMessage(error)) },
               )
             }
           />

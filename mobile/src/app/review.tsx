@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Star } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +9,7 @@ import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useSubmitReview } from "@/hooks/use-orders";
+import { goBack } from "@/lib/navigation";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { colors, radius, spacing } from "@/lib/theme";
 
@@ -52,7 +53,7 @@ export default function WriteReviewScreen() {
             submit.mutate(
               { productId, rating, title: title.trim() || undefined, comment: comment.trim() || undefined },
               {
-                onSuccess: () => Alert.alert("Thanks for your review", undefined, [{ text: "OK", onPress: () => router.back() }]),
+                onSuccess: () => Alert.alert("Thanks for your review", undefined, [{ text: "OK", onPress: goBack }]),
                 onError: (error) => Object.keys(fieldErrors(error)).length || Alert.alert("Couldn't submit review", errorMessage(error)),
               },
             )

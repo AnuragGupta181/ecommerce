@@ -11,7 +11,7 @@ import { Text } from "@/components/ui/text";
 import { useSearchLanding, useSuggestions } from "@/hooks/use-catalog";
 import { deviceStore } from "@/lib/device-store";
 import { formatINR } from "@/lib/format";
-import { openListing } from "@/lib/navigation";
+import { goBack, openListing } from "@/lib/navigation";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 export default function SearchScreen() {
@@ -49,7 +49,7 @@ export default function SearchScreen() {
     <Screen>
       <LineArt preset="search" />
       <View style={styles.bar}>
-        <Pressable accessibilityLabel="Go back" hitSlop={12} onPress={() => router.back()}>
+        <Pressable accessibilityLabel="Go back" hitSlop={12} onPress={goBack}>
           <ChevronLeft size={24} color={colors.ink900} />
         </Pressable>
         <View style={styles.inputBox}>

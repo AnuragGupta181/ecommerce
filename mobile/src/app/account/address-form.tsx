@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useAddresses, useSaveAddress } from "@/hooks/use-account";
 import { detectCurrentPlace } from "@/hooks/use-location";
+import { goBack } from "@/lib/navigation";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { useLocationStore } from "@/lib/location-store";
@@ -68,7 +69,7 @@ export default function AddressFormScreen() {
     const input = { ...form, line2: form.line2?.trim() || null, landmark: form.landmark?.trim() || null };
     save.mutate(
       { id, input },
-      { onSuccess: () => router.back(), onError: (error) => Object.keys(fieldErrors(error)).length || Alert.alert("Couldn't save address", errorMessage(error)) },
+      { onSuccess: goBack, onError: (error) => Object.keys(fieldErrors(error)).length || Alert.alert("Couldn't save address", errorMessage(error)) },
     );
   };
 

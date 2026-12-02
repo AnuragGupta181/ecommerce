@@ -49,3 +49,9 @@ export function openBanner(banner: Banner) {
       break;
   }
 }
+
+/** Back when there is history; a screen opened from a link or a web reload has none, so go home. */
+export function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/");
+}
