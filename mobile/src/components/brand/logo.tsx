@@ -22,19 +22,25 @@ const INDIA =
 const VIEWBOX = { mark: "8 18 204 204", wordmark: "4 14 849 212", lockup: "4 14 849 296" } as const;
 const ASPECT = { mark: 1, wordmark: 849 / 212, lockup: 849 / 296 } as const;
 
-/** Ink on white or yellow; never white on yellow (DESIGN.md). */
-const INDIA_GREEN = "#336B2D";
+/** Tan text colour for "INDIA" on light surfaces (AA); on navy everything is white. */
+const INDIA_TAN = colors.tanText;
 
 type LogoProps = {
   variant?: keyof typeof VIEWBOX;
   /** Height in points; the width follows the logo's proportions. */
   height: number;
+  /** Overrides the word colour (default navy). */
   color?: string;
+  /** "onNavy" draws the whole logo white for navy surfaces. */
+  tone?: "default" | "onNavy";
   /** Leave empty when the surrounding control already names the brand. */
   label?: string;
 };
 
-export function Logo({ variant = "lockup", height, color = colors.ink900, label = "GroLo India" }: LogoProps) {
+export function Logo({ variant = "lockup", height, color, tone = "default", label = "GroLo India" }: LogoProps) {
+  const onNavy = tone === "onNavy";
+  const wordColor = color ?? (onNavy ? colors.onBrand : colors.brand500);
+  const indiaColor = onNavy ? (color ?? colors.onBrand) : INDIA_TAN;
   const paths = variant === "mark" ? MARK : [...MARK, ...LETTERS];
   return (
     <Svg
@@ -48,9 +54,9 @@ export function Logo({ variant = "lockup", height, color = colors.ink900, label 
       accessibilityLabel={label || undefined}
     >
       {paths.map((d) => (
-        <Path key={d} d={d} fill={color} fillRule="evenodd" />
+        <Path key={d} d={d} fill={wordColor} fillRule="evenodd" />
       ))}
-      {variant === "lockup" ? <Path d={INDIA} fill={INDIA_GREEN} fillRule="evenodd" /> : null}
+      {variant === "lockup" ? <Path d={INDIA} fill={indiaColor} fillRule="evenodd" /> : null}
     </Svg>
   );
 }
