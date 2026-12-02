@@ -1,6 +1,6 @@
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
-import { colors, spacing } from "@/lib/theme";
+import { colors, fonts, spacing } from "@/lib/theme";
 import type { ProductCard as Card } from "@/lib/types";
 import { ProductCard } from "./product-card";
 
@@ -33,6 +33,6 @@ export function ProductRail({ title, products, onSeeAll }: { title: string; prod
 const styles = StyleSheet.create({
   section: { gap: spacing.md },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg },
-  link: { fontFamily: "PlusJakartaSans_700Bold" },
+  link: { fontFamily: fonts.bodyBold },
   list: { paddingHorizontal: spacing.lg, gap: spacing.md },
 });

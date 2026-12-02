@@ -24,7 +24,7 @@ import { useToggleWishlist } from "@/hooks/use-wishlist";
 import { limitedOfferNote } from "@/lib/batch-pricing";
 import { deviceStore } from "@/lib/device-store";
 import { openListing } from "@/lib/navigation";
-import { colors, spacing } from "@/lib/theme";
+import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function ProductDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { marginHorizontal: spacing.lg },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
   offer: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" },
   flex: { flex: 1 },
   spec: { flexDirection: "row", gap: spacing.md },

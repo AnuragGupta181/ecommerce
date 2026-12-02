@@ -1,10 +1,12 @@
-import { Star } from "lucide-react-native";
+import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 import { RatingChip } from "@/components/ui/rating-chip";
 import { Text } from "@/components/ui/text";
 import { formatDate } from "@/lib/format";
 import { colors, spacing } from "@/lib/theme";
 import type { ProductDetail, ReviewItem } from "@/lib/types";
+
+const STAR = require("../../../assets/icons/star-icons8.png");
 
 export function RatingSummary({ rating }: { rating: ProductDetail["rating"] }) {
   const max = Math.max(1, ...Object.values(rating.breakdown));
@@ -23,7 +25,7 @@ export function RatingSummary({ rating }: { rating: ProductDetail["rating"] }) {
             <View key={star} style={styles.barRow}>
               <View style={styles.star} accessible accessibilityLabel={`${star} stars`}>
                 <Text variant="small">{star}</Text>
-                <Star size={11} color={colors.brand600} fill={colors.brand500} />
+                <Image source={STAR} style={styles.starIcon} contentFit="contain" />
               </View>
               <View style={styles.track}>
                 <View style={[styles.fill, { width: `${(count / max) * 100}%`, backgroundColor: star >= 3 ? colors.success : colors.danger }]} />
@@ -60,6 +62,7 @@ const styles = StyleSheet.create({
   bars: { flex: 1, gap: 4 },
   barRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   star: { width: 28, flexDirection: "row", alignItems: "center", gap: 2 },
+  starIcon: { width: 12, height: 12 },
   track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: "hidden" },
   fill: { height: 6, borderRadius: 3 },
   count: { width: 28, textAlign: "right" },

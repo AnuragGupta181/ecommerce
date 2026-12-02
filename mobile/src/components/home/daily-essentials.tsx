@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { PressScale } from "@/components/ui/press-scale";
 import { Text } from "@/components/ui/text";
 import { formatINR } from "@/lib/format";
 import { colors, radius, spacing } from "@/lib/theme";
@@ -21,7 +22,7 @@ export function DailyEssentials({ plans }: { plans: Plan[] }) {
         {plans.map((plan) => {
           const cheapest = Math.min(...plan.prices.map((price) => price.pricePerDelivery));
           return (
-            <Pressable key={plan.id} accessibilityRole="button" accessibilityLabel={plan.name} onPress={() => router.push(`/plans/${plan.id}`)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+            <PressScale key={plan.id} accessibilityRole="button" accessibilityLabel={plan.name} onPress={() => router.push(`/plans/${plan.id}`)} style={styles.card}>
               <View style={styles.imageBox}>
                 <Image transition={200} source={plan.product.imageUrl} style={styles.image} contentFit="contain" />
               </View>
@@ -39,7 +40,7 @@ export function DailyEssentials({ plans }: { plans: Plan[] }) {
                   Full right now
                 </Text>
               ) : null}
-            </Pressable>
+            </PressScale>
           );
         })}
       </ScrollView>
@@ -52,7 +53,6 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: spacing.lg, gap: 2 },
   rail: { paddingHorizontal: spacing.lg, gap: spacing.md },
   card: { width: 160, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: spacing.md, gap: 4 },
-  pressed: { transform: [{ scale: 0.98 }] },
-  imageBox: { height: 96, borderRadius: radius.control, backgroundColor: colors.canvas, marginBottom: 4 },
+  imageBox: { height: 96, borderRadius: radius.control, backgroundColor: colors.imageWell, marginBottom: 4 },
   image: { flex: 1, margin: spacing.sm },
 });

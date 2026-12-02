@@ -36,7 +36,7 @@ export function CategoryBubble({ category, size = 64 }: { category: CategoryNode
 const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   item: { alignItems: "center", gap: 6 },
-  circle: { backgroundColor: colors.brand100, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  circle: { backgroundColor: colors.imageWell, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   image: { width: "100%", height: "100%" },
   label: { textAlign: "center" },
 });

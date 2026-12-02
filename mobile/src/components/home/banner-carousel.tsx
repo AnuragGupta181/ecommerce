@@ -59,5 +59,5 @@ const styles = StyleSheet.create({
   caption: { margin: spacing.md, alignSelf: "flex-start", maxWidth: "85%", backgroundColor: colors.surface, borderRadius: radius.control, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink300 },
-  dotActive: { width: 18, backgroundColor: colors.ink900 },
+  dotActive: { width: 18, backgroundColor: colors.brand500 },
 });

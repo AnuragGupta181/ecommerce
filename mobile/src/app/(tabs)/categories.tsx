@@ -11,7 +11,7 @@ import { ErrorState, Loading } from "@/components/ui/state-view";
 import { Text } from "@/components/ui/text";
 import { useCategories } from "@/hooks/use-catalog";
 import { openListing } from "@/lib/navigation";
-import { colors, spacing } from "@/lib/theme";
+import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function CategoriesScreen() {
   const categories = useCategories();
@@ -70,11 +70,11 @@ const styles = StyleSheet.create({
   rail: { width: 92, flexGrow: 0, flexShrink: 0, backgroundColor: colors.surface, borderRightWidth: 1, borderRightColor: colors.line },
   railItem: { alignItems: "center", gap: 6, paddingVertical: spacing.md, paddingHorizontal: spacing.xs, borderLeftWidth: 3, borderLeftColor: "transparent" },
   railActive: { backgroundColor: colors.brand50, borderLeftColor: colors.brand500 },
-  railIcon: { width: 44, height: 44, borderRadius: 22, overflow: "hidden", backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
-  railIconActive: { backgroundColor: colors.brand100 },
+  railIcon: { width: 44, height: 44, borderRadius: 22, overflow: "hidden", backgroundColor: colors.imageWell, alignItems: "center", justifyContent: "center" },
+  railIconActive: { backgroundColor: colors.surface },
   railImage: { width: "100%", height: "100%" },
   railLabel: { textAlign: "center", fontSize: 12, lineHeight: 15 },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
   detail: { padding: spacing.lg, gap: spacing.lg },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
 });

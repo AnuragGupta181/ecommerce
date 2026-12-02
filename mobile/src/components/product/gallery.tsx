@@ -31,8 +31,8 @@ export function Gallery({ images }: { images: ProductDetail["images"] }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { backgroundColor: colors.surface, paddingBottom: spacing.md },
+  wrap: { backgroundColor: colors.imageWell, paddingBottom: spacing.md },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink300 },
-  active: { width: 18, backgroundColor: colors.ink900 },
+  active: { width: 18, backgroundColor: colors.brand500 },
 });
