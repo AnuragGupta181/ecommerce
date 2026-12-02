@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: `${SITE_NAME}: ${SITE_TAGLINE}`, template: "%s · GroLo" },
   description: SITE_DESCRIPTION,
-  applicationName: "Haat",
+  applicationName: "GroLo",
   keywords: ["grocery delivery", "local shops", "kirana", "online grocery", "fruits and vegetables", "dairy", "cash on delivery", "GroLo"],
   // Phone numbers and addresses in shop pages stay plain text, not iOS auto-links.
   formatDetection: { telephone: false, address: false, email: false },

@@ -163,10 +163,11 @@ test("logging out and in as someone else never shows the last shopper's data", a
   await page.getByRole("button", { name: "Log out" }).click();
   await page.getByRole("dialog", { name: "Log out?" }).getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByTestId("account-link")).toHaveText(/Sign in/);
+  // The refreshed header streams in while React keeps the old one hidden, so match the visible one.
+  await expect(page.getByTestId("account-link").filter({ visible: true })).toHaveText(/Sign in/);
 
   // Sign up and reach /search by client-side navigation, so the browser's query cache is reused.
-  await page.getByTestId("account-link").click();
+  await page.getByTestId("account-link").filter({ visible: true }).click();
   await page.getByRole("link", { name: "Create an account" }).click();
   await signUp(page, newShopper());
   await expect(page).toHaveURL("/");

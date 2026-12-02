@@ -90,7 +90,7 @@ test("adding from a second shop asks before starting a new basket", async ({ pag
   await addFromProductPage(page, "milk", /Sharma Dairy/);
   await expect(page.getByRole("button", { name: "Go to basket" })).toBeVisible();
 
-  await addFromProductPage(page, "eggs", /Haat Store/);
+  await addFromProductPage(page, "eggs", /GroLo Store/);
   const dialog = page.getByRole("dialog", { name: "Start a new basket?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Keep current basket" }).click();
@@ -103,7 +103,7 @@ test("adding from a second shop asks before starting a new basket", async ({ pag
   await page.goto("/cart");
   await expect(page.getByTestId("basket-line")).toHaveCount(1);
   await expect(page.getByTestId("basket-line")).toContainText("Eggs");
-  await expect(page.getByRole("region", { name: "Shop" })).toContainText("Haat Store");
+  await expect(page.getByRole("region", { name: "Shop" })).toContainText("GroLo Store");
 });
 
 test("coupons: the server says which apply, and why not", async ({ page }) => {
@@ -142,9 +142,9 @@ test("switch shop lists the other shops that stock the basket", async ({ page })
   await page.getByRole("button", { name: "Switch shop" }).click();
   const dialog = page.getByRole("dialog", { name: "Order from another shop" });
   await expect(dialog.getByRole("button", { name: /Sharma Dairy/ })).toHaveAttribute("aria-pressed", "true");
-  await dialog.getByRole("button", { name: /Haat Store/ }).click();
+  await dialog.getByRole("button", { name: /GroLo Store/ }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("region", { name: "Shop" })).toContainText("Haat Store");
+  await expect(page.getByRole("region", { name: "Shop" })).toContainText("GroLo Store");
 });
 
 test("a shop that can't deliver here is explained before placing, with a way out", async ({ page, context, baseURL, request }) => {
