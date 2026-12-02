@@ -10,7 +10,7 @@ import type { User } from "@/lib/types";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+    <section aria-label={title} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <h2 className="mb-3 font-display text-xl font-bold">{title}</h2>
       {children}
     </section>
@@ -44,8 +44,8 @@ function Referral({ fallbackCode }: { fallbackCode?: string | null }) {
         Share your code with friends. When they sign up and their first order is delivered, you earn ₹{referrals.data?.referrerBonus ?? 50} in coins and they get ₹{refereeBonus}.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <span className="rounded-xl bg-chalk px-4 py-2 font-display text-2xl font-bold tracking-[0.2em] text-on-chalk">{code}</span>
-        <button type="button" onClick={share} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream">
+        <span className="rounded-xl border border-line bg-cream px-4 py-2 font-display text-xl font-bold tracking-[0.2em] text-awning-deep">{code}</span>
+        <button type="button" onClick={share} className="flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream">
           <Share2 aria-hidden className="size-4" /> Share invite
         </button>
       </div>
@@ -111,7 +111,7 @@ function Password() {
         <FormMessage ok={false} message={change.error && Object.keys(errors).length === 0 ? errorMessage(change.error) : undefined} />
         <Field label="Current password" name="current-password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={errors.currentPassword} />
         <Field label="New password" name="new-password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} hint="At least 8 characters, with a letter and a number." error={errors.newPassword} />
-        <button type="submit" disabled={!current || next.length < 8 || change.isPending} aria-busy={change.isPending} className="min-h-12 rounded-xl border-2 border-wood-dark px-6 font-semibold text-wood-dark hover:bg-cream disabled:opacity-50">
+        <button type="submit" disabled={!current || next.length < 8 || change.isPending} aria-busy={change.isPending} className="min-h-12 rounded-xl border border-awning px-6 font-semibold text-awning-deep hover:bg-cream disabled:opacity-50">
           {change.isPending ? "Updating…" : "Update password"}
         </button>
       </form>
@@ -121,9 +121,9 @@ function Password() {
 
 export function ProfileForms() {
   const me = useMe();
-  if (!me.data) return <div aria-busy="true" aria-label="Loading profile" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (!me.data) return <div aria-busy="true" aria-label="Loading profile" className="h-96 animate-pulse rounded-xl bg-cream" />;
   return (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
       <div className="space-y-4">
         <Details user={me.data} />
         <Password />

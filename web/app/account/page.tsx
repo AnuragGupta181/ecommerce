@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Your account" };
 export default function Page() {
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">Your account</h1>
+      <h1 className="font-display text-xl font-bold text-ink">Your account</h1>
       <Suspense>
         <AccountHome />
       </Suspense>

@@ -75,8 +75,8 @@ export function AddressForm({
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <div className="rounded-2xl border-2 border-line bg-surface p-4">
-        <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className="flex min-h-11 items-center gap-2 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60">
+      <div className="rounded-xl border border-line bg-surface p-4">
+        <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className="flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60">
           <LocateFixed aria-hidden className="size-5" />
           {locating ? "Finding you…" : form.lat != null ? "Update pin to my current location" : "Use my current location"}
         </button>
@@ -120,7 +120,7 @@ export function AddressForm({
         <legend className="mb-2 font-semibold">Address type</legend>
         <div className="flex flex-wrap gap-2">
           {TYPES.map((type) => (
-            <label key={type} className="flex min-h-11 items-center rounded-xl border-2 border-line bg-surface px-4 font-semibold has-[:checked]:border-awning-deep has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
+            <label key={type} className="flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 font-semibold has-[:checked]:border-awning-deep has-[:checked]:bg-cream has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-awning-deep">
               <input type="radio" name="type" value={type} checked={form.type === type} onChange={() => set("type", type)} className="sr-only" />
               {typeLabel(type)}
             </label>

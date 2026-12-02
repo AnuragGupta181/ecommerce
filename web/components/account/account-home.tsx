@@ -13,8 +13,8 @@ function MenuRow({ href, icon: Icon, label, hint }: { href: string; icon: Lucide
   return (
     <li>
       <Link href={href} className="flex min-h-14 items-center gap-3 px-4 hover:bg-cream">
-        <Icon aria-hidden className="size-5 shrink-0 text-wood" />
-        <span className="flex-1 font-semibold">{label}</span>
+        <Icon aria-hidden className="size-5 shrink-0 text-awning" />
+        <span className="flex-1 text-sm font-semibold text-ink">{label}</span>
         {hint && <span className="rounded-full bg-cream px-2 py-0.5 text-sm font-semibold text-awning-deep">{hint}</span>}
         <ChevronRight aria-hidden className="size-5 text-muted" />
       </Link>
@@ -37,29 +37,28 @@ export function AccountHome() {
   const email = settings.data?.supportEmail;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
-      <section aria-label="Your profile" className="overflow-hidden rounded-2xl border-2 border-line bg-surface">
-        <div aria-hidden className="awning-stripes h-3 [--stripes:12]" />
-        <div className="flex items-center gap-4 p-5">
-          <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-full border-[0.1875rem] border-wood-dark bg-sign font-display text-2xl font-bold text-on-wood">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
+      <section aria-label="Your profile" className="rounded-xl border border-line bg-surface">
+        <div className="flex items-center gap-3 p-4">
+          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cream font-display text-lg font-bold text-awning-deep">
             {user?.name.charAt(0).toUpperCase() ?? "·"}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-display text-xl font-bold">{user?.name ?? "Loading…"}</p>
+            <p className="truncate font-display text-lg font-bold text-ink">{user?.name ?? "Loading…"}</p>
             <p className="truncate text-sm text-ink-soft">{user?.email}</p>
           </div>
         </div>
-        <Link href="/account/coins" className="mx-5 mb-5 flex min-h-12 items-center justify-between rounded-xl bg-chalk px-4 text-on-chalk">
+        <Link href="/account/coins" className="mx-4 mb-4 flex min-h-12 items-center justify-between rounded-xl border border-line bg-cream px-4 text-ink hover:border-awning">
           <span className="flex items-center gap-2 font-semibold">
-            <Coins aria-hidden className="size-5" /> GroLo coins
+            <Coins aria-hidden className="size-5 text-awning" /> GroLo coins
           </span>
-          <span className="font-display text-xl font-bold">{user?.coinBalance ?? "–"}</span>
+          <span className="font-display text-lg font-bold text-awning-deep">{user?.coinBalance ?? "–"}</span>
         </Link>
       </section>
 
       <div className="space-y-4">
         <nav aria-label="Account">
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border-2 border-line bg-surface">
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             <MenuRow href="/orders" icon={Package} label="My orders" />
             <MenuRow href="/subscriptions" icon={Repeat} label="My subscriptions" />
             <MenuRow href="/account/addresses" icon={MapPin} label="Saved addresses" />
@@ -73,10 +72,10 @@ export function AccountHome() {
             <MenuRow href="/offers" icon={Tag} label="Offers & coupons" />
           </ul>
         </nav>
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border-2 border-line bg-surface">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           <li>
             <button type="button" onClick={() => setHelpOpen(true)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left font-semibold hover:bg-cream">
-              <HelpCircle aria-hidden className="size-5 text-wood" /> Help &amp; support
+              <HelpCircle aria-hidden className="size-5 text-awning" /> Help &amp; support
             </button>
           </li>
           <li>
@@ -90,12 +89,12 @@ export function AccountHome() {
       <Modal open={helpOpen} onClose={() => setHelpOpen(false)} title="Help & support" description="The store team is happy to help.">
         <div className="flex flex-col gap-2">
           {phone && (
-            <a href={`tel:${phone}`} className="flex min-h-12 items-center justify-center rounded-xl border-2 border-wood-dark font-semibold text-wood-dark hover:bg-cream">
+            <a href={`tel:${phone}`} className="flex min-h-12 items-center justify-center rounded-xl border border-awning font-semibold text-awning-deep hover:bg-cream">
               Call {phone}
             </a>
           )}
           {email && (
-            <a href={`mailto:${email}`} className="flex min-h-12 items-center justify-center rounded-xl border-2 border-wood-dark font-semibold text-wood-dark hover:bg-cream">
+            <a href={`mailto:${email}`} className="flex min-h-12 items-center justify-center rounded-xl border border-awning font-semibold text-awning-deep hover:bg-cream">
               Email {email}
             </a>
           )}

@@ -22,7 +22,7 @@ async function AddressBody({ params, searchParams }: PageProps<"/account/address
 
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">{existing ? "Edit address" : "Add an address"}</h1>
+      <h1 className="font-display text-xl font-bold text-ink">{existing ? "Edit address" : "Add an address"}</h1>
       <AddressForm existing={existing} next={next} defaults={{ name: me.name, phone: me.phone ?? "", lat: point?.lat ?? null, lng: point?.lng ?? null }} />
     </>
   );
@@ -31,7 +31,7 @@ async function AddressBody({ params, searchParams }: PageProps<"/account/address
 export default function AddressPage(props: PageProps<"/account/addresses/[id]">) {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Suspense fallback={<div aria-busy="true" aria-label="Loading" className="h-96 animate-pulse rounded-2xl bg-cream" />}>
+      <Suspense fallback={<div aria-busy="true" aria-label="Loading" className="h-96 animate-pulse rounded-xl bg-cream" />}>
         <AddressBody {...props} />
       </Suspense>
     </div>
