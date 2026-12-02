@@ -85,12 +85,12 @@ export function LocationPicker({ location, compact = false }: { location: Delive
           event.preventDefault();
           setOpen(false);
         }}
-        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
+        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-0 text-ink shadow-crate backdrop:bg-ink/50"
       >
         <div className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 id="location-title" className="font-display text-xl font-bold">
+              <h2 id="location-title" className="font-display text-lg font-bold text-ink">
                 Where should we deliver?
               </h2>
               <p className="mt-1 text-sm text-ink-soft">Prices, shops and delivery fees depend on your area.</p>
@@ -124,9 +124,9 @@ export function LocationPicker({ location, compact = false }: { location: Delive
                 aria-describedby={error ? "location-error" : undefined}
                 aria-invalid={error ? true : undefined}
                 placeholder="560038"
-                className="min-h-11 min-w-0 flex-1 rounded-xl border-2 border-line bg-page px-3 focus:border-wood"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 focus:border-awning"
               />
-              <button type="submit" className="min-h-11 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream">
+              <button type="submit" className="min-h-11 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream">
                 Set
               </button>
             </div>
@@ -145,7 +145,7 @@ export function LocationPicker({ location, compact = false }: { location: Delive
                   type="button"
                   onClick={() => choose({ lat: area.lat, lng: area.lng, label: area.name, source: "manual" })}
                   aria-pressed={location?.label === area.name}
-                  className="flex min-h-11 w-full flex-col items-start justify-center rounded-xl border-2 border-line px-3 py-1.5 text-left hover:border-wood aria-pressed:border-awning-deep aria-pressed:bg-cream"
+                  className="flex min-h-11 w-full flex-col items-start justify-center rounded-xl border border-line px-3 py-1.5 text-left hover:border-awning aria-pressed:border-awning-deep aria-pressed:bg-cream"
                 >
                   <span className="font-semibold">{area.name}</span>
                   <span className="text-xs text-muted">{area.pincode}</span>
