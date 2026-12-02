@@ -6,7 +6,7 @@ import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { Text } from "@/components/ui/text";
 import { useRemoveCartItem, useSaveForLater, useUpdateCartItem } from "@/hooks/use-cart";
 import { tierBreakdown } from "@/lib/batch-pricing";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 import type { CartLine } from "@/lib/types";
 
 export function CartLineItem({ line }: { line: CartLine }) {
@@ -73,5 +73,5 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: 3 },
   actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   links: { flexDirection: "row", gap: spacing.lg },
-  link: { fontFamily: "PlusJakartaSans_700Bold" },
+  link: { fontFamily: fonts.bodyBold },
 });

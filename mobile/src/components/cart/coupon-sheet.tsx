@@ -6,7 +6,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
 import { useCartCoupons } from "@/hooks/use-cart";
 import { formatINR } from "@/lib/format";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 /** The server decides applicability; this only lists what it says and passes the code back. */
 export function CouponSheet({ visible, onClose, onApply }: { visible: boolean; onClose: () => void; onApply: (code: string) => void }) {
@@ -65,5 +65,5 @@ const styles = StyleSheet.create({
   coupon: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.control, borderWidth: 1, borderColor: colors.line, borderStyle: "dashed" },
   muted: { opacity: 0.6 },
   codeTag: { alignSelf: "flex-start", backgroundColor: colors.brand100, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
 });

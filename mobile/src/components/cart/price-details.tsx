@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { formatINR } from "@/lib/format";
-import { colors, spacing } from "@/lib/theme";
+import { colors, fonts, spacing } from "@/lib/theme";
 import type { PriceSummary } from "@/lib/types";
 
 /** Every number here comes from the server; the app never computes totals. */
@@ -53,5 +53,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   divider: { borderTopWidth: 1, borderStyle: "dashed", borderColor: colors.line, marginVertical: spacing.xs },
   savings: { backgroundColor: colors.successSoft, borderRadius: 8, padding: spacing.sm },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
 });
