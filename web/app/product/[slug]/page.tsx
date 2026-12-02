@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { BuyBox } from "@/components/product/buy-box";
 import { Gallery } from "@/components/product/gallery";
 import { Reviews } from "@/components/product/reviews";
-import { ProductShelf } from "@/components/store/sections";
+import { ProductShelf, SectionTitle } from "@/components/store/sections";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
@@ -103,8 +103,10 @@ function productSchema(product: ProductDetail, crumbs: { name: string; slug: str
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
-      <h2 className="mb-2 font-display text-xl font-bold">{title}</h2>
+    <section className="rounded-xl border border-line bg-surface p-3.5 sm:p-4">
+      <div className="mb-2">
+        <SectionTitle>{title}</SectionTitle>
+      </div>
       {children}
     </section>
   );
@@ -123,7 +125,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
   const crumbs = [product.category.parent, product.category].filter((c): c is NonNullable<typeof c> => !!c);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <JsonLd data={productSchema(product, crumbs)} />
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-soft">
@@ -143,12 +145,12 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
         </ol>
       </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:gap-10">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:gap-8">
         <Gallery images={product.images} name={product.name} />
         <BuyBox initial={product} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {product.offers.length > 0 && (
           <Card title="Offers you can use">
             <ul className="space-y-2">
@@ -189,7 +191,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
         )}
       </div>
 
-      <div className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+      <div className="rounded-xl border border-line bg-surface p-3.5 sm:p-4">
         <Reviews product={product} />
       </div>
 
@@ -201,7 +203,7 @@ async function ProductBody({ params }: { params: PageProps<"/product/[slug]">["p
 function ProductSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading product" className="grid gap-6 lg:grid-cols-2">
-      <div className="aspect-square animate-pulse rounded-2xl bg-cream" />
+      <div className="aspect-square animate-pulse rounded-xl bg-cream" />
       <div className="space-y-4">
         <div className="h-10 w-3/4 animate-pulse rounded-xl bg-cream" />
         <div className="h-8 w-32 animate-pulse rounded-xl bg-cream" />

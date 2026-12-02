@@ -2,7 +2,9 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Star } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
+import { SectionTitle } from "@/components/store/sections";
 import { api } from "@/lib/client/api";
 import { formatDate } from "@/lib/format";
 import type { ProductDetail, ReviewItem } from "@/lib/types";
@@ -16,9 +18,13 @@ const SORTS = [
 function Stars({ rating }: { rating: number }) {
   return (
     <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`} role="img">
-      {Array.from({ length: 5 }, (_, i) => (
-        <Star key={i} aria-hidden className="size-4 text-awning" fill={i < Math.round(rating) ? "currentColor" : "none"} />
-      ))}
+      {Array.from({ length: 5 }, (_, i) =>
+        i < Math.round(rating) ? (
+          <Image key={i} src="/icons/star-icons8.png" alt="" aria-hidden width={16} height={16} className="size-4" />
+        ) : (
+          <Star key={i} aria-hidden className="size-4 text-line" />
+        ),
+      )}
     </span>
   );
 }
@@ -57,15 +63,13 @@ export function Reviews({ product }: { product: Pick<ProductDetail, "id" | "rati
 
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-36">
-      <h2 id="reviews-title" className="font-display text-2xl font-bold">
-        Ratings &amp; reviews
-      </h2>
+      <SectionTitle id="reviews-title">Ratings &amp; reviews</SectionTitle>
       {rating.count === 0 ? (
         <p className="mt-2 text-ink-soft">No reviews yet. Buy it and be the first to review.</p>
       ) : (
         <div className="mt-3 grid gap-6 md:grid-cols-[16rem_1fr]">
           <div>
-            <p className="font-display text-5xl font-bold">{rating.average.toFixed(1)}</p>
+            <p className="font-display text-4xl font-bold text-ink">{rating.average.toFixed(1)}</p>
             <Stars rating={rating.average} />
             <p className="mt-1 text-sm text-muted">
               {rating.count} {rating.count === 1 ? "rating" : "ratings"}
@@ -78,7 +82,7 @@ export function Reviews({ product }: { product: Pick<ProductDetail, "id" | "rati
                   <div key={star} className="flex items-center gap-2 text-sm">
                     <dt className="flex w-7 shrink-0 items-center gap-0.5">
                       {star}
-                      <Star aria-hidden className="size-3 text-awning" fill="currentColor" />
+                      <Image src="/icons/star-icons8.png" alt="" aria-hidden width={12} height={12} className="size-3" />
                       <span className="sr-only"> stars</span>
                     </dt>
                     <dd className="flex flex-1 items-center gap-2">
@@ -96,7 +100,7 @@ export function Reviews({ product }: { product: Pick<ProductDetail, "id" | "rati
             {expanded && (
               <label className="mb-2 flex items-center gap-2 text-sm font-semibold">
                 Sort reviews
-                <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="min-h-11 rounded-xl border-2 border-line bg-surface px-2">
+                <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="min-h-11 rounded-xl border border-line bg-surface px-2">
                   {SORTS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -115,7 +119,7 @@ export function Reviews({ product }: { product: Pick<ProductDetail, "id" | "rati
                 type="button"
                 onClick={() => (expanded ? more.fetchNextPage() : setExpanded(true))}
                 disabled={more.isFetching}
-                className="mt-2 min-h-11 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60"
+                className="mt-2 min-h-11 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60"
               >
                 {more.isFetching ? "Loading…" : expanded ? "Show more reviews" : `See all ${rating.count} reviews`}
               </button>
