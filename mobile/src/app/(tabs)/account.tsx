@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   coins: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   guest: { padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.brand100, gap: spacing.sm },
   credit: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  creditLink: { minHeight: 44, justifyContent: "center" },
+  creditLink: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   underline: { textDecorationLine: "underline" },
   buttons: { flexDirection: "row", gap: spacing.md, marginTop: spacing.sm },
 });
