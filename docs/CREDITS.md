@@ -18,6 +18,6 @@ Product photos from `cdn.dummyjson.com` are DummyJSON's demo images.
 | Line-art decoration and empty states (`web/public/illustrations/*.webp`) | Icons8 Ouch, style "Notion Line Art" | free tier needs a credit link, or a paid plan removes it |
 
 Required credit: a visible link, "Illustrations and icons by
-[Icons8](https://icons8.com)". Web: in the footer (done 2026-12-02). Mobile: the About screen. Remove this
+[Icons8](https://icons8.com)", only on the About page: web `/about` and the app About screen (owner decision 2026-12-02). Remove this
 requirement only if the owner confirms a paid plan that covers these files. See
 [ADR 0009](adr/0009-icons-lucide-no-emoji.md).

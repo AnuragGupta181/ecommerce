@@ -14,6 +14,7 @@ const PAGES = [
   { path: "/shop/sharma-dairy", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
   { path: "/categories", ready: (page: Page) => expect(page.getByRole("heading", { name: "All aisles" })).toBeVisible() },
   { path: "/offers", ready: (page: Page) => expect(page.getByRole("heading", { level: 1, name: "Offers & coupons" })).toBeVisible() },
+  { path: "/about", ready: (page: Page) => expect(page.getByRole("link", { name: "Icons8" })).toBeVisible() },
   { path: "/search", ready: (page: Page) => expect(page.getByRole("searchbox", { name: /Search for products/ })).toBeVisible() },
 ];
 

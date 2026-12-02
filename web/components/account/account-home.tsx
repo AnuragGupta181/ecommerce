@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeIndianRupee, Bell, ChevronRight, Coins, HelpCircle, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound, type LucideIcon } from "lucide-react";
+import { BadgeIndianRupee, Bell, ChevronRight, Coins, HelpCircle, Info, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { logout } from "@/app/(auth)/actions";
@@ -70,6 +70,7 @@ export function AccountHome() {
             <MenuRow href="/account/notifications" icon={Bell} label="Notifications" hint={unread.data ? `${unread.data} new` : undefined} />
             <MenuRow href="/account/profile" icon={UserRound} label="Edit profile" />
             <MenuRow href="/offers" icon={Tag} label="Offers & coupons" />
+            <MenuRow href="/about" icon={Info} label="About GroLo" />
           </ul>
         </nav>
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
