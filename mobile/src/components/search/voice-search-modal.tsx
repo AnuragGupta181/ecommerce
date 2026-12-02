@@ -102,7 +102,7 @@ export function VoiceSearchModal({ visible, onClose, onTranscript }: VoiceSearch
               {message}
             </Text>
           </View>
-          <Button title="Open Settings" icon={<Settings size={18} color={colors.ink900} />} onPress={voice.openSettings} style={styles.action} />
+          <Button title="Open Settings" icon={<Settings size={18} color={colors.onBrand} />} onPress={voice.openSettings} style={styles.action} />
           <Button title="Type instead" variant="ghost" small onPress={onClose} />
         </View>
       ) : null}

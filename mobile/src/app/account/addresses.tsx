@@ -28,7 +28,7 @@ export default function AddressesScreen() {
           data={addresses.data}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          ListHeaderComponent={<Button title="Add a new address" variant="outline" icon={<Plus size={18} color={colors.ink900} />} onPress={() => router.push("/account/address-form")} />}
+          ListHeaderComponent={<Button title="Add a new address" variant="outline" icon={<Plus size={18} color={colors.brand500} />} onPress={() => router.push("/account/address-form")} />}
           ListEmptyComponent={<EmptyState icon={MapPin} title="No saved addresses" description="Add one to check out faster." />}
           renderItem={({ item }) => (
             <View style={styles.card}>

@@ -118,7 +118,7 @@ export default function CheckoutScreen() {
               {addresses.isPending ? (
                 <Loading layout="detail" />
               ) : !addresses.data?.length ? (
-                <Button title="Add a delivery address" variant="outline" icon={<Plus size={18} color={colors.ink900} />} onPress={() => router.push("/account/address-form")} />
+                <Button title="Add a delivery address" variant="outline" icon={<Plus size={18} color={colors.brand500} />} onPress={() => router.push("/account/address-form")} />
               ) : (
                 addresses.data.map((a) => (
                   <OptionRow key={a.id} label={`${a.type.charAt(0)}${a.type.slice(1).toLowerCase()}${a.isDefault ? " · Default" : ""}`} selected={a.id === address?.id} onPress={() => setAddressId(a.id)} />

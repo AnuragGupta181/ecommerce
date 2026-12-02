@@ -39,7 +39,7 @@ export function CartShopHeader({ shop, deliverable }: { shop: Shop; deliverable:
           {problem}
         </Text>
       ) : null}
-      <Button title="Switch shop" variant="outline" small icon={<ArrowLeftRight size={14} color={colors.ink900} />} onPress={() => setOpen(true)} style={styles.switch} />
+      <Button title="Switch shop" variant="outline" small icon={<ArrowLeftRight size={14} color={colors.brand500} />} onPress={() => setOpen(true)} style={styles.switch} />
 
       <Sheet visible={open} title="Order from another shop" onClose={() => setOpen(false)}>
         <Text variant="small" color={colors.ink500}>

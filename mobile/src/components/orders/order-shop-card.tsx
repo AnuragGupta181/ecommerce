@@ -38,7 +38,7 @@ export function OrderShopCard({ order }: { order: OrderDetail }) {
             title="Message shop"
             variant="outline"
             small
-            icon={<MessageCircle size={14} color={colors.ink900} />}
+            icon={<MessageCircle size={14} color={colors.brand500} />}
             loading={openChat.isPending}
             onPress={() =>
               openChat.mutate(vendor.id, {
@@ -53,7 +53,7 @@ export function OrderShopCard({ order }: { order: OrderDetail }) {
             title="Invoice"
             variant="outline"
             small
-            icon={<FileText size={14} color={colors.ink900} />}
+            icon={<FileText size={14} color={colors.brand500} />}
             loading={openDocument.isPending}
             onPress={() => openDocument.mutate({ kind: "invoice", id: order.id }, { onError: fail("Couldn't open the invoice") })}
           />
@@ -62,7 +62,7 @@ export function OrderShopCard({ order }: { order: OrderDetail }) {
           title="Report a problem"
           variant="ghost"
           small
-          icon={<LifeBuoy size={14} color={colors.ink900} />}
+          icon={<LifeBuoy size={14} color={colors.brand500} />}
           onPress={() => router.push({ pathname: "/tickets/new", params: { orderId: order.id, category: "ORDER_ISSUE" } })}
         />
       </View>

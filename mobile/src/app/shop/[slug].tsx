@@ -70,7 +70,7 @@ export default function ShopScreen() {
               title="Message shop"
               variant="outline"
               small
-              icon={<MessageCircle size={14} color={colors.ink900} />}
+              icon={<MessageCircle size={14} color={colors.brand500} />}
               loading={openChat.isPending}
               onPress={() =>
                 guard(
@@ -79,7 +79,7 @@ export default function ShopScreen() {
                 )
               }
             />
-            {s.phone ? <Button title="Call" variant="ghost" small icon={<Phone size={14} color={colors.ink900} />} onPress={() => Linking.openURL(`tel:${s.phone}`)} /> : null}
+            {s.phone ? <Button title="Call" variant="ghost" small icon={<Phone size={14} color={colors.brand500} />} onPress={() => Linking.openURL(`tel:${s.phone}`)} /> : null}
           </View>
         </View>
 

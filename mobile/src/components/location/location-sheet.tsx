@@ -37,7 +37,7 @@ export function LocationSheet({ visible, onClose }: { visible: boolean; onClose:
     <Sheet visible={visible} title="Where should we deliver?" onClose={onClose}>
       <Button
         title={detect.isPending ? "Finding you…" : "Use my current location"}
-        icon={<Crosshair size={18} color={colors.ink900} />}
+        icon={<Crosshair size={18} color={colors.onBrand} />}
         loading={detect.isPending}
         onPress={() => detect.mutate(undefined, { onSuccess: onClose })}
       />

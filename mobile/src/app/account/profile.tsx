@@ -50,7 +50,7 @@ export default function ProfileScreen() {
                 title="Share"
                 variant="outline"
                 small
-                icon={<Share2 size={14} color={colors.ink900} />}
+                icon={<Share2 size={14} color={colors.brand500} />}
                 onPress={() => {
                   Share.share({
                     message: `Shop on GroLo! Use my referral code ${referralCode} when signing up to get ₹${referrals.data?.refereeBonus ?? 25} in coins: https://haat.local`,

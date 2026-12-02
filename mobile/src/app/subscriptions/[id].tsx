@@ -79,7 +79,7 @@ export default function SubscriptionScreen() {
           {s.cancelReason ? <Text color={colors.danger}>Cancelled: {s.cancelReason}</Text> : null}
         </Card>
 
-        <Card title="Account" right={<Button title="Statement" variant="ghost" small icon={<FileText size={14} color={colors.ink900} />} onPress={() => document("statement", s.id)} />}>
+        <Card title="Account" right={<Button title="Statement" variant="ghost" small icon={<FileText size={14} color={colors.brand500} />} onPress={() => document("statement", s.id)} />}>
           <View style={styles.ledger}>
             <Figure label="Charged" value={formatINR(s.ledger.charged)} />
             <Figure label="Paid" value={formatINR(s.ledger.paid)} />
@@ -140,11 +140,11 @@ export default function SubscriptionScreen() {
           <Button
             title="Message shop"
             variant="outline"
-            icon={<MessageCircle size={16} color={colors.ink900} />}
+            icon={<MessageCircle size={16} color={colors.brand500} />}
             loading={openChat.isPending}
             onPress={() => openChat.mutate(s.vendor.id, { onSuccess: (conversation) => router.push(`/chat/${conversation.id}`), onError: fail("Couldn't open chat") })}
           />
-          <Button title="Report a problem" variant="outline" icon={<LifeBuoy size={16} color={colors.ink900} />} onPress={() => router.push({ pathname: "/tickets/new", params: { subscriptionId: s.id, category: "SUBSCRIPTION_ISSUE" } })} />
+          <Button title="Report a problem" variant="outline" icon={<LifeBuoy size={16} color={colors.brand500} />} onPress={() => router.push({ pathname: "/tickets/new", params: { subscriptionId: s.id, category: "SUBSCRIPTION_ISSUE" } })} />
           {s.actions.canRenew ? (
             <Button title="Renew for another period" loading={renew.isPending} onPress={() => renew.mutate(undefined, { onSuccess: (created) => router.replace(`/subscriptions/${created.id}`), onError: fail("Couldn't renew") })} />
           ) : null}
