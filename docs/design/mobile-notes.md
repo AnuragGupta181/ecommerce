@@ -38,6 +38,18 @@ fonts, brand name and the listed motion are done in `mobile/` (2026-12-02), not 
 - `@expo-google-fonts/plus-jakarta-sans` is still in `package.json`, though nothing imports it.
 - Checked on Expo web only (Chrome, phone size). Not yet checked on an Android or iOS device.
 
+## GroLo codes, credits and basket (2026-12-02, brief: MOBILE-PROMPT-BRAND.md)
+
+- **Codes**: order-number examples in tests are `GL...`. The app has no hard-coded coupon,
+  referral or order code; all come from the API. Signup sends the typed referral code as is
+  (upper-cased), with no prefix or length check, so `GROLO...` and old `HAAT...` codes both work.
+- **Icons8 credit**: one quiet line at the bottom of the Account tab, "Illustrations and icons by
+  Icons8". "Icons8" is a link to https://icons8.com (`Linking.openURL`, role link, 44 pt target,
+  navy underlined on ink500 text). Covers the rating star and the line-art illustrations.
+- **Floating basket**: woven body is 64 x 48 (was 64 x 36), touch target 68 tall. It stays 8 pt
+  above the tab bar; tab screens already scroll far enough (`BASKET_CLEARANCE`).
+- Checked on Expo web (Chrome, phone size). Not checked on an Android or iOS device.
+
 ## Requests to the web session
 
 None.
