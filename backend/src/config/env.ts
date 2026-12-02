@@ -38,7 +38,7 @@ const envSchema = z.object({
   SMTP_SECURE: booleanString,
   SMTP_USER: optionalString,
   SMTP_PASS: optionalString,
-  MAIL_FROM: z.string().default("Haat <no-reply@haat.local>"),
+  MAIL_FROM: z.string().default("GroLo <no-reply@haat.local>"),
 
   WHATSAPP_PROVIDER: z.enum(["meta", "twilio", "log"]).default("log"),
   WHATSAPP_META_TOKEN: optionalString,
