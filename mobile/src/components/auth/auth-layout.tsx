@@ -7,7 +7,7 @@ import { Logo } from "@/components/brand/logo";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useLoginPrompt } from "@/lib/login-prompt";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 /** Everyday groceries peeking into the header, bundled so sign-in never waits on a CDN. */
 const HERO_ITEMS = [
@@ -36,8 +36,18 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
             {HERO_ITEMS.map((item) => (
               <Image key={item.key} source={item.source} contentFit="contain" style={[styles.produce, item.style]} accessible={false} />
             ))}
-            <View style={styles.mark}>
-              <Logo variant="mark" height={32} color={colors.surface} label="GroLo India" />
+            <View style={styles.brand} accessible accessibilityRole="image" accessibilityLabel="GroLo India">
+              <View style={styles.mark}>
+                <Logo variant="mark" height={32} color={colors.surface} label="" />
+              </View>
+              <View>
+                <Text variant="h1" color={colors.brand500}>
+                  GroLo
+                </Text>
+                <Text variant="small" color={colors.tanText} style={styles.india}>
+                  INDIA
+                </Text>
+              </View>
             </View>
           </View>
           <View style={styles.heading}>
@@ -64,6 +74,8 @@ const styles = StyleSheet.create({
   close: { alignSelf: "flex-end", width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   hero: { height: 170, borderRadius: radius.sheet, backgroundColor: colors.brand100, overflow: "hidden", justifyContent: "flex-end", padding: spacing.lg },
   produce: { position: "absolute", width: 110, height: 110 },
+  brand: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  india: { fontFamily: fonts.bodyBold, letterSpacing: 2, marginTop: -2 },
   mark: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.brand500, alignItems: "center", justifyContent: "center" },
   heading: { gap: spacing.xs },
 });

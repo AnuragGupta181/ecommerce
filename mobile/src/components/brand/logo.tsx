@@ -57,6 +57,7 @@ export function Logo({ variant = "lockup", height, color, tone = "default", labe
         <Path key={d} d={d} fill={wordColor} fillRule="evenodd" />
       ))}
       {variant === "lockup" ? <Path d={INDIA} fill={indiaColor} fillRule="evenodd" /> : null}
+      {variant === "lockup" ? <Path d={INDIA} fill={indiaColor} fillRule="evenodd" /> : null}
     </Svg>
   );
 }
