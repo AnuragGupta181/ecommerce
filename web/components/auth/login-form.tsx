@@ -24,7 +24,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
       />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required error={state.fieldErrors?.password} />
       <div className="flex justify-end">
-        <Link href="/forgot-password" className="min-h-11 content-center rounded-lg px-1 font-semibold text-awning-deep hover:underline">
+        <Link href="/forgot-password" className="min-h-11 content-center rounded-lg px-1 text-sm font-semibold text-awning-deep hover:underline">
           Forgot password?
         </Link>
       </div>

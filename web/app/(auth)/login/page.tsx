@@ -18,7 +18,7 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
       footer={
         <>
           New to GroLo?{" "}
-          <Link href={signupHref} className="font-semibold text-awning-deep hover:underline">
+          <Link href={signupHref} className="inline-block min-h-11 content-center font-semibold text-awning-deep hover:underline">
             Create an account
           </Link>
         </>

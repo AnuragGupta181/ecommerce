@@ -18,7 +18,7 @@ async function SignupBody({ searchParams }: { searchParams: PageProps<"/signup">
       footer={
         <>
           Already have an account?{" "}
-          <Link href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="font-semibold text-awning-deep hover:underline">
+          <Link href={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="inline-block min-h-11 content-center font-semibold text-awning-deep hover:underline">
             Sign in
           </Link>
         </>
