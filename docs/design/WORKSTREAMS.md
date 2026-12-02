@@ -12,8 +12,9 @@ several sub-agents. This file keeps them from colliding. Read it before every wo
 | Database: yellow placeholder image URLs turned blue (migration `20261202000000_blue_placeholder_images`, applied to the dev DB) | done |
 | Backend colours: emails, invoice PDF, Excel reports | done |
 | Web store `web/`: home page, global tokens, header, footer, line art | done |
-| Web store `web/`: catalog, cart/orders, account/support pages | in progress (web session) |
-| Web e2e run and review | pending (web session) |
+| Web store `web/`: catalog, cart/orders, account/support pages | done |
+| Web e2e run and review (`E2E_LAYOUT=quick`: flows plus 375 and 1920 layout with axe) | done, all green |
+| Brand name: customer-facing "Haat" text is "GroLo" on web, in backend messages and in the store names (migration `20261202010000_grolo_store_names`). Slugs, cookies, headers, app IDs and coupon codes such as `HAAT50` keep "haat" | done for web and backend; mobile session: replace any visible "Haat" copy in `mobile/` the same way |
 | Mobile app `mobile/` | not started (mobile session, see [MOBILE-PROMPT.md](MOBILE-PROMPT.md)) |
 | Admin portal `frontend/` | still yellow, later |
 
