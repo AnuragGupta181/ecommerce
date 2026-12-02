@@ -1200,10 +1200,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@expo-google-fonts/baloo-2@npm:^0.4.2":
+  version: 0.4.2
+  resolution: "@expo-google-fonts/baloo-2@npm:0.4.2"
+  checksum: 10c0/30bacfb392c738e9290b51d240718d9158131d149368b5a1bfc6d4bd10a70613a34256c225e6dda36af6300aa525b75df2bc080882fcb13a50cba97ac75b14b1
+  languageName: node
+  linkType: hard
+
 "@expo-google-fonts/material-symbols@npm:^0.4.1":
   version: 0.4.49
   resolution: "@expo-google-fonts/material-symbols@npm:0.4.49"
   checksum: 10c0/96300faead9a190d963c3d44c6d0ded13dd188d4b4e1b7bd40052c4812919fc0556509a006fe57135bc0efc75bb766b974de4f9d2a56a3c5c26ca22bf5bb9349
+  languageName: node
+  linkType: hard
+
+"@expo-google-fonts/mukta@npm:^0.4.1":
+  version: 0.4.1
+  resolution: "@expo-google-fonts/mukta@npm:0.4.1"
+  checksum: 10c0/c6c4a4769d6f0a762529f659dd2b9c6fbb010d13e370df72a49d74bfd5d044f1ab8397d717c6611953d5f4f60dcf5ef12a17ae0fc365c06814bd63e136ff550c
   languageName: node
   linkType: hard
 
@@ -6395,6 +6409,8 @@ __metadata:
   resolution: "haat-mobile@workspace:."
   dependencies:
     "@babel/core": "npm:^7.29.0"
+    "@expo-google-fonts/baloo-2": "npm:^0.4.2"
+    "@expo-google-fonts/mukta": "npm:^0.4.1"
     "@expo-google-fonts/plus-jakarta-sans": "npm:^0.4.2"
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native/jest-preset": "npm:0.86.3"
