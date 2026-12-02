@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useLogin } from "@/hooks/use-auth";
 import { errorMessage, fieldErrors } from "@/lib/api";
-import { colors, spacing } from "@/lib/theme";
+import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
   const [identifier, setIdentifier] = useState("");
@@ -43,6 +43,6 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   forgot: { alignSelf: "flex-end" },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
   switch: { flexDirection: "row", justifyContent: "center", gap: spacing.xs },
 });

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { useRegister } from "@/hooks/use-auth";
 import { errorMessage, fieldErrors } from "@/lib/api";
-import { colors, spacing } from "@/lib/theme";
+import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function SignupScreen() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", referralCode: "" });
@@ -64,6 +64,6 @@ export default function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
   switch: { flexDirection: "row", justifyContent: "center", gap: spacing.xs },
 });

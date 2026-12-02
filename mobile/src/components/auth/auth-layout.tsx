@@ -37,7 +37,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
               <Image key={item.key} source={item.source} contentFit="contain" style={[styles.produce, item.style]} accessible={false} />
             ))}
             <View style={styles.mark}>
-              <Logo variant="mark" height={32} label="GroLo India" />
+              <Logo variant="mark" height={32} color={colors.surface} label="GroLo India" />
             </View>
           </View>
           <View style={styles.heading}>

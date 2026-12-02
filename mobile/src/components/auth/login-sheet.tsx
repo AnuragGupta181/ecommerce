@@ -36,7 +36,7 @@ export function LoginSheet() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(28,26,20,0.4)" },
+  backdrop: { flex: 1, backgroundColor: "rgba(11,31,51,0.4)" },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: spacing.xl, gap: spacing.md },
   handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line },
   icon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brand100, alignItems: "center", justifyContent: "center" },
