@@ -1,6 +1,6 @@
 # 0011. Blue theme for web and mobile
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-02
 - Deciders: repository owner
 
