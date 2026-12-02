@@ -13,12 +13,12 @@ import { formatINR } from "@/lib/format";
 import { claimReference, durationLabel, purchaseStatus } from "@/lib/membership";
 import type { MembershipPurchase as Purchase } from "@/lib/types";
 
-const secondary = "inline-flex min-h-11 items-center rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream disabled:opacity-60";
+const secondary = "inline-flex min-h-11 items-center rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60";
 
 /** Paying for a shop membership: the shop's UPI (QR or link), then "I have paid", then the shop confirms. */
 export function MembershipPurchase({ id }: { id: string }) {
   const purchases = useMembershipPurchases();
-  if (purchases.isPending) return <div aria-busy="true" aria-label="Loading membership" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (purchases.isPending) return <div aria-busy="true" aria-label="Loading membership" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (purchases.isError) return <ErrorBoard title="This membership is out of reach" message={errorMessage(purchases.error)} action={{ href: "/account/memberships", label: "Your memberships" }} />;
   // The API has no single-purchase read; the list holds the last 20, which covers any purchase a shopper is paying.
   const purchase = purchases.data.find((item) => item.id === id);
@@ -44,19 +44,19 @@ function PurchaseView({ purchase }: { purchase: Purchase }) {
 
   return (
     <div className="space-y-4">
-      <section aria-label="Membership" className="rounded-2xl border-[0.1875rem] border-wood-dark bg-chalk p-5 text-on-chalk">
-        <p className="text-sm">
+      <section aria-label="Membership" className="rounded-xl border border-line bg-surface p-4">
+        <p className="text-sm text-ink-soft">
           {shop} · {purchase.plan.name}
         </p>
-        <p className="font-display text-3xl font-bold">{purchase.bonus > 0 ? `Pay ${formatINR(purchase.deposit)}, get ${formatINR(purchase.deposit + purchase.bonus)}` : `Pay ${formatINR(purchase.deposit)}`}</p>
+        <p className="font-display text-2xl font-bold text-awning-deep">{purchase.bonus > 0 ? `Pay ${formatINR(purchase.deposit)}, get ${formatINR(purchase.deposit + purchase.bonus)}` : `Pay ${formatINR(purchase.deposit)}`}</p>
         {purchase.bonus > 0 && (
-          <p className="mt-1 text-sm">
+          <p className="mt-1 text-sm text-ink-soft">
             {formatINR(purchase.bonus)} bonus, valid for {durationLabel(purchase.plan.durationDays)}. Your deposit is yours and refundable at the shop.
           </p>
         )}
       </section>
 
-      <section aria-labelledby="purchase-status" className="rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+      <section aria-labelledby="purchase-status" className="rounded-xl border border-line bg-surface p-4">
         <h2 id="purchase-status" className="font-display text-lg font-bold">
           {status.title}
         </h2>

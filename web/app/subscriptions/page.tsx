@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "My subscriptions" };
 export default function SubscriptionsPage() {
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl font-bold">My subscriptions</h1>
+      <h1 className="font-display text-xl font-bold text-ink">My subscriptions</h1>
       <Suspense>
         <SubscriptionList />
       </Suspense>

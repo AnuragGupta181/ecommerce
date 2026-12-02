@@ -125,7 +125,7 @@ function Figure({ label, value, strong }: { label: string; value: string; strong
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className={strong ? "font-display text-2xl font-bold" : "font-display text-lg font-bold"}>{value}</dd>
+      <dd className={strong ? "font-display text-xl font-bold" : "font-display text-base font-bold"}>{value}</dd>
     </div>
   );
 }
@@ -141,7 +141,7 @@ export function SubscriptionDetail({ id }: { id: string }) {
   const openChat = useOpenChat();
   const [dialog, setDialog] = useState<"pause" | "cancel" | null>(null);
 
-  if (sub.isPending) return <div aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-2xl bg-cream" />;
+  if (sub.isPending) return <div aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (sub.isError) return <ErrorBoard title="We couldn't find that subscription" message={errorMessage(sub.error)} action={{ href: "/subscriptions", label: "My subscriptions" }} />;
 
   const s = sub.data;
@@ -154,13 +154,13 @@ export function SubscriptionDetail({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-3xl font-bold">Subscription #{s.number}</h1>
-        <span className={`inline-block rounded-full px-3 py-0.5 text-sm font-semibold ${active ? "bg-cream text-leaf" : s.status === "CANCELLED" ? "bg-cream text-danger" : "bg-chalk text-on-chalk"}`}>{SUBSCRIPTION_STATUS_LABEL[s.status]}</span>
+        <h1 className="font-display text-xl font-bold text-ink">Subscription #{s.number}</h1>
+        <span className={`inline-block rounded-full px-3 py-0.5 text-sm font-semibold ${active ? "bg-cream text-leaf" : s.status === "CANCELLED" ? "bg-cream text-danger" : "bg-cream text-awning-deep"}`}>{SUBSCRIPTION_STATUS_LABEL[s.status]}</span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="space-y-4">
-          <section aria-label="Plan" className="flex gap-4 rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+          <section aria-label="Plan" className="flex gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
             <span className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-cream">
               {s.product.imageUrl && <Image src={s.product.imageUrl} alt="" fill sizes="80px" className="object-contain p-1" />}
             </span>
@@ -233,7 +233,7 @@ export function SubscriptionDetail({ id }: { id: string }) {
                           {payment.receiptNumber} · {payment.method} · {formatDateTime(payment.paidAt)}
                         </span>
                       </span>
-                      <FileText aria-hidden className="size-5 text-wood-dark" />
+                      <FileText aria-hidden className="size-5 text-awning-deep" />
                       <span className="sr-only">Download receipt {payment.receiptNumber}</span>
                     </button>
                   </li>

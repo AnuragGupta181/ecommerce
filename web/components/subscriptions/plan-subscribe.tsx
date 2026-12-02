@@ -78,14 +78,14 @@ export function PlanSubscribe({ plan, firstDay }: { plan: Plan; firstDay: string
   const buttonLabel = !plan.shop.deliverable ? "Shop doesn't deliver here" : plan.isFull ? "Plan is full" : !plan.isActive ? "Not taking subscribers" : q ? `Subscribe · ${formatINR(q.breakdown.total)}` : "Subscribe";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
       <div className="space-y-4">
-        <section aria-label="Plan details" className="flex gap-4 rounded-2xl border-2 border-line bg-surface p-4 sm:p-5">
+        <section aria-label="Plan details" className="flex gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
           <span className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-cream sm:size-32">
             {plan.product.imageUrl && <Image src={plan.product.imageUrl} alt="" fill sizes="128px" className="object-contain p-2" priority />}
           </span>
           <div className="min-w-0 space-y-1">
-            <h1 className="font-display text-2xl leading-tight font-bold sm:text-3xl">{plan.name}</h1>
+            <h1 className="font-display text-xl leading-tight font-bold text-ink sm:text-2xl">{plan.name}</h1>
             <p className="text-ink-soft">
               {plan.quantityPerDelivery} × {plan.product.name} {plan.product.variantLabel} per delivery
             </p>
@@ -118,10 +118,10 @@ export function PlanSubscribe({ plan, firstDay }: { plan: Plan; firstDay: string
           <fieldset>
             <legend className="sr-only">Delivery days</legend>
             <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={weekdays === EVERY_DAY} onClick={() => setWeekdays(EVERY_DAY)} className="inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream aria-pressed:border-solid aria-pressed:bg-cream">
+              <button type="button" aria-pressed={weekdays === EVERY_DAY} onClick={() => setWeekdays(EVERY_DAY)} className="inline-flex min-h-11 items-center rounded-full border border-dashed border-awning px-4 font-semibold text-awning-deep hover:bg-cream aria-pressed:border-solid aria-pressed:bg-cream">
                 Every day
               </button>
-              <button type="button" aria-pressed={weekdays === WEEKDAYS_ONLY} onClick={() => setWeekdays(WEEKDAYS_ONLY)} className="inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream aria-pressed:border-solid aria-pressed:bg-cream">
+              <button type="button" aria-pressed={weekdays === WEEKDAYS_ONLY} onClick={() => setWeekdays(WEEKDAYS_ONLY)} className="inline-flex min-h-11 items-center rounded-full border border-dashed border-awning px-4 font-semibold text-awning-deep hover:bg-cream aria-pressed:border-solid aria-pressed:bg-cream">
                 Weekdays
               </button>
             </div>

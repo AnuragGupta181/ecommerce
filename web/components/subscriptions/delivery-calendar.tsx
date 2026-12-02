@@ -68,7 +68,7 @@ export function DeliveryCalendar({ deliveries, busyDate, onToggle }: { deliverie
                       aria-busy={busyDate === date}
                       aria-label={`${formatDay(date)}: ${status}. ${skipping ? "Skip this day" : "Bring this day back"}`}
                       onClick={() => onToggle(drop)}
-                      className={`${look} min-h-11 border-2 border-wood-light hover:border-awning-deep disabled:opacity-60`}
+                      className={`${look} min-h-11 border border-line hover:border-awning-deep disabled:opacity-60`}
                     >
                       {day}
                     </button>
@@ -87,7 +87,7 @@ export function DeliveryCalendar({ deliveries, busyDate, onToggle }: { deliverie
           </li>
         ))}
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="size-3 rounded-sm border-2 border-wood-light" />
+          <span aria-hidden className="size-3 rounded-sm border border-line" />
           Can still change
         </li>
       </ul>

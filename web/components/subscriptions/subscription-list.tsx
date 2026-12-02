@@ -13,7 +13,7 @@ import { PERIOD_LABEL, subscriptionLine } from "@/lib/subscriptions";
 export function SubscriptionList() {
   const subscriptions = useSubscriptions();
 
-  if (subscriptions.isPending) return <div aria-busy="true" aria-label="Loading subscriptions" className="h-64 animate-pulse rounded-2xl bg-cream" />;
+  if (subscriptions.isPending) return <div aria-busy="true" aria-label="Loading subscriptions" className="h-64 animate-pulse rounded-xl bg-cream" />;
   if (subscriptions.isError) return <ErrorBoard title="Your subscriptions are out of reach" message={errorMessage(subscriptions.error)} action={null} />;
   if (subscriptions.data.length === 0) {
     return (
@@ -26,10 +26,10 @@ export function SubscriptionList() {
   }
 
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {subscriptions.data.map((item) => (
         <li key={item.id}>
-          <Link href={`/subscriptions/${item.id}`} data-testid="subscription-card" className="flex items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4 hover:border-wood">
+          <Link href={`/subscriptions/${item.id}`} data-testid="subscription-card" className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 hover:border-awning">
             <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-cream">
               {item.product.imageUrl && <Image src={item.product.imageUrl} alt="" fill sizes="64px" className="object-contain p-1" />}
             </span>

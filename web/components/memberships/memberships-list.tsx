@@ -13,7 +13,7 @@ import { ENTRY_LABEL, entryAmount, openPurchases, purchaseStatus } from "@/lib/m
 export function MembershipsList() {
   const memberships = useMemberships();
   const purchases = useMembershipPurchases();
-  if (memberships.isPending) return <div aria-busy="true" aria-label="Loading memberships" className="h-64 animate-pulse rounded-2xl bg-cream" />;
+  if (memberships.isPending) return <div aria-busy="true" aria-label="Loading memberships" className="h-64 animate-pulse rounded-xl bg-cream" />;
   if (memberships.isError) return <ErrorBoard title="Your memberships are out of reach" message={errorMessage(memberships.error)} action={null} />;
   const waiting = openPurchases(purchases.data);
 
@@ -28,7 +28,7 @@ export function MembershipsList() {
                 key={purchase.id}
                 href={`/membership/${purchase.id}`}
                 data-testid="membership-purchase"
-                className="flex items-center gap-3 rounded-2xl border-2 border-line bg-surface p-4 hover:border-wood"
+                className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4 hover:border-awning"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm text-ink-soft">
@@ -47,32 +47,32 @@ export function MembershipsList() {
       {memberships.data.length === 0 ? (
         <EmptyShelf title="No memberships yet" message="Buy one from a shop's page, or ask at the shop. It is linked to the phone number on your account." />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {memberships.data.map((membership) => (
-            <li key={membership.id} data-testid="membership-card" className="rounded-2xl border-[0.1875rem] border-wood-dark bg-chalk p-5 text-on-chalk">
-              <p className="text-sm">
-                <Link href={`/shop/${membership.vendor.slug}`} className="font-semibold underline-offset-2 hover:underline">
+            <li key={membership.id} data-testid="membership-card" className="rounded-xl border border-line bg-surface p-4">
+              <p className="text-sm text-ink-soft">
+                <Link href={`/shop/${membership.vendor.slug}`} className="font-semibold text-awning-deep underline-offset-2 hover:underline">
                   {membership.vendor.shopName}
                 </Link>{" "}
                 · {membership.plan.name}
               </p>
-              <p className="font-display text-4xl font-bold">{formatINR(membership.depositBalance + membership.bonusBalance)}</p>
-              <p className="mt-1 text-sm">
+              <p className="font-display text-3xl font-bold text-awning-deep">{formatINR(membership.depositBalance + membership.bonusBalance)}</p>
+              <p className="mt-1 text-sm text-ink-soft">
                 {formatINR(membership.depositBalance)} deposit (yours, refundable at the shop)
                 {membership.bonusBalance ? ` + ${formatINR(membership.bonusBalance)} bonus until ${formatDate(membership.endsAt)}` : ""}
                 {membership.status === "EXPIRED" ? ". Membership ended; the deposit can still be spent." : ""}
               </p>
-              <p className="mt-1 text-sm opacity-80">The bonus pays up to 10% of each bill.</p>
+              <p className="mt-1 text-sm text-muted">The bonus pays up to 10% of each bill.</p>
               {membership.entries.length > 0 && (
-                <ul aria-label={`Recent activity at ${membership.vendor.shopName}`} className="mt-3 divide-y divide-on-chalk/20 border-t border-on-chalk/20">
+                <ul aria-label={`Recent activity at ${membership.vendor.shopName}`} className="mt-3 divide-y divide-line border-t border-line">
                   {membership.entries.slice(0, 5).map((entry) => {
                     const amount = entryAmount(entry);
                     return (
-                      <li key={entry.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                      <li key={entry.id} className="flex items-center justify-between gap-3 py-1.5 text-sm text-ink-soft">
                         <span>
                           {ENTRY_LABEL[entry.type]} · {formatDate(entry.createdAt)}
                         </span>
-                        <span className="font-semibold">{amount.text}</span>
+                        <span className="font-semibold text-ink">{amount.text}</span>
                       </li>
                     );
                   })}

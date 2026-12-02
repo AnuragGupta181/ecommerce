@@ -11,7 +11,7 @@ async function Body({ params }: { params: PageProps<"/subscriptions/[id]">["para
 
 export default function SubscriptionPage({ params }: PageProps<"/subscriptions/[id]">) {
   return (
-    <Suspense fallback={<div aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-2xl bg-cream" />}>
+    <Suspense fallback={<div aria-busy="true" aria-label="Loading subscription" className="h-96 animate-pulse rounded-xl bg-cream" />}>
       <Body params={params} />
     </Suspense>
   );

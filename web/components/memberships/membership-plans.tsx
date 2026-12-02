@@ -32,7 +32,7 @@ export function MembershipPlans({ plans, shopName }: { plans: readonly Membershi
   return (
     <section aria-labelledby="membership-plans-title" className="space-y-3">
       <div>
-        <h2 id="membership-plans-title" className="font-display text-2xl font-bold">
+        <h2 id="membership-plans-title" className="font-display text-lg font-bold text-ink">
           Shop membership
         </h2>
         <p className="text-ink-soft">Pay once, spend it at {shopName}.</p>
@@ -48,10 +48,10 @@ export function MembershipPlans({ plans, shopName }: { plans: readonly Membershi
                 onClick={() => buy(plan)}
                 disabled={busyId !== null}
                 aria-busy={busy}
-                className="flex h-full w-full flex-col gap-1 rounded-2xl border-2 border-wood-light bg-cream p-4 text-left hover:border-wood-dark disabled:opacity-70"
+                className="flex h-full w-full flex-col gap-1 rounded-xl border border-line bg-surface p-4 text-left hover:border-awning disabled:opacity-70"
               >
                 <span className="flex items-center gap-2 font-semibold">
-                  <BadgeIndianRupee aria-hidden className="size-5 text-wood" />
+                  <BadgeIndianRupee aria-hidden className="size-5 text-awning" />
                   {plan.name}
                 </span>
                 <span className="font-display text-xl font-bold">{offer.headline}</span>
