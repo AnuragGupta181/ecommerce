@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { formatINR } from "@/lib/format";
-import { colors } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 import { Text } from "./text";
 
 /** Selling price is the hero; MRP struck through; discount in green (docs/DESIGN.md). */
@@ -29,5 +29,5 @@ const styles = StyleSheet.create({
   normal: { fontSize: 15, lineHeight: 20 },
   large: { fontSize: 24, lineHeight: 30 },
   strike: { textDecorationLine: "line-through" },
-  off: { fontFamily: "PlusJakartaSans_700Bold" },
+  off: { fontFamily: fonts.bold },
 });
