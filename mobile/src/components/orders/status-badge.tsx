@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/text";
-import { colors } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 import type { OrderStatus } from "@/lib/types";
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -18,7 +18,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 function tone(status: OrderStatus): { bg: string; fg: string } {
-  if (status === "DELIVERED" || status === "RETURNED") return { bg: colors.successSoft, fg: colors.success };
+  if (status === "DELIVERED" || status === "RETURNED") return { bg: colors.success, fg: colors.surface };
   if (status === "CANCELLED" || status === "RETURN_REJECTED") return { bg: colors.dangerSoft, fg: colors.danger };
   return { bg: colors.brand100, fg: colors.ink900 };
 }
@@ -36,5 +36,5 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 
 const styles = StyleSheet.create({
   badge: { alignSelf: "flex-start", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
-  bold: { fontFamily: "PlusJakartaSans_700Bold" },
+  bold: { fontFamily: fonts.bodyBold },
 });

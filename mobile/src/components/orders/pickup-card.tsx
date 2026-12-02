@@ -6,7 +6,7 @@ import { useAddresses } from "@/hooks/use-account";
 import { useClaimUpiPayment, useDeliverInstead } from "@/hooks/use-orders";
 import { errorMessage } from "@/lib/api";
 import { formatINR } from "@/lib/format";
-import { colors, radius, spacing } from "@/lib/theme";
+import { colors, fonts, radius, spacing } from "@/lib/theme";
 import type { OrderDetail } from "@/lib/types";
 import { amountDue, upiLink } from "@/lib/upi";
 
@@ -76,6 +76,6 @@ export function PickupCard({ order }: { order: OrderDetail }) {
 
 const styles = StyleSheet.create({
   codeBox: { alignItems: "center", backgroundColor: colors.brand100, borderRadius: radius.card, paddingVertical: spacing.md, gap: 4 },
-  code: { fontSize: 36, lineHeight: 42, letterSpacing: 8, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink900 },
+  code: { fontSize: 36, lineHeight: 42, letterSpacing: 8, fontFamily: fonts.extrabold, color: colors.ink900 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
 });
