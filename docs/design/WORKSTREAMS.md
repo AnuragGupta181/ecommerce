@@ -14,7 +14,7 @@ several sub-agents. This file keeps them from colliding. Read it before every wo
 | Web store `web/`: home page, global tokens, header, footer, line art | done |
 | Web store `web/`: catalog, cart/orders, account/support pages | done |
 | Web e2e run and review (`E2E_LAYOUT=quick`: flows plus 375 and 1920 layout with axe) | done, all green |
-| Brand name: customer-facing "Haat" text is "GroLo" on web, in backend messages and in the store names (migration `20261202010000_grolo_store_names`). Slugs, cookies, headers, app IDs and referral codes keep "haat"; the coupon is now `GROLO50` (migration `20261202020000_grolo_coupon_code`) | done for web and backend; mobile session: replace any visible "Haat" copy in `mobile/` the same way |
+| Brand name and codes: customer-facing "Haat" is "GroLo" on web and in the backend. Coupon `GROLO50`, referral codes `GROLO4X8K` (old HAAT codes still resolve), new order numbers `GL...`. Migrations `20261202010000`, `20261202020000`, `20261202030000`. Slugs, cookies, headers and app IDs keep "haat" | done for web and backend; mobile: see [MOBILE-PROMPT-BRAND.md](MOBILE-PROMPT-BRAND.md) |
 | Mobile app `mobile/` | blue theme, Baloo 2 + Mukta, GroLo name, decor and motion done (mobile session, not pushed); notes in [mobile-notes.md](mobile-notes.md) |
 | Admin portal `frontend/` | still yellow, later |
 
