@@ -12,27 +12,27 @@
     {
      "name": "Fruits",
      "slug": "fruits",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Fruits"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Fruits"
     },
     {
      "name": "Dairy & Bakery",
      "slug": "dairy-bakery",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Dairy%20%26%20Bakery"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Dairy%20%26%20Bakery"
     },
     {
      "name": "Atta, Rice & Dal",
      "slug": "atta-rice-dal",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Atta%2C%20Rice%20%26%20Dal"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Atta%2C%20Rice%20%26%20Dal"
     },
     {
      "name": "Oil & Masala",
      "slug": "oil-masala",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Oil%20%26%20Masala"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Oil%20%26%20Masala"
     },
     {
      "name": "Snacks & Beverages",
      "slug": "snacks-beverages",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Snacks%20%26%20Beverages"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Snacks%20%26%20Beverages"
     },
     {
      "name": "Daily Essentials",
@@ -50,32 +50,32 @@
     {
      "name": "Pain Relief",
      "slug": "pain-relief",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Pain%20Relief"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Pain%20Relief"
     },
     {
      "name": "Cold, Cough & Fever",
      "slug": "cold-cough-fever",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cold%2C%20Cough%20%26%20Fever"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cold%2C%20Cough%20%26%20Fever"
     },
     {
      "name": "Digestive Care",
      "slug": "digestive-care",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Digestive%20Care"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Digestive%20Care"
     },
     {
      "name": "Vitamins & Supplements",
      "slug": "vitamins-supplements",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Vitamins%20%26%20Supplements"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Vitamins%20%26%20Supplements"
     },
     {
      "name": "First Aid",
      "slug": "first-aid",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=First%20Aid"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=First%20Aid"
     },
     {
      "name": "Diabetes Care",
      "slug": "diabetes-care",
-     "imageUrl": "https://placehold.co/600x600/FFC727/1C1A14/png?text=Diabetes%20Care"
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Diabetes%20Care"
     }
    ]
   },
@@ -14586,7 +14586,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Tomato"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Tomato"
    ],
    "isFeatured": true,
    "variants": [
@@ -14664,7 +14664,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Potato"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Potato"
    ],
    "isFeatured": true,
    "variants": [
@@ -14742,7 +14742,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Onion"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Onion"
    ],
    "isFeatured": true,
    "variants": [
@@ -14820,7 +14820,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cauliflower"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cauliflower"
    ],
    "isFeatured": false,
    "variants": [
@@ -14874,7 +14874,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Spinach"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Spinach"
    ],
    "isFeatured": true,
    "variants": [
@@ -14942,7 +14942,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Carrot"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Carrot"
    ],
    "isFeatured": false,
    "variants": [
@@ -15005,7 +15005,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Ginger"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Ginger"
    ],
    "isFeatured": false,
    "variants": [
@@ -15058,7 +15058,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Garlic"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Garlic"
    ],
    "isFeatured": false,
    "variants": [
@@ -15111,7 +15111,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Brinjal"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Brinjal"
    ],
    "isFeatured": false,
    "variants": [
@@ -15164,7 +15164,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Lady%20Finger"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Lady%20Finger"
    ],
    "isFeatured": false,
    "variants": [
@@ -15217,7 +15217,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cabbage"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cabbage"
    ],
    "isFeatured": false,
    "variants": [
@@ -15271,7 +15271,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Coriander%20Leaves"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Coriander%20Leaves"
    ],
    "isFeatured": false,
    "variants": [
@@ -15324,7 +15324,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Green%20Peas"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Green%20Peas"
    ],
    "isFeatured": false,
    "variants": [
@@ -15377,7 +15377,7 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Bottle%20Gourd"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Bottle%20Gourd"
    ],
    "isFeatured": false,
    "variants": [
@@ -15430,7 +15430,7 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Banana"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Banana"
    ],
    "isFeatured": true,
    "variants": [
@@ -15508,7 +15508,7 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Alphonso%20Mango"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Alphonso%20Mango"
    ],
    "isFeatured": true,
    "variants": [
@@ -15576,7 +15576,7 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Orange"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Orange"
    ],
    "isFeatured": false,
    "variants": [
@@ -15629,7 +15629,7 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Papaya"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Papaya"
    ],
    "isFeatured": false,
    "variants": [
@@ -15682,7 +15682,7 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Pomegranate"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Pomegranate"
    ],
    "isFeatured": false,
    "variants": [
@@ -15735,7 +15735,7 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Green%20Grapes"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Green%20Grapes"
    ],
    "isFeatured": false,
    "variants": [
@@ -15783,7 +15783,7 @@
    "category": "dairy-bakery",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Paneer"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Paneer"
    ],
    "isFeatured": true,
    "variants": [
@@ -15856,7 +15856,7 @@
    "category": "dairy-bakery",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Curd"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Curd"
    ],
    "isFeatured": false,
    "variants": [
@@ -15903,7 +15903,7 @@
    "category": "dairy-bakery",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Butter"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Butter"
    ],
    "isFeatured": false,
    "variants": [
@@ -15960,7 +15960,7 @@
    "category": "dairy-bakery",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=White%20Bread"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=White%20Bread"
    ],
    "isFeatured": false,
    "variants": [
@@ -16007,7 +16007,7 @@
    "category": "dairy-bakery",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cheese%20Slices"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cheese%20Slices"
    ],
    "isFeatured": false,
    "variants": [
@@ -16055,7 +16055,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Whole%20Wheat%20Atta"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Whole%20Wheat%20Atta"
    ],
    "isFeatured": true,
    "variants": [
@@ -16128,7 +16128,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Basmati%20Rice"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Basmati%20Rice"
    ],
    "isFeatured": true,
    "variants": [
@@ -16202,7 +16202,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Toor%20Dal"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Toor%20Dal"
    ],
    "isFeatured": true,
    "variants": [
@@ -16275,7 +16275,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Chana%20Dal"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Chana%20Dal"
    ],
    "isFeatured": false,
    "variants": [
@@ -16323,7 +16323,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Moong%20Dal"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Moong%20Dal"
    ],
    "isFeatured": false,
    "variants": [
@@ -16371,7 +16371,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Rajma"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Rajma"
    ],
    "isFeatured": false,
    "variants": [
@@ -16418,7 +16418,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Sugar"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Sugar"
    ],
    "isFeatured": false,
    "variants": [
@@ -16465,7 +16465,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Iodised%20Salt"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Iodised%20Salt"
    ],
    "isFeatured": false,
    "variants": [
@@ -16513,7 +16513,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Poha"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Poha"
    ],
    "isFeatured": false,
    "variants": [
@@ -16561,7 +16561,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Mustard%20Oil"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Mustard%20Oil"
    ],
    "isFeatured": true,
    "variants": [
@@ -16633,7 +16633,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Desi%20Ghee"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Desi%20Ghee"
    ],
    "isFeatured": false,
    "variants": [
@@ -16691,7 +16691,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Turmeric%20Powder"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Turmeric%20Powder"
    ],
    "isFeatured": false,
    "variants": [
@@ -16739,7 +16739,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Red%20Chilli%20Powder"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Red%20Chilli%20Powder"
    ],
    "isFeatured": false,
    "variants": [
@@ -16787,7 +16787,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Coriander%20Powder"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Coriander%20Powder"
    ],
    "isFeatured": false,
    "variants": [
@@ -16834,7 +16834,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Garam%20Masala"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Garam%20Masala"
    ],
    "isFeatured": false,
    "variants": [
@@ -16882,7 +16882,7 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cumin%20Seeds"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cumin%20Seeds"
    ],
    "isFeatured": false,
    "variants": [
@@ -16930,7 +16930,7 @@
    "category": "snacks-beverages",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Assam%20Tea"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Assam%20Tea"
    ],
    "isFeatured": true,
    "variants": [
@@ -17002,7 +17002,7 @@
    "category": "snacks-beverages",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Glucose%20Biscuits"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Glucose%20Biscuits"
    ],
    "isFeatured": false,
    "variants": [
@@ -17049,7 +17049,7 @@
    "category": "snacks-beverages",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Namkeen%20Mixture"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Namkeen%20Mixture"
    ],
    "isFeatured": false,
    "variants": [
@@ -17097,7 +17097,7 @@
    "category": "snacks-beverages",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Instant%20Noodles"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Instant%20Noodles"
    ],
    "isFeatured": false,
    "variants": [
@@ -17159,7 +17159,7 @@
    "category": "pain-relief",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Paracetamol%20500%20mg%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Paracetamol%20500%20mg%20Tablets"
    ],
    "isFeatured": true,
    "variants": [
@@ -17245,7 +17245,7 @@
    "category": "pain-relief",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Ibuprofen%20400%20mg%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Ibuprofen%20400%20mg%20Tablets"
    ],
    "isFeatured": false,
    "variants": [
@@ -17307,7 +17307,7 @@
    "category": "pain-relief",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Pain%20Relief%20Gel"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Pain%20Relief%20Gel"
    ],
    "isFeatured": false,
    "variants": [
@@ -17369,7 +17369,7 @@
    "category": "pain-relief",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Pain%20Relief%20Spray"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Pain%20Relief%20Spray"
    ],
    "isFeatured": false,
    "variants": [
@@ -17431,7 +17431,7 @@
    "category": "cold-cough-fever",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cetirizine%2010%20mg%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cetirizine%2010%20mg%20Tablets"
    ],
    "isFeatured": false,
    "variants": [
@@ -17493,7 +17493,7 @@
    "category": "cold-cough-fever",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cough%20Syrup"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cough%20Syrup"
    ],
    "isFeatured": false,
    "variants": [
@@ -17555,7 +17555,7 @@
    "category": "cold-cough-fever",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Paracetamol%20Syrup%20for%20Children"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Paracetamol%20Syrup%20for%20Children"
    ],
    "isFeatured": false,
    "variants": [
@@ -17617,7 +17617,7 @@
    "category": "cold-cough-fever",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Vapour%20Rub"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Vapour%20Rub"
    ],
    "isFeatured": false,
    "variants": [
@@ -17679,7 +17679,7 @@
    "category": "digestive-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Antacid%20Syrup"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Antacid%20Syrup"
    ],
    "isFeatured": false,
    "variants": [
@@ -17741,7 +17741,7 @@
    "category": "digestive-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=ORS%20Powder"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=ORS%20Powder"
    ],
    "isFeatured": true,
    "variants": [
@@ -17827,7 +17827,7 @@
    "category": "digestive-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Digestive%20Enzyme%20Syrup"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Digestive%20Enzyme%20Syrup"
    ],
    "isFeatured": false,
    "variants": [
@@ -17889,7 +17889,7 @@
    "category": "digestive-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Isabgol%20Husk"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Isabgol%20Husk"
    ],
    "isFeatured": false,
    "variants": [
@@ -17951,7 +17951,7 @@
    "category": "vitamins-supplements",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Vitamin%20C%20Chewable%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Vitamin%20C%20Chewable%20Tablets"
    ],
    "isFeatured": false,
    "variants": [
@@ -18012,7 +18012,7 @@
    "category": "vitamins-supplements",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Vitamin%20D3%20Sachets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Vitamin%20D3%20Sachets"
    ],
    "isFeatured": false,
    "variants": [
@@ -18073,7 +18073,7 @@
    "category": "vitamins-supplements",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Multivitamin%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Multivitamin%20Tablets"
    ],
    "isFeatured": true,
    "variants": [
@@ -18150,7 +18150,7 @@
    "category": "vitamins-supplements",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Calcium%20with%20Vitamin%20D3%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Calcium%20with%20Vitamin%20D3%20Tablets"
    ],
    "isFeatured": false,
    "variants": [
@@ -18211,7 +18211,7 @@
    "category": "first-aid",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Adhesive%20Bandages"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Adhesive%20Bandages"
    ],
    "isFeatured": false,
    "variants": [
@@ -18273,7 +18273,7 @@
    "category": "first-aid",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Antiseptic%20Liquid"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Antiseptic%20Liquid"
    ],
    "isFeatured": true,
    "variants": [
@@ -18359,7 +18359,7 @@
    "category": "first-aid",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Cotton%20Roll"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cotton%20Roll"
    ],
    "isFeatured": false,
    "variants": [
@@ -18421,7 +18421,7 @@
    "category": "first-aid",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Crepe%20Bandage"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Crepe%20Bandage"
    ],
    "isFeatured": false,
    "variants": [
@@ -18483,7 +18483,7 @@
    "category": "first-aid",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Digital%20Thermometer"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Digital%20Thermometer"
    ],
    "isFeatured": true,
    "variants": [
@@ -18560,7 +18560,7 @@
    "category": "diabetes-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Glucometer%20Kit"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Glucometer%20Kit"
    ],
    "isFeatured": false,
    "variants": [
@@ -18621,7 +18621,7 @@
    "category": "diabetes-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Glucometer%20Test%20Strips"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Glucometer%20Test%20Strips"
    ],
    "isFeatured": false,
    "variants": [
@@ -18693,7 +18693,7 @@
    "category": "diabetes-care",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/FFC727/1C1A14/png?text=Sugar%20Free%20Tablets"
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Sugar%20Free%20Tablets"
    ],
    "isFeatured": false,
    "variants": [
