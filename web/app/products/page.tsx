@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ClearFilters, ListingSidebar, MobileListingControls } from "@/components/listing/filters";
 import { EmptyShelf, ListingSkeleton, Pagination, ProductGrid } from "@/components/listing/product-grid";
-import { HangingSign } from "@/components/market/decor";
+import { PageLineArt } from "@/components/decor/line-art";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
 import { listingHref, PAGE_SIZE, pageHref, parseListing, type ListingQuery } from "@/lib/listing";
@@ -60,16 +60,18 @@ async function Listing({ searchParams }: { searchParams: Params }) {
   const heading = query.title ?? (query.q ? `Results for “${query.q}”` : "All products");
 
   return (
-    <>
-      <div className="mb-5">
-        <HangingSign as="h1" swing={false}>
+    <div className="relative isolate">
+      <PageLineArt />
+      <div className="mb-3">
+        <h1 className="flex items-center gap-1.5 font-display text-xl leading-tight font-bold text-ink">
+          <span aria-hidden className="h-[0.85em] w-1 shrink-0 rounded-full bg-sprout" />
           {heading}
-        </HangingSign>
-        <p className="mt-2 text-center text-ink-soft" role="status">
+        </h1>
+        <p className="mt-0.5 text-sm text-ink-soft" role="status">
           {meta.total} {meta.total === 1 ? "product" : "products"}
         </p>
       </div>
-      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6">
+      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-5">
         <ListingSidebar current={query} facets={facets} />
         <div className="min-w-0">
           <MobileListingControls current={query} facets={facets} />
@@ -81,14 +83,14 @@ async function Listing({ searchParams }: { searchParams: Params }) {
             </>
           ) : (
             <EmptyShelf title="Nothing on this shelf" message="Try fewer filters, another word, or a different area: shops near you decide what's in stock.">
-              <Link href="/" className="inline-grid min-h-11 place-items-center rounded-xl bg-awning-deep px-5 font-semibold text-awning-ink hover:bg-awning">
+              <Link href="/" className="inline-grid min-h-11 place-items-center rounded-xl bg-awning px-5 font-semibold text-awning-ink hover:bg-awning-deep">
                 Back to the market
               </Link>
             </EmptyShelf>
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 

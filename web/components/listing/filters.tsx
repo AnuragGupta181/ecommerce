@@ -13,7 +13,7 @@ function Option({ href, selected, children }: { href: string; selected: boolean;
         href={href}
         scroll={false}
         aria-current={selected ? "true" : undefined}
-        className={`flex min-h-11 items-center gap-2 rounded-xl border-2 px-3 text-sm font-semibold ${selected ? "border-awning-deep bg-cream text-awning-deep" : "border-line bg-surface text-ink hover:border-wood"}`}
+        className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${selected ? "border-awning bg-awning text-awning-ink" : "border-line bg-surface text-ink hover:border-awning"}`}
       >
         {selected && <Check aria-hidden className="size-4 shrink-0" />}
         <span className="min-w-0">{children}</span>
@@ -25,8 +25,8 @@ function Option({ href, selected, children }: { href: string; selected: boolean;
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-display text-lg font-bold">{title}</legend>
-      <ul className="flex flex-wrap gap-2">{children}</ul>
+      <legend className="mb-1.5 font-display text-base font-bold text-ink">{title}</legend>
+      <ul className="flex flex-wrap gap-1.5">{children}</ul>
     </fieldset>
   );
 }
@@ -41,7 +41,7 @@ function FilterGroups({ current, facets }: { current: Current; facets: Facets | 
     return withFilter(current, { brand: [...next].join(",") || undefined });
   };
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Group title="Price">
         {PRICE_BANDS.map((band) => {
           const min = "min" in band ? band.min : undefined;
@@ -58,7 +58,7 @@ function FilterGroups({ current, facets }: { current: Current; facets: Facets | 
         <Group title="Brand">
           {facets.brands.slice(0, 20).map((brand) => (
             <Option key={brand.slug} selected={brands.has(brand.slug)} href={toggleBrand(brand.slug)}>
-              {brand.name} <span className="font-normal text-muted">({brand.count})</span>
+              {brand.name} <span className="font-normal opacity-80">({brand.count})</span>
             </Option>
           ))}
         </Group>
@@ -96,7 +96,7 @@ function FilterGroups({ current, facets }: { current: Current; facets: Facets | 
 function SortLinks({ current }: { current: Current }) {
   const active = current.sort ?? "relevance";
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="flex flex-wrap gap-1.5">
       {SORTS.map((sort) => (
         <Option key={sort.value} selected={active === sort.value} href={withFilter(current, { sort: sort.value === "relevance" ? undefined : sort.value })}>
           {sort.label}
@@ -108,24 +108,24 @@ function SortLinks({ current }: { current: Current }) {
 
 
 const summaryClass =
-  "flex min-h-11 list-none items-center gap-2 rounded-xl border-2 border-wood-dark bg-surface px-4 font-semibold text-wood-dark [&::-webkit-details-marker]:hidden";
+  "flex min-h-11 list-none items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden";
 
 /** Phones and tablets: "Filters" and "Sort" disclosures above the shelf (native <details>, no JS). */
 export function MobileListingControls({ current, facets }: { current: Current; facets: Facets | null }) {
   const count = activeFilterCount(current);
   return (
-    <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:hidden">
+    <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:hidden">
       <details>
         <summary className={summaryClass}>
           <SlidersHorizontal aria-hidden className="size-4" /> Filters{count > 0 ? ` (${count})` : ""}
         </summary>
-        <div className="mt-2 rounded-2xl border-2 border-line bg-surface p-4">
+        <div className="mt-1.5 rounded-xl border border-line bg-surface p-3">
           <FilterGroups current={current} facets={facets} />
         </div>
       </details>
       <details>
         <summary className={summaryClass}>Sort: {SORTS.find((s) => s.value === (current.sort ?? "relevance"))?.label}</summary>
-        <div className="mt-2 rounded-2xl border-2 border-line bg-surface p-4">
+        <div className="mt-1.5 rounded-xl border border-line bg-surface p-3">
           <SortLinks current={current} />
         </div>
       </details>
@@ -137,9 +137,9 @@ export function MobileListingControls({ current, facets }: { current: Current; f
 export function ListingSidebar({ current, facets }: { current: Current; facets: Facets | null }) {
   return (
     <aside aria-label="Sort and filters" className="hidden lg:block">
-      <div className="sticky top-36 max-h-[calc(100dvh-10rem)] space-y-6 overflow-y-auto rounded-2xl border-2 border-line bg-surface p-4">
+      <div className="sticky top-36 max-h-[calc(100dvh-10rem)] space-y-5 overflow-y-auto rounded-xl border border-line bg-surface p-3.5">
         <div>
-          <h2 className="mb-2 font-display text-lg font-bold">Sort by</h2>
+          <h2 className="mb-1.5 font-display text-base font-bold text-ink">Sort by</h2>
           <SortLinks current={current} />
         </div>
         <FilterGroups current={current} facets={facets} />
@@ -152,7 +152,7 @@ export function ClearFilters({ current }: { current: Current }) {
   const count = activeFilterCount(current);
   if (count === 0) return null;
   return (
-    <p className="mb-3">
+    <p className="mb-2">
       <Link
         href={withFilter(current, { brand: undefined, minPrice: undefined, maxPrice: undefined, rating: undefined, discount: undefined, inStock: undefined })}
         className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 font-semibold text-awning-deep hover:underline"

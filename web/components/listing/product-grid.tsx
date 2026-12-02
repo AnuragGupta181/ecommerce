@@ -1,29 +1,26 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { Shelf } from "@/components/market/decor";
 import { ProductCrate } from "@/components/product/product-crate";
 import type { PageMeta } from "@/lib/api-error";
 import type { ProductCard } from "@/lib/types";
 
-/** Products on a shelf, the grid every listing (search, category, shop) uses. */
+/** The product grid every listing (search, category, shop, wishlist) uses. */
 export function ProductGrid({ items, label }: { items: ProductCard[]; label: string }) {
   return (
-    <Shelf>
-      <ul aria-label={label} className="grid grid-crates gap-2.5 sm:gap-3">
-        {items.map((product, index) => (
-          <li key={product.id} className="min-w-0">
-            <ProductCrate product={product} index={index} priority={index < 2} />
-          </li>
-        ))}
-      </ul>
-    </Shelf>
+    <ul aria-label={label} className="grid grid-crates gap-2 sm:gap-3">
+      {items.map((product, index) => (
+        <li key={product.id} className="min-w-0">
+          <ProductCrate product={product} index={index} priority={index < 2} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /** Previous / next with "page X of Y": real links, so every page is shareable and crawlable. */
 export function Pagination({ meta, href }: { meta: PageMeta; href: (page: number) => string }) {
   if (meta.totalPages <= 1) return null;
-  const linkClass = "flex min-h-11 items-center gap-1 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream";
+  const linkClass = "flex min-h-11 items-center gap-1 rounded-xl border border-line bg-surface px-4 font-semibold text-awning-deep hover:bg-cream";
   return (
     <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-3">
       {meta.page > 1 ? (
@@ -49,8 +46,8 @@ export function Pagination({ meta, href }: { meta: PageMeta; href: (page: number
 
 export function EmptyShelf({ title, message, children }: { title: string; message: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border-[0.1875rem] border-dashed border-wood-light bg-surface px-5 py-10 text-center">
-      <p className="font-display text-2xl font-bold">{title}</p>
+    <div className="rounded-xl border border-dashed border-line bg-surface px-5 py-8 text-center">
+      <p className="font-display text-lg font-bold text-ink">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-ink-soft">{message}</p>
       {children && <div className="mt-5">{children}</div>}
     </div>
@@ -60,10 +57,10 @@ export function EmptyShelf({ title, message, children }: { title: string; messag
 export function ListingSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading products" className="space-y-4">
-      <div className="mx-auto h-14 w-64 animate-pulse rounded-xl bg-cream" />
-      <div className="grid grid-crates gap-3">
+      <div className="h-8 w-48 animate-pulse rounded-lg bg-cream" />
+      <div className="grid grid-crates gap-2 sm:gap-3">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-cream" />
+          <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-cream" />
         ))}
       </div>
     </div>

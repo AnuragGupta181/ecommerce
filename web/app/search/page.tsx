@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageLineArt } from "@/components/decor/line-art";
 import { SearchPanel } from "@/components/search/search-panel";
 import { listingHref } from "@/lib/listing";
 
@@ -16,11 +17,14 @@ async function SearchBody({ searchParams }: { searchParams: PageProps<"/search">
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="sr-only">Search the market</h1>
-      <Suspense>
-        <SearchBody searchParams={searchParams} />
-      </Suspense>
+    <div className="relative isolate">
+      <PageLineArt />
+      <div className="mx-auto max-w-4xl">
+        <h1 className="sr-only">Search the market</h1>
+        <Suspense>
+          <SearchBody searchParams={searchParams} />
+        </Suspense>
+      </div>
     </div>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Mic, MicOff, Search, TrendingUp, X } from "lucide-react";
+import { Mic, MicOff, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useViewer } from "@/components/providers";
-import { ProductShelf } from "@/components/store/sections";
+import { ProductShelf, SectionTitle } from "@/components/store/sections";
 import { useDebounced } from "@/hooks/use-debounced";
 import { useVoiceSearch } from "@/hooks/use-voice-search";
 import { api } from "@/lib/client/api";
@@ -19,7 +19,7 @@ import type { SearchLanding, Suggestions } from "@/lib/types";
 import { DEFAULT_VOICE_LOCALE, MAX_QUERY_LENGTH, VOICE_LOCALES, type VoiceLocale } from "@/lib/voice-query";
 
 function Chip({ children, onClick, href }: { children: React.ReactNode; onClick?: () => void; href?: string }) {
-  const className = "inline-flex min-h-11 items-center rounded-full border-2 border-line bg-surface px-4 font-semibold hover:border-wood";
+  const className = "inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold text-ink hover:border-awning";
   return href ? (
     <Link href={href} className={className}>
       {children}
@@ -87,12 +87,12 @@ export function SearchPanel() {
   const count = data ? data.products.length + data.categories.length + data.brands.length : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <form role="search" onSubmit={submit} className="space-y-2">
         <label htmlFor={inputId} className="sr-only">
           Search for products, brands and more
         </label>
-        <div className="flex items-center gap-2 rounded-2xl border-[0.1875rem] border-wood-dark bg-surface px-3 focus-within:border-awning-deep">
+        <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:border-awning focus-within:ring-2 focus-within:ring-awning/30">
           <Search aria-hidden className="size-5 shrink-0 text-muted" />
           <input
             ref={input}
@@ -106,7 +106,7 @@ export function SearchPanel() {
             enterKeyHint="search"
             autoComplete="off"
             aria-describedby={`${inputId}-status`}
-            className="min-h-14 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-muted"
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
           />
           {q && (
             <button type="button" aria-label="Clear search" onClick={() => (setQ(""), input.current?.focus())} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-cream">
@@ -119,7 +119,7 @@ export function SearchPanel() {
               aria-label={voice.state.status === "listening" ? "Stop listening" : "Search by voice"}
               aria-pressed={voice.state.status === "listening"}
               onClick={() => (voice.state.status === "listening" ? voice.stop() : voice.start(locale))}
-              className="grid size-11 shrink-0 place-items-center rounded-xl text-awning-deep hover:bg-cream aria-pressed:bg-awning-deep aria-pressed:text-awning-ink"
+              className="grid size-11 shrink-0 place-items-center rounded-xl text-awning-deep hover:bg-cream aria-pressed:bg-awning aria-pressed:text-awning-ink"
             >
               {voice.state.status === "listening" ? <MicOff aria-hidden className="size-5" /> : <Mic aria-hidden className="size-5" />}
             </button>
@@ -134,7 +134,7 @@ export function SearchPanel() {
                 type="button"
                 aria-pressed={locale === option.code}
                 onClick={() => setLocale(option.code)}
-                className="min-h-11 rounded-full border-2 border-line px-3 font-semibold aria-pressed:border-awning-deep aria-pressed:bg-cream"
+                className="min-h-11 rounded-full border border-line px-3 font-semibold aria-pressed:border-awning aria-pressed:bg-awning aria-pressed:text-awning-ink"
               >
                 {option.label}
               </button>
@@ -149,7 +149,7 @@ export function SearchPanel() {
       </form>
 
       {typing ? (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border-2 border-line bg-surface" aria-busy={suggestions.isFetching}>
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" aria-busy={suggestions.isFetching}>
           {data?.products.map((product) => (
             <li key={product.id}>
               <Link href={`/product/${product.slug}`} className="flex min-h-14 items-center gap-3 px-3 py-2 hover:bg-cream">
@@ -188,20 +188,18 @@ export function SearchPanel() {
           </li>
         </ul>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-5">
           {recent.length > 0 && (
             <section aria-labelledby="recent-title">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 id="recent-title" className="font-display text-xl font-bold">
-                  Recent searches
-                </h2>
+              <div className="mb-1.5 flex items-center justify-between">
+                <SectionTitle id="recent-title">Recent searches</SectionTitle>
                 <button type="button" onClick={() => (clearRecentSearches(), setRecent([]))} className="min-h-11 rounded-lg px-2 font-semibold text-awning-deep hover:underline">
                   Clear all
                 </button>
               </div>
               <ul className="flex flex-wrap gap-2">
                 {recent.map((term) => (
-                  <li key={term} className="flex items-center rounded-full border-2 border-line bg-surface">
+                  <li key={term} className="flex items-center rounded-full border border-line bg-surface">
                     <button type="button" onClick={() => go(term)} className="min-h-11 max-w-[14rem] truncate rounded-l-full pr-1 pl-4 font-semibold">
                       {term}
                     </button>
@@ -217,10 +215,10 @@ export function SearchPanel() {
             <>
               {landing.data.trending.length > 0 && (
                 <section aria-labelledby="trending-title">
-                  <h2 id="trending-title" className="mb-2 flex items-center gap-2 font-display text-xl font-bold">
-                    <TrendingUp aria-hidden className="size-5 text-muted" /> Trending
-                  </h2>
-                  <ul className="flex flex-wrap gap-2">
+                  <div className="mb-1.5">
+                    <SectionTitle id="trending-title">Trending</SectionTitle>
+                  </div>
+                  <ul className="flex flex-wrap gap-1.5">
                     {landing.data.trending.map((term) => (
                       <li key={term}>
                         <Chip onClick={() => go(term)}>{term}</Chip>
@@ -231,10 +229,10 @@ export function SearchPanel() {
               )}
               {landing.data.popularCategories.length > 0 && (
                 <section aria-labelledby="popular-title">
-                  <h2 id="popular-title" className="mb-2 font-display text-xl font-bold">
-                    Popular categories
-                  </h2>
-                  <ul className="flex flex-wrap gap-2">
+                  <div className="mb-1.5">
+                    <SectionTitle id="popular-title">Popular categories</SectionTitle>
+                  </div>
+                  <ul className="flex flex-wrap gap-1.5">
                     {landing.data.popularCategories.map((category) => (
                       <li key={category.id}>
                         <Chip href={listingHref({ category: category.slug }, category.name)}>{category.name}</Chip>
@@ -248,7 +246,7 @@ export function SearchPanel() {
               <ProductShelf title="New arrivals" items={landing.data.newArrivals} href={listingHref({ sort: "newest" }, "New arrivals")} />
             </>
           )}
-          {landing.isPending && viewed !== null && <div aria-busy="true" aria-label="Loading ideas" className="h-64 animate-pulse rounded-2xl bg-cream" />}
+          {landing.isPending && viewed !== null && <div aria-busy="true" aria-label="Loading ideas" className="h-64 animate-pulse rounded-xl bg-cream" />}
         </div>
       )}
     </div>

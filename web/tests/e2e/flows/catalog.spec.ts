@@ -9,9 +9,9 @@ test.beforeEach(async ({ context, baseURL }) => {
   await setLocation(context, baseURL!);
 });
 
-/** Chalk-tag prices on the listing, in rupees, in page order. */
+/** Card prices on the listing, in rupees, in page order. */
 async function listedPrices(page: Page): Promise<number[]> {
-  const texts = await page.getByTestId("product-crate").locator(".bg-chalk").allInnerTexts();
+  const texts = await page.getByTestId("product-crate").getByTestId("product-price").allInnerTexts();
   return texts.map((text) => Number(text.replace(/[^0-9.]/g, "")));
 }
 
