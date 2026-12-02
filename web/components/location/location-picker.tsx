@@ -68,10 +68,15 @@ export function LocationPicker({ location, compact = false }: { location: Delive
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-busy={refreshing}
-        className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2 text-left text-ink hover:bg-cream ${compact ? "max-w-[11rem]" : "max-w-[16rem]"}`}
+        className={
+          compact
+            ? // Header: a full-width card on phones and tablets (as in the app), a small chip on desktop.
+              "flex min-h-14 w-full min-w-0 items-center gap-2 rounded-2xl bg-cream px-3 py-2 text-left text-ink hover:bg-cream-strong lg:min-h-11 lg:w-auto lg:max-w-[11rem] lg:gap-1.5 lg:rounded-xl lg:bg-transparent lg:px-2 lg:py-0 lg:hover:bg-cream"
+            : "flex min-h-11 max-w-[16rem] min-w-0 items-center gap-1.5 rounded-xl px-2 text-left text-ink hover:bg-cream"
+        }
       >
         <MapPin aria-hidden className="size-5 shrink-0 text-awning-deep" />
-        <span className="min-w-0 leading-tight">
+        <span className={`min-w-0 leading-tight ${compact ? "flex-1 lg:flex-none" : ""}`}>
           <span className="block text-xs text-muted">{location ? "Delivering to" : "Set location"}</span>
           <span className="block truncate font-semibold">{location?.label ?? "Choose your area"}</span>
         </span>

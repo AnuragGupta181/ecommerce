@@ -7,14 +7,27 @@ import { HeaderRider } from "@/components/decor/line-art";
 import { Bunting } from "@/components/market/decor";
 import { LocationPicker } from "@/components/location/location-picker";
 import { HeaderBasket } from "./basket-link";
+import { NotificationBell } from "./notification-bell";
 import { PROFILE_COOKIE, parseProfile } from "@/lib/auth/session";
 import { LOCATION_COOKIE, parseLocation } from "@/lib/location";
 import { SearchBox } from "./search-box";
 
+/**
+ * Phones and tablets: the navy wordmark with the tagline, as in the app. Desktop: the navy sign.
+ * The label includes the visible tagline so voice control matches what is on screen (WCAG 2.5.3).
+ */
 function HeaderLogo() {
   return (
-    <Link href="/" aria-label="GroLo India, back to the market" className="shrink-0 rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-3 py-1.5 shadow-crate">
-      <Logo variant="wordmark" tone="sign" title="" className="h-5 w-auto sm:h-6" />
+    <Link href="/" aria-label="GroLo India, your neighbourhood store, back to the market" className="shrink-0 rounded-xl">
+      <span className="flex flex-col gap-0.5 lg:hidden">
+        <Logo variant="wordmark" title="" className="h-7 w-auto self-start" />
+        <span className="text-xs font-semibold text-ink-soft">
+          Your neighbourhood store
+        </span>
+      </span>
+      <span className="hidden rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-3 py-1.5 shadow-crate lg:block">
+        <Logo variant="wordmark" tone="sign" title="" className="h-6 w-auto" />
+      </span>
     </Link>
   );
 }
@@ -28,12 +41,16 @@ export async function SiteHeader() {
 
   return (
     <HeaderFrame>
-      <div className="flex items-center gap-2 sm:gap-3">
+      {/* Phones and tablets: logo and bell, then the location card on its own row, then search.
+          Desktop: one row. Phones float the basket at the bottom right instead (FloatingBasket). */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 lg:flex-nowrap lg:gap-3">
         <HeaderLogo />
         <Suspense fallback={<div className="hidden flex-1 lg:block" />}>
           <SearchBox className="hidden flex-1 lg:block" />
         </Suspense>
-        {/* Phones and tablets float the basket at the bottom right instead (FloatingBasket). */}
+        <div className="order-last w-full lg:order-none lg:w-auto">
+          <LocationPicker location={location} compact />
+        </div>
         <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
           <Link
             href={profile ? "/account" : "/login"}
@@ -43,12 +60,12 @@ export async function SiteHeader() {
             <UserRound aria-hidden className="size-5" />
             <span className="max-w-[8rem] truncate">{firstName ? `Hi, ${firstName}` : "Sign in"}</span>
           </Link>
-          <LocationPicker location={location} compact />
+          <NotificationBell signedIn={Boolean(profile)} />
           <HeaderBasket />
         </div>
       </div>
-      <Suspense fallback={<div className="mt-2 h-12 lg:hidden" />}>
-        <SearchBox className="mt-2 lg:hidden" />
+      <Suspense fallback={<div className="mt-3 h-12 lg:hidden" />}>
+        <SearchBox className="mt-3 lg:hidden" />
       </Suspense>
     </HeaderFrame>
   );
@@ -56,9 +73,10 @@ export async function SiteHeader() {
 
 function HeaderFrame({ children }: { children: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-40 border-b-4 border-awning bg-page/95 backdrop-blur-none">
-      <div aria-hidden className="awning-stripes h-2.5 [--stripes:24]" />
-      <Bunting flags={21} className="hidden pt-0.5 sm:flex" />
+    <header className="sticky top-0 z-40 bg-page/95 backdrop-blur-none lg:border-b-4 lg:border-awning">
+      {/* The app has no awning strip: phones get the bunting alone, hanging from the top edge. */}
+      <div aria-hidden className="awning-stripes hidden h-2.5 [--stripes:24] lg:block" />
+      <Bunting flags={21} className="flex overflow-hidden lg:overflow-visible lg:pt-0.5" />
       <div className="shell py-2 sm:py-3">{children}</div>
       <HeaderRider />
     </header>
@@ -69,11 +87,12 @@ function HeaderFrame({ children }: { children: React.ReactNode }) {
 export function SiteHeaderFallback() {
   return (
     <HeaderFrame>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 lg:flex-nowrap lg:gap-3">
         <HeaderLogo />
-        <div className="h-11 w-40 rounded-xl bg-cream" />
+        <div className="order-last h-14 w-full rounded-2xl bg-cream lg:order-none lg:h-11 lg:w-40 lg:rounded-xl" />
+        <div className="ml-auto size-11 rounded-full bg-cream" />
       </div>
-      <div className="mt-2 h-12 rounded-xl bg-cream lg:hidden" />
+      <div className="mt-3 h-12 rounded-xl bg-cream lg:hidden" />
     </HeaderFrame>
   );
 }

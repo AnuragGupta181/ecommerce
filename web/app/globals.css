@@ -203,12 +203,12 @@
     position: absolute;
     inset-inline: 0;
     bottom: 0;
-    height: 1.75rem;
+    height: 1.25rem;
     overflow: hidden;
     pointer-events: none;
   }
   .header-rider {
-    height: 1.75rem;
+    height: 1.25rem;
     width: auto;
     opacity: 0.35;
     animation: art-ride 30s linear infinite;

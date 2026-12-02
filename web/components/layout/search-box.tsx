@@ -36,7 +36,7 @@ export function SearchBox({ className = "" }: { className?: string }) {
         placeholder="Search milk, atta, bread…"
         enterKeyHint="search"
         autoComplete="off"
-        className="min-h-12 w-full rounded-xl border-2 border-wood-dark bg-surface pr-3 pl-10 text-ink placeholder:text-muted focus:border-awning-deep"
+        className="min-h-12 w-full rounded-2xl border border-line bg-surface pr-3 pl-10 text-ink shadow-crate placeholder:text-muted focus:border-awning-deep lg:rounded-xl lg:border-2 lg:border-wood-dark lg:shadow-none"
       />
     </form>
   );
