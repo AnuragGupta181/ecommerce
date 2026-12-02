@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { BadgeIndianRupee, Bell, Coins, HelpCircle, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound } from "lucide-react-native";
 import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
-import { TAB_BAR_CLEARANCE } from "@/components/navigation/pill-tab-bar";
+import { BASKET_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { Button } from "@/components/ui/button";
 import { MenuGroup, MenuRow } from "@/components/ui/menu-row";
 import { Screen } from "@/components/ui/screen";
@@ -33,7 +33,7 @@ export default function AccountScreen() {
 
   return (
     <Screen backdrop="account" tab>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: TAB_BAR_CLEARANCE }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: BASKET_CLEARANCE }]}>
         <Text variant="h1">Account</Text>
         {user ? (
           <View style={styles.profile}>

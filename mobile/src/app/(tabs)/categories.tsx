@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { LineArt } from "@/components/decor/line-art";
 import { CategoryBubble } from "@/components/home/category-strip";
-import { TAB_BAR_CLEARANCE } from "@/components/navigation/pill-tab-bar";
+import { BASKET_CLEARANCE, TAB_BAR_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { Button } from "@/components/ui/button";
 import { Screen } from "@/components/ui/screen";
 import { SearchBar } from "@/components/ui/search-bar";
@@ -49,7 +49,7 @@ export default function CategoriesScreen() {
             })}
           </ScrollView>
           {selected ? (
-            <ScrollView contentContainerStyle={[styles.detail, { paddingBottom: TAB_BAR_CLEARANCE }]}>
+            <ScrollView contentContainerStyle={[styles.detail, { paddingBottom: BASKET_CLEARANCE }]}>
               <Text variant="h2">{selected.name}</Text>
               <Button title={`Shop all ${selected.name}`} variant="outline" small onPress={() => openListing({ category: selected.slug }, selected.name)} />
               <View style={styles.grid}>

@@ -16,7 +16,7 @@ import { CategoryStrip } from "@/components/home/category-strip";
 import { DailyEssentials } from "@/components/home/daily-essentials";
 import { NearbyShops } from "@/components/home/nearby-shops";
 import { LocationBar } from "@/components/location/location-bar";
-import { TAB_BAR_CLEARANCE } from "@/components/navigation/pill-tab-bar";
+import { BASKET_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { ProductRail } from "@/components/product/product-rail";
 import { Screen } from "@/components/ui/screen";
 import { SearchBar } from "@/components/ui/search-bar";
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
   },
   search: { padding: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
-  content: { gap: spacing.xxl, paddingBottom: TAB_BAR_CLEARANCE },
+  content: { gap: spacing.xxl, paddingBottom: BASKET_CLEARANCE },
   section: { gap: spacing.xxl },
   strip: {
     marginHorizontal: spacing.lg,

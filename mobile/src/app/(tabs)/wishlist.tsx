@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Heart } from "lucide-react-native";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
-import { TAB_BAR_CLEARANCE } from "@/components/navigation/pill-tab-bar";
+import { BASKET_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { ProductCard } from "@/components/product/product-card";
 import { Screen } from "@/components/ui/screen";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/state-view";
@@ -36,7 +36,7 @@ export default function WishlistScreen() {
           numColumns={2}
           keyExtractor={(item) => item.id}
           columnWrapperStyle={styles.row}
-          contentContainerStyle={[styles.list, { paddingBottom: TAB_BAR_CLEARANCE }]}
+          contentContainerStyle={[styles.list, { paddingBottom: BASKET_CLEARANCE }]}
           refreshControl={<RefreshControl refreshing={wishlist.isRefetching} onRefresh={() => wishlist.refetch()} tintColor={colors.brand600} />}
           renderItem={({ item }) => <ProductCard product={item} />}
           ListEmptyComponent={<EmptyState icon={Heart} title="Your wishlist is empty" description="Tap the heart on any product to save it here." actionLabel="Start shopping" onAction={() => router.push("/")} />}
