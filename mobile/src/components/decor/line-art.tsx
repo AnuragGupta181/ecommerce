@@ -20,7 +20,8 @@ import Animated, {
  *     <LineArt preset="home" />
  *     ...content...
  *   </View>
- * Presets: home, categories, search, shop, offers. Use on browse screens only, not on forms.
+ * Presets: home, categories, search, shop, offers, auth. Browse screens, plus the sign-in and
+ * sign-up pages ("auth"); not on other forms.
  * A few drawings drift up and down (6 s); all motion stops under reduced motion.
  */
 
@@ -37,7 +38,7 @@ const ART = {
 } as const;
 
 type ArtKey = keyof typeof ART;
-type Preset = "home" | "categories" | "search" | "shop" | "offers";
+type Preset = "home" | "categories" | "search" | "shop" | "offers" | "auth";
 type Placement = {
   art: ArtKey;
   top: DimensionValue;
@@ -78,6 +79,12 @@ const PRESETS: Record<Preset, Placement[]> = {
     { art: "bike", top: "30%", side: "right", tilt: 8, float: true },
     { art: "walker", top: "56%", side: "left", tilt: 6 },
     { art: "map", top: "80%", side: "right", tilt: -10, float: true },
+  ],
+  auth: [
+    { art: "bike", top: "30%", side: "left", tilt: 8, float: true },
+    { art: "medicines", top: "48%", side: "right", tilt: -8 },
+    { art: "cart", top: "66%", side: "left", tilt: -7, float: true },
+    { art: "parcel", top: "84%", side: "right", tilt: 9 },
   ],
 };
 

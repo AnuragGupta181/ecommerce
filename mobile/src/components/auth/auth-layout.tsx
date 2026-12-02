@@ -4,6 +4,7 @@ import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Logo } from "@/components/brand/logo";
+import { LineArt } from "@/components/decor/line-art";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useLoginPrompt } from "@/lib/login-prompt";
@@ -27,6 +28,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
 
   return (
     <Screen edges={["top", "bottom"]}>
+      <LineArt preset="auth" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={close} style={styles.close}>
