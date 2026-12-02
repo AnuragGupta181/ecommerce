@@ -208,7 +208,7 @@ async function seedCoupons() {
   const coupons = [
     { code: "WELCOME100", description: "Welcome offer on your first order", type: "FLAT" as const, value: 10_000, minOrderValue: 49_900, firstOrderOnly: true },
     { code: "SAVE10", description: "10% off on bigger baskets", type: "PERCENT" as const, value: 10, maxDiscount: 20_000, minOrderValue: 99_900 },
-    { code: "HAAT50", description: "Flat ₹50 off", type: "FLAT" as const, value: 5_000, minOrderValue: 29_900, perUserLimit: 3 },
+    { code: "GROLO50", description: "Flat ₹50 off", type: "FLAT" as const, value: 5_000, minOrderValue: 29_900, perUserLimit: 3 },
     { code: "MEGA20", description: "Mega sale: 20% off", type: "PERCENT" as const, value: 20, maxDiscount: 50_000, minOrderValue: 199_900, endsAt: in90Days, usageLimit: 500 },
   ];
   await prisma.coupon.createMany({ data: coupons, skipDuplicates: true });

@@ -151,7 +151,7 @@ test("coins, notifications and offers pages", async ({ page }) => {
   await page.context().clearCookies();
   await setLocation(page.context(), new URL(page.url()).origin);
   await page.goto("/offers");
-  await expect(page.getByText("HAAT50")).toBeVisible();
+  await expect(page.getByText("GROLO50")).toBeVisible();
 });
 
 test("logging out and in as someone else never shows the last shopper's data", async ({ page }) => {

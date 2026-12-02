@@ -22,11 +22,11 @@ describe("order helpers", () => {
   });
 
   it("lists the bill from the order's stored figures", () => {
-    const rows = billRows({ itemsMrp: 30_000, itemsTotal: 25_000, couponCode: "HAAT50", couponDiscount: 5_000, coinsUsed: 20, fulfilment: "DELIVERY", deliveryFee: 0 });
+    const rows = billRows({ itemsMrp: 30_000, itemsTotal: 25_000, couponCode: "GROLO50", couponDiscount: 5_000, coinsUsed: 20, fulfilment: "DELIVERY", deliveryFee: 0 });
     expect(rows.map((row) => [row.label, row.value])).toEqual([
       ["Items total (MRP)", "₹300"],
       ["Discount", "− ₹50"],
-      ["Coupon HAAT50", "− ₹50"],
+      ["Coupon GROLO50", "− ₹50"],
       ["GroLo coins", "− 20 coins"],
       ["Delivery", "FREE"],
     ]);

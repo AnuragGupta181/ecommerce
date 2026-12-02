@@ -111,14 +111,14 @@ test("coupons: the server says which apply, and why not", async ({ page }) => {
   await page.goto("/cart");
   await page.getByRole("button", { name: "View offers" }).click();
   const dialog = page.getByRole("dialog", { name: "Apply coupon" });
-  await expect(dialog.getByText("HAAT50")).toBeVisible();
+  await expect(dialog.getByText("GROLO50")).toBeVisible();
 
-  await dialog.getByLabel("Coupon code").fill("haat50");
+  await dialog.getByLabel("Coupon code").fill("grolo50");
   await dialog.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(dialog).toBeHidden();
   // A small basket is under the coupon's minimum: the server's reason shows, nothing is discounted.
-  await expect(page.getByRole("region", { name: "Coupons and coins" }).getByRole("alert")).toContainText("HAAT50");
-  await page.getByRole("button", { name: "Remove coupon HAAT50" }).click();
+  await expect(page.getByRole("region", { name: "Coupons and coins" }).getByRole("alert")).toContainText("GROLO50");
+  await page.getByRole("button", { name: "Remove coupon GROLO50" }).click();
   await expect(page.getByRole("button", { name: "View offers" })).toBeVisible();
 });
 
