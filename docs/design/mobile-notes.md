@@ -43,13 +43,18 @@ fonts, brand name and the listed motion are done in `mobile/` (2026-12-02), not 
 - **Codes**: order-number examples in tests are `GL...`. The app has no hard-coded coupon,
   referral or order code; all come from the API. Signup sends the typed referral code as is
   (upper-cased), with no prefix or length check, so `GROLO...` and old `HAAT...` codes both work.
-- **Icons8 credit**: one quiet line at the bottom of the Account tab, "Illustrations and icons by
-  Icons8". "Icons8" is a link to https://icons8.com (`Linking.openURL`, role link, 44 pt target,
-  navy underlined on ink500 text). Covers the rating star and the line-art illustrations.
+- **Icons8 credit**: lives only on the new About screen (`/about`, "About GroLo" row in the Account
+  tab), in a "Credits" card: "Illustrations and icons by Icons8", with "Icons8" a link to
+  https://icons8.com (role link, 44 pt target). It covers the rating star and the line art. The
+  About screen also says what GroLo is, lists support contacts from settings and the app version.
 - **Floating basket**: woven body is 64 x 48 (was 64 x 36), touch target 68 tall. It stays 8 pt
   above the tab bar; tab screens already scroll far enough (`BASKET_CLEARANCE`).
 - Checked on Expo web (Chrome, phone size). Not checked on an Android or iOS device.
 
 ## Requests to the web session
 
-None.
+- Owner decision (2026-12-02): the Icons8 credit should appear only on an About page. Please add an
+  About page to the web store with the credit and remove the credit line from the footer
+  (`web/components/layout/site-footer.tsx`).
+- The settings API returns `supportEmail` `support@haat.local`, which the app shows on About and in
+  Help & support. Please change it to a GroLo address in the backend settings.
