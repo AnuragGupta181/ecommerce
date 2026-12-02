@@ -122,6 +122,250 @@
   }
 }
 
+/*
+ * Blue theme preview. It applies only while a page marks itself with data-theme-preview="blue"
+ * (the home page for now), so the other pages keep the market colours until this is approved.
+ * Token names stay the same and only their values change, so components need no edits.
+ * Every text pairing was checked for WCAG AA (4.5:1).
+ */
+:root:has([data-theme-preview="blue"]) {
+  --color-page: #f0f6fc;
+  --color-surface: #ffffff;
+  --color-cream: #e2edf8;
+  --color-cream-strong: #d6e6f6;
+  --color-ink: #0b1f33;
+  --color-ink-soft: #2e4a66;
+  --color-muted: #4a6380;
+  --color-line: #c8d9eb;
+
+  --color-awning: #0b3d6b;
+  --color-awning-deep: #0a3560;
+  --color-awning-ink: #ffffff;
+
+  --color-wood-dark: #0b3d6b;
+  --color-wood: #0f4a80;
+  --color-wood-light: #c8d9eb;
+  --color-sign: #0b3d6b;
+  --color-on-wood: #ffffff;
+
+  --color-chalk: #0b3d6b;
+  --color-on-chalk: #ffffff;
+
+  --color-leaf: #2e7d4f;
+  --color-sprout: #d69a5e;
+  --color-danger: #b3261e;
+  --color-badge: #b3261e;
+
+  --color-bunting-1: #0b3d6b;
+  --color-bunting-2: #d69a5e;
+  --color-bunting-3: #5b8dc4;
+  --color-bunting-4: #9cc0e6;
+  --color-bunting-5: #1f5a94;
+
+  --color-logo-word: #0b3d6b;
+  --color-logo-india: #9a5a1f;
+
+  --shadow-stall: 0 0.75rem 2rem rgb(11 31 51 / 0.1);
+  --shadow-crate: 0 0.25rem 0.75rem rgb(11 31 51 / 0.12);
+
+  /* Desktop reads best in a centred column, not edge to edge. */
+  & .shell {
+    max-width: 80rem;
+    margin-inline: auto;
+  }
+  /* The basket keeps its weave in two blues; tan stripes read as noise at this size. */
+  & .woven {
+    background-image: repeating-linear-gradient(90deg, #0b3d6b 0 0.5rem, #5b8dc4 0.5rem 0.875rem);
+  }
+}
+
+/*
+ * Line-art decoration (components/decor/line-art.tsx). Hidden everywhere except under the blue
+ * theme preview. Faint enough (8-12%) that text over it keeps its contrast; cards are opaque.
+ */
+.line-art-layer,
+.header-rider-track,
+.footer-scene {
+  display: none;
+}
+:root:has([data-theme-preview="blue"]) {
+  & .line-art-layer {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  & .line-art {
+    position: absolute;
+    width: 6rem;
+    opacity: 0.08;
+  }
+  /*
+   * Pushed out into the gutter, but never past the window edge (that would scroll sideways).
+   * The gutter is the shell padding plus the space beside the 80rem column; 1.75rem absorbs a
+   * desktop scrollbar (100vw counts it) and the corners a tilted drawing swings out.
+   */
+  & .line-art-layer {
+    --art-out: min(11rem, max(0rem, (100vw - 80rem) / 2) + clamp(1rem, 2.5vw, 3rem) - 1.75rem);
+  }
+  & .line-art-left {
+    left: calc(-1 * var(--art-out));
+  }
+  & .line-art-right {
+    right: calc(-1 * var(--art-out));
+  }
+  /*
+   * Phones and tablets: the layer stretches to the window edges and clips there, so the drawings
+   * can hang half off the screen without making the page scroll sideways.
+   */
+  @media (width < 64rem) {
+    & .line-art-layer {
+      inset-inline: calc(-1 * clamp(1rem, 2.5vw, 3rem));
+      overflow: clip;
+    }
+    & .line-art {
+      width: 8rem;
+      opacity: 0.1;
+    }
+    & .line-art-left {
+      left: -2.75rem;
+    }
+    & .line-art-right {
+      right: -2.75rem;
+    }
+  }
+  @media (width >= 64rem) {
+    & .line-art {
+      width: 10rem;
+      opacity: 0.12;
+    }
+  }
+  & .line-art-float {
+    animation: art-float 6s ease-in-out infinite alternate;
+  }
+
+  /* The header rider passes behind the logo, search and basket, showing in the gaps. */
+  & header > .shell {
+    position: relative;
+    z-index: 1;
+  }
+  & .header-rider-track {
+    display: block;
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1.75rem;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  & .header-rider {
+    height: 1.75rem;
+    width: auto;
+    opacity: 0.35;
+    animation: art-ride 30s linear infinite;
+  }
+
+  /* Behind the footer content and clipped by it, so the footer keeps its own height. */
+  & footer {
+    position: relative;
+    overflow: hidden;
+  }
+  & footer > .shell {
+    position: relative;
+    z-index: 1;
+  }
+  & .footer-scene {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: space-around;
+    gap: 1rem;
+    pointer-events: none;
+  }
+  & .footer-scene-item {
+    height: 5rem;
+    width: auto;
+    opacity: 0.16;
+  }
+  & .footer-scene-item:nth-child(odd) {
+    rotate: -7deg;
+    translate: 0 0.75rem;
+  }
+  & .footer-scene-item:nth-child(even) {
+    rotate: 6deg;
+    translate: 0 -0.5rem;
+  }
+  & .footer-scene-item:nth-child(n + 4) {
+    display: none;
+  }
+  @media (width >= 40rem) {
+    & .footer-scene-item {
+      height: 6.5rem;
+    }
+    & .footer-scene-item:nth-child(n + 4) {
+      display: block;
+    }
+  }
+
+  /* A short tan mark before each home section heading. */
+  & [data-theme-preview] section h2::before {
+    content: "";
+    display: inline-block;
+    width: 0.25rem;
+    height: 0.85em;
+    margin-right: 0.4rem;
+    border-radius: 9999px;
+    background: var(--color-sprout);
+    vertical-align: -0.08em;
+  }
+
+  /* Sections rise in as they scroll into view; browsers without scroll timelines show them as-is. */
+  @supports (animation-timeline: view()) {
+    & [data-theme-preview] section {
+      animation: art-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+@keyframes art-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-0.5rem); }
+}
+@keyframes art-ride {
+  /* The drawing faces left, so it rides right to left. */
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-3rem); }
+}
+@keyframes art-rise {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: none; }
+}
+
+/*
+ * Bottom tab tap: the icon redraws stroke by stroke and pops. Lucide paths in a 24-unit box stay
+ * under 100 units long, so one dash of 100 covers each path.
+ */
+.tab-icon-draw {
+  animation: tab-pop 0.45s ease-out;
+}
+.tab-icon-draw > * {
+  stroke-dasharray: 100;
+  animation: tab-draw 0.8s ease-out both;
+}
+@keyframes tab-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tab-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -130,6 +374,12 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .line-art-float,
+  .header-rider,
+  [data-theme-preview] section {
+    animation: none !important;
+    transform: none !important;
   }
 }
 

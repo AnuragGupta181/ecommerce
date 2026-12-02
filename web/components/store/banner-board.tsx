@@ -22,28 +22,28 @@ export function BannerBoard({ banners }: { banners: Banner[] }) {
 
   return (
     <section aria-label="Today's offers" className="relative">
-      <ul ref={track} className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:thin]">
+      <ul ref={track} className="flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none]">
         {banners.map((banner, index) => {
           const link = bannerHref(banner);
           const body = (
-            <div className="relative h-44 overflow-hidden rounded-2xl border-[0.1875rem] border-wood-dark bg-chalk sm:h-56">
-              <Image src={banner.imageUrl} alt="" fill priority={index === 0} sizes="(min-width: 1024px) 50vw, 90vw" className="object-cover opacity-45" />
-              <div className="relative flex h-full flex-col justify-end p-4 text-on-chalk sm:p-6">
-                <p className="font-display text-2xl leading-tight font-bold sm:text-3xl">{banner.title}</p>
-                {banner.subtitle && <p className="mt-1 max-w-md text-sm sm:text-base">{banner.subtitle}</p>}
+            <div className="relative h-28 overflow-hidden rounded-xl bg-chalk sm:h-36">
+              <Image src={banner.imageUrl} alt="" fill priority={index === 0} sizes="(min-width: 1024px) 50vw, 90vw" className="object-cover opacity-55" />
+              <div className="relative flex h-full flex-col justify-end p-3 text-on-chalk sm:p-4">
+                <p className="line-clamp-2 font-display text-lg leading-tight font-bold sm:text-xl">{banner.title}</p>
+                {banner.subtitle && <p className="mt-0.5 line-clamp-1 max-w-md text-xs sm:text-sm">{banner.subtitle}</p>}
               </div>
             </div>
           );
           return (
-            <li key={banner.id} className="w-[88%] shrink-0 snap-start sm:w-[70%] lg:w-[calc(50%-0.375rem)]">
+            <li key={banner.id} className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.25rem)] lg:w-[calc((100%-1rem)/3)]">
               {link ? (
                 link.external ? (
-                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="block rounded-2xl">
+                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="block rounded-xl">
                     {body}
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 ) : (
-                  <Link href={link.href} className="block rounded-2xl">
+                  <Link href={link.href} className="block rounded-xl">
                     {body}
                   </Link>
                 )
@@ -55,11 +55,11 @@ export function BannerBoard({ banners }: { banners: Banner[] }) {
         })}
       </ul>
       {banners.length > 1 && (
-        <div className="mt-1 flex justify-end gap-2">
-          <button type="button" onClick={() => scroll(-1)} aria-label="Previous offers" className="grid size-11 place-items-center rounded-full border-2 border-wood-dark bg-surface text-wood-dark hover:bg-cream">
+        <div className="pointer-events-none absolute inset-y-0 -inset-x-3 hidden items-center justify-between sm:flex">
+          <button type="button" onClick={() => scroll(-1)} aria-label="Previous offers" className="pointer-events-auto grid size-9 place-items-center rounded-full border border-line bg-surface text-ink shadow-crate hover:bg-cream">
             <ChevronLeft aria-hidden className="size-5" />
           </button>
-          <button type="button" onClick={() => scroll(1)} aria-label="Next offers" className="grid size-11 place-items-center rounded-full border-2 border-wood-dark bg-surface text-wood-dark hover:bg-cream">
+          <button type="button" onClick={() => scroll(1)} aria-label="Next offers" className="pointer-events-auto grid size-9 place-items-center rounded-full border border-line bg-surface text-ink shadow-crate hover:bg-cream">
             <ChevronRight aria-hidden className="size-5" />
           </button>
         </div>

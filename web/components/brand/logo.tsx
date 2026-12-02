@@ -17,9 +17,9 @@ export const INDIA =
 
 export const VIEWBOX = { mark: "8 18 204 204", wordmark: "4 14 849 212", lockup: "4 14 849 296" } as const;
 
-/** `stall` is brown on the cream page; `sign` is cream on the wooden header sign. */
+/** `stall` sits on the page colour; `sign` sits on the header sign. Themes can recolour via --color-logo-*. */
 const TONES = {
-  stall: { word: "var(--color-ink)", india: "var(--color-leaf)" },
+  stall: { word: "var(--color-logo-word, var(--color-ink))", india: "var(--color-logo-india, var(--color-leaf))" },
   sign: { word: "var(--color-on-wood)", india: "var(--color-sprout)" },
 } as const;
 

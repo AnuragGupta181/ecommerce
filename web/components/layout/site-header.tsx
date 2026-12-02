@@ -3,11 +3,12 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
+import { HeaderRider } from "@/components/decor/line-art";
 import { Bunting } from "@/components/market/decor";
 import { LocationPicker } from "@/components/location/location-picker";
+import { HeaderBasket } from "./basket-link";
 import { PROFILE_COOKIE, parseProfile } from "@/lib/auth/session";
 import { LOCATION_COOKIE, parseLocation } from "@/lib/location";
-import { BasketLink } from "./basket-link";
 import { SearchBox } from "./search-box";
 
 function HeaderLogo() {
@@ -29,11 +30,11 @@ export async function SiteHeader() {
     <HeaderFrame>
       <div className="flex items-center gap-2 sm:gap-3">
         <HeaderLogo />
-        <LocationPicker location={location} compact />
         <Suspense fallback={<div className="hidden flex-1 lg:block" />}>
           <SearchBox className="hidden flex-1 lg:block" />
         </Suspense>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        {/* Phones and tablets float the basket at the bottom right instead (FloatingBasket). */}
+        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
           <Link
             href={profile ? "/account" : "/login"}
             className="hidden min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-ink hover:bg-cream sm:flex"
@@ -42,7 +43,8 @@ export async function SiteHeader() {
             <UserRound aria-hidden className="size-5" />
             <span className="max-w-[8rem] truncate">{firstName ? `Hi, ${firstName}` : "Sign in"}</span>
           </Link>
-          <BasketLink />
+          <LocationPicker location={location} compact />
+          <HeaderBasket />
         </div>
       </div>
       <Suspense fallback={<div className="mt-2 h-12 lg:hidden" />}>
@@ -58,6 +60,7 @@ function HeaderFrame({ children }: { children: React.ReactNode }) {
       <div aria-hidden className="awning-stripes h-2.5 [--stripes:24]" />
       <Bunting flags={21} className="hidden pt-0.5 sm:flex" />
       <div className="shell py-2 sm:py-3">{children}</div>
+      <HeaderRider />
     </header>
   );
 }

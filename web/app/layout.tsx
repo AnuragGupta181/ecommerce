@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_2, Mukta } from "next/font/google";
 import { Suspense } from "react";
 import { PendingIntent } from "@/components/auth/pending-intent";
+import { FloatingBasket } from "@/components/layout/basket-link";
 import { BottomTabs } from "@/components/layout/bottom-tabs";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader, SiteHeaderFallback } from "@/components/layout/site-header";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <Suspense>
             <BottomTabs />
+            <FloatingBasket />
             <PendingIntent />
           </Suspense>
         </Providers>
