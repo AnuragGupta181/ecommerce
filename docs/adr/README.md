@@ -64,3 +64,4 @@ What we will do. One short paragraph.
 | [0008](0008-customer-web-store.md) | Customer web store as a separate Next.js app with a same-origin API pass-through | Accepted |
 | [0009](0009-icons-lucide-no-emoji.md) | Icons: Lucide, Icons8 as a fallback, no emoji in code | Accepted |
 | [0010](0010-grolo-brand.md) | Customer-facing brand: GroLo India, staged rollout | Accepted |
+| [0011](0011-blue-theme.md) | Blue theme for web and mobile | Proposed |

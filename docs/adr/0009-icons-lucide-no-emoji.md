@@ -40,3 +40,16 @@ are free. PNGs are one fixed colour, would load from `img.icons8.com`, and ask f
   attribution. Rejected.
 - Replace Lucide with Line Awesome (Icons8's open-source set): a large swap with no visible gain.
   Rejected.
+
+## Amendment (2026-12-02, see ADR 0011)
+
+Two Icons8 uses are allowed besides the fallback icons above:
+
+- The **rating star** as an Icons8 PNG (`web/public/icons/star-icons8.png`), because a yellow star
+  is the one fixed-colour icon the blue theme keeps. It still needs screen-reader text.
+- **Icons8 Ouch "Notion Line Art" illustrations** (`web/public/illustrations/*.webp`) as decoration:
+  faint gutter art, the header rider, the footer scene and empty states. They carry `alt=""`.
+
+Both are local files, never hotlinked. The free tier requires a credit link to icons8.com (or a paid
+plan). The credit in [CREDITS.md](../CREDITS.md) must be live in the app, such as a footer line,
+before launch. The "no emoji" rule and Lucide as the default icon set are unchanged.
