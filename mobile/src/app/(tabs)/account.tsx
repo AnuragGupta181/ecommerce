@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { BadgeIndianRupee, Bell, Coins, HelpCircle, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound } from "lucide-react-native";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { BadgeIndianRupee, Bell, Coins, HelpCircle, Info, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound } from "lucide-react-native";
+import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { BASKET_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { Button } from "@/components/ui/button";
 import { MenuGroup, MenuRow } from "@/components/ui/menu-row";
@@ -82,6 +82,7 @@ export default function AccountScreen() {
         <MenuGroup>
           <MenuRow icon={Tag} label="Offers & coupons" onPress={() => router.push("/account/offers")} />
           <MenuRow icon={HelpCircle} label="Help & support" onPress={help} />
+          <MenuRow icon={Info} label="About GroLo" onPress={() => router.push("/about")} />
           {user ? (
             <MenuRow
               icon={LogOut}
@@ -97,22 +98,6 @@ export default function AccountScreen() {
           ) : null}
         </MenuGroup>
 
-        <View style={styles.credit}>
-          <Text variant="small" color={colors.ink500}>
-            Illustrations and icons by{" "}
-          </Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="Icons8, opens icons8.com"
-            hitSlop={8}
-            onPress={() => Linking.openURL("https://icons8.com").catch(() => undefined)}
-            style={styles.creditLink}
-          >
-            <Text variant="small" color={colors.brand500} style={styles.underline}>
-              Icons8
-            </Text>
-          </Pressable>
-        </View>
       </ScrollView>
     </Screen>
   );
@@ -125,8 +110,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   coins: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   guest: { padding: spacing.lg, borderRadius: radius.card, backgroundColor: colors.brand100, gap: spacing.sm },
-  credit: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  creditLink: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
-  underline: { textDecorationLine: "underline" },
   buttons: { flexDirection: "row", gap: spacing.md, marginTop: spacing.sm },
 });
