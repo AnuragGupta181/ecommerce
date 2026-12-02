@@ -50,8 +50,13 @@ Old market-stall token names are kept, so `awning` and `chalk` now mean navy and
   uses the compact white card. The home banner's awning has "GROLO" painted on it, one letter per stripe.
 - Decor (`components/decor/line-art.tsx`): faint Icons8 Ouch line-art drawings in the page gutters, a
   courier rider driving along the header band, and a footer scene. Credit in [CREDITS.md](CREDITS.md).
-- Phones and tablets under 1024 px get four bottom tabs (the active icon redraws and pops on tap)
-  and a floating basket at the bottom right; desktop puts search, account and basket in the navy header.
+- Phones and tablets under 1024 px: an app-style header (bunting, navy wordmark with the tagline,
+  a round notification bell with an unread dot, the location as a full-width card, a soft search
+  field), four bottom tabs (the active icon redraws and pops on tap) and a floating basket
+  (64 x 48) at the bottom right. Desktop keeps one row: sign logo, search, location, account,
+  bell and basket.
+- `/about` mirrors the app's About screen (features, contact from settings) and holds the only
+  Icons8 credit; the footer and the account menu link to it.
 - Flat surfaces only (the awning's hard-stop stripes are a pattern, not a gradient). All motion
   (rider, sway, carousel, rise on scroll, tab redraw) is off under `prefers-reduced-motion`; the shop
   carousel also has a pause button.

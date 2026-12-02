@@ -393,9 +393,29 @@ Front end only. IDs, slug, project names, the mobile display name and the backen
 
 - [x] 1. Logo and icons: masters in `docs/brand/`, a `Logo` component per app, favicons, apple icons, mobile app icon, adaptive icon and splash. Browser tab titles say GroLo. Web: header sign, new footer, sign-in cards (brown on cream / cream on wood). Portal: sidebar, topbar, login, vendor signup. App: home header, sign-in mark. The Next.js starter SVGs in `web/public/` are removed
 - [x] 2. Copy: "Haat coins", "Haat support", "on Haat" and the like say GroLo in web, frontend and mobile, comments included. Still "Haat" on purpose: `mobile/app.json` (display name and permission prompts), the web `applicationName`, the `X-Haat-*` headers, cookies and storage keys, the seeded "Haat Store" and test password, and everything the backend sends (emails, WhatsApp, PDFs)
-- [ ] 3. Later, separate decision: mobile theme from yellow to the web store's brown and wood
+- [x] 3. Superseded by Phase 24: web and mobile both moved to the blue theme
+- [x] 4. Copy, store names and codes say GroLo everywhere the customer sees them (Phase 24). Still "haat" on purpose: slug `haat`, `X-Haat-*` headers, `haat_*` cookies, storage keys, app IDs, seeded `@haat.local` test logins
 
-## Handoff — where the work stopped (2026-11-30)
+## Phase 24 — Blue theme and GroLo codes (ADR 0011, 2026-12-02)
+
+Two sessions in one tree (web and mobile), split in [design/WORKSTREAMS.md](design/WORKSTREAMS.md).
+
+- [x] Shared kit: [DESIGN.md](DESIGN.md), [design/README.md](design/README.md), `design/tokens.json` (with `mobileMapping`), blue logo set in `brand/`, ADR 0011 accepted
+- [x] Web: blue `@theme` tokens, every page restyled, line-art decor, app-style phone header (logo with tagline, notification bell, location card, soft search), taller floating basket, `/about` page with the Icons8 credit
+- [x] Mobile: blue theme, Baloo 2 + Mukta, decor and motion, floating basket (64 x 48), About screen with the Icons8 credit ([design/mobile-notes.md](design/mobile-notes.md))
+- [x] Backend: emails, invoice PDF and Excel in navy; GroLo in customer messages; data migrations `20261202000000` to `20261202040000` (blue placeholder images, store names, coupon `GROLO50`, referral codes `GROLO....` with old `HAAT` codes still accepted, support address); new order numbers start `GL` (old ones keep `HT`)
+- [x] Checked: backend unit 177 + integration 190, web unit 113 + quick e2e 110, mobile 58; CI green and deployed 2026-12-02
+- [ ] Admin portal (`frontend/`) still yellow; migrate later
+- [ ] Typesense key mismatch locally (HTTP 401): recreate the container with `docker compose --env-file backend/.env up -d --force-recreate typesense`, then `pnpm search:reindex`. Search falls back to Postgres meanwhile
+
+## Handoff — where the work stopped (2026-12-02)
+
+Phase 24 is done and live (web https://haat-store-omega.vercel.app, mobile web https://haat-web.vercel.app,
+API https://haat-api7.vercel.app). Production and dev share one database, so data migrations applied
+locally are already live. Open: the admin portal theme, the Typesense key, and a real support
+address in admin Settings (`support@grolo.local` is a placeholder). Older notes below.
+
+## Handoff — 2026-11-30
 
 Continue in a new chat from here. Read this section, then Phase 21 and 22. The owner installed the `karpathy-guidelines` skill (user level) and wants it used: state assumptions, keep changes minimal and surgical, define a check for each step.
 

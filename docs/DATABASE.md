@@ -135,3 +135,10 @@ pnpm db:migrate --name <change>   # dev: creates and applies a migration (uses D
 pnpm db:deploy                    # prod/CI: applies pending migrations
 pnpm db:seed                      # idempotent demo data + admin
 ```
+
+Rebrand data migrations (2026-12-02), each changing only untouched default values:
+`20261202000000_blue_placeholder_images` (placeholder image URLs to `/DCEAF7/0B3D6B`),
+`20261202010000_grolo_store_names` (store, platform shop and branch names; `Settings.storeName`
+default `GroLo`), `20261202020000_grolo_coupon_code` (`HAAT50` to `GROLO50`),
+`20261202030000_grolo_referral_codes` (`HAAT....` to `GROLO....`, same suffix; the API still
+accepts a typed `HAAT` code) and `20261202040000_grolo_support_email` (`support@grolo.local`).
