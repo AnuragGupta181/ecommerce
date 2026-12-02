@@ -13,7 +13,7 @@ export function Field({ label, name, error, hint, ...input }: { label: string; n
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="mt-1 min-h-12 w-full rounded-xl border-2 border-line bg-surface px-3 text-ink placeholder:text-muted focus:border-wood aria-invalid:border-danger"
+        className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-ink placeholder:text-muted focus:border-awning aria-invalid:border-danger"
         {...input}
       />
       {hint && !error && (
@@ -33,7 +33,7 @@ export function Field({ label, name, error, hint, ...input }: { label: string; n
 export function FormMessage({ ok, message }: { ok: boolean; message?: string }) {
   if (!message) return null;
   return (
-    <p role={ok ? "status" : "alert"} className={`rounded-xl border-2 px-3 py-2 text-sm font-medium ${ok ? "border-leaf bg-surface text-leaf" : "border-danger bg-surface text-danger"}`}>
+    <p role={ok ? "status" : "alert"} className={`rounded-xl border px-3 py-2 text-sm font-medium ${ok ? "border-leaf bg-surface text-leaf" : "border-danger bg-surface text-danger"}`}>
       {message}
     </p>
   );
@@ -45,7 +45,7 @@ export function SubmitButton({ pending, children, pendingLabel }: { pending: boo
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className="min-h-12 w-full rounded-xl bg-awning-deep px-4 font-display text-lg font-bold text-awning-ink hover:bg-awning disabled:opacity-70"
+      className="min-h-12 w-full rounded-xl bg-awning px-4 font-display text-base font-bold text-awning-ink hover:bg-awning-deep disabled:opacity-70"
     >
       {pending ? pendingLabel : children}
     </button>

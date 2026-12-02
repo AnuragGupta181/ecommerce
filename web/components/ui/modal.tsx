@@ -23,13 +23,13 @@ export function Modal({ open, onClose, title, description, children, wide = fals
         event.preventDefault();
         onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50 ${wide ? "w-[min(40rem,calc(100vw-2rem))]" : "w-[min(30rem,calc(100vw-2rem))]"}`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] rounded-xl border border-line bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50 ${wide ? "w-[min(40rem,calc(100vw-2rem))]" : "w-[min(30rem,calc(100vw-2rem))]"}`}
     >
       {open && (
         <div className="p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 id={titleId} className="font-display text-xl font-bold">
+              <h2 id={titleId} className="font-display text-lg font-bold text-ink">
                 {title}
               </h2>
               {description && <div className="mt-1 text-sm text-ink-soft">{description}</div>}

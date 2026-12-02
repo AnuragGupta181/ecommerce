@@ -44,15 +44,15 @@ export function ConfirmDialog({
         event.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border-[0.1875rem] border-wood-dark bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-0 text-ink shadow-stall backdrop:bg-ink/50"
     >
       <div className="p-5 sm:p-6">
-        <h2 id="confirm-title" className="font-display text-xl font-bold">
+        <h2 id="confirm-title" className="font-display text-lg font-bold text-ink">
           {title}
         </h2>
         <p className="mt-2 text-ink-soft">{message}</p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border-2 border-wood-dark px-4 font-semibold text-wood-dark hover:bg-cream">
+          <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-line px-4 font-semibold text-awning hover:bg-cream">
             {cancelLabel}
           </button>
           <button
@@ -60,7 +60,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
             aria-busy={busy}
-            className={`min-h-11 rounded-xl px-4 font-semibold text-awning-ink disabled:opacity-60 ${destructive ? "bg-danger hover:bg-awning-deep" : "bg-awning-deep hover:bg-awning"}`}
+            className={`min-h-11 rounded-xl px-4 font-semibold text-awning-ink disabled:opacity-60 ${destructive ? "bg-danger hover:opacity-90" : "bg-awning hover:bg-awning-deep"}`}
           >
             {busy ? "Working…" : confirmLabel}
           </button>
