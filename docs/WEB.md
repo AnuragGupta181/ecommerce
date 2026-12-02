@@ -27,26 +27,34 @@ parts stream in behind `<Suspense>`. Anything that reads cookies, or the clock, 
 
 ## 2. Design
 
-Market-stall theme, used by `web/` only (the app and portal keep [DESIGN.md](DESIGN.md)'s yellow):
+Blue theme, shared with the mobile app ([ADR 0011](adr/0011-blue-theme.md)). The rules are in
+[DESIGN.md](DESIGN.md), the common kit (palette, motion catalogue, asset index, `tokens.json`) in
+[design/README.md](design/README.md). The source of truth for values is the `@theme` block in
+`web/app/globals.css`. The admin portal keeps the old yellow until it is migrated.
 
 | Token | Value | Use |
 |---|---|---|
-| `awning` / `awning-deep` | `#b94b3e` / `#9a3b30` | Awning stripes / primary buttons (cream text 6.5:1) |
-| `cream`, `page`, `surface` | `#f4e7cd`, `#fdf3e3`, `#fffaf1` | Backgrounds |
-| `ink`, `ink-soft`, `muted` | `#3a2414`, `#6e4b2b`, `#7a5d43` | Text (13.3, 7.1, 5.5:1 on page) |
-| `wood-dark`, `wood`, `wood-light`, `sign` | `#6b4a2b`, `#8a5a2f`, `#b5793f`, `#7d4e2a` | Shelves, crates, signs (cream text ≥ 5.4:1) |
-| `chalk` / `on-chalk` | `#2f3a3a` / `#f6f3ea` | Price tags, offer boards (10.6:1) |
-| `leaf`, `danger`, `badge` | `#336b2d`, `#a8322a`, `#d5534c` | Savings and "open" (5.2:1 even on cream), errors, basket count |
+| `page`, `surface`, `cream`, `cream-strong`, `line` | `#F0F6FC`, `#FFFFFF`, `#E2EDF8`, `#D6E6F6`, `#C8D9EB` | Backgrounds, tints, borders |
+| `ink`, `ink-soft`, `muted` | `#0B1F33`, `#2E4A66`, `#4A6380` | Text |
+| `awning` / `awning-deep` | `#0B3D6B` / `#0A3560` | Primary navy: buttons, header band, sign (white text) / hover and focus ring |
+| `wood` | `#0F4A80` | Mid blue, raised panels on navy |
+| `bunting-3`, `bunting-4`, `bunting-5` | `#5B8DC4`, `#9CC0E6`, `#1F5A94` | Light, pale and deep blue for flags and decor |
+| `sprout` | `#D69A5E` | Tan accent, decoration only (heading marks, flag). The logo's "INDIA" text uses `#9A5A1F` |
+| `leaf`, `danger` / `badge` | `#2E7D4F`, `#B3261E` | Savings and "open", errors and basket count |
+
+Old market-stall token names are kept, so `awning` and `chalk` now mean navy and `wood` mid blue.
 
 - Fonts: **Baloo 2** (display) and **Mukta** (body), both with Devanagari for Hindi names.
-- Pieces (`components/market/`): `Awning`, `Bunting`, `HangingSign`, `Shelf`, `ShopkeeperNote`,
-  `PriceTag`; products are `ProductCrate`s, the cart is a woven basket with a count. The home
-  banner's awning has "GROLO" painted on it, one letter per stripe (`Awning letters`).
-  Adapted from bonkersui's MarketStall (upstream file kept in `web/bonkersui/` for reference).
-- Phones and tablets under 1024 px get the app's five bottom tabs (Market, Categories, Basket,
-  Wishlist, Account); desktop puts search, account and basket in the awning header.
-- Flat surfaces only (the awning's hard-stop stripes are a pattern, not a gradient). Motion respects
-  `prefers-reduced-motion`; nothing autoplays.
+- Pieces (`components/market/`): `Awning`, `Bunting` (navy, tan and light blue flags that sway),
+  `HangingSign`, `Shelf`, `ShopkeeperNote`, `PriceTag`. Products are `ProductCrate`s; the home page
+  uses the compact white card. The home banner's awning has "GROLO" painted on it, one letter per stripe.
+- Decor (`components/decor/line-art.tsx`): faint Icons8 Ouch line-art drawings in the page gutters, a
+  courier rider driving along the header band, and a footer scene. Credit in [CREDITS.md](CREDITS.md).
+- Phones and tablets under 1024 px get four bottom tabs (the active icon redraws and pops on tap)
+  and a floating basket at the bottom right; desktop puts search, account and basket in the navy header.
+- Flat surfaces only (the awning's hard-stop stripes are a pattern, not a gradient). All motion
+  (rider, sway, carousel, rise on scroll, tab redraw) is off under `prefers-reduced-motion`; the shop
+  carousel also has a pause button.
 
 ## 3. Running
 
@@ -130,7 +138,7 @@ Public pages are built to be found and shared; signed-in pages are kept out of s
 - **Structured data** (`components/seo/json-ld.tsx`): `Organization` + `WebSite` with a
   sitelinks search box on the home page, `Product` (price in rupees, stock, rating, reviews) +
   `BreadcrumbList` on product pages, `GroceryStore` on shop pages. Prices use the guest price.
-- **Share card:** `app/opengraph-image.tsx` draws the logo on the wooden sign (1200 × 630). Product
+- **Share card:** `app/opengraph-image.tsx` draws the logo on the navy sign (1200 × 630). Product
   pages use the product's own photos instead. `app/manifest.ts` makes the store installable.
 
 ## 7. Deploying
