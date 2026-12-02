@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { colors } from "@/lib/theme";
 
@@ -40,7 +41,9 @@ export function Logo({ variant = "lockup", height, color = colors.ink900, label 
       viewBox={VIEWBOX[variant]}
       width={height * ASPECT[variant]}
       height={height}
-      accessible={Boolean(label)}
+      // react-native-svg forwards `accessible` to the DOM on web, where it is not a valid
+      // attribute; the label still reaches screen readers there as aria-label.
+      accessible={Platform.OS === "web" ? undefined : Boolean(label)}
       accessibilityRole={label ? "image" : undefined}
       accessibilityLabel={label || undefined}
     >
