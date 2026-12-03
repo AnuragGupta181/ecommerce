@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { useCartCount } from "@/hooks/use-cart";
+import { useIsAuthPath } from "./hide-on-auth";
 
 /**
  * The woven basket with its count; the badge pops when the count changes. The accessible name
@@ -62,7 +63,8 @@ export function HeaderBasket() {
 export function FloatingBasket() {
   const pathname = usePathname();
   const desktop = useDesktop();
-  if (desktop || pathname.startsWith("/cart") || pathname.startsWith("/checkout")) return null;
+  const onAuthPage = useIsAuthPath();
+  if (desktop || onAuthPage || pathname.startsWith("/cart") || pathname.startsWith("/checkout")) return null;
   return (
     <div className="fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 drop-shadow-[0_0.25rem_0.5rem_rgb(11_31_51/0.25)] lg:hidden">
       <BasketLink tall className="transition-transform motion-safe:active:scale-95" />

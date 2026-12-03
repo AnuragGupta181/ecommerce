@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { PendingIntent } from "@/components/auth/pending-intent";
 import { FloatingBasket } from "@/components/layout/basket-link";
 import { BottomTabs } from "@/components/layout/bottom-tabs";
+import { HideOnAuth, ShowOnAuth } from "@/components/layout/hide-on-auth";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader, SiteHeaderFallback } from "@/components/layout/site-header";
+import { Bunting } from "@/components/market/decor";
 import { Providers } from "@/components/providers";
 import { readProfile } from "@/lib/server/session";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
@@ -46,9 +48,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to the market
         </a>
         <Providers profilePromise={profilePromise}>
-          <Suspense fallback={<SiteHeaderFallback />}>
-            <SiteHeader />
-          </Suspense>
+          {/* Auth pages hide the header but keep its top edge: the navy stripe (desktop) and the bunting. */}
+          <ShowOnAuth>
+            <div aria-hidden className="awning-stripes hidden h-2.5 [--stripes:24] lg:block" />
+            <Bunting flags={21} className="flex overflow-hidden lg:overflow-visible lg:pt-0.5" />
+          </ShowOnAuth>
+          <HideOnAuth>
+            <Suspense fallback={<SiteHeaderFallback />}>
+              <SiteHeader />
+            </Suspense>
+          </HideOnAuth>
           <main id="main" className="shell pt-4 pb-10">
             {children}
           </main>
