@@ -67,7 +67,8 @@ test.describe("sign in to buy", () => {
       await field(page, "Password").fill(DEMO.password);
       await page.getByRole("button", { name: "Sign in" }).click();
       await expect(pageAlert(page)).toContainText("GroLo portal");
-      await expect(page.getByTestId("account-link")).toHaveText(/Sign in/);
+      // The header is hidden on the auth pages, so being still on /login is the proof nobody signed in.
+      await expect(page).toHaveURL(/\/login/);
     }
   });
 
