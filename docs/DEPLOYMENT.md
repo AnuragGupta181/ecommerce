@@ -5,8 +5,9 @@
 | What | URL | Vercel project | Root |
 |---|---|---|---|
 | API | https://haat-api7.vercel.app/api/v1 (health: `/api/v1/health`) | `haat-api` | `backend/` (`api/index.ts`, `vercel.json` with the daily cron) |
-| Admin and shop portal | https://haat-admin7.vercel.app (shops: `/vendor`, sign-up: `/vendor/signup`) | `haat-portal` | `frontend/` |
-| Customer app, web build | https://haat-web.vercel.app | `haat-app` | `mobile/` (`vercel.json`: Yarn 4 via corepack, `expo export --platform web`, SPA rewrite) |
+| Admin and shop portal | https://haat-admin7.vercel.app (shops: `/vendor`, sign-up: `/vendor/signup`) | `haat-admin` | `frontend/` |
+| Customer web store | https://haat-store-omega.vercel.app | `haat-store` | `web/` (see [WEB.md](WEB.md) §7) |
+| Customer app, web build | https://haat-web.vercel.app | `haat-web` | `mobile/` (`vercel.json`: Yarn 4 via corepack, `expo export --platform web`, SPA rewrite) |
 
 The live API uses the seeded **development** database, so the logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) work there. Point `DATABASE_URL` at a fresh production database (and do not run the demo seed) before real customers use it.
 
@@ -24,7 +25,7 @@ The live API uses the seeded **development** database, so the logins in [TEST_AC
 |---|---|---|
 | PostgreSQL | **Neon** (serverless Postgres, branching for test/preview) | RDS, Supabase |
 | Backend API | Render / Railway / Fly.io (Docker) | EC2 + Docker, ECS Fargate |
-| Admin dashboard | **Vercel** | Docker on the same host as the API |
+| Admin dashboard and web store | **Vercel** | Docker on the same host as the API |
 | Mobile app | **EAS Build** → Play Store / App Store, EAS Update for OTA JS updates | — |
 | Email | Any SMTP (Brevo, SES, Postmark, Gmail app password for very small volume) | — |
 | WhatsApp | Meta WhatsApp Cloud API (approved templates) or Twilio WhatsApp | `log` provider + manual `wa.me` links |
@@ -51,7 +52,7 @@ Mobile app ───────────────────────
 | `DATABASE_URL` | Neon **pooled** URL (`-pooler` host). Used at runtime |
 | `DIRECT_URL` | Neon **direct** URL. Used by `prisma migrate deploy` |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 64+ random chars each, different values |
-| `CORS_ORIGINS` | comma list, e.g. `https://admin.haat.in` |
+| `CORS_ORIGINS` | comma list of browser origins, e.g. `https://admin.haat.in`. Native apps send no Origin and need nothing. To run Expo web locally, add `http://localhost:8081` to your local `.env`, and start Metro with `EXPO_PUBLIC_API_URL=http://localhost:4000/api/v1 npx expo start -c` (the URL is inlined at bundle time) |
 | `PUBLIC_URL` | public API base, used for uploaded image URLs |
 | `SMTP_HOST/PORT/USER/PASS`, `MAIL_FROM` | email |
 | `WHATSAPP_PROVIDER` | `meta` \| `twilio` \| `log` |

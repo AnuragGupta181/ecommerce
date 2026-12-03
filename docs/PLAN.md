@@ -74,13 +74,14 @@ The old single-branch plan (`branch_management_plan.md`) was replaced by the mar
 
 Done: path filters with a single `CI result` check, per-app deploy skips, deploy from Actions after CI passes (staged, promoted, smoke-tested, rolled back on failure), Dependabot with auto-merge of patch and minor PRs, Playwright browser cache, and a nightly full web layout run. How it works: [CLAUDE.md](../CLAUDE.md) (CI section) and [DEPLOYMENT.md](DEPLOYMENT.md).
 
+Decided against: sharding Playwright across runners. Each shard repeats about 1.5 minutes of setup and build, which costs more Actions minutes than it saves (reasoning in [WEB.md](WEB.md) §4).
+
 Still open, in a suggested order (5, 6, 9, then the rest as needed):
 
 - [ ] 5. **Protect `main`.** Require PRs and the `CI result` check, block force pushes (GitHub reports `main` as not protected)
 - [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
 - [ ] 9. **Split the web job**: fast checks (typecheck, lint, unit) and e2e as two parallel jobs, so lint errors show in about 2 minutes, not 10
 - [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service
-- [ ] 11. **Shard Playwright** across 2 to 3 runners (`--shard=i/n`, merge reports) once e2e passes about 15 minutes
 - [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
 - [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile
 - [ ] 15. **Secret scanning on push**: turn on GitHub push protection alongside GitGuardian on PRs

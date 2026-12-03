@@ -7,7 +7,8 @@
 | Unit | Vitest | Pure logic: pricing engine, coupon rules, coin math, order status machine, search-term normalisation, slug/money helpers | `backend/tests/unit` |
 | Unit (mobile) | Jest (`jest-expo`) | Voice-search permission/recognition state machine and transcript cleanup, with the native speech module mocked | `mobile/tests` |
 | Integration | Vitest + Supertest | HTTP → service → real Postgres: auth, catalog, cart → order, cancel, rider assignment | `backend/tests/integration` |
-| Static | `tsc --noEmit`, ESLint | All three apps | each app |
+| Unit and e2e (web) | Vitest, Playwright | Session and pass-through rules; user flows and layout at six screen sizes on the real backend (details in [WEB.md](WEB.md) §4) | `web/tests` |
+| Static | `tsc --noEmit`, ESLint | All four apps | each app |
 | Smoke / E2E | Node script against a running API | Guest browse → register → cart/coupon → order → admin confirm/pack/assign rider/deliver → coins, review, return → buy-now cancel; checks the response fields both clients read | `tests/smoke/run.mjs` |
 | Manual | Checklist below | Mobile UX on Android/iOS, admin flows | — |
 

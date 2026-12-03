@@ -3,9 +3,9 @@
 A Flipkart-style marketplace for neighbourhood shops. It has four parts:
 
 - a **React Native mobile app** for customers,
-- a **Next.js customer web store** (the app in a browser, with a market-stall theme of its own),
+- a **Next.js customer web store** (the app in a browser, same blue theme as the mobile app),
 - a **Next.js admin and vendor portal** (inventory, orders, riders, promotions, counter POS),
-- a **Node.js + TypeScript API** that all three clients share.
+- a **Node.js + TypeScript API** that all three clients share. The portal keeps its own yellow theme.
 
 Delivery uses each shop's own registered riders. When a rider is assigned, the customer, the rider and the shop receive the order ID and the rider's name and phone by **email and WhatsApp**. There is no live tracking.
 
@@ -85,8 +85,9 @@ Emails sent in development appear in Mailpit at http://localhost:8025.
 
 ## CI/CD
 
-- **CI** (`.github/workflows/ci.yml`) runs only the jobs for apps whose folder changed: typecheck, lint, unit, integration and the web e2e tests. `CI result` is the single check to require on `main`.
+- **CI** (`.github/workflows/ci.yml`) runs only the jobs for apps whose folder changed: typecheck, lint, unit, integration and the web e2e tests. `CI result` is the single check to require on `main`. A nightly run checks the web layout at all six screen sizes.
 - **Deploys** run from GitHub Actions after `CI result` passes on `main`. Each changed app is built with the Vercel CLI, smoke-tested on its live domain and rolled back on failure. Vercel still makes the PR previews.
+- **Redeploy everything without a code change:** `gh workflow run CI --ref main` (all tests run, then every app deploys). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Dependabot** (`.github/dependabot.yml`) opens update PRs every Monday for each app and for GitHub Actions:
   - Minor and patch updates are grouped into one PR per app.
   - Expo SDK packages are left to `npx expo install --fix`.
@@ -104,15 +105,21 @@ Emails sent in development appear in Mailpit at http://localhost:8025.
 | [docs/FLOWS.md](docs/FLOWS.md) | User and system flows |
 | [docs/DESIGN.md](docs/DESIGN.md) | Design system: blue theme for web and mobile (admin stays yellow), components, logo rules |
 | [docs/brand/](docs/brand/README.md) | GroLo India logo files, colour versions and usage rules |
+| [docs/MARKETPLACE.md](docs/MARKETPLACE.md) | Marketplace design: vendors, shops, per-shop stock, delivery, subscriptions |
 | [docs/WEB.md](docs/WEB.md) | Customer web store: architecture, theme, tests, parity with the app |
+| [docs/SEO-PLAN.md](docs/SEO-PLAN.md) | Web SEO plan and next steps |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy and QA checklist |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Hosting, env vars, release, security |
+| [docs/DEPLOYMENT_COST.md](docs/DEPLOYMENT_COST.md) | Monthly cost estimate for 500 daily users |
+| [docs/TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md) | Seeded logins for local and live testing |
+| [docs/design/](docs/design/README.md) | Shared design kit: palette, motion, asset index, `tokens.json` |
+| [docs/PROJECT-CONTEXT.md](docs/PROJECT-CONTEXT.md) | Agent write policy and which checks to run |
 | [docs/adr/](docs/adr/README.md) | Architecture decision records |
 | [AGENTS.md](AGENTS.md) | Conventions for contributors and AI agents |
 
 ## Tech stack
 
-- **Backend:** Express 5, TypeScript, Prisma 7 (`@prisma/adapter-pg`), Zod, JWT, bcrypt, Nodemailer, Pino, Vitest and Supertest.
+- **Backend:** Express 5, TypeScript, Prisma 7 (`@prisma/adapter-pg`), Zod, JWT, bcrypt, Nodemailer, Pino, Vitest and Supertest. Optional Upstash Redis (cache, rate limits) and Typesense (search), both with a Postgres fallback.
 - **Portal:** Next.js 16 (App Router, Cache Components, Server Actions), Tailwind CSS 4, Recharts, Lucide.
 - **Web store:** Next.js 16 with a same-origin API pass-through, Tailwind CSS 4, TanStack Query, Lucide, Vitest and Playwright.
 - **Mobile:** Expo SDK 57, Expo Router, TanStack Query, Zustand, Expo SecureStore, Expo Image, `expo-speech-recognition` (on-device voice search), `react-native-svg`, Jest (`jest-expo`).

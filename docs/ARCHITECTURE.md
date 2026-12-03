@@ -3,12 +3,12 @@
 ## 1. System overview
 
 ```
-┌──────────────────────┐        ┌───────────────────────┐
-│  Mobile app (Expo)   │        │ Admin dashboard (Next)│
-│  customers & guests  │        │  store owner / staff  │
-└──────────┬───────────┘        └───────────┬───────────┘
-           │  HTTPS JSON  /api/v1            │
-           └───────────────┬─────────────────┘
+┌────────────────┐  ┌────────────────┐  ┌───────────────────────┐
+│ Mobile (Expo)  │  │ Web store      │  │ Admin and vendor      │
+│ customers      │  │ (Next, browser)│  │ portal (Next)         │
+└───────┬────────┘  └───────┬────────┘  └───────────┬───────────┘
+        │   HTTPS JSON  /api/v1  (the web store through its same-origin pass-through)
+        └───────────────────┼───────────────────────┘
                            ▼
               ┌────────────────────────┐
               │  Backend API (Express) │──── Nodemailer ──► SMTP (Mailpit in dev)
@@ -21,7 +21,7 @@
               └────────────────────────┘
 ```
 
-- The **backend is the single source of truth.** Both clients are thin and talk only to `/api/v1`.
+- The **backend is the single source of truth.** All three clients are thin and talk only to `/api/v1`.
 - **Auth** uses a stateless JWT access token plus a DB-backed refresh token (rotated on every refresh, hashed at rest). This lets admins revoke sessions and lets logout invalidate a session server-side.
 - **Notifications** run *after* the DB transaction commits. A failure is recorded in `NotificationLog` and never rolls back business data.
 
@@ -57,11 +57,12 @@ ecommerce/
 ├── web/                  Next.js 16 customer web store (pnpm), see WEB.md and ADR 0008
 │   ├── proxy.ts          token refresh + guest redirect for account pages
 │   ├── app/api/[...path] same-origin pass-through to the backend for client components
-│   ├── components/market awning, bunting, shelves, price tags (market-stall theme)
+│   ├── components/market awning, bunting, hanging signs, shelves, price tags (blue theme)
 │   └── lib/              auth/ (cookie contract), server/ (backend client, forward rules), client/, helpers ported from mobile
 ├── docs/                 this documentation
 ├── tests/                cross-app smoke tests
-└── docker-compose.yml    local Postgres (optional) + Mailpit
+├── .github/              workflows: CI, Vercel deploy, Dependabot auto-merge
+└── docker-compose.yml    local Postgres, Mailpit, Redis (+ REST proxy) and Typesense
 ```
 
 ## 3. Backend architecture

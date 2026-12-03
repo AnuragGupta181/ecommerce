@@ -9,7 +9,7 @@ Guidance for AI coding agents (and humans) working in this repository.
 - `backend/`: Node.js, Express 5, TypeScript (ESM), Prisma 7, PostgreSQL (Neon). This is the **only** backend. Both clients use it.
 - `frontend/`: Next.js 16 admin dashboard and inventory management. It uses a BFF pattern: SSR Server Components, Server Actions and httpOnly cookie sessions.
 - `mobile/`: Expo (React Native) customer app with Expo Router.
-- `web/`: Next.js 16 customer web store, the app in a browser. Same backend, market-stall theme of its own ([docs/WEB.md](docs/WEB.md), ADR 0008).
+- `web/`: Next.js 16 customer web store, the app in a browser. Same backend, blue theme shared with the mobile app ([docs/WEB.md](docs/WEB.md), ADR 0008).
 - `docs/`: PRD, architecture, design, flows, API, database, testing and deployment. **Read [docs/PLAN.md](docs/PLAN.md) first.** It is the living task list. Tick tasks as you finish them.
 
 ## Commands
