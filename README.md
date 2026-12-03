@@ -102,7 +102,7 @@ Emails sent in development appear in Mailpit at http://localhost:8025.
 | [docs/DATABASE.md](docs/DATABASE.md) | Data model and indexes |
 | [docs/API.md](docs/API.md) | REST endpoint reference |
 | [docs/FLOWS.md](docs/FLOWS.md) | User and system flows |
-| [docs/DESIGN.md](docs/DESIGN.md) | Design system: yellow and white theme, components, logo rules |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design system: blue theme for web and mobile (admin stays yellow), components, logo rules |
 | [docs/brand/](docs/brand/README.md) | GroLo India logo files, colour versions and usage rules |
 | [docs/WEB.md](docs/WEB.md) | Customer web store: architecture, theme, tests, parity with the app |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy and QA checklist |

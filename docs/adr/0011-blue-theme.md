@@ -21,7 +21,7 @@ reads better in navy. The owner chose a blue theme for the store.
    `docs/design/` (index, assets, motion catalogue, `tokens.json` with a mobile mapping).
 3. Old token names (`awning`, `wood`, `chalk`, `sprout`) stay in web code but now mean blue values,
    so components were not renamed.
-4. The yellow and wood logo files are kept as legacy in `docs/brand/`; the blue set is current.
+4. The blue logo set is current for web and mobile. The yellow set stays in `docs/brand/` because the admin portal keeps it.
 5. Decorative line-art motion (bunting, header rider, gutter art, tab icon redraw) is part of the
    theme and is off under reduced motion.
 
@@ -31,8 +31,7 @@ reads better in navy. The owner chose a blue theme for the store.
 - Bad or risky: mobile needs a pass over `theme.ts`, fonts, icons and splash; during the move the
   two apps differ. Navy buttons invert the old "ink on yellow" rule, so mobile screens that assumed
   dark text on `brand500` must switch to white.
-- Follow-up: migrate `mobile/`, then the admin and vendor portal (`frontend/`), which stays yellow
-  until then. Retire the legacy brand files after that.
+- Done: `mobile/` migrated. Decision (2026-12-03): the admin and vendor portal (`frontend/`) stays yellow for good and is not migrated.
 
 ## Alternatives considered
 

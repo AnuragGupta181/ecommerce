@@ -9,9 +9,9 @@ and [docs/design/tokens.json](design/tokens.json) (machine-readable tokens). Thi
 rulebook. Decision record: [ADR 0011](adr/0011-blue-theme.md).
 
 > **Status.** `web/` is on the blue theme (source of truth: the `@theme` block in
-> `web/app/globals.css`). `mobile/` is being moved to it (see `mobileMapping` in `tokens.json`).
-> The admin and vendor portal (`frontend/`) **still uses the old yellow** (`#FFC727` on ink) until it
-> is migrated. Section 9 lists the legacy values so portal work stays consistent in the meantime.
+> `web/app/globals.css`). `mobile/` uses it too (see `mobileMapping` in `tokens.json`).
+> The admin and vendor portal (`frontend/`) **stays on the yellow theme** (`#FFC727` on ink) for good.
+> It is not being migrated. Section 10 lists the yellow values for portal work.
 
 There are deliberately no gradients, glassmorphism, neon glows or emoji decoration.
 
@@ -157,10 +157,9 @@ Web names are in `web/components/`. Mobile builds the same pieces in React Nativ
 - **Empty states:** an illustration from `docs/design/README.md` (asset index), a short title and
   one action.
 
-## 6. Admin layout (legacy yellow, `frontend/`)
+## 6. Admin layout (yellow, `frontend/`)
 
-Until the portal is migrated the sidebar, top bar, tables and KPI cards keep the old yellow tokens
-in section 9. Layout rules are unchanged: 248 px white sidebar with a right `line` border, 64 px top
+The sidebar, top bar, tables and KPI cards use the yellow tokens in section 10. Layout rules are unchanged: 248 px white sidebar with a right `line` border, 64 px top
 bar, `canvas` content area (max width 1280, 24 px padding), white table cards with sticky small-caps
 headers and tabular numbers. When migrating, map `brand-500` to `awning`, `brand-100` to `cream`,
 `canvas` to `page` and use white text on navy buttons.
@@ -208,9 +207,9 @@ scroll. Rules:
 - Focus is always visible (3 px `awning-deep` ring).
 - Decorative art is `alt=""` and not focusable. Colour is never the only signal for status.
 
-## 10. Legacy yellow tokens (admin portal and old mobile)
+## 10. Yellow tokens (admin portal)
 
-Kept until `frontend/` and `mobile/` are migrated. Do not use them in `web/` or in new store work.
+The admin portal (`frontend/`) keeps these. Do not use them in `web/` or `mobile/`.
 
 | Token | Hex | Usage |
 |---|---|---|

@@ -227,7 +227,7 @@ request ─► proxy.ts ─► pathAllowed(role, path)? ─no─► homeFor(role
   - Device preferences: recent searches, recently viewed, onboarding-seen and the voice-search language, persisted to `AsyncStorage`.
 - **Auth gate:** the `useRequireAuth()` hook returns `guard(action)`. For guests it opens the login sheet instead of running the action, and it resumes the action after login.
 - **Navigation:**
-  - `(tabs)` uses a custom `PillTabBar`: a floating, rounded pill where the active tab is a yellow capsule with a label.
+  - `(tabs)` uses a custom `PillTabBar`: a floating, rounded pill where the active tab is a soft blue capsule with a label.
   - Stack screens: product, listing, search, cart, checkout, orders, account sub-pages.
 - **Voice search** (`expo-speech-recognition`, on-device):
 

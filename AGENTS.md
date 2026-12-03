@@ -51,7 +51,7 @@ Use **pnpm** in `backend/`, `frontend/` and `web/` (shared store at `D:/.pnpm-st
    - Session state uses the Zustand store in `src/lib/auth-store.ts`.
    - Guest-protected actions go through `useRequireAuth().guard(...)`.
 10. **Design:**
-   - Follow [docs/DESIGN.md](docs/DESIGN.md) and the common kit in [docs/design/](docs/design/README.md): the blue theme. Alice blue page `#F0F6FC`, white cards, navy `#0B3D6B` actions with white text, ink `#0B1F33`, one tan accent `#D69A5E` (decoration only, never body text). Applies to `web/` and `mobile/`. The admin portal (`frontend/`) keeps the old yellow `#FFC727` until it is migrated.
+   - Follow [docs/DESIGN.md](docs/DESIGN.md) and the common kit in [docs/design/](docs/design/README.md): the blue theme. Alice blue page `#F0F6FC`, white cards, navy `#0B3D6B` actions with white text, ink `#0B1F33`, one tan accent `#D69A5E` (decoration only, never body text). Applies to `web/` and `mobile/`. The admin portal (`frontend/`) keeps the yellow `#FFC727` for good; it is not being moved to blue.
    - Text on navy is white, text on light surfaces is ink or navy. Every text pairing must meet WCAG AA.
    - No gradients, glassmorphism or emoji decoration.
    - No emoji in code or what it outputs: UI copy, notifications, seed and log output. Docs may use emoji. Icons are Lucide (`lucide-react` / `lucide-react-native`); use Icons8 only for the rating star, the line-art illustrations, and where Lucide has no fitting icon ([ADR 0009](docs/adr/0009-icons-lucide-no-emoji.md), credit in [docs/CREDITS.md](docs/CREDITS.md)).

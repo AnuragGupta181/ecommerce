@@ -1,7 +1,7 @@
 # Marketplace: vendors, local delivery, subscriptions, support
 
 > Design for turning Haat from a single store into a local marketplace. This is the source of truth for the vendor work; [PLAN.md](PLAN.md) tracks progress (Phases 8–14).
-> It supersedes the earlier [branch_management_plan.md](branch_management_plan.md); the branch tables from that plan are kept and reused here.
+> It replaced the earlier single-branch plan (removed; see git history); the branch tables from that plan are kept and reused here.
 
 ## 1. Roles
 

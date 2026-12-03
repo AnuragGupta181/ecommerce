@@ -17,12 +17,12 @@ Colours: navy `#0B3D6B` and tan text `#9A5A1F` (on light), white on navy (revers
 | `grolo-lockup-blue-reversed.svg` | White lockup on a navy plate, for the navy header band and dark surfaces |
 | `grolo-icon-blue.svg` | The G, white on a navy rounded tile: app icon, favicon, avatar |
 
-Use these in new work. The web app icons (`web/app/icon.svg`, `favicon.ico`, `apple-icon.png`) are
-already this tile. The mobile `assets/` PNGs are still the yellow tile until mobile is migrated.
+Use these in new work. The web app icons (`web/app/icon.svg`, `favicon.ico`, `apple-icon.png`) and the
+mobile `assets/` PNGs are already this tile.
 
-## Legacy files (yellow and wood, do not use in new work)
+## Yellow and wood files (admin portal only, not for new web or mobile work)
 
-Kept because files are never deleted in this repo. Used by the admin portal until it is migrated.
+The admin portal stays yellow, so the yellow set stays in use there. The wood and stall files belong to the old red-and-cream web store.
 
 | File | Use |
 |---|---|

@@ -149,7 +149,7 @@ uploaded or stored, and recognition works without a connection once the language
   - Zod validation on every input.
 - **Performance:** paginated lists, indexed search columns, product lists under 300 ms p95 on Neon.
 - **Reliability:** order placement is atomic (single DB transaction). A failed notification never fails an order operation; failures are logged and can be retried.
-- **Accessibility:** touch targets of at least 44 px, sufficient contrast (dark ink on yellow, never white on yellow for body text).
+- **Accessibility:** touch targets of at least 44 px, sufficient contrast (white or ink on navy actions, tan only for decoration and never for body text; the admin portal keeps dark ink on yellow).
 - **Localisation:** INR currency formatting (`en-IN`), Indian phone numbers, voice search in `en-IN` and `hi-IN`.
 - **Privacy:** speech recognition is on-device; audio never leaves the handset and is never persisted.
 

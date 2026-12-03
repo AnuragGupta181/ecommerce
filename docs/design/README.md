@@ -3,7 +3,7 @@
 The common reference for `web/` and `mobile/`. Rules and rationale are in
 [../DESIGN.md](../DESIGN.md); machine-readable values are in [tokens.json](tokens.json). The web
 source of truth is the `@theme` block in `web/app/globals.css`. If they disagree, the CSS wins, then
-fix these docs. The admin portal (`frontend/`) still uses the old yellow until it is migrated.
+fix these docs. The admin portal (`frontend/`) keeps its yellow theme.
 
 ## 1. Palette
 
@@ -112,8 +112,8 @@ import from `web/`; copy the file into `mobile/assets/` (keep the file name) whe
 | `docs/brand/grolo-lockup-blue-alice.svg` | lockup on Alice blue plate | social cards, previews | store listing graphics |
 | `docs/brand/grolo-lockup-blue-reversed.svg` | white lockup on navy plate | navy header band | navy header (export white-only version) |
 | `docs/brand/grolo-icon-blue.svg` | white G on navy tile | source of app icons | source for `icon.png`, adaptive icon |
-| `docs/brand/grolo-wordmark.svg`, `grolo-mark.svg` | legacy single colour parts | do not use | do not use |
-| `docs/brand/grolo-*-yellow / wood / stall / black / grolo-lockup.svg / grolo-lockup-reversed.svg` | legacy yellow set | do not use | admin portal only |
+| `docs/brand/grolo-wordmark.svg`, `grolo-mark.svg` | single colour parts | do not use | do not use |
+| `docs/brand/grolo-*-yellow / wood / stall / black / grolo-lockup.svg / grolo-lockup-reversed.svg` | yellow set | do not use | admin portal only |
 
 In code use the `Logo` component (`web/components/brand/logo.tsx`,
 `mobile/src/components/brand/logo.tsx`) instead of an image.

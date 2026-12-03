@@ -3,7 +3,7 @@
 ## 1. App launch
 
 ```
-Splash (logo on yellow) ─► first launch? ─yes─► Onboarding (3 slides) ─► Home (guest)
+Splash (logo on navy) ─► first launch? ─yes─► Onboarding (3 slides) ─► Home (guest)
                                └─no──► restore session from SecureStore
                                          ├─ valid refresh token ─► Home (signed in)
                                          └─ none / expired ─────► Home (guest)

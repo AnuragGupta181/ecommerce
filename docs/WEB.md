@@ -30,7 +30,7 @@ parts stream in behind `<Suspense>`. Anything that reads cookies, or the clock, 
 Blue theme, shared with the mobile app ([ADR 0011](adr/0011-blue-theme.md)). The rules are in
 [DESIGN.md](DESIGN.md), the common kit (palette, motion catalogue, asset index, `tokens.json`) in
 [design/README.md](design/README.md). The source of truth for values is the `@theme` block in
-`web/app/globals.css`. The admin portal keeps the old yellow until it is migrated.
+`web/app/globals.css`. The admin portal keeps its yellow theme.
 
 | Token | Value | Use |
 |---|---|---|
