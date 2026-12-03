@@ -49,15 +49,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <Providers profilePromise={profilePromise}>
           {/* Auth pages hide the header but keep its top edge: the navy stripe (desktop) and the bunting. */}
-          <ShowOnAuth>
-            <div aria-hidden className="awning-stripes hidden h-2.5 [--stripes:24] lg:block" />
-            <Bunting flags={21} className="flex overflow-hidden lg:overflow-visible lg:pt-0.5" />
-          </ShowOnAuth>
-          <HideOnAuth>
-            <Suspense fallback={<SiteHeaderFallback />}>
-              <SiteHeader />
-            </Suspense>
-          </HideOnAuth>
+          {/* usePathname inside both reads the URL at request time, so each sits in its own boundary. */}
+          <Suspense>
+            <ShowOnAuth>
+              <div aria-hidden className="awning-stripes hidden h-2.5 [--stripes:24] lg:block" />
+              <Bunting flags={21} className="flex overflow-hidden lg:overflow-visible lg:pt-0.5" />
+            </ShowOnAuth>
+          </Suspense>
+          <Suspense fallback={<SiteHeaderFallback />}>
+            <HideOnAuth>
+              <Suspense fallback={<SiteHeaderFallback />}>
+                <SiteHeader />
+              </Suspense>
+            </HideOnAuth>
+          </Suspense>
           <main id="main" className="shell pt-4 pb-10">
             {children}
           </main>
