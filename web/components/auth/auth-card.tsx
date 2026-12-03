@@ -10,9 +10,9 @@ export function AuthCard({ title, subtitle, children, footer }: { title: string;
   return (
     <div className="mx-auto w-full max-w-md pb-2 sm:pb-6">
       <Awning stripes={10} className="mx-4 h-12 sm:mx-0" />
-      <div className="relative mx-auto mt-8 w-max max-w-full">
-        <span aria-hidden className="absolute -top-3 left-6 h-3 w-0.5 bg-wood-dark" />
-        <span aria-hidden className="absolute -top-3 right-6 h-3 w-0.5 bg-wood-dark" />
+      <div className="relative mx-auto mt-5 w-max max-w-full origin-top pt-3 motion-safe:animate-swing">
+        <span aria-hidden className="absolute top-0 left-6 h-3 w-0.5 bg-wood-dark" />
+        <span aria-hidden className="absolute top-0 right-6 h-3 w-0.5 bg-wood-dark" />
         <div className="rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-5 py-2 shadow-crate">
           <Logo tone="sign" title="GroLo India" className="h-11 w-auto" />
         </div>
