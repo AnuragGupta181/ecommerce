@@ -55,6 +55,7 @@
 
   --animate-sway: sway 4.2s ease-in-out infinite;
   --animate-swing: swing 5.2s ease-in-out infinite;
+  --animate-swing-soft: swing-soft 6s ease-in-out infinite;
   --animate-pop: pop 0.28s ease;
 
   @keyframes sway {
@@ -64,6 +65,10 @@
   @keyframes swing {
     0%, 100% { transform: rotate(-1.8deg); }
     50% { transform: rotate(1.8deg); }
+  }
+  @keyframes swing-soft {
+    0%, 100% { transform: rotate(-0.8deg); }
+    50% { transform: rotate(0.8deg); }
   }
   @keyframes pop {
     0%, 100% { transform: scale(1); }
@@ -258,7 +263,7 @@
   }
 
   /* A short tan mark before each home section heading (the feed marks itself data-feed). */
-  [data-feed] section h2::before {
+  [data-feed] section h2:not([data-sign])::before {
     content: "";
     display: inline-block;
     width: 0.25rem;

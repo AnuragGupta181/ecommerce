@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { SignTitle } from "@/components/market/decor";
 import { ProductCrate } from "@/components/product/product-crate";
 import type { ProductCard } from "@/lib/types";
 
@@ -12,7 +13,7 @@ export function HomeShelf({ title, items, href, first = false }: { title: string
   return (
     <section aria-label={title}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <h2 className="truncate font-display text-lg leading-tight font-bold text-ink">{title}</h2>
+        <SignTitle className="min-w-0">{title}</SignTitle>
         {href && (
           <Link href={href} className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-awning-deep hover:underline">
             View all

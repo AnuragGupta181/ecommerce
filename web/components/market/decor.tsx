@@ -77,3 +77,19 @@ export function Shelf({ children, className = "" }: { children: ReactNode; class
 export function ShopkeeperNote({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <aside className={`rounded-xl border border-wood-light bg-surface px-4 py-3 text-ink-soft shadow-crate ${className}`}>{children}</aside>;
 }
+
+/**
+ * Slim navy sign on two short cords for the home shelves: small, quiet motion, so the products
+ * stay the focus. Renders the heading itself, so screen readers still get a real h2.
+ */
+export function SignTitle({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`relative mb-1 w-max max-w-full origin-top pt-1.5 motion-safe:animate-swing-soft ${className}`}>
+      <span aria-hidden className="absolute top-0 left-3 h-1.5 w-px bg-wood-dark" />
+      <span aria-hidden className="absolute top-0 right-3 h-1.5 w-px bg-wood-dark" />
+      <h2 id={id} data-sign className="truncate rounded-lg border-2 border-wood-dark bg-sign px-3 py-0.5 font-display text-base leading-snug font-bold text-on-wood">
+        {children}
+      </h2>
+    </div>
+  );
+}

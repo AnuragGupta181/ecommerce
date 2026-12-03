@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { SignTitle } from "@/components/market/decor";
 import { formatINR } from "@/lib/format";
 import type { Plan } from "@/lib/types";
 
@@ -23,9 +24,7 @@ export function DailyEssentials({ plans }: { plans: Plan[] }) {
     <section aria-labelledby="daily-title">
       <div className="mb-1.5 flex items-end justify-between gap-2">
         <div className="min-w-0">
-          <h2 id="daily-title" className="font-display text-lg leading-tight font-bold text-ink">
-            Daily essentials
-          </h2>
+          <SignTitle id="daily-title">Daily essentials</SignTitle>
           <p className="truncate text-xs text-ink-soft">Subscribe once, get it at your door every morning.</p>
         </div>
         {hasMore && (
