@@ -58,6 +58,13 @@ Old market-stall token names are kept, so `awning` and `chalk` now mean navy and
   field), four bottom tabs (the active icon redraws and pops on tap) and a floating basket
   (64 x 48) at the bottom right. Desktop keeps one row: sign logo, search, location, account,
   bell and basket.
+- Sign-in pages (`/login`, `/signup`, `/forgot-password`) have no site header and no floating
+  basket (`components/layout/hide-on-auth.tsx`). They keep the bottom tab bar, the navy and cream
+  stripe, and the bunting. Above the card sits a scalloped navy and light-blue awning with a
+  hanging GroLo sign that swings softly (`components/auth/auth-card.tsx`).
+- Home shelf headings (Deals of the day, product shelves, Daily essentials) are slim navy hanging
+  signs with a very soft swing (`SignTitle` in `components/market/decor.tsx`, `animate-swing-soft`),
+  so the products stay the focus. "Stalls near you" and "Browse the market" still use plain titles.
 - `/about` mirrors the app's About screen (features, contact from settings) and holds the only
   Icons8 credit; the footer and the account menu link to it.
 - Flat surfaces only (the awning's hard-stop stripes are a pattern, not a gradient). All motion
@@ -116,7 +123,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `products` (listing + filters) | `/products` | Done: same sorts and filters as the app as real links, pagination, brand facets (`flows/catalog`) |
 | — | `/category/[slug]` | A category's landing page: name, breadcrumb and sub-category links from `GET /categories/:slug`, same shelf and filters. Old `/products?category=x[&title=]` URLs answer 308 here (`proxy.ts`) |
 | `product/[slug]` | `/product/[slug]` | Done: gallery, options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
-| `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying come with PR 5 |
+| `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying are on the page (see the rows below) |
 | `(tabs)/categories` | `/categories` | Done: every aisle with jump links (`flows/catalog`) |
 | `(tabs)/cart` | `/cart` | Done: shop header with switch shop, quantity, save for later, remove, coupons, coins, server price details (`flows/checkout`) |
 | `checkout`, `order-success` | `/checkout`, `/order-success` | Done: delivery or pickup, address, items, membership balance, payment methods (pay-later rules), note, idempotent order, price-changed / shop-unavailable / prepaid-only handling; quote total equals order total (`flows/checkout`) |
@@ -161,9 +168,11 @@ Live at **https://haat-store-omega.vercel.app** (Vercel project `haat-store`, te
 Vercel assigned the `-omega` name. `haat-web` is a different project: the Expo web export of
 `mobile/`; leave it alone.
 
-A separate Vercel project with root directory `web/`, connected to the GitHub repo, so `main`
-deploys to production and every PR gets a preview (behind Vercel login). `web/vercel.json` skips
-the build when `web/` is unchanged since the last deploy:
+A separate Vercel project with root directory `web/`. Production deploys come from GitHub Actions
+after `CI result` passes (see CLAUDE.md and [DEPLOYMENT.md](DEPLOYMENT.md)), not from Vercel's Git
+integration; pull requests still get a Vercel preview (behind Vercel login). `web/vercel.json`
+skips a preview build when `web/` is unchanged. To redeploy without a code change, run
+`gh workflow run CI --ref main`. Environment variables:
 
 | Variable | Value |
 |---|---|
@@ -179,7 +188,7 @@ projects, then redeploy both from the dashboard (or the Vercel MCP `create_deplo
 current production `deploymentId`). A redeploy rebuilds the same commit, and the `ignoreCommand`
 lets that through; it skips only a new commit that leaves the app's folder unchanged.
 
-Checked after the first deploy (2026-11-30): store, product, shop, listing, categories, offers and
+Checked after the first deploy: store, product, shop, listing, categories, offers and
 login pages render; signed-in pages send guests to `/login?next=…`; `/api/*` returns the backend's
 JSON; `POST /api/auth/login` is not forwarded (404) and a cross-site write is refused (403); the
 demo customer signs in and opens orders, subscriptions, chat, tickets and memberships.
