@@ -75,6 +75,7 @@ Binding for every coding agent. Full detail: [docs/PROJECT-CONTEXT.md](docs/PROJ
 7. **Branches.** Use a feature branch. Never make implementation changes directly on `main`. Do not commit unless asked.
 8. **Verify narrowly.** After a change, run only the relevant checks (see testing table in PROJECT-CONTEXT). Report failures with their output.
 9. **Docs.** Update docs in the same change when architecture, API or schema changes. Record hard-to-reverse decisions as an ADR.
+10. **Pull first, before every task.** Before starting any work, run `git pull --ff-only` on the current branch, so you build on what is already on the remote (Dependabot and other sessions push to `main` often). If it fails, or the working tree has uncommitted changes that block it, stop and tell the owner. Do not force it with a reset, stash or rebase on your own.
 
 <!-- codex-notification:instructions -->
 ## Codex notification signals

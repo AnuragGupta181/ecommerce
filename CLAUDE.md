@@ -8,6 +8,10 @@ The include above carries the project rules (money as paise, backend layering, p
 status, design). They are binding — this file adds the mechanics and the cross-file wiring that
 are not obvious from any single file.
 
+**Before every task, run `git pull --ff-only` first** (guardrail 10 in AGENTS.md). The remote
+moves on its own: Dependabot merges and other sessions push to `main`. If the pull fails or is
+blocked by local changes, stop and ask; do not reset, stash or rebase to get past it.
+
 ## Orientation
 
 Four apps, one backend, one Postgres:
