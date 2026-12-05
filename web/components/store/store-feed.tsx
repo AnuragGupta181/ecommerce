@@ -45,7 +45,7 @@ export async function StoreFeed() {
       <BannerBoard banners={banners} />
       {feed.dailyEssentials && <DailyEssentials plans={feed.dailyEssentials} />}
       {shelf("fresh_groceries")}
-      {shelf("medicines_wellness")}
+      {shelf("innerwear")}
       {shelf("bestsellers")}
       {shelf("top_rated")}
       {shelf("new")}

@@ -95,6 +95,46 @@ const MEDICINE_CATEGORIES = new Set([
   "pain-relief", "cold-cough-fever", "digestive-care", "vitamins-supplements", "first-aid", "diabetes-care", "medicines"
 ]);
 
+/**
+ * Sections the store does not sell for now. They are switched off, never deleted, so turning one
+ * back on is a single flag in the admin portal. Products and banners that point at them go with them.
+ */
+const HIDDEN_PARENT_SLUGS = ["medicines", "mobiles-electronics", "fashion", "sports", "watches-jewellery", "home-furniture"];
+
+async function applyHiddenCategories() {
+  const hidden = await prisma.category.findMany({
+    where: { OR: [{ slug: { in: HIDDEN_PARENT_SLUGS } }, { parent: { slug: { in: HIDDEN_PARENT_SLUGS } } }] },
+    select: { id: true, slug: true },
+  });
+  const ids = hidden.map((category) => category.id);
+  const slugs = hidden.map((category) => category.slug);
+  const categories = await prisma.category.updateMany({ where: { id: { in: ids }, isActive: true }, data: { isActive: false } });
+  const products = await prisma.product.updateMany({ where: { categoryId: { in: ids }, isActive: true }, data: { isActive: false } });
+  const banners = await prisma.banner.updateMany({
+    where: { linkType: "CATEGORY", linkValue: { in: slugs }, isActive: true },
+    data: { isActive: false },
+  });
+  console.log(`ok: hidden sections (${categories.count} categories, ${products.count} products, ${banners.count} banners switched off)`);
+}
+
+/** Keeps the home carousel pointing at the new section without wiping banners an admin created. */
+async function ensureInnerwearBanner() {
+  const exists = await prisma.banner.findFirst({ where: { linkType: "CATEGORY", linkValue: "innerwear" } });
+  if (exists) return console.log("• innerwear banner exists");
+  await prisma.banner.create({
+    data: {
+      title: "Innerwear, Thermals & Socks",
+      subtitle: "Everyday comfort and winter warmth, delivered fast",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Red_boxer_briefs_with_white_waistband.jpg/960px-Red_boxer_briefs_with_white_waistband.jpg",
+      linkType: "CATEGORY",
+      linkValue: "innerwear",
+      placement: "HOME_CAROUSEL",
+      sortOrder: 1,
+    },
+  });
+  console.log("ok: innerwear banner");
+}
+
 async function seedProducts(products: SeedProduct[], categoryIds: Map<string, string>, brandIds: Map<string, string>) {
   const existing = new Set((await prisma.product.findMany({ select: { slug: true } })).map((product) => product.slug));
   let created = 0;
@@ -216,17 +256,14 @@ async function seedCoupons() {
 }
 
 /**
- * Photos from Wikimedia Commons, used under their licences (credits in docs/CREDITS.md):
- * pills: "VariousPills.jpg" by Chaos, CC BY-SA 3.0; vegetables: "Fresh vegetables" by
+ * Photo from Wikimedia Commons, used under its licence (credits in docs/CREDITS.md): vegetables: "Fresh vegetables" by
  * shankar s., CC BY 2.0.
  */
-const MEDICINES_PHOTO = "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/VariousPills.jpg/1280px-VariousPills.jpg";
 const VEGETABLES_PHOTO = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Fresh_vegetables_%287637461480%29.jpg/1280px-Fresh_vegetables_%287637461480%29.jpg";
 
 async function seedBanners(categories: SeedCategory[]) {
   const pick = (slug: string) => categories.find((category) => category.slug === slug);
   const grocery = pick("grocery");
-  const medicines = pick("medicines");
   const vegetables = pick("grocery")?.children.find((c) => c.slug === "vegetables");
 
   await prisma.banner.deleteMany({});
@@ -242,11 +279,11 @@ async function seedBanners(categories: SeedCategory[]) {
         sortOrder: 0,
       },
       {
-        title: "Medicines & Daily Healthcare",
-        subtitle: "Flat 20% off on genuine healthcare & wellness",
-        imageUrl: medicines?.imageUrl ?? MEDICINES_PHOTO,
+        title: "Innerwear, Thermals & Socks",
+        subtitle: "Everyday comfort and winter warmth, delivered fast",
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Red_boxer_briefs_with_white_waistband.jpg/960px-Red_boxer_briefs_with_white_waistband.jpg",
         linkType: "CATEGORY",
-        linkValue: "medicines",
+        linkValue: "innerwear",
         placement: "HOME_CAROUSEL",
         sortOrder: 1,
       },
@@ -269,7 +306,7 @@ async function seedBanners(categories: SeedCategory[]) {
       },
     ],
   });
-  console.log("ok: banners (groceries & medicines prioritized)");
+  console.log("ok: banners");
 }
 
 async function seedSearchTerms() {
@@ -340,14 +377,27 @@ async function main() {
     categories: SeedCategory[];
     products: SeedProduct[];
   };
-  await seedAdmin();
-  await seedSettings();
+  // `pnpm db:seed --catalog-only` touches nothing but categories, brands and products. Use it on a
+  // database that already holds real data: the full seed replaces the banners and adds demo rows.
+  const catalogOnly = process.argv.includes("--catalog-only");
+  if (!catalogOnly) {
+    await seedAdmin();
+    await seedSettings();
+  }
   const categoryIds = await seedCategories(catalog.categories);
   const brandIds = await seedBrands(catalog.products);
   await seedProducts(catalog.products, categoryIds, brandIds);
+  if (catalogOnly) {
+    await applyHiddenCategories();
+    await ensureInnerwearBanner();
+    // Listings are what make a product visible (see `sellable`): list the new items at the shops.
+    await seedVendors();
+    return seedOpeningBatches();
+  }
   await seedReviews(catalog.products);
   await seedCoupons();
   await seedBanners(catalog.categories);
+  await applyHiddenCategories();
   await seedSearchTerms();
   await seedRiders();
   await seedVendors();

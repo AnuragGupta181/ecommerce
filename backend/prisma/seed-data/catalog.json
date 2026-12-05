@@ -232,6 +232,53 @@
     }
    ],
    "imageUrl": "https://cdn.dummyjson.com/product-images/sports-accessories/american-football/1.webp"
+  },
+  {
+   "name": "Innerwear & Nightwear",
+   "slug": "innerwear",
+   "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Innerwear",
+   "children": [
+    {
+     "name": "Men's Briefs & Trunks",
+     "slug": "mens-innerwear",
+     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/25/Blue_boxer_briefs.png"
+    },
+    {
+     "name": "Men's Vests",
+     "slug": "mens-vests",
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Men%27s%20Vests"
+    },
+    {
+     "name": "Women's Bras",
+     "slug": "womens-bras",
+     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Seemless_Brassiere_-_Bra_-_nahtloser_BH.jpg/960px-Seemless_Brassiere_-_Bra_-_nahtloser_BH.jpg"
+    },
+    {
+     "name": "Women's Panties",
+     "slug": "womens-panties",
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Women%27s%20Panties"
+    },
+    {
+     "name": "Thermals",
+     "slug": "thermals",
+     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d7/LongJohns-20050126.jpg"
+    },
+    {
+     "name": "Socks",
+     "slug": "socks",
+     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/BLW_Pair_of_socks.jpg/960px-BLW_Pair_of_socks.jpg"
+    },
+    {
+     "name": "Kids Innerwear",
+     "slug": "kids-innerwear",
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Kids%20Innerwear"
+    },
+    {
+     "name": "Nightwear & Loungewear",
+     "slug": "nightwear",
+     "imageUrl": "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Nightwear%20%26%20Loungewear"
+    }
+   ]
   }
  ],
  "products": [
@@ -18706,6 +18753,3006 @@
      "mrp": 15000,
      "price": 13500,
      "stock": 45
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Classic Cotton Brief Pack of 3",
+   "slug": "classic-cotton-brief-pack-of-3",
+   "description": "Soft combed cotton briefs with a covered elastic waistband. Everyday comfort that holds its shape wash after wash.",
+   "highlights": [
+    "Pack of 3",
+    "100% combed cotton",
+    "Covered elastic waistband",
+    "Breathable for all-day wear"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% combed cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "3 briefs"
+    },
+    {
+     "label": "Fit",
+     "value": "Regular"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "briefs",
+    "cotton",
+    "pack-of-3",
+    "everyday"
+   ],
+   "category": "mens-innerwear",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Red_boxer_briefs_with_white_waistband.jpg/960px-Red_boxer_briefs_with_white_waistband.jpg",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cotton%20Brief%20Pack"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-001-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-001-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-001-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-001-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Stretch Trunks Pack of 2",
+   "slug": "stretch-trunks-pack-of-2",
+   "description": "Short-length trunks in stretch cotton blend with a soft waistband. Stays put without rolling or digging in.",
+   "highlights": [
+    "Pack of 2",
+    "Cotton with elastane",
+    "Short leg, no ride-up",
+    "Soft flat-seam finish"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "95% cotton, 5% elastane"
+    },
+    {
+     "label": "Pack",
+     "value": "2 trunks"
+    },
+    {
+     "label": "Fit",
+     "value": "Slim"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Urban Fit"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "trunks",
+    "stretch",
+    "pack-of-2"
+   ],
+   "category": "mens-innerwear",
+   "brand": "Urban Fit",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/2/25/Blue_boxer_briefs.png",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Stretch%20Trunks"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-002-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-002-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-002-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-002-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Striped Boxer Briefs Pack of 2",
+   "slug": "striped-boxer-briefs-pack-of-2",
+   "description": "Boxer briefs with a longer leg and a snug fit. Striped print in cotton-rich fabric, good for daily and gym use.",
+   "highlights": [
+    "Pack of 2",
+    "Longer leg for no chafing",
+    "Cotton rich, stretchy",
+    "Printed stripe design"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "92% cotton, 8% elastane"
+    },
+    {
+     "label": "Pack",
+     "value": "2 boxer briefs"
+    },
+    {
+     "label": "Fit",
+     "value": "Snug"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Urban Fit"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "boxer-briefs",
+    "striped",
+    "gym"
+   ],
+   "category": "mens-innerwear",
+   "brand": "Urban Fit",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Blue_and_white_striped_boxer_briefs.jpg/960px-Blue_and_white_striped_boxer_briefs.jpg",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Boxer%20Briefs"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-003-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 79900,
+     "price": 52900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-003-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 79900,
+     "price": 52900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-003-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 79900,
+     "price": 52900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-003-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 79900,
+     "price": 52900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Checked Cotton Boxer Shorts Pack of 2",
+   "slug": "checked-cotton-boxer-shorts-pack-of-2",
+   "description": "Loose cotton boxer shorts with a button fly and elastic waist. Roomy and airy for hot weather.",
+   "highlights": [
+    "Pack of 2",
+    "Loose fit",
+    "Woven cotton, button fly",
+    "Great for summer"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% woven cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "2 boxers"
+    },
+    {
+     "label": "Fit",
+     "value": "Loose"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "boxers",
+    "cotton",
+    "summer"
+   ],
+   "category": "mens-innerwear",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cotton%20Boxers"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-004-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 64900,
+     "price": 41900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-004-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 64900,
+     "price": 41900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-004-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 64900,
+     "price": 41900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-004-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 64900,
+     "price": 41900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Round Neck Cotton Vest Pack of 3",
+   "slug": "round-neck-cotton-vest-pack-of-3",
+   "description": "Plain round neck sleeveless vests in soft ring-spun cotton. Wears well under shirts and keeps you dry.",
+   "highlights": [
+    "Pack of 3",
+    "Ring-spun cotton",
+    "Round neck, sleeveless",
+    "Absorbs sweat"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "3 vests"
+    },
+    {
+     "label": "Neck",
+     "value": "Round"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "vest",
+    "sleeveless",
+    "cotton",
+    "pack-of-3"
+   ],
+   "category": "mens-vests",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cotton%20Vest%20Pack"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-005-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-005-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-005-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-005-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Gym Vest Pack of 2",
+   "slug": "gym-vest-pack-of-2",
+   "description": "Lightweight athletic vests with a deep armhole for free arm movement. Quick drying fabric for workouts.",
+   "highlights": [
+    "Pack of 2",
+    "Quick dry fabric",
+    "Deep armhole",
+    "Light and stretchy"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Polyester blend"
+    },
+    {
+     "label": "Pack",
+     "value": "2 vests"
+    },
+    {
+     "label": "Use",
+     "value": "Gym and running"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Urban Fit"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "vest",
+    "gym",
+    "sports",
+    "quick-dry"
+   ],
+   "category": "mens-vests",
+   "brand": "Urban Fit",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Gym%20Vest"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-006-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-006-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-006-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-006-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 69900,
+     "price": 44900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Sleeveless Rib Vest",
+   "slug": "sleeveless-rib-vest",
+   "description": "Classic rib knit vest, soft against the skin and easy to layer.",
+   "highlights": [
+    "Rib knit",
+    "Soft and stretchy",
+    "Easy to layer"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton rib"
+    },
+    {
+     "label": "Pack",
+     "value": "1 vest"
+    },
+    {
+     "label": "Neck",
+     "value": "Round"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "men",
+    "vest",
+    "rib",
+    "layering"
+   ],
+   "category": "mens-vests",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Rib%20Vest"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-007-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 29900,
+     "price": 19900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-007-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 29900,
+     "price": 19900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-007-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 29900,
+     "price": 19900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-007-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 29900,
+     "price": 19900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Seamless Everyday Bra",
+   "slug": "seamless-everyday-bra",
+   "description": "Wire-free seamless bra with smooth cups and soft straps. Invisible under tops and comfortable all day.",
+   "highlights": [
+    "Wire-free comfort",
+    "Seamless smooth cups",
+    "Soft adjustable straps",
+    "Invisible under clothes"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Nylon and spandex"
+    },
+    {
+     "label": "Type",
+     "value": "Wire-free, lightly padded"
+    },
+    {
+     "label": "Closure",
+     "value": "Back hook"
+    },
+    {
+     "label": "Care",
+     "value": "Hand wash"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "bra",
+    "seamless",
+    "wire-free",
+    "everyday"
+   ],
+   "category": "womens-bras",
+   "brand": "SoftSkin",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Seemless_Brassiere_-_Bra_-_nahtloser_BH.jpg/960px-Seemless_Brassiere_-_Bra_-_nahtloser_BH.jpg",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Seamless%20Bra"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-008-32B",
+     "label": "32B",
+     "attributes": {
+      "size": "32B"
+     },
+     "mrp": 79900,
+     "price": 49900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-008-34B",
+     "label": "34B",
+     "attributes": {
+      "size": "34B"
+     },
+     "mrp": 79900,
+     "price": 49900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-008-36B",
+     "label": "36B",
+     "attributes": {
+      "size": "36B"
+     },
+     "mrp": 79900,
+     "price": 49900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-008-34C",
+     "label": "34C",
+     "attributes": {
+      "size": "34C"
+     },
+     "mrp": 79900,
+     "price": 49900,
+     "stock": 14
+    },
+    {
+     "sku": "HT-INW-008-36C",
+     "label": "36C",
+     "attributes": {
+      "size": "36C"
+     },
+     "mrp": 79900,
+     "price": 49900,
+     "stock": 12
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Cotton T-Shirt Bra",
+   "slug": "cotton-t-shirt-bra",
+   "description": "Lightly padded cotton T-shirt bra with full coverage. Breathable fabric and a smooth finish under fitted tops.",
+   "highlights": [
+    "Light padding",
+    "Full coverage",
+    "Breathable cotton",
+    "Wide straps"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend"
+    },
+    {
+     "label": "Type",
+     "value": "Padded, non-wired"
+    },
+    {
+     "label": "Closure",
+     "value": "Back hook"
+    },
+    {
+     "label": "Care",
+     "value": "Hand wash"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "bra",
+    "t-shirt-bra",
+    "cotton",
+    "padded"
+   ],
+   "category": "womens-bras",
+   "brand": "SoftSkin",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Cream_Colored_Bra_on_Bed.jpg/960px-Cream_Colored_Bra_on_Bed.jpg",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=T-Shirt%20Bra"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-009-32B",
+     "label": "32B",
+     "attributes": {
+      "size": "32B"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-009-34B",
+     "label": "34B",
+     "attributes": {
+      "size": "34B"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-009-36B",
+     "label": "36B",
+     "attributes": {
+      "size": "36B"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-009-34C",
+     "label": "34C",
+     "attributes": {
+      "size": "34C"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 14
+    },
+    {
+     "sku": "HT-INW-009-36C",
+     "label": "36C",
+     "attributes": {
+      "size": "36C"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 12
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Sports Bra Medium Support",
+   "slug": "sports-bra-medium-support",
+   "description": "Medium support sports bra with a racerback and moisture-wicking fabric. For yoga, gym and walks.",
+   "highlights": [
+    "Medium impact support",
+    "Racerback design",
+    "Moisture-wicking",
+    "Removable pads"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Polyester and elastane"
+    },
+    {
+     "label": "Type",
+     "value": "Non-wired sports bra"
+    },
+    {
+     "label": "Support",
+     "value": "Medium"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold, gentle"
+    },
+    {
+     "label": "Brand",
+     "value": "Urban Fit"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "bra",
+    "sports-bra",
+    "gym",
+    "yoga"
+   ],
+   "category": "womens-bras",
+   "brand": "Urban Fit",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Sports%20Bra"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-010-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 99900,
+     "price": 59900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-010-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 99900,
+     "price": 59900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-010-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 99900,
+     "price": 59900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-010-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 99900,
+     "price": 59900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Non-Padded Cotton Bra Pack of 2",
+   "slug": "non-padded-cotton-bra-pack-of-2",
+   "description": "Plain non-padded cotton bras for a natural shape and soft feel. Two colours in one pack.",
+   "highlights": [
+    "Pack of 2",
+    "Non-padded, soft cotton",
+    "Wide comfortable straps",
+    "Everyday use"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "2 bras"
+    },
+    {
+     "label": "Type",
+     "value": "Non-padded, non-wired"
+    },
+    {
+     "label": "Care",
+     "value": "Hand wash"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "bra",
+    "cotton",
+    "non-padded",
+    "pack-of-2"
+   ],
+   "category": "womens-bras",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cotton%20Bra%20Pack"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-011-32B",
+     "label": "32B",
+     "attributes": {
+      "size": "32B"
+     },
+     "mrp": 69900,
+     "price": 42900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-011-34B",
+     "label": "34B",
+     "attributes": {
+      "size": "34B"
+     },
+     "mrp": 69900,
+     "price": 42900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-011-36B",
+     "label": "36B",
+     "attributes": {
+      "size": "36B"
+     },
+     "mrp": 69900,
+     "price": 42900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-011-34C",
+     "label": "34C",
+     "attributes": {
+      "size": "34C"
+     },
+     "mrp": 69900,
+     "price": 42900,
+     "stock": 14
+    },
+    {
+     "sku": "HT-INW-011-36C",
+     "label": "36C",
+     "attributes": {
+      "size": "36C"
+     },
+     "mrp": 69900,
+     "price": 42900,
+     "stock": 12
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Cotton Hipster Panty Pack of 3",
+   "slug": "cotton-hipster-panty-pack-of-3",
+   "description": "Soft cotton hipster panties with a comfortable waistband. Mid-rise with full back coverage.",
+   "highlights": [
+    "Pack of 3",
+    "Soft cotton",
+    "Mid rise",
+    "Full back coverage"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "95% cotton, 5% elastane"
+    },
+    {
+     "label": "Pack",
+     "value": "3 panties"
+    },
+    {
+     "label": "Rise",
+     "value": "Mid"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "panty",
+    "hipster",
+    "cotton",
+    "pack-of-3"
+   ],
+   "category": "womens-panties",
+   "brand": "SoftSkin",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Hipster%20Panty%20Pack"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-012-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-012-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-012-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-012-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 59900,
+     "price": 37900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Seamless Bikini Panty Pack of 2",
+   "slug": "seamless-bikini-panty-pack-of-2",
+   "description": "Seamless bikini cut panties that do not show lines under fitted clothes.",
+   "highlights": [
+    "Pack of 2",
+    "No visible panty line",
+    "Soft stretch fabric",
+    "Bikini cut"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Nylon and spandex"
+    },
+    {
+     "label": "Pack",
+     "value": "2 panties"
+    },
+    {
+     "label": "Rise",
+     "value": "Low"
+    },
+    {
+     "label": "Care",
+     "value": "Hand wash"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "panty",
+    "seamless",
+    "bikini",
+    "pack-of-2"
+   ],
+   "category": "womens-panties",
+   "brand": "SoftSkin",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Seamless%20Panty"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-013-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-013-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-013-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-013-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "High Waist Tummy Control Panty",
+   "slug": "high-waist-tummy-control-panty",
+   "description": "High waist brief with a light tummy-smoothing panel. Soft stretch fabric and a flat waistband.",
+   "highlights": [
+    "High waist",
+    "Light tummy control",
+    "Flat waistband",
+    "Stays in place"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Nylon and elastane"
+    },
+    {
+     "label": "Pack",
+     "value": "1 panty"
+    },
+    {
+     "label": "Rise",
+     "value": "High"
+    },
+    {
+     "label": "Care",
+     "value": "Hand wash"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "panty",
+    "high-waist",
+    "shapewear"
+   ],
+   "category": "womens-panties",
+   "brand": "SoftSkin",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=High%20Waist%20Panty"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-014-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 44900,
+     "price": 29900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-014-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 44900,
+     "price": 29900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-014-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 44900,
+     "price": 29900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-014-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 44900,
+     "price": 29900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Cotton Full Brief Pack of 3",
+   "slug": "cotton-full-brief-pack-of-3",
+   "description": "Full coverage cotton briefs with a wide waistband. Simple, soft and durable for everyday.",
+   "highlights": [
+    "Pack of 3",
+    "Full coverage",
+    "Wide soft waistband",
+    "100% cotton"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "3 briefs"
+    },
+    {
+     "label": "Rise",
+     "value": "High"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "women",
+    "panty",
+    "brief",
+    "cotton",
+    "pack-of-3"
+   ],
+   "category": "womens-panties",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Full%20Brief%20Pack"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-015-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-015-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-015-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-015-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Men's Thermal Top and Bottom Set",
+   "slug": "mens-thermal-top-and-bottom-set",
+   "description": "Fleece lined thermal set for cold mornings and winter travel. Warm but slim enough to wear under regular clothes.",
+   "highlights": [
+    "Top and bottom set",
+    "Soft fleece lining",
+    "Traps body heat",
+    "Slim fit under clothes"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend with fleece lining"
+    },
+    {
+     "label": "Set",
+     "value": "Full sleeve top and long pant"
+    },
+    {
+     "label": "Fit",
+     "value": "Slim"
+    },
+    {
+     "label": "Season",
+     "value": "Winter"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "WarmNest"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "thermal",
+    "men",
+    "winter",
+    "set",
+    "fleece"
+   ],
+   "category": "thermals",
+   "brand": "WarmNest",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/d/d7/LongJohns-20050126.jpg",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Men%20Thermal%20Set"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-016-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 24
+    },
+    {
+     "sku": "HT-INW-016-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-016-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-016-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 18
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Women's Thermal Top and Bottom Set",
+   "slug": "womens-thermal-top-and-bottom-set",
+   "description": "Soft stretch thermal set for women. Warm, light and easy to layer under kurtas and sweaters.",
+   "highlights": [
+    "Top and bottom set",
+    "Brushed inner lining",
+    "Stretchy, easy to layer",
+    "Soft on skin"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend with brushed lining"
+    },
+    {
+     "label": "Set",
+     "value": "Full sleeve top and leggings"
+    },
+    {
+     "label": "Fit",
+     "value": "Slim"
+    },
+    {
+     "label": "Season",
+     "value": "Winter"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "WarmNest"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "thermal",
+    "women",
+    "winter",
+    "set"
+   ],
+   "category": "thermals",
+   "brand": "WarmNest",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Women%20Thermal%20Set"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-017-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 24
+    },
+    {
+     "sku": "HT-INW-017-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-017-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-017-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 119900,
+     "price": 79900,
+     "stock": 18
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Kids Thermal Set",
+   "slug": "kids-thermal-set",
+   "description": "Warm and soft thermal set for children. Gentle elastic and flat seams keep it comfortable.",
+   "highlights": [
+    "Top and bottom set",
+    "Soft brushed cotton",
+    "Flat seams, gentle on skin",
+    "Easy to wash"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Brushed cotton"
+    },
+    {
+     "label": "Set",
+     "value": "Full sleeve top and pant"
+    },
+    {
+     "label": "Age",
+     "value": "3 to 10 years"
+    },
+    {
+     "label": "Season",
+     "value": "Winter"
+    },
+    {
+     "label": "Brand",
+     "value": "WarmNest"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "thermal",
+    "kids",
+    "winter",
+    "set"
+   ],
+   "category": "thermals",
+   "brand": "WarmNest",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Kids%20Thermal%20Set"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-018-3-4Y",
+     "label": "3-4 Y",
+     "attributes": {
+      "age": "3-4 Y"
+     },
+     "mrp": 79900,
+     "price": 54900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-018-5-6Y",
+     "label": "5-6 Y",
+     "attributes": {
+      "age": "5-6 Y"
+     },
+     "mrp": 79900,
+     "price": 54900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-018-7-8Y",
+     "label": "7-8 Y",
+     "attributes": {
+      "age": "7-8 Y"
+     },
+     "mrp": 79900,
+     "price": 54900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-018-9-10Y",
+     "label": "9-10 Y",
+     "attributes": {
+      "age": "9-10 Y"
+     },
+     "mrp": 79900,
+     "price": 54900,
+     "stock": 16
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Thermal Long Sleeve Top",
+   "slug": "thermal-long-sleeve-top",
+   "description": "Single thermal top with a round neck. Wear alone or as a base layer in cold weather.",
+   "highlights": [
+    "Round neck",
+    "Warm brushed lining",
+    "Base layer",
+    "Machine washable"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend"
+    },
+    {
+     "label": "Pack",
+     "value": "1 top"
+    },
+    {
+     "label": "Season",
+     "value": "Winter"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash cold"
+    },
+    {
+     "label": "Brand",
+     "value": "WarmNest"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "thermal",
+    "top",
+    "winter",
+    "base-layer",
+    "unisex"
+   ],
+   "category": "thermals",
+   "brand": "WarmNest",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Thermal%20Top"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-019-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-019-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-019-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 16
+    },
+    {
+     "sku": "HT-INW-019-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 59900,
+     "price": 39900,
+     "stock": 14
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Men's Cotton Ankle Socks Pack of 5",
+   "slug": "mens-cotton-ankle-socks-pack-of-5",
+   "description": "Ankle length cotton socks with cushioned sole and a stay-put elastic. Five pairs for the week.",
+   "highlights": [
+    "Pack of 5 pairs",
+    "Cushioned sole",
+    "Cotton rich, breathable",
+    "Elastic top stays up"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend"
+    },
+    {
+     "label": "Pack",
+     "value": "5 pairs"
+    },
+    {
+     "label": "Length",
+     "value": "Ankle"
+    },
+    {
+     "label": "Size",
+     "value": "Free size (UK 6-10)"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "socks",
+    "men",
+    "ankle",
+    "cotton",
+    "pack-of-5"
+   ],
+   "category": "socks",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Ankle%20Socks",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Ankle%20Socks%20Pack"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-020-FREESIZE",
+     "label": "Free Size",
+     "attributes": {
+      "size": "Free Size"
+     },
+     "mrp": 34900,
+     "price": 22900,
+     "stock": 40
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Men's Formal Crew Socks Pack of 3",
+   "slug": "mens-formal-crew-socks-pack-of-3",
+   "description": "Plain crew length formal socks in fine knit cotton. Neat look with shoes and no sliding down.",
+   "highlights": [
+    "Pack of 3 pairs",
+    "Fine knit",
+    "Crew length",
+    "Does not slip"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend"
+    },
+    {
+     "label": "Pack",
+     "value": "3 pairs"
+    },
+    {
+     "label": "Length",
+     "value": "Crew"
+    },
+    {
+     "label": "Size",
+     "value": "Free size (UK 6-10)"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "socks",
+    "men",
+    "formal",
+    "crew",
+    "pack-of-3"
+   ],
+   "category": "socks",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/BLW_Pair_of_socks.jpg/960px-BLW_Pair_of_socks.jpg",
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Formal%20Socks"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-021-FREESIZE",
+     "label": "Free Size",
+     "attributes": {
+      "size": "Free Size"
+     },
+     "mrp": 29900,
+     "price": 19900,
+     "stock": 40
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Women's No-Show Socks Pack of 5",
+   "slug": "womens-no-show-socks-pack-of-5",
+   "description": "Low cut no-show socks with a silicone heel grip. Hidden inside sneakers and loafers.",
+   "highlights": [
+    "Pack of 5 pairs",
+    "Silicone heel grip",
+    "Hidden in shoes",
+    "Soft cotton blend"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend"
+    },
+    {
+     "label": "Pack",
+     "value": "5 pairs"
+    },
+    {
+     "label": "Length",
+     "value": "No-show"
+    },
+    {
+     "label": "Size",
+     "value": "Free size (UK 3-7)"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "socks",
+    "women",
+    "no-show",
+    "pack-of-5"
+   ],
+   "category": "socks",
+   "brand": "SoftSkin",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=No-Show%20Socks"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-022-FREESIZE",
+     "label": "Free Size",
+     "attributes": {
+      "size": "Free Size"
+     },
+     "mrp": 29900,
+     "price": 19900,
+     "stock": 40
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Woollen Winter Socks Pack of 2",
+   "slug": "woollen-winter-socks-pack-of-2",
+   "description": "Thick woollen blend socks to keep feet warm in winter. Soft inside and stretchy.",
+   "highlights": [
+    "Pack of 2 pairs",
+    "Thick woollen blend",
+    "Extra warm",
+    "Stretchy fit"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Wool blend"
+    },
+    {
+     "label": "Pack",
+     "value": "2 pairs"
+    },
+    {
+     "label": "Length",
+     "value": "Mid calf"
+    },
+    {
+     "label": "Size",
+     "value": "Free size"
+    },
+    {
+     "label": "Season",
+     "value": "Winter"
+    },
+    {
+     "label": "Brand",
+     "value": "WarmNest"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "socks",
+    "woollen",
+    "winter",
+    "unisex",
+    "pack-of-2"
+   ],
+   "category": "socks",
+   "brand": "WarmNest",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Woollen%20Socks"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-023-FREESIZE",
+     "label": "Free Size",
+     "attributes": {
+      "size": "Free Size"
+     },
+     "mrp": 39900,
+     "price": 26900,
+     "stock": 35
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Kids Cartoon Socks Pack of 3",
+   "slug": "kids-cartoon-socks-pack-of-3",
+   "description": "Fun printed socks for kids in soft cotton. Stretchy top that does not leave marks.",
+   "highlights": [
+    "Pack of 3 pairs",
+    "Fun prints",
+    "Soft cotton",
+    "Gentle elastic"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton blend"
+    },
+    {
+     "label": "Pack",
+     "value": "3 pairs"
+    },
+    {
+     "label": "Age",
+     "value": "3 to 8 years"
+    },
+    {
+     "label": "Brand",
+     "value": "Little Steps"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "socks",
+    "kids",
+    "printed",
+    "pack-of-3"
+   ],
+   "category": "socks",
+   "brand": "Little Steps",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Kids%20Socks"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-024-3-5Y",
+     "label": "3-5 Y",
+     "attributes": {
+      "age": "3-5 Y"
+     },
+     "mrp": 24900,
+     "price": 16900,
+     "stock": 30
+    },
+    {
+     "sku": "HT-INW-024-6-8Y",
+     "label": "6-8 Y",
+     "attributes": {
+      "age": "6-8 Y"
+     },
+     "mrp": 24900,
+     "price": 16900,
+     "stock": 28
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Boys Cotton Briefs Pack of 3",
+   "slug": "boys-cotton-briefs-pack-of-3",
+   "description": "Soft cotton briefs for boys with a gentle waistband. No scratchy tags.",
+   "highlights": [
+    "Pack of 3",
+    "Soft cotton",
+    "Tag-free",
+    "Gentle elastic"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "3 briefs"
+    },
+    {
+     "label": "Age",
+     "value": "2 to 10 years"
+    },
+    {
+     "label": "Brand",
+     "value": "Little Steps"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "kids",
+    "boys",
+    "briefs",
+    "cotton",
+    "pack-of-3"
+   ],
+   "category": "kids-innerwear",
+   "brand": "Little Steps",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Boys%20Briefs"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-025-2-3Y",
+     "label": "2-3 Y",
+     "attributes": {
+      "age": "2-3 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 26
+    },
+    {
+     "sku": "HT-INW-025-4-5Y",
+     "label": "4-5 Y",
+     "attributes": {
+      "age": "4-5 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 24
+    },
+    {
+     "sku": "HT-INW-025-6-8Y",
+     "label": "6-8 Y",
+     "attributes": {
+      "age": "6-8 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-025-9-10Y",
+     "label": "9-10 Y",
+     "attributes": {
+      "age": "9-10 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 20
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Girls Cotton Panties Pack of 3",
+   "slug": "girls-cotton-panties-pack-of-3",
+   "description": "Soft cotton panties for girls with a comfortable waistband and cute prints.",
+   "highlights": [
+    "Pack of 3",
+    "Soft cotton",
+    "Tag-free",
+    "Cute prints"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "3 panties"
+    },
+    {
+     "label": "Age",
+     "value": "2 to 10 years"
+    },
+    {
+     "label": "Brand",
+     "value": "Little Steps"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "kids",
+    "girls",
+    "panty",
+    "cotton",
+    "pack-of-3"
+   ],
+   "category": "kids-innerwear",
+   "brand": "Little Steps",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Girls%20Panties"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-026-2-3Y",
+     "label": "2-3 Y",
+     "attributes": {
+      "age": "2-3 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 26
+    },
+    {
+     "sku": "HT-INW-026-4-5Y",
+     "label": "4-5 Y",
+     "attributes": {
+      "age": "4-5 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 24
+    },
+    {
+     "sku": "HT-INW-026-6-8Y",
+     "label": "6-8 Y",
+     "attributes": {
+      "age": "6-8 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-026-9-10Y",
+     "label": "9-10 Y",
+     "attributes": {
+      "age": "9-10 Y"
+     },
+     "mrp": 44900,
+     "price": 27900,
+     "stock": 20
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Kids Cotton Vest Pack of 3",
+   "slug": "kids-cotton-vest-pack-of-3",
+   "description": "Plain cotton vests for kids. Easy to put on and gentle on skin.",
+   "highlights": [
+    "Pack of 3",
+    "Soft cotton",
+    "Easy neck",
+    "Unisex"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "3 vests"
+    },
+    {
+     "label": "Age",
+     "value": "2 to 10 years"
+    },
+    {
+     "label": "Brand",
+     "value": "Little Steps"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "kids",
+    "vest",
+    "cotton",
+    "unisex",
+    "pack-of-3"
+   ],
+   "category": "kids-innerwear",
+   "brand": "Little Steps",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Kids%20Vest%20Pack"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-027-2-3Y",
+     "label": "2-3 Y",
+     "attributes": {
+      "age": "2-3 Y"
+     },
+     "mrp": 39900,
+     "price": 24900,
+     "stock": 26
+    },
+    {
+     "sku": "HT-INW-027-4-5Y",
+     "label": "4-5 Y",
+     "attributes": {
+      "age": "4-5 Y"
+     },
+     "mrp": 39900,
+     "price": 24900,
+     "stock": 24
+    },
+    {
+     "sku": "HT-INW-027-6-8Y",
+     "label": "6-8 Y",
+     "attributes": {
+      "age": "6-8 Y"
+     },
+     "mrp": 39900,
+     "price": 24900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-027-9-10Y",
+     "label": "9-10 Y",
+     "attributes": {
+      "age": "9-10 Y"
+     },
+     "mrp": 39900,
+     "price": 24900,
+     "stock": 20
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Teen Girls Training Bra Pack of 2",
+   "slug": "teen-girls-training-bra-pack-of-2",
+   "description": "First bras for teens. Soft cotton, no wire, simple and comfortable.",
+   "highlights": [
+    "Pack of 2",
+    "Soft cotton",
+    "Non-wired",
+    "Non-padded"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton"
+    },
+    {
+     "label": "Pack",
+     "value": "2 bras"
+    },
+    {
+     "label": "Age",
+     "value": "10 to 15 years"
+    },
+    {
+     "label": "Brand",
+     "value": "Little Steps"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "innerwear",
+    "kids",
+    "teen",
+    "bra",
+    "cotton",
+    "pack-of-2"
+   ],
+   "category": "kids-innerwear",
+   "brand": "Little Steps",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Teen%20Bra%20Pack"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-028-28",
+     "label": "28",
+     "attributes": {
+      "size": "28"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-028-30",
+     "label": "30",
+     "attributes": {
+      "size": "30"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-028-32",
+     "label": "32",
+     "attributes": {
+      "size": "32"
+     },
+     "mrp": 54900,
+     "price": 34900,
+     "stock": 18
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Men's Cotton Pyjama Set",
+   "slug": "mens-cotton-pyjama-set",
+   "description": "Cotton night suit with a half sleeve shirt and checked pyjama. Soft and airy for a good sleep.",
+   "highlights": [
+    "Shirt and pyjama set",
+    "Soft cotton",
+    "Elastic waist with drawstring",
+    "Checked pattern"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Set",
+     "value": "Shirt and pyjama"
+    },
+    {
+     "label": "Fit",
+     "value": "Relaxed"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "nightwear",
+    "men",
+    "pyjama",
+    "cotton",
+    "night-suit",
+    "loungewear"
+   ],
+   "category": "nightwear",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Men%20Pyjama%20Set"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-029-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 119900,
+     "price": 74900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-029-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 119900,
+     "price": 74900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-029-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 119900,
+     "price": 74900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-029-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 119900,
+     "price": 74900,
+     "stock": 16
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Women's Cotton Night Suit",
+   "slug": "womens-cotton-night-suit",
+   "description": "Printed cotton night suit with a top and pyjama. Light, breathable and easy to wear.",
+   "highlights": [
+    "Top and pyjama set",
+    "Soft printed cotton",
+    "Elastic waist",
+    "Breathable"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Set",
+     "value": "Top and pyjama"
+    },
+    {
+     "label": "Fit",
+     "value": "Relaxed"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "nightwear",
+    "women",
+    "night-suit",
+    "cotton",
+    "pyjama",
+    "loungewear"
+   ],
+   "category": "nightwear",
+   "brand": "SoftSkin",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Women%20Night%20Suit"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-030-S",
+     "label": "S",
+     "attributes": {
+      "size": "S"
+     },
+     "mrp": 129900,
+     "price": 79900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-030-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 129900,
+     "price": 79900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-030-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 129900,
+     "price": 79900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-030-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 129900,
+     "price": 79900,
+     "stock": 16
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Women's Cotton Nightgown",
+   "slug": "womens-cotton-nightgown",
+   "description": "Knee length cotton nightgown with short sleeves. Loose and comfortable for summer nights.",
+   "highlights": [
+    "Knee length",
+    "Short sleeves",
+    "Soft cotton",
+    "Loose fit"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "100% cotton"
+    },
+    {
+     "label": "Length",
+     "value": "Knee"
+    },
+    {
+     "label": "Fit",
+     "value": "Loose"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash"
+    },
+    {
+     "label": "Brand",
+     "value": "SoftSkin"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "nightwear",
+    "women",
+    "nightgown",
+    "cotton",
+    "summer"
+   ],
+   "category": "nightwear",
+   "brand": "SoftSkin",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cotton%20Nightgown"
+   ],
+   "isFeatured": false,
+   "variants": [
+    {
+     "sku": "HT-INW-031-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 22
+    },
+    {
+     "sku": "HT-INW-031-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 20
+    },
+    {
+     "sku": "HT-INW-031-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 18
+    },
+    {
+     "sku": "HT-INW-031-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 89900,
+     "price": 54900,
+     "stock": 16
+    }
+   ],
+   "reviews": []
+  },
+  {
+   "name": "Unisex Cotton Lounge Shorts",
+   "slug": "unisex-cotton-lounge-shorts",
+   "description": "Easy lounge shorts in soft jersey with side pockets. For sleep, home and a quick run outside.",
+   "highlights": [
+    "Soft jersey",
+    "Side pockets",
+    "Drawstring waist",
+    "Unisex"
+   ],
+   "specs": [
+    {
+     "label": "Material",
+     "value": "Cotton jersey"
+    },
+    {
+     "label": "Fit",
+     "value": "Relaxed"
+    },
+    {
+     "label": "Care",
+     "value": "Machine wash"
+    },
+    {
+     "label": "Brand",
+     "value": "Comfy Basics"
+    },
+    {
+     "label": "Return policy",
+     "value": "7 days, unused and sealed packs only (hygiene item)"
+    },
+    {
+     "label": "Country of origin",
+     "value": "India"
+    }
+   ],
+   "tags": [
+    "nightwear",
+    "unisex",
+    "shorts",
+    "loungewear",
+    "cotton"
+   ],
+   "category": "nightwear",
+   "brand": "Comfy Basics",
+   "images": [
+    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Lounge%20Shorts"
+   ],
+   "isFeatured": true,
+   "variants": [
+    {
+     "sku": "HT-INW-032-M",
+     "label": "M",
+     "attributes": {
+      "size": "M"
+     },
+     "mrp": 49900,
+     "price": 31900,
+     "stock": 25
+    },
+    {
+     "sku": "HT-INW-032-L",
+     "label": "L",
+     "attributes": {
+      "size": "L"
+     },
+     "mrp": 49900,
+     "price": 31900,
+     "stock": 23
+    },
+    {
+     "sku": "HT-INW-032-XL",
+     "label": "XL",
+     "attributes": {
+      "size": "XL"
+     },
+     "mrp": 49900,
+     "price": 31900,
+     "stock": 21
+    },
+    {
+     "sku": "HT-INW-032-XXL",
+     "label": "XXL",
+     "attributes": {
+      "size": "XXL"
+     },
+     "mrp": 49900,
+     "price": 31900,
+     "stock": 19
     }
    ],
    "reviews": []

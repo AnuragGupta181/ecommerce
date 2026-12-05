@@ -27,12 +27,9 @@ export async function getHomeFeed(userId?: string, point: Point | null = null) {
       ],
     },
   };
-  const medicineFilter = {
+  const innerwearFilter = {
     category: {
-      OR: [
-        { slug: { in: ["pain-relief", "cold-cough-fever", "digestive-care", "vitamins-supplements", "first-aid", "diabetes-care", "medicines"] } },
-        { parent: { slug: "medicines" } },
-      ],
+      OR: [{ slug: "innerwear" }, { parent: { slug: "innerwear" } }],
     },
   };
 
@@ -40,7 +37,7 @@ export async function getHomeFeed(userId?: string, point: Point | null = null) {
   type OrderBy = Parameters<typeof productRailRows>[1];
   const specs: { key: string; title: string; where: Where; orderBy: OrderBy; query: Record<string, string | number> }[] = [
     { key: "fresh_groceries", title: "Fresh Groceries & Vegetables", where: groceryFilter, orderBy: [{ soldCount: "desc" }, { ratingAvg: "desc" }], query: { category: "grocery", sort: "popular" } },
-    { key: "medicines_wellness", title: "Medicines & Daily Wellness", where: medicineFilter, orderBy: [{ soldCount: "desc" }, { ratingAvg: "desc" }], query: { category: "medicines", sort: "popular" } },
+    { key: "innerwear", title: "Innerwear, Thermals & Socks", where: innerwearFilter, orderBy: [{ soldCount: "desc" }, { ratingAvg: "desc" }], query: { category: "innerwear", sort: "popular" } },
     { key: "deals", title: "Deals of the day", where: { discountPercent: { gte: 20 } }, orderBy: [{ discountPercent: "desc" }, { soldCount: "desc" }], query: { sort: "discount", discount: 20 } },
     { key: "bestsellers", title: "Bestsellers", where: {}, orderBy: [{ soldCount: "desc" }], query: { sort: "popular" } },
     { key: "top_rated", title: "Top rated", where: { ratingCount: { gt: 0 } }, orderBy: [{ ratingAvg: "desc" }, { ratingCount: "desc" }], query: { sort: "rating", rating: 4 } },
