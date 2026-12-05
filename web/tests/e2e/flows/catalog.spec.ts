@@ -3,7 +3,7 @@ import { DEMO, logIn, setLocation } from "../support/helpers";
 
 /** Seeded products (backend/prisma/seed-data/catalog.json). */
 const MILK = "milk";
-const SNEAKERS = "sports-sneakers-off-white-red";
+const THERMAL_SET = "mens-thermal-top-and-bottom-set";
 
 test.beforeEach(async ({ context, baseURL }) => {
   await setLocation(context, baseURL!);
@@ -85,8 +85,8 @@ test("pagination moves through a long shelf", async ({ page }) => {
 
 test("product page: options, shops, reviews, and adding to the basket", async ({ page }) => {
   await logIn(page, DEMO.priya.email);
-  await page.goto(`/product/${SNEAKERS}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sports Sneakers Off White & Red");
+  await page.goto(`/product/${THERMAL_SET}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Men's Thermal Top and Bottom Set");
 
   const options = page.getByRole("group", { name: "Options" });
   await expect(options.getByRole("radio")).toHaveCount(4);
