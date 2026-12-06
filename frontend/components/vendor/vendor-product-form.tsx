@@ -8,7 +8,7 @@ import { createVendorProduct, suggestVendorProduct, type ProductSuggestion } fro
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { ImagePicker } from "@/components/ui/image-picker";
+import { PhotoManager } from "@/components/products/photo-manager";
 import { Switch } from "@/components/ui/switch";
 import { GstFields } from "@/components/products/gst-fields";
 import type { SellUnit } from "@/lib/types";
@@ -31,7 +31,7 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
   const [tags, setTags] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
-  const [image, setImage] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [tracksExpiry, setTracksExpiry] = useState(false);
   const [gstRateBps, setGstRateBps] = useState(gstRates[0] ?? 0);
   const [hsnCode, setHsnCode] = useState("");
@@ -87,7 +87,7 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
           tracksExpiry,
           gstRateBps,
           hsnCode: hsnCode || null,
-          images: image ? [{ url: image }] : [],
+          images: images.map((url) => ({ url })),
           variants: variants.map((row) => ({
             label: row.label.trim() || "Default",
             sku: row.sku.trim(),
@@ -196,8 +196,8 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
             />
           </Field>
           <div className="sm:col-span-2">
-            <p className="mb-1.5 text-xs font-semibold text-ink-700">Photo</p>
-            <ImagePicker value={image} onChange={setImage} label="Product photo" portal="vendor" />
+            <p className="mb-1.5 text-xs font-semibold text-ink-700">Photos</p>
+            <PhotoManager value={images} onChange={setImages} portal="vendor" />
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
             <Switch

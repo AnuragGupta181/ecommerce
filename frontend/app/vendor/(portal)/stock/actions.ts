@@ -158,3 +158,13 @@ export async function regenerateProductSearchTags(productId: string, buckets: Ta
   await requireVendor();
   return runAction(() => api.post<SearchTags>(`/vendor/products/${productId}/search-tags/regenerate`, { buckets }));
 }
+
+/** Photos of a product the shop created; the backend refuses catalog products it does not own. */
+export async function saveVendorProductPhotos(productId: string, urls: string[]) {
+  await requireVendor();
+  return runAction(async () => {
+    await api.patch(`/vendor/products/${productId}`, { images: urls.map((url) => ({ url })) });
+    revalidatePath(`/vendor/stock/products/${productId}`);
+    refresh();
+  });
+}

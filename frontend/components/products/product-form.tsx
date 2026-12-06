@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { GstFields } from "@/components/products/gst-fields";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { ImagePicker } from "@/components/ui/image-picker";
+import { PhotoManager } from "@/components/products/photo-manager";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { Brand, Category, ProductDetail, ProductInput, SellUnit } from "@/lib/types";
@@ -65,7 +65,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
   const [highlights, setHighlights] = useState((product?.highlights ?? []).join("\n"));
   const [tags, setTags] = useState((product?.tags ?? []).join(", "));
   const [specs, setSpecs] = useState(product?.specs ?? []);
-  const [images, setImages] = useState<string[]>(product?.images.map((image) => image.url) ?? [""]);
+  const [images, setImages] = useState<string[]>(product?.images.map((image) => image.url) ?? []);
   const [variants, setVariants] = useState<VariantDraft[]>(
     product?.variants.map((variant) => ({
       id: variant.id,
@@ -258,12 +258,9 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
           </div>
         </Card>
 
-        <Card title="Images" actions={<Button size="sm" variant="outline" onClick={() => setImages((current) => [...current, ""])}><Plus size={14} /> Add</Button>}>
-          <div className="flex flex-col gap-4 p-5">
-            {images.map((url, index) => (
-              <ImagePicker key={index} value={url} label={`Image ${index + 1}`} onChange={(next) => setImages((current) => current.map((value, i) => (i === index ? next : value)))} />
-            ))}
-            <p className="text-xs text-ink-500">The first image is the cover.</p>
+        <Card title="Photos">
+          <div className="p-5">
+            <PhotoManager value={images} onChange={setImages} />
           </div>
         </Card>
 

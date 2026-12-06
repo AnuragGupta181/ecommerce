@@ -21,6 +21,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "db:studio": "prisma studio",
+    "db:sync-photos": "tsx --env-file=.env scripts/sync-catalog-photos.ts",
     "search:backfill": "tsx --env-file=.env scripts/search-backfill.ts",
     "search:reindex": "tsx --env-file=.env scripts/search-reindex.ts"
   },

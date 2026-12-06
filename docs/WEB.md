@@ -122,7 +122,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `search` | `/search` | Done: typeahead with live prices, recent searches, trending, popular categories, recently viewed, buy again, new arrivals, browser voice search EN/HI (`flows/catalog`) |
 | `products` (listing + filters) | `/products` | Done: same sorts and filters as the app as real links, pagination, brand facets (`flows/catalog`) |
 | — | `/category/[slug]` | A category's landing page: name, breadcrumb and sub-category links from `GET /categories/:slug`, same shelf and filters. Old `/products?category=x[&title=]` URLs answer 308 here (`proxy.ts`) |
-| `product/[slug]` | `/product/[slug]` | Done: gallery, options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
+| `product/[slug]` | `/product/[slug]` | Done: gallery (hover zoom with a mouse, swipe on touch, full-screen viewer with click-to-zoom), options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
 | `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying are on the page (see the rows below) |
 | `(tabs)/categories` | `/categories` | Done: every aisle with jump links (`flows/catalog`) |
 | `(tabs)/cart` | `/cart` | Done: shop header with switch shop, quantity, save for later, remove, coupons, coins, server price details (`flows/checkout`) |

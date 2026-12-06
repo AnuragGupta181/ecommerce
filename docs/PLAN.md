@@ -88,6 +88,15 @@ Still open, in a suggested order (5, 6, 9, then the rest as needed):
 - [ ] 16. **Reports as artifacts**: backend coverage (Playwright traces on failure already exist)
 - [ ] 17. **One PR comment with preview links** per app, or "skipped" when the folder did not change
 
+## Multiple product photos (2026-12-06)
+
+- [x] Admin and vendor portals: one photo manager (`frontend/components/products/photo-manager.tsx`). Pick one or many files or drop them, drag or arrow to reorder, "Make cover", remove, or paste a link. Up to 10 photos, the first is the cover. Uploads go one by one through the existing single-file upload endpoints (Cloudinary in use).
+- [x] Vendors edit photos of products their shop created (`/vendor/stock/products/[id]`, `PATCH /vendor/products/:id`); catalog products stay read-only for them.
+- [x] Web: hover zoom with a mouse, swipe on touch, full-screen viewer with click-to-zoom and arrow keys (`web/components/product/gallery.tsx`, `lightbox.tsx`).
+- [x] Mobile: tap opens a full-screen viewer with swipe, pinch and double-tap zoom (`mobile/src/components/product/photo-viewer.tsx`, `zoomable-image.tsx`).
+- [x] Seed: 12 home-page products got extra angles (Wikimedia Commons, credited in [CREDITS.md](CREDITS.md)). `pnpm db:sync-photos --apply` copies them to a database seeded earlier and never overwrites photos changed in a portal.
+- Photos are the same for every variant (owner decision: no per-colour photos).
+
 ## Handoff (2026-12-03)
 
 All phases above are live. Production and dev share one database, so data migrations applied locally are already live. To redeploy every app without a code change, run `gh workflow run CI --ref main` ([DEPLOYMENT.md](DEPLOYMENT.md)).

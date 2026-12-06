@@ -393,7 +393,10 @@
    "category": "makeup",
    "brand": "Glamour Beauty",
    "images": [
-    "https://cdn.dummyjson.com/product-images/beauty/eyeshadow-palette-with-mirror/1.webp"
+    "https://cdn.dummyjson.com/product-images/beauty/eyeshadow-palette-with-mirror/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Rose_Gold_Eyeshadow_Palette_%26_Brushes_-_50922168091.jpg/960px-Rose_Gold_Eyeshadow_Palette_%26_Brushes_-_50922168091.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Eyeshadow_Brushes_and_Eyeshadow_Palette_%28White_Background%29_-_50922168986.jpg/960px-Eyeshadow_Brushes_and_Eyeshadow_Palette_%28White_Background%29_-_50922168986.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Eyeshadow_palette_with_25_colours.jpg/960px-Eyeshadow_palette_with_25_colours.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -1712,7 +1715,10 @@
    "category": "oil-masala",
    "brand": null,
    "images": [
-    "https://cdn.dummyjson.com/product-images/groceries/cooking-oil/1.webp"
+    "https://cdn.dummyjson.com/product-images/groceries/cooking-oil/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Bottle_1_liter_Sunflower_refined_oil.jpg/960px-Bottle_1_liter_Sunflower_refined_oil.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/6/60/Sunflower_oil.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/2022_sunflower_oil_-_manufacturing_dates_01.jpg/960px-2022_sunflower_oil_-_manufacturing_dates_01.jpg"
    ],
    "isFeatured": true,
    "variants": [
@@ -2941,7 +2947,10 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://cdn.dummyjson.com/product-images/groceries/rice/1.webp"
+    "https://cdn.dummyjson.com/product-images/groceries/rice/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Basmati_rice_in_Bangladesh.jpg/960px-Basmati_rice_in_Bangladesh.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Basmati_Rice_Kolkata_2011-02-11_1054.JPG/960px-Basmati_Rice_Kolkata_2011-02-11_1054.JPG",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Basmati_Rice_India%2C_raw.jpg/960px-Basmati_Rice_India%2C_raw.jpg"
    ],
    "isFeatured": true,
    "variants": [
@@ -3009,7 +3018,10 @@
    "category": "snacks-beverages",
    "brand": null,
    "images": [
-    "https://cdn.dummyjson.com/product-images/groceries/soft-drinks/1.webp"
+    "https://cdn.dummyjson.com/product-images/groceries/soft-drinks/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/15-09-26-RalfR-WLC-0098_-_Coca-Cola_glass_bottle_%28Germany%29.jpg/960px-15-09-26-RalfR-WLC-0098_-_Coca-Cola_glass_bottle_%28Germany%29.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/c/cf/Tumbler_of_cola_with_ice.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Glass_of_Cola.jpg/960px-Glass_of_Cola.jpg"
    ],
    "isFeatured": true,
    "variants": [
@@ -3077,7 +3089,11 @@
    "category": "fruits",
    "brand": null,
    "images": [
-    "https://cdn.dummyjson.com/product-images/groceries/strawberry/1.webp"
+    "https://cdn.dummyjson.com/product-images/groceries/strawberry/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg/960px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_halved.jpg/960px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_halved.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Still_life_with_strawberries_in_a_crystal_bowl.jpg/960px-Still_life_with_strawberries_in_a_crystal_bowl.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Organic-strawberries_Canada.jpg/960px-Organic-strawberries_Canada.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -4698,7 +4714,8 @@
    "category": "kitchen-dining",
    "brand": null,
    "images": [
-    "https://cdn.dummyjson.com/product-images/kitchen-accessories/kitchen-sieve/1.webp"
+    "https://cdn.dummyjson.com/product-images/kitchen-accessories/kitchen-sieve/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Durchschlag.jpg/960px-Durchschlag.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -4768,7 +4785,10 @@
    "category": "kitchen-dining",
    "brand": null,
    "images": [
-    "https://cdn.dummyjson.com/product-images/kitchen-accessories/knife/1.webp"
+    "https://cdn.dummyjson.com/product-images/kitchen-accessories/knife/1.webp",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Chef%27s_knife.jpg/960px-Chef%27s_knife.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Eight_inch_Zwilling_J.A._Henckels_chef_knife.JPG/960px-Eight_inch_Zwilling_J.A._Henckels_chef_knife.JPG",
+    "https://upload.wikimedia.org/wikipedia/commons/f/f7/Kitchen_knife_by_yashima.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -15264,7 +15284,9 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Cabbage"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Chou_cabus_blanc_01.jpg/960px-Chou_cabus_blanc_01.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Brassica_oleracea_2011_G1.jpg/960px-Brassica_oleracea_2011_G1.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/A_halved_head_of_white_cabbage.jpg/960px-A_halved_head_of_white_cabbage.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -15318,7 +15340,9 @@
    "category": "vegetables",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Coriander%20Leaves"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Coriander_Leaves.jpg/960px-Coriander_Leaves.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/A_scene_of_Coriander_leaves.JPG/960px-A_scene_of_Coriander_leaves.JPG",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Bunches_of_coriander_leaves.jpg/960px-Bunches_of_coriander_leaves.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -16370,7 +16394,8 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Moong%20Dal"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Green_Moong_Dal.jpg/960px-Green_Moong_Dal.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Mung_beans_%28Vigna_radiata%29.jpg/960px-Mung_beans_%28Vigna_radiata%29.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -16418,7 +16443,9 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Rajma"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Kidney_beans_2.jpg/960px-Kidney_beans_2.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Red_kidney_beans_2024-11-27.jpg/960px-Red_kidney_beans_2024-11-27.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Kidney_beans.jpg/960px-Kidney_beans.jpg"
    ],
    "isFeatured": false,
    "variants": [
@@ -16465,7 +16492,7 @@
    "category": "atta-rice-dal",
    "brand": null,
    "images": [
-    "https://placehold.co/600x600/DCEAF7/0B3D6B/png?text=Sugar"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Sugar_2xmacro.jpg/960px-Sugar_2xmacro.jpg"
    ],
    "isFeatured": false,
    "variants": [

@@ -40,6 +40,7 @@ pnpm install                           # postinstall runs `prisma generate`
 pnpm db:generate                       # rerun after every schema change (see gotchas)
 pnpm dev                               # :4000, tsx watch, loads .env
 pnpm db:migrate / db:seed / db:studio
+pnpm db:sync-photos [--apply]         # copy catalog.json photos to an already seeded DB (dry run by default)
 pnpm search:backfill / search:reindex  # (re)build the Typesense index from Postgres
 pnpm test                              # all vitest
 pnpm test:unit                         # unit only — no database needed
