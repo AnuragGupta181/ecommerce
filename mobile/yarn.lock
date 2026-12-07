@@ -2918,9 +2918,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@testing-library/react-native@npm:^14.1.0":
-  version: 14.1.0
-  resolution: "@testing-library/react-native@npm:14.1.0"
+"@testing-library/react-native@npm:^14.1.1":
+  version: 14.1.1
+  resolution: "@testing-library/react-native@npm:14.1.1"
   dependencies:
     jest-matcher-utils: "npm:^30.4.1"
     picocolors: "npm:^1.1.1"
@@ -2934,7 +2934,7 @@ __metadata:
   peerDependenciesMeta:
     jest:
       optional: true
-  checksum: 10c0/620129d24659d306d9fc7f3d8bf2674dfd7b25ace530b7f83408a268cbd78108a097d557db9474a7b1ea5a7ac2319e21078486826d9cde9a0560971b5e399ce2
+  checksum: 10c0/0d6a2e009244bc7e172772efe7810b8502e276509e7c14ea9b126834a965e75b17a9eb92899f7ed46eba714141942d5e12fd8bb35ad0b6a5e961c4bc3e2c82ce
   languageName: node
   linkType: hard
 
@@ -6407,7 +6407,7 @@ __metadata:
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native/jest-preset": "npm:0.86.3"
     "@tanstack/react-query": "npm:^5.108.4"
-    "@testing-library/react-native": "npm:^14.1.0"
+    "@testing-library/react-native": "npm:^14.1.1"
     "@types/jest": "npm:29.5.14"
     "@types/react": "npm:~19.2.2"
     "@types/react-dom": "npm:~19.2.3"
@@ -6428,7 +6428,7 @@ __metadata:
     expo-web-browser: "npm:~57.0.3"
     jest: "npm:~29.7.0"
     jest-expo: "npm:~57.0.6"
-    lucide-react-native: "npm:^1.82.0"
+    lucide-react-native: "npm:^1.87.0"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
     react-native: "npm:0.86.3"
@@ -6439,7 +6439,7 @@ __metadata:
     react-native-svg: "npm:15.15.4"
     react-native-web: "npm:^0.21.2"
     react-native-worklets: "npm:0.10.1"
-    test-renderer: "npm:^1.3.1"
+    test-renderer: "npm:^1.3.2"
     typescript: "npm:~6.0.3"
     zustand: "npm:^5.1.0"
   languageName: unknown
@@ -8175,9 +8175,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react-native@npm:^1.82.0":
-  version: 1.82.0
-  resolution: "lucide-react-native@npm:1.82.0"
+"lucide-react-native@npm:^1.87.0":
+  version: 1.87.0
+  resolution: "lucide-react-native@npm:1.87.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -8186,7 +8186,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/5f4633e0105cbcf1b5792478c3ef4c51202b525601466ce61c8ee05019842cda055376b0be1ab1b30e0587ab9b96907d2bd8d38915205a3aa167948c1704307d
+  checksum: 10c0/a9aad5c0805428aa77baa83de7c12b20f115a5682f0b69731b0fc26a96d8d0e37ab249d205c6dfbec3c34fcdb81229c7d4547b57e4d9752388b343e6f319b337
   languageName: node
   linkType: hard
 
@@ -11246,15 +11246,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"test-renderer@npm:^1.3.1":
-  version: 1.3.1
-  resolution: "test-renderer@npm:1.3.1"
+"test-renderer@npm:^1.3.2":
+  version: 1.3.2
+  resolution: "test-renderer@npm:1.3.2"
   dependencies:
     "@types/react-reconciler": "npm:~0.34.0"
     react-reconciler: "npm:~0.34.0"
   peerDependencies:
     react: ^19.0.0
-  checksum: 10c0/fc99655e43ab3877de82b32f19937db600e9e846bc1d2126a32d815b68c1b6f27b9a54a46caf02dd4708e0100919f69b6f340baa8877c50e4bc8fb692dbc1367
+  checksum: 10c0/6888145339b54421d1c6f67624e962dd1849d7aa3a2338ae6b8f507ea401d71cb0851ff0a350d6676c986d39be34e3a77ca075a3f7d04f85ab8a44d53e31f528
   languageName: node
   linkType: hard
 
