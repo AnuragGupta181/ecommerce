@@ -18,6 +18,14 @@ export async function saveProduct(id: string | null, input: ProductInput) {
   });
 }
 
+export type ProductSuggestion = { description: string; highlights: string[]; tags: string[]; categoryId: string | null; perishable: boolean };
+
+/** Drafts description, highlights and tags from the name; nothing is saved until the form is submitted. */
+export async function suggestProductDetails(input: { name: string; categoryId?: string; brandId?: string }) {
+  await requireAdmin();
+  return runAction(() => api.post<ProductSuggestion>("/admin/products/suggest", input));
+}
+
 export async function deleteProduct(id: string) {
   await requireAdmin();
   return runAction(async () => {

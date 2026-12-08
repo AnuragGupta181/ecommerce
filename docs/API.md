@@ -169,6 +169,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET/PATCH/DELETE | `/products/:id` | detail / update (variants upserted; stock **not** editable here) / delete (archives if ordered) |
 | GET/PUT | `/products/:id/search-tags` | generated search tags (ADR 0007): `{ status, attempts, lastError, provider, model, generatedAt, lockedBuckets, buckets: { tagsEn, tagsHi, tagsHinglish, tagsLocal, synonyms, misspellings }, canEdit }`. PUT `{ buckets: { <bucket>: string[] } }` replaces the groups sent (lowercased, deduped, max 15) and locks them against regeneration; audited, reindexed |
 | POST | `/products/:id/search-tags/regenerate` | `{ buckets?: TagBucket[] }`: unlocks those groups, asks the model now (a few seconds) and returns the tags; 503 when no AI provider answers, 409 while another generation runs |
+| POST | `/products/suggest` | `{ name, categoryId?, brandId? }` → `{ description, highlights, tags, categoryId, perishable }`: a draft for the admin add-product form ("Generate with AI"). Tags mix English, Hindi and Hinglish. A chosen brand and category are sent to the model as context. Nothing is saved (20 per min per user). 503 when no AI provider answers |
 | GET | `/search/status` | `{ index: { driver, ok, latencyMs }, ai: { tags, embed }, profiles: { PENDING, READY, FAILED, gaveUp }, zeroResults: [{ term, count }], trending }` (7 days) |
 | POST | `/search/reindex` | rebuilds the index into a new collection and swaps the alias: `{ collection, count, ms }` |
 | GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive }` |
@@ -282,7 +283,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/listings/:id/batches/:batchId/orders` | orders that received units of the batch: `[{ orderId, orderNumber, status, placedAt, customer, phone, quantity }]` |
 | GET | `/listings/expiring?branchId=&days=` | own batches expiring within `days` (default `expiryAlertDays`): batch row plus `daysLeft`, `listingId`, `branch`, `product`, `sku` |
 | POST / GET / PATCH | `/products`, `/products/:id` | products the shop creates (variants are listed at a branch in the same step) |
-| POST | `/products/suggest` | `{ name }` → `{ description, highlights, tags, categoryId, perishable }`: a draft for the add-product form, written by the model from the name alone (20 per min per user). Nothing is saved; `categoryId` is always an active category or null. 503 when no AI provider answers |
+| POST | `/products/suggest` | `{ name }` → `{ description, highlights, tags, categoryId, perishable }`: a draft for the add-product form, written by the model from the name alone (20 per min per user). Same body and answer as the admin endpoint; tags mix English, Hindi and Hinglish. Nothing is saved; `categoryId` is always an active category or null. 503 when no AI provider answers |
 | GET/PUT | `/products/:id/search-tags` | same shape as the admin endpoint; GET works for any catalog product (`canEdit: false` unless the shop created it), PUT only for the shop's own products (403 otherwise). Audited |
 | POST | `/products/:id/search-tags/regenerate` | own products only |
 | GET … | `/orders`, `/orders/status-counts`, `/orders/:id` | same shape as the admin endpoints |

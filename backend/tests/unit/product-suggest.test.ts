@@ -31,7 +31,7 @@ describe("suggestionSchema", () => {
     });
     expect(result.description).toHaveLength(400);
     expect(result.highlights).toHaveLength(4);
-    expect(result.tags).toHaveLength(8);
+    expect(result.tags).toHaveLength(12);
   });
 });
 
@@ -50,5 +50,11 @@ describe("suggestPrompt", () => {
     expect(user?.content).toContain("Product name: Amul Butter");
     expect(user?.content).toContain("c1: Grocery > Dairy & Bakery");
     expect(user?.content).toContain("c2: Grocery > Oil & Masala");
+  });
+
+  it("adds the brand and category the editor already chose", () => {
+    const [, user] = suggestPrompt("Butter", categories, { brand: "Amul", category: "Grocery > Dairy & Bakery" });
+    expect(user?.content).toContain("Brand: Amul");
+    expect(user?.content).toContain("Category already chosen: Grocery > Dairy & Bakery");
   });
 });

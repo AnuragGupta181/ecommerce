@@ -125,7 +125,8 @@ vendorProductsRouter.post("/", async (req: Request, res: Response) => {
 
 /** Draft listing text from a name (an AI call); nothing is saved. */
 vendorProductsRouter.post("/suggest", suggestLimiter, async (req: Request, res: Response) => {
-  res.json(ok(await suggestProduct(productSuggestSchema.parse(req.body).name)));
+  const { name, ...hints } = productSuggestSchema.parse(req.body);
+  res.json(ok(await suggestProduct(name, hints)));
 });
 
 vendorProductsRouter.get("/:id", async (req: Request, res: Response) => {

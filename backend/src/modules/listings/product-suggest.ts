@@ -8,7 +8,7 @@ import { cleanTags } from "../search/search-tags.schema.js";
 
 const MAX_DESCRIPTION = 400;
 const MAX_HIGHLIGHTS = 4;
-const MAX_TAGS = 8;
+const MAX_TAGS = 12;
 
 const SYSTEM = `You help a small shop owner in India add a new product to a shopping app. From the product name,
 fill in the listing so the owner does not have to type it.
@@ -16,7 +16,8 @@ fill in the listing so the owner does not have to type it.
 Return only a JSON object with these keys:
 - "description": one or two plain sentences (under ${MAX_DESCRIPTION} characters) saying what the product is and how it is used.
 - "highlights": up to ${MAX_HIGHLIGHTS} short facts (under 60 characters each) that follow from the name alone.
-- "tags": up to ${MAX_TAGS} lowercase words or short phrases (1 to 3 words) a shopper would type to find it, in English.
+- "tags": up to ${MAX_TAGS} lowercase words or short phrases (1 to 3 words) a shopper would type to find it: about
+  6 in English, 3 in Hindi (Devanagari) and 3 in Hinglish (Hindi in Roman letters).
 - "categoryId": the id of the best matching category from the list, or null if none fits well.
 - "perishable": true only if it spoils or expires within weeks (milk, curd, paneer, bread, fresh produce, medicine).
 
@@ -50,11 +51,18 @@ export const suggestionSchema = z.object({
 export type ProductSuggestion = z.infer<typeof suggestionSchema>;
 export type SuggestCategory = { id: string; label: string };
 
-export function suggestPrompt(name: string, categories: SuggestCategory[]): ChatMessage[] {
+/** Optional context the form already has; the admin form sends what the editor picked before asking. */
+export interface SuggestHints {
+  categoryId?: string | undefined;
+  brandId?: string | undefined;
+}
+
+export function suggestPrompt(name: string, categories: SuggestCategory[], hints: { category?: string; brand?: string } = {}): ChatMessage[] {
   const list = categories.map((category) => `${category.id}: ${category.label}`).join("\n");
+  const context = [hints.brand ? `Brand: ${hints.brand}` : null, hints.category ? `Category already chosen: ${hints.category}` : null].filter((line): line is string => line !== null);
   return [
     { role: "system", content: SYSTEM },
-    { role: "user", content: `Product name: ${name}\n\nCategories:\n${list}` },
+    { role: "user", content: `Product name: ${name}\n${context.length ? `${context.join("\n")}\n` : ""}\nCategories:\n${list}` },
   ];
 }
 
@@ -67,7 +75,7 @@ export function validCategory(suggestion: ProductSuggestion, categories: Suggest
  * Drafts description, highlights, tags, category and the perishable flag from a product name, so a
  * vendor adding something new only reviews it. Nothing is saved here; the owner edits and submits the form.
  */
-export async function suggestProduct(name: string): Promise<ProductSuggestion> {
+export async function suggestProduct(name: string, hints: SuggestHints = {}): Promise<ProductSuggestion> {
   if (!aiEnabled("tags")) throw new AppError("SERVICE_UNAVAILABLE", "Auto-fill is not available right now. Please type the details.");
   const rows = await prisma.category.findMany({
     where: { isActive: true },
@@ -75,8 +83,10 @@ export async function suggestProduct(name: string): Promise<ProductSuggestion> {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
   const categories = rows.map((row) => ({ id: row.id, label: row.parent ? `${row.parent.name} > ${row.name}` : row.name }));
+  const brand = hints.brandId ? await prisma.brand.findUnique({ where: { id: hints.brandId }, select: { name: true } }) : null;
+  const category = categories.find((row) => row.id === hints.categoryId);
   try {
-    const result = await generateJson("tags", suggestionSchema, suggestPrompt(name, categories), { timeoutMs: 20_000 });
+    const result = await generateJson("tags", suggestionSchema, suggestPrompt(name, categories, { ...(brand ? { brand: brand.name } : {}), ...(category ? { category: category.label } : {}) }), { timeoutMs: 20_000 });
     return validCategory(result.data, categories);
   } catch (error) {
     logger.warn({ err: error instanceof Error ? error.message : String(error) }, "Product suggestion failed");

@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { deleteProduct, saveProduct } from "@/app/(dashboard)/products/actions";
+import { toast } from "sonner";
+import { deleteProduct, saveProduct, suggestProductDetails, type ProductSuggestion } from "@/app/(dashboard)/products/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { GstFields } from "@/components/products/gst-fields";
@@ -85,6 +86,30 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
     })) ?? [emptyVariant()],
   );
 
+  const [drafting, setDrafting] = useState(false);
+
+  /** Fills only fields that are still empty, so nothing the editor typed is overwritten. */
+  function applyDraft(draft: ProductSuggestion) {
+    if (draft.description && !description.trim()) setDescription(draft.description);
+    if (draft.highlights.length && !highlights.trim()) setHighlights(draft.highlights.join("\n"));
+    if (draft.tags.length && !tags.trim()) setTags(draft.tags.join(", "));
+    if (draft.categoryId && !categoryId && categories.some((category) => category.id === draft.categoryId)) setCategoryId(draft.categoryId);
+    if (draft.perishable && !product) setTracksExpiry(true);
+  }
+
+  async function generateWithAi() {
+    setDrafting(true);
+    try {
+      const result = await suggestProductDetails({ name: name.trim(), ...(categoryId ? { categoryId } : {}), ...(brandId ? { brandId } : {}) });
+      if (result.ok) {
+        applyDraft(result.data);
+        toast.success("Draft ready. Check it before saving.");
+      } else toast.error(result.message);
+    } finally {
+      setDrafting(false);
+    }
+  }
+
   const updateVariant = (index: number, patch: Partial<VariantDraft>) =>
     setVariants((current) => current.map((variant, i) => (i === index ? { ...variant, ...patch } : variant)));
 
@@ -140,6 +165,12 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
             <Field label="Name" htmlFor="name" error={fieldErrors.name}>
               <Input id="name" value={name} onChange={(event) => setName(event.target.value)} required />
             </Field>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="sm" variant="outline" pending={drafting} disabled={name.trim().length < 2} onClick={() => void generateWithAi()}>
+                <Sparkles size={14} /> Generate with AI
+              </Button>
+              <p className="text-xs text-ink-500">Fills empty description, highlights and tags (English and Hindi) from the name. Your own text is never replaced.</p>
+            </div>
             <Field label="Description" htmlFor="description" error={fieldErrors.description}>
               <Textarea id="description" rows={5} value={description} onChange={(event) => setDescription(event.target.value)} />
             </Field>

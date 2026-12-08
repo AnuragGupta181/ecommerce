@@ -2,8 +2,10 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { idParam, ok, requireUser } from "../../shared/http/http.js";
 import { adminOnly, optionalAuth } from "../../shared/middleware/auth.js";
-import { searchLimiter } from "../../shared/middleware/rate-limit.js";
+import { searchLimiter, suggestLimiter } from "../../shared/middleware/rate-limit.js";
 import { requestPoint } from "../geo/geo.js";
+import { productSuggestSchema } from "../listings/listings.schema.js";
+import { suggestProduct } from "../listings/product-suggest.js";
 import * as adminService from "./products.admin.service.js";
 import {
   adminProductListQuery,
@@ -58,6 +60,12 @@ adminProductsRouter.get("/", async (req: Request, res: Response) => {
 adminProductsRouter.get("/:id", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
   res.json(ok(await adminService.getProductAdmin(id)));
+});
+
+/** Draft description, highlights and tags from a name (an AI call); nothing is saved. */
+adminProductsRouter.post("/suggest", suggestLimiter, async (req: Request, res: Response) => {
+  const { name, ...hints } = productSuggestSchema.parse(req.body);
+  res.json(ok(await suggestProduct(name, hints)));
 });
 
 adminProductsRouter.post("/", async (req: Request, res: Response) => {
