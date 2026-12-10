@@ -38,17 +38,25 @@ admin steps were done through the API.
 | 4 | "Order placed" said "to pay on delivery" for pickup orders; pickup card offered UPI without a UPI ID; "1 products", "1 items" | Copy follows the payment method; singular counts | `ee78c6e` |
 | 5 | Bottom sheets with a text field (cancel subscription reason, cancel order "Other", coupon, location) sat under the keyboard | `Sheet` wraps its content in `KeyboardAvoidingView` | see `git log -- mobile/src/components/ui/sheet.tsx` |
 
-## Open notes (not fixed)
+## Follow-up fixes (same day)
 
-- Home: the same product shows a different shop and price on Home (nearest shop, closed) and in
-  search (an open shop). Worth one rule for which offer a card shows.
-- Refer & earn opens a screen titled "Edit profile".
-- After a password reset the login form is empty; the email could be prefilled.
-- Cancel reasons for a pickup order include "Delivery is taking too long" and "change address".
-- Offers list still shows WELCOME100 ("First order only") to a customer who has ordered.
-- Checkout counts units ("Items (4)") while the order page counts lines ("Items (1)").
-- The floating Basket button covers the last row of long lists.
-- A cold-start deep link sent during the splash screen did not open the order (seen once).
+| Note | Change |
+|---|---|
+| Home and search showed different shops and prices for one product | Every card, the product page and the cart's default shop rank offers the same way: shops that can take the order first, then the lowest price plus delivery fee, then the nearest. Home refreshes every 25 s while shown, so a shop that closes stops being shown |
+| Refer & earn opened a screen titled "Edit profile" | The header says "Refer & earn" when opened from that row |
+| Login form was empty after a password reset | The email is prefilled |
+| Pickup orders offered "Delivery is taking too long" as a cancel reason | Pickup orders get their own reasons (mobile and web) |
+| WELCOME100 ("First order only") listed for a customer who had ordered | `GET /coupons` leaves first-order offers out for a signed-in customer with an order |
+| Checkout counted units, the order page counted lines | The order page counts units too (mobile and web) |
+
+Checked and not a bug:
+
+- The floating Basket button: every tab screen leaves room for it at the end of the list; it only
+  floats over rows while scrolling, by design.
+- Cold-start deep link: `haat://orders/<id>` with the app closed opened the order. The earlier
+  miss did not happen again.
+
+Still open: the referral share message links to `https://haat.local`, which is not a real address.
 
 ## Test suites
 
@@ -56,5 +64,4 @@ admin steps were done through the API.
 |---|---|
 | mobile typecheck, lint, jest | 61 / 61 |
 | web vitest | 117 / 117 |
-| backend unit | 178 / 178 |
-| backend integration | 190 / 190 |
+| backend unit + integration | 371 / 371 |
