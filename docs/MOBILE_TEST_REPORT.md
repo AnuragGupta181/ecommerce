@@ -24,7 +24,7 @@ admin steps were done through the API.
 | Account | Edit profile, wishlist, coins, offers, memberships (empty) | Pass |
 | Extras | Notifications list, open from a notification, mark all read | Pass |
 | Extras | Refer & earn card and code | Pass (see minor notes) |
-| Extras | Subscription: plan, skip a date (₹3,660 → ₹3,538), subscribe | Pass |
+| Extras | Subscription: plan, skip a date (₹3,660 → ₹3,538), subscribe, cancel with reason | Pass after fix 5 |
 | Extras | Voice search: permission and "voice model needed" state, Type instead | Pass (speech itself not testable over adb) |
 | Deep links | `haat://orders/<id>` with the app open | Pass |
 
@@ -36,7 +36,7 @@ admin steps were done through the API.
 | 2 | The order page never updated on its own while the shop confirmed or dispatched | Poll every 15 s while focused, stop at final statuses | `f87b670` |
 | 3 | "Pay the shop by UPI now" was offered for a shop with no UPI ID, then the order failed | Quote returns `upiToShop`; app and web hide the option | `3b38ab7` |
 | 4 | "Order placed" said "to pay on delivery" for pickup orders; pickup card offered UPI without a UPI ID; "1 products", "1 items" | Copy follows the payment method; singular counts | `ee78c6e` |
-| 5 | Bottom sheets with a text field (cancel subscription reason, cancel order "Other", coupon, location) sat under the keyboard | `Sheet` wraps its content in `KeyboardAvoidingView` | not committed: phone disconnected before it could be checked on device |
+| 5 | Bottom sheets with a text field (cancel subscription reason, cancel order "Other", coupon, location) sat under the keyboard | `Sheet` wraps its content in `KeyboardAvoidingView` | see `git log -- mobile/src/components/ui/sheet.tsx` |
 
 ## Open notes (not fixed)
 
