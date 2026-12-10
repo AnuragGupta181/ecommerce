@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Send } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { ErrorState, Loading } from "@/components/ui/state-view";
@@ -34,7 +35,7 @@ export default function ChatScreen() {
   return (
     <Screen>
       <StackHeader title={shopName} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoider>
         {thread.isPending ? (
           <Loading layout="chat" />
         ) : thread.error && !thread.messages.length ? (
@@ -75,13 +76,12 @@ export default function ChatScreen() {
             <Send size={18} color={colors.surface} />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.sm },
   bubble: { maxWidth: "85%", padding: spacing.md, borderRadius: radius.card, gap: 4 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.brand100 },

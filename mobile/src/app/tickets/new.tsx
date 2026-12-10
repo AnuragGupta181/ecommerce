@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -61,41 +62,43 @@ export default function NewTicketScreen() {
   return (
     <Screen backdrop="support">
       <StackHeader title="Raise a ticket" />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Card title="What is it about?">
-          {CATEGORIES.map((option) => (
-            <OptionRow key={option.value} label={option.label} description={option.description} selected={category === option.value} onPress={() => setCategory(option.value)} />
-          ))}
-        </Card>
-
-        {category === "ORDER_ISSUE" ? (
-          <Card title="Which order?">
-            {errors.orderId ? <Text color={colors.danger}>{errors.orderId}</Text> : null}
-            {recentOrders.length === 0 ? <Text color={colors.ink500}>No orders yet.</Text> : null}
-            {recentOrders.map((order) => (
-              <OptionRow key={order.id} label={`#${order.orderNumber}`} description={order.items.map((item) => item.productName).join(", ")} selected={orderId === order.id} onPress={() => setOrderId(order.id)} />
+      <KeyboardAvoider>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Card title="What is it about?">
+            {CATEGORIES.map((option) => (
+              <OptionRow key={option.value} label={option.label} description={option.description} selected={category === option.value} onPress={() => setCategory(option.value)} />
             ))}
           </Card>
-        ) : null}
 
-        {category === "SUBSCRIPTION_ISSUE" ? (
-          <Card title="Which subscription?">
-            {errors.subscriptionId ? <Text color={colors.danger}>{errors.subscriptionId}</Text> : null}
-            {subscriptions.data?.length === 0 ? <Text color={colors.ink500}>No subscriptions yet.</Text> : null}
-            {subscriptions.data?.map((sub) => (
-              <OptionRow key={sub.id} label={sub.plan.name} description={`${sub.number} · ${sub.vendor.shopName}`} selected={subscriptionId === sub.id} onPress={() => setSubscriptionId(sub.id)} />
-            ))}
+          {category === "ORDER_ISSUE" ? (
+            <Card title="Which order?">
+              {errors.orderId ? <Text color={colors.danger}>{errors.orderId}</Text> : null}
+              {recentOrders.length === 0 ? <Text color={colors.ink500}>No orders yet.</Text> : null}
+              {recentOrders.map((order) => (
+                <OptionRow key={order.id} label={`#${order.orderNumber}`} description={order.items.map((item) => item.productName).join(", ")} selected={orderId === order.id} onPress={() => setOrderId(order.id)} />
+              ))}
+            </Card>
+          ) : null}
+
+          {category === "SUBSCRIPTION_ISSUE" ? (
+            <Card title="Which subscription?">
+              {errors.subscriptionId ? <Text color={colors.danger}>{errors.subscriptionId}</Text> : null}
+              {subscriptions.data?.length === 0 ? <Text color={colors.ink500}>No subscriptions yet.</Text> : null}
+              {subscriptions.data?.map((sub) => (
+                <OptionRow key={sub.id} label={sub.plan.name} description={`${sub.number} · ${sub.vendor.shopName}`} selected={subscriptionId === sub.id} onPress={() => setSubscriptionId(sub.id)} />
+              ))}
+            </Card>
+          ) : null}
+
+          <Card title="Tell us more">
+            <Input label="Subject" value={subject} onChangeText={setSubject} error={errors.subject} placeholder="One curd packet was leaking" />
+            <Input label="Details" value={message} onChangeText={setMessage} error={errors.message} multiline style={styles.message} placeholder="What happened, and what would fix it?" />
           </Card>
-        ) : null}
-
-        <Card title="Tell us more">
-          <Input label="Subject" value={subject} onChangeText={setSubject} error={errors.subject} placeholder="One curd packet was leaking" />
-          <Input label="Details" value={message} onChangeText={setMessage} error={errors.message} multiline style={styles.message} placeholder="What happened, and what would fix it?" />
-        </Card>
-      </ScrollView>
-      <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Button title="Send" loading={create.isPending} disabled={subject.trim().length < 4 || message.trim().length < 5} onPress={submit} />
-      </View>
+        </ScrollView>
+        <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
+          <Button title="Send" loading={create.isPending} disabled={subject.trim().length < 4 || message.trim().length < 5} onPress={submit} />
+        </View>
+      </KeyboardAvoider>
     </Screen>
   );
 }

@@ -2,9 +2,10 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Logo } from "@/components/brand/logo";
 import { LineArt } from "@/components/decor/line-art";
+import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { useLoginPrompt } from "@/lib/login-prompt";
@@ -29,7 +30,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   return (
     <Screen edges={["top", "bottom"]}>
       <LineArt preset="auth" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoider>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={close} style={styles.close}>
             <X size={24} color={colors.ink900} />
@@ -58,7 +59,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
           </View>
           {children}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Screen>
   );
 }
@@ -71,7 +72,6 @@ export function finishAuth() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: spacing.xl, gap: spacing.lg },
   close: { alignSelf: "flex-end", width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   hero: { height: 170, borderRadius: radius.sheet, backgroundColor: colors.brand100, overflow: "hidden", justifyContent: "flex-end", padding: spacing.lg },

@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
 import { Send } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Button } from "@/components/ui/button";
 import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
@@ -52,7 +53,7 @@ export default function TicketScreen() {
   return (
     <Screen backdrop="support">
       <StackHeader title={t.number} right={!closed ? <Button title="Close" variant="ghost" small loading={close.isPending} onPress={() => close.mutate()} /> : null} />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoider>
         <ScrollView contentContainerStyle={styles.content}>
           <Text variant="h2">{t.subject}</Text>
           <Text variant="small" color={TICKET_STATUS[t.status].color}>
@@ -82,13 +83,12 @@ export default function TicketScreen() {
             </Pressable>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md },
   bubble: { maxWidth: "85%", padding: spacing.md, borderRadius: radius.card, gap: 4 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.brand100 },

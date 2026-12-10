@@ -8,6 +8,7 @@ import { CouponSheet } from "@/components/cart/coupon-sheet";
 import { PayBar } from "@/components/cart/pay-bar";
 import { PriceDetails } from "@/components/cart/price-details";
 import { SavingsOptions } from "@/components/cart/savings-options";
+import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -103,7 +104,7 @@ export default function CheckoutScreen() {
       ) : quote.isError ? (
         <ErrorState error={quote.error} onRetry={() => quote.refetch()} />
       ) : (
-        <>
+        <KeyboardAvoider>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Card title="How do you want it?">
               <OptionRow label="Delivery" description="A delivery partner brings it to you" selected={!pickup} onPress={() => setFulfilment("DELIVERY")} />
@@ -196,7 +197,7 @@ export default function CheckoutScreen() {
             disabled={(!pickup && !address) || !method || quote.data.items.some((line) => !line.available)}
             onPress={submit}
           />
-        </>
+        </KeyboardAvoider>
       )}
       <CouponSheet visible={couponsOpen} onClose={() => setCouponsOpen(false)} onApply={setCoupon} />
     </Screen>

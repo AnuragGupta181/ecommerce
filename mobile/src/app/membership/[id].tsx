@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,49 +48,51 @@ export default function MembershipPurchaseScreen() {
   return (
     <Screen backdrop="offers">
       <StackHeader title="Membership" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Card title={`${purchase.vendor.shopName} · ${purchase.plan.name}`}>
-          <Text variant="h2">{purchase.bonus > 0 ? `Pay ${formatINR(purchase.deposit)}, get ${formatINR(purchase.deposit + purchase.bonus)}` : `Pay ${formatINR(purchase.deposit)}`}</Text>
-          {purchase.bonus > 0 ? (
-            <Text variant="small" color={colors.ink700}>
-              {formatINR(purchase.bonus)} bonus, valid for {durationLabel(purchase.plan.durationDays)}. Your deposit is yours and refundable at the shop.
-            </Text>
-          ) : null}
-        </Card>
+      <KeyboardAvoider>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Card title={`${purchase.vendor.shopName} · ${purchase.plan.name}`}>
+            <Text variant="h2">{purchase.bonus > 0 ? `Pay ${formatINR(purchase.deposit)}, get ${formatINR(purchase.deposit + purchase.bonus)}` : `Pay ${formatINR(purchase.deposit)}`}</Text>
+            {purchase.bonus > 0 ? (
+              <Text variant="small" color={colors.ink700}>
+                {formatINR(purchase.bonus)} bonus, valid for {durationLabel(purchase.plan.durationDays)}. Your deposit is yours and refundable at the shop.
+              </Text>
+            ) : null}
+          </Card>
 
-        <Card title={status.title}>
-          <Text variant="small" color={purchase.status === "CONFIRMED" ? colors.success : colors.ink700}>
-            {status.body}
-          </Text>
-          {purchase.status === "PENDING" ? (
-            <View style={styles.actions}>
-              {upi ? <Button title={`Pay ${formatINR(purchase.deposit)} by UPI`} onPress={pay} /> : null}
-              <Input label="UPI reference (optional)" value={reference} onChangeText={setReference} placeholder="12-digit number from your UPI app" autoCapitalize="characters" />
+          <Card title={status.title}>
+            <Text variant="small" color={purchase.status === "CONFIRMED" ? colors.success : colors.ink700}>
+              {status.body}
+            </Text>
+            {purchase.status === "PENDING" ? (
+              <View style={styles.actions}>
+                {upi ? <Button title={`Pay ${formatINR(purchase.deposit)} by UPI`} onPress={pay} /> : null}
+                <Input label="UPI reference (optional)" value={reference} onChangeText={setReference} placeholder="12-digit number from your UPI app" autoCapitalize="characters" />
+                <Button
+                  title="I have paid"
+                  variant="outline"
+                  loading={claim.isPending}
+                  onPress={() => claim.mutate({ id: purchase.id, reference: reference.trim() || undefined }, { onError: (error) => Alert.alert("Couldn't update", errorMessage(error)) })}
+                />
+                <Button
+                  title="Cancel"
+                  variant="ghost"
+                  loading={cancel.isPending}
+                  onPress={() => cancel.mutate(purchase.id, { onSuccess: goBack, onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
+                />
+              </View>
+            ) : null}
+            {purchase.status === "CLAIMED" ? (
               <Button
-                title="I have paid"
-                variant="outline"
-                loading={claim.isPending}
-                onPress={() => claim.mutate({ id: purchase.id, reference: reference.trim() || undefined }, { onError: (error) => Alert.alert("Couldn't update", errorMessage(error)) })}
-              />
-              <Button
-                title="Cancel"
+                title="Cancel this request"
                 variant="ghost"
                 loading={cancel.isPending}
                 onPress={() => cancel.mutate(purchase.id, { onSuccess: goBack, onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
               />
-            </View>
-          ) : null}
-          {purchase.status === "CLAIMED" ? (
-            <Button
-              title="Cancel this request"
-              variant="ghost"
-              loading={cancel.isPending}
-              onPress={() => cancel.mutate(purchase.id, { onSuccess: goBack, onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)) })}
-            />
-          ) : null}
-          {purchase.status === "CONFIRMED" ? <Button title="See my memberships" onPress={() => router.replace("/account/memberships")} /> : null}
-        </Card>
-      </ScrollView>
+            ) : null}
+            {purchase.status === "CONFIRMED" ? <Button title="See my memberships" onPress={() => router.replace("/account/memberships")} /> : null}
+          </Card>
+        </ScrollView>
+      </KeyboardAvoider>
     </Screen>
   );
 }
