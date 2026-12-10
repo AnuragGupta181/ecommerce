@@ -34,7 +34,7 @@ export default function CartScreen() {
         <Text variant="h1">My cart</Text>
         {items.length ? (
           <Text variant="small" color={colors.ink500}>
-            {cart.data?.summary.itemCount} items
+            {cart.data?.summary.itemCount} {cart.data?.summary.itemCount === 1 ? "item" : "items"}
           </Text>
         ) : null}
       </View>

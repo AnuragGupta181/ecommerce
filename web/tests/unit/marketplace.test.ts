@@ -2,7 +2,7 @@ import { ApiError } from "@/lib/api-error";
 import { upiLink } from "@/lib/upi";
 import { limitedOfferNote, tierBreakdown } from "@/lib/batch-pricing";
 import { conflictMessage, isPrepaidOnly, isShopUnavailable, priceChange, shopConflict } from "@/lib/cart-conflict";
-import { checkoutMethods, payLaterNote } from "@/lib/payment-methods";
+import { checkoutMethods, dueNote, payLaterNote } from "@/lib/payment-methods";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
 import { formatDistance, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
@@ -187,6 +187,12 @@ describe("pay-later risk", () => {
     expect(values({ ...open, upiToShop: false })).toEqual(["COD", "UPI_ON_DELIVERY"]);
     expect(values({ ...open, pickup: true, upiToShop: false })).toEqual(["PAY_AT_SHOP"]);
     expect(values({ ...open, upiToShop: false, payLater: { reason: "SHOP", until: null } })).toEqual([]);
+  });
+
+  it("says where the money is still owed", () => {
+    expect(dueNote("COD")).toBe("to pay on delivery");
+    expect(dueNote("PAY_AT_SHOP")).toBe("to pay at the shop");
+    expect(dueNote("UPI_TO_SHOP")).toBe("to pay the shop by UPI");
   });
 
   it("recognises the server's PREPAID_ONLY refusal", () => {

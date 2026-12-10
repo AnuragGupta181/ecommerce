@@ -72,7 +72,7 @@ export default function CheckoutScreen() {
       },
       {
         onSuccess: (order) =>
-          router.replace({ pathname: "/order-success", params: { id: order.id, orderNumber: order.orderNumber, payable: String(order.payable), coins: String(order.coinsToEarn) } }),
+          router.replace({ pathname: "/order-success", params: { id: order.id, orderNumber: order.orderNumber, payable: String(order.payable), coins: String(order.coinsToEarn), method } }),
         onError: (error) => {
           const changed = priceChange(error);
           if (changed) {

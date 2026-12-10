@@ -59,7 +59,7 @@ export function PickupCard({ order }: { order: OrderDetail }) {
         </Text>
       ) : null}
       <Text variant="small" color={pickup.paid ? colors.success : colors.ink500}>
-        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop, or by UPI now.`}
+        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop${pickup.shopUpi ? ", or by UPI now" : ""}.`}
       </Text>
       <View style={styles.actions}>
         {order.actions.canClaimUpi && pickup.shopUpi && !pickup.paymentClaimed ? (

@@ -34,3 +34,10 @@ export function payLaterNote(block: PayLaterBlock): string {
   if (block.reason === "SHOP") return "This shop asks you to pay by UPI before it sends your order.";
   return "Pay-later is off on your account. Please pay the shop by UPI first.";
 }
+
+/** What is still owed after the order is placed, for the confirmation line. */
+export function dueNote(method: PaymentMethod): string {
+  if (method === "PAY_AT_SHOP") return "to pay at the shop";
+  if (method === "UPI_TO_SHOP") return "to pay the shop by UPI";
+  return "to pay on delivery";
+}

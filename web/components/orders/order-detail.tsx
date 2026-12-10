@@ -59,7 +59,7 @@ function PickupCard({ order }: { order: Order }) {
         </p>
       )}
       <p className={`mt-1 font-semibold ${pickup.paid ? "text-leaf" : "text-ink-soft"}`}>
-        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop, or by UPI now.`}
+        {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop${pickup.shopUpi ? ", or by UPI now" : ""}.`}
       </p>
       {order.actions.canClaimUpi && pickup.shopUpi && !pickup.paymentClaimed && (
         <div className="mt-4">

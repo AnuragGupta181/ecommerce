@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { formatINR } from "@/lib/format";
+import { dueNote } from "@/lib/payment-methods";
+import type { PaymentMethod } from "@/lib/types";
 import { colors, spacing } from "@/lib/theme";
 
 export default function OrderSuccessScreen() {
-  const { id, orderNumber, payable, coins } = useLocalSearchParams<{ id: string; orderNumber: string; payable: string; coins: string }>();
+  const { id, orderNumber, payable, coins, method } = useLocalSearchParams<{ id: string; orderNumber: string; payable: string; coins: string; method?: PaymentMethod }>();
 
   return (
     <Screen edges={["top", "bottom"]} backdrop="orders">
@@ -20,7 +22,7 @@ export default function OrderSuccessScreen() {
           Order placed
         </Text>
         <Text color={colors.ink700} style={styles.text}>
-          Order {orderNumber} · {formatINR(Number(payable) || 0)} to pay on delivery
+          Order {orderNumber} · {formatINR(Number(payable) || 0)} {dueNote(method ?? "COD")}
         </Text>
         {Number(coins) > 0 ? (
           <Text color={colors.brand700} style={styles.text}>

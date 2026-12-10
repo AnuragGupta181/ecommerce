@@ -66,7 +66,7 @@ export default function ProductListingScreen() {
           ListHeaderComponent={
             total !== undefined ? (
               <Text variant="small" color={colors.ink500}>
-                {total} products
+                {total} {total === 1 ? "product" : "products"}
               </Text>
             ) : null
           }
