@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { OrderDetail, OrderSummary } from "@/lib/types";
+import type { OrderDetail, OrderStatus, OrderSummary } from "@/lib/types";
+import { useLiveInterval } from "./use-live-interval";
 
 export type OrderFilter = "active" | "delivered" | "cancelled" | "returns" | undefined;
 
@@ -13,8 +14,18 @@ export function useOrders(status: OrderFilter) {
   });
 }
 
+/** Statuses the shop or rider no longer moves on their own, so tracking can stop polling. */
+const SETTLED: readonly OrderStatus[] = ["DELIVERED", "CANCELLED", "RETURNED", "RETURN_REJECTED"];
+const TRACKING_INTERVAL = 15_000;
+
 export function useOrder(id: string) {
-  return useQuery({ queryKey: ["orders", "detail", id], queryFn: () => api.get<OrderDetail>(`/orders/${id}`) });
+  // The tracking screen is open while the shop confirms, packs and dispatches: follow it live.
+  const liveInterval = useLiveInterval(TRACKING_INTERVAL);
+  return useQuery({
+    queryKey: ["orders", "detail", id],
+    queryFn: () => api.get<OrderDetail>(`/orders/${id}`),
+    refetchInterval: (query) => (query.state.data && SETTLED.includes(query.state.data.status) ? false : liveInterval),
+  });
 }
 
 function useOrderMutation(path: "cancel" | "return") {
