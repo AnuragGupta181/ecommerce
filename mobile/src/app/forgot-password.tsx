@@ -41,7 +41,7 @@ export default function ForgotPasswordScreen() {
           onPress={() =>
             reset.mutate(
               { email: email.trim(), otp, password },
-              { onSuccess: () => Alert.alert("Password reset", "Login with your new password.", [{ text: "OK", onPress: () => router.replace("/login") }]) },
+              { onSuccess: () => Alert.alert("Password reset", "Login with your new password.", [{ text: "OK", onPress: () => router.replace({ pathname: "/login", params: { identifier: email.trim() } }) }]) },
             )
           }
         />

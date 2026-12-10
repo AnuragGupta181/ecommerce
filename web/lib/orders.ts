@@ -38,7 +38,13 @@ export function parseOrderFilter(value: string | null | undefined): OrderFilter 
   return ORDER_FILTERS.find((filter) => filter.value === value)?.value;
 }
 
-export const CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Delivery is taking too long", "Want to change items or address"];
+const DELIVERY_CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Delivery is taking too long", "Want to change items or address"];
+const PICKUP_CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Can't come to the shop", "Want to change items"];
+
+/** Delivery complaints make no sense for an order the customer collects. */
+export function cancelReasons(fulfilment: "DELIVERY" | "PICKUP"): string[] {
+  return fulfilment === "PICKUP" ? PICKUP_CANCEL_REASONS : DELIVERY_CANCEL_REASONS;
+}
 export const RETURN_REASONS = ["Item damaged or defective", "Wrong item delivered", "Item not as described", "Size or fit issue"];
 
 /** The reason to send: a preset, or the shopper's own words for "Other" (the API wants at least 3 characters). */

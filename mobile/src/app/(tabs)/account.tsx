@@ -73,7 +73,7 @@ export default function AccountScreen() {
             <MenuRow icon={MapPin} label="Saved addresses" onPress={() => router.push("/account/addresses")} />
             <MenuRow icon={Coins} label="GroLo coins" hint={String(user.coinBalance)} onPress={() => router.push("/account/coins")} />
             <MenuRow icon={BadgeIndianRupee} label="Shop memberships" onPress={() => router.push("/account/memberships")} />
-            <MenuRow icon={Share2} label="Refer & earn" hint={user.referralCode ?? undefined} onPress={() => router.push("/account/profile")} />
+            <MenuRow icon={Share2} label="Refer & earn" hint={user.referralCode ?? undefined} onPress={() => router.push({ pathname: "/account/profile", params: { from: "refer" } })} />
             <MenuRow icon={Bell} label="Notifications" hint={unread.data ? `${unread.data} new` : undefined} onPress={() => router.push("/account/notifications")} />
             <MenuRow icon={UserRound} label="Edit profile" onPress={() => router.push("/account/profile")} />
           </MenuGroup>

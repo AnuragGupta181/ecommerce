@@ -23,6 +23,8 @@ import { UpiFirstCard } from "@/components/orders/upi-first-card";
 import { PAYMENT_LABEL } from "@/lib/payment-methods";
 
 const CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Delivery is taking too long", "Want to change items or address"];
+// Delivery complaints make no sense for an order the customer collects.
+const PICKUP_CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Can't come to the shop", "Want to change items"];
 const RETURN_REASONS = ["Item damaged or defective", "Wrong item delivered", "Item not as described", "Size or fit issue"];
 
 export default function OrderDetailScreen() {
@@ -95,7 +97,7 @@ export default function OrderDetailScreen() {
           </Card>
         ) : null}
 
-        <Card title={`Items (${o.items.length})`}>
+        <Card title={`Items (${o.items.reduce((units, item) => units + item.quantity, 0)})`}>
           {o.items.map((item) => (
             <View key={item.id} style={styles.item}>
               <Pressable style={styles.itemRow} onPress={() => router.push(`/product/${item.productSlug}`)}>
@@ -175,7 +177,7 @@ export default function OrderDetailScreen() {
         <ReasonSheet
           visible
           title={sheet === "cancel" ? "Why are you cancelling?" : "Why are you returning?"}
-          reasons={sheet === "cancel" ? CANCEL_REASONS : RETURN_REASONS}
+          reasons={sheet === "cancel" ? (o.fulfilment === "PICKUP" ? PICKUP_CANCEL_REASONS : CANCEL_REASONS) : RETURN_REASONS}
           confirmLabel={sheet === "cancel" ? "Cancel order" : "Request return"}
           loading={mutation.isPending}
           onClose={() => setSheet(null)}

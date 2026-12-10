@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet, View } from "react-native";
@@ -15,6 +16,8 @@ import { useAuthStore } from "@/lib/auth-store";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
 
 export default function ProfileScreen() {
+  // The referral card lives here; opened from "Refer & earn", the header says so.
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const user = useAuthStore((state) => state.user);
   const referrals = useReferralSummary();
   const referralCode = referrals.data?.referralCode ?? user?.referralCode;
@@ -29,7 +32,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen backdrop="account">
-      <StackHeader title="Edit profile" />
+      <StackHeader title={from === "refer" ? "Refer & earn" : "Edit profile"} />
       <KeyboardAvoider>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {referralCode ? (

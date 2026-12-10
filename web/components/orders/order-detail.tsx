@@ -13,7 +13,7 @@ import { useAddresses, useOpenDocument } from "@/hooks/use-account";
 import { useCancelOrder, useClaimUpiPayment, useDeliverInstead, useOrder, useRequestReturn } from "@/hooks/use-orders";
 import { errorMessage } from "@/lib/api-error";
 import { formatDate, formatINR } from "@/lib/format";
-import { CANCEL_REASONS, RETURN_REASONS, amountDue, billRows, whatsappLink } from "@/lib/orders";
+import { RETURN_REASONS, cancelReasons, amountDue, billRows, whatsappLink } from "@/lib/orders";
 import { PAYMENT_LABEL } from "@/lib/payment-methods";
 import { variantLabel } from "@/lib/variant";
 import type { OrderDetail as Order } from "@/lib/types";
@@ -220,7 +220,7 @@ export function OrderDetail({ id }: { id: string }) {
               </div>
             </Card>
           )}
-          <Card title={`Items (${o.items.length})`}>
+          <Card title={`Items (${o.items.reduce((units, item) => units + item.quantity, 0)})`}>
             <ul className="divide-y divide-line">
               {o.items.map((item) => (
                 <li key={item.id} className="py-3">
@@ -320,7 +320,7 @@ export function OrderDetail({ id }: { id: string }) {
         key={dialog ?? "closed"}
         open={dialog !== null}
         title={dialog === "return" ? "Why are you returning?" : "Why are you cancelling?"}
-        reasons={dialog === "return" ? RETURN_REASONS : CANCEL_REASONS}
+        reasons={dialog === "return" ? RETURN_REASONS : cancelReasons(o.fulfilment)}
         confirmLabel={dialog === "return" ? "Request return" : "Cancel order"}
         busy={mutation.isPending}
         error={mutation.error ? errorMessage(mutation.error) : null}

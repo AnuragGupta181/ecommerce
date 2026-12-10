@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { AuthLayout, finishAuth } from "@/components/auth/auth-layout";
@@ -10,7 +10,9 @@ import { errorMessage, fieldErrors } from "@/lib/api";
 import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function LoginScreen() {
-  const [identifier, setIdentifier] = useState("");
+  // Prefilled after a password reset.
+  const params = useLocalSearchParams<{ identifier?: string }>();
+  const [identifier, setIdentifier] = useState(params.identifier ?? "");
   const [password, setPassword] = useState("");
   const login = useLogin();
   const errors = fieldErrors(login.error);
