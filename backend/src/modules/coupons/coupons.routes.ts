@@ -1,14 +1,14 @@
 import { Router, type Request, type Response } from "express";
 import { idParam, ok } from "../../shared/http/http.js";
-import { adminOnly } from "../../shared/middleware/auth.js";
+import { adminOnly, optionalAuth } from "../../shared/middleware/auth.js";
 import { adminCouponListQuery, couponInputSchema, couponUpdateSchema } from "./coupons.schema.js";
 import * as service from "./coupons.service.js";
 
 export const couponsRouter = Router();
 
 /** Public offers list; personalised availability is served with the cart (GET /cart/coupons). */
-couponsRouter.get("/", async (_req: Request, res: Response) => {
-  res.json(ok(await service.listPublicCoupons(20)));
+couponsRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
+  res.json(ok(await service.listPublicCoupons(20, req.auth?.userId)));
 });
 
 export const adminCouponsRouter = Router();

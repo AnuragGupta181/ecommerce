@@ -82,7 +82,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | GET | `/products/:slug` | 🌐 | detail: images, variants, rating breakdown, top reviews, offers, `isWishlisted` |
 | GET | `/products/:slug/similar` | 🌐 | product cards |
 | GET | `/banners?placement=` | 🌐 | live banners |
-| GET | `/coupons` | 🌐 | public offers |
+| GET | `/coupons` | 🌐 | public offers; with a token, first-order offers are left out once the customer has a non-cancelled order |
 | GET | `/reviews?productId=&rating=&sort=` | 🌐 | `sort`: `recent` \| `rating_high` \| `rating_low` |
 
 ### Listing query (`GET /products`)
@@ -216,7 +216,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 ### Shape changes to existing endpoints
 
 - **Product card** gains `shop { vendorName, vendorSlug, distanceKm, isOpen, label }` and `shopCount`. `price`/`mrp`/`inStock` come from the best shop for the shopper. Only items an approved shop lists are browsable. `GET /products?vendor=<slug>` gives one shop's items at its own prices.
-- **Product detail**: each variant has `offers[]` (every shop selling it, ranked: available, then closed, out of stock, too far; nearest first) and `price`/`mrp`/`stock` of the default offer.
+- **Product detail**: each variant has `offers[]` (every shop selling it, ranked: available, then closed, out of stock, too far; within each, cheapest price plus delivery fee first, then nearest) and `price`/`mrp`/`stock` of the default offer.
 - **Offer**: `{ listingId, variantId, price, mrp, discountPercent, inStock, stockLeft (≤5 only), label: AVAILABLE|CLOSED|OUT_OF_STOCK|TOO_FAR, shop }`.
 - **Shop** (`shop` objects everywhere): `{ branchId, branchName, vendorId, vendorSlug, vendorName, logoUrl, isOpen, statusMessage, distanceKm, deliveryFee, freeDeliveryAbove, deliverable }`.
 - **Cart**: `GET /cart` returns `{ shop, items, summary, deliverable }`. Lines carry `listingId`. `POST /cart/items` takes `{ variantId, quantity, branchId?, replaceCart? }`: without `branchId` the best shop for the location is used. Adding from another shop returns **409 `CART_SHOP_CONFLICT`** with `details { cartShop, newShop }`; resend with `replaceCart: true` to start a new cart.

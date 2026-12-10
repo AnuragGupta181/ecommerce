@@ -158,3 +158,20 @@ describe("pickups that are not collected", () => {
     expect(free.body.data).toMatchObject({ fulfilment: "DELIVERY", deliveryFee: 0, payable: PRICE });
   });
 });
+
+describe("first-order offers", () => {
+  it("drops first-order coupons from the offers list once the customer has ordered", async () => {
+    const code = unique("FIRST").replace(/[^A-Z0-9]/gi, "").slice(0, 20).toUpperCase();
+    await api().post("/api/v1/admin/coupons").set(admin.auth).send({ code, type: "FLAT", value: 5_000, firstOrderOnly: true }).expect(201);
+    const codes = async (auth?: Record<string, string>) => {
+      const req = api().get("/api/v1/coupons");
+      const res = await (auth ? req.set(auth) : req).expect(200);
+      return (res.body.data as { code: string }[]).map((coupon) => coupon.code);
+    };
+
+    expect(await codes()).toContain(code);
+    expect(await codes((await createUserSession()).auth)).toContain(code);
+    await place({});
+    expect(await codes(customer.auth)).not.toContain(code);
+  });
+});

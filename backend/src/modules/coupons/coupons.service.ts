@@ -61,10 +61,11 @@ export async function resolveCoupon(db: Db, code: string, userId: string): Promi
   return coupon;
 }
 
-/** Offers shown on product pages (no user context). */
-export async function listPublicCoupons(limit = 10) {
+/** Offers shown on product pages; a signed-in customer who has ordered no longer sees first-order offers. */
+export async function listPublicCoupons(limit = 10, userId?: string) {
+  const hasOrdered = userId ? (await prisma.order.count({ where: { userId, status: NON_CANCELLED } })) > 0 : false;
   const coupons = await prisma.coupon.findMany({
-    where: liveWhere(),
+    where: { ...liveWhere(), ...(hasOrdered ? { firstOrderOnly: false } : {}) },
     orderBy: [{ firstOrderOnly: "desc" }, { createdAt: "desc" }],
     take: limit * 2,
   });
