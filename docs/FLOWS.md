@@ -117,7 +117,7 @@ Vendor ─► Stock: list catalog variants at their own price and stock (or crea
 
 ```
 App location (GPS | area | pincode) ─► X-Location on every request
-Product ─► offers from every shop, nearest open in-stock shop first
+Product ─► offers from every shop, cheapest open in-stock shop first (price + delivery fee)
 Add to cart ─► cart takes that shop
    └─ item from another shop ─► 409 CART_SHOP_CONFLICT ─► "Replace cart?" ─► replaceCart
 Cart ─► "Other shops" (GET /cart/shops) ─► switch the whole cart to another shop

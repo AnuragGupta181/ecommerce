@@ -92,7 +92,7 @@ Every change writes a `BranchStockMovement` row recording who made it, why, and 
 - The cart belongs to **one branch**. Adding an item from another branch returns `409 CART_BRANCH_CONFLICT`, and the app asks "Start a new cart from <shop>?".
 - **Switch shop:** if the cart's branch is closed or missing an item, the app offers the branches that can fulfil the whole cart (or most of it), each with distance and fee.
 - **Catalog cards:**
-  - Show the price from the nearest open, in-stock listing within range, with the line "N shops nearby".
+  - Show the price from the cheapest (price plus delivery fee) open, in-stock listing within range, with the line "N shops nearby".
   - With no location set, they show the lowest listing price.
 
 ## 6. Orders, commission and payouts

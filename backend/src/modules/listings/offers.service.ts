@@ -90,13 +90,17 @@ export type Offer = ReturnType<typeof toOffer>;
 
 const labelRank: Record<OfferLabel, number> = { AVAILABLE: 0, CLOSED: 1, OUT_OF_STOCK: 2, TOO_FAR: 3 };
 
-/** Available shops first, nearest first; with no location, cheapest first. */
+/**
+ * Shops that can take the order first, then the cheapest to the door (price plus delivery fee),
+ * then the nearest. Every card, the product page and the cart's default shop use this order, so the
+ * price a card shows is the one the customer gets.
+ */
 export function rankOffers(offers: Offer[]): Offer[] {
   return [...offers].sort(
     (a, b) =>
       labelRank[a.label] - labelRank[b.label] ||
-      (a.shop.distanceKm !== null && b.shop.distanceKm !== null ? a.shop.distanceKm - b.shop.distanceKm : 0) ||
-      a.price + a.shop.deliveryFee - (b.price + b.shop.deliveryFee),
+      a.price + a.shop.deliveryFee - (b.price + b.shop.deliveryFee) ||
+      (a.shop.distanceKm !== null && b.shop.distanceKm !== null ? a.shop.distanceKm - b.shop.distanceKm : 0),
   );
 }
 

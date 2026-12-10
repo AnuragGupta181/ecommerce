@@ -25,7 +25,9 @@ const useViewer = () => useAuthStore((state) => state.user?.id ?? "guest");
 
 export function useHome() {
   const viewer = useViewer();
-  return useQuery({ queryKey: ["home", viewer], queryFn: () => api.get<HomeFeed>("/home") });
+  // The Home tab stays mounted; refresh it while shown so shop hours and prices stay current.
+  const liveInterval = useLiveInterval();
+  return useQuery({ queryKey: ["home", viewer], queryFn: () => api.get<HomeFeed>("/home"), refetchInterval: liveInterval });
 }
 
 export function useCategories() {
