@@ -167,7 +167,7 @@ describe("pickup payments", () => {
 
 
 describe("pay-later risk", () => {
-  const open = { pickup: false, payLater: null, codEnabled: true, upiOnDeliveryEnabled: true };
+  const open = { pickup: false, payLater: null, codEnabled: true, upiOnDeliveryEnabled: true, upiToShop: true };
   const values = (options: Parameters<typeof checkoutMethods>[0]) => checkoutMethods(options).map((method) => method.value);
 
   it("offers pay-later and UPI first by default", () => {
@@ -182,6 +182,12 @@ describe("pay-later risk", () => {
     expect(values({ ...open, pickup: true, payLater })).toEqual(["UPI_TO_SHOP"]);
     expect(payLaterNote(payLater)).toContain("paused until");
     expect(payLaterNote({ reason: "SHOP", until: null })).toContain("This shop");
+  });
+
+  it("leaves out UPI first when the shop has no UPI ID", () => {
+    expect(values({ ...open, upiToShop: false })).toEqual(["COD", "UPI_ON_DELIVERY"]);
+    expect(values({ ...open, pickup: true, upiToShop: false })).toEqual(["PAY_AT_SHOP"]);
+    expect(values({ ...open, upiToShop: false, payLater: { reason: "SHOP", until: null } })).toEqual([]);
   });
 
   it("recognises the server's PREPAID_ONLY refusal", () => {

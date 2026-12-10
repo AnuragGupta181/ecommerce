@@ -94,7 +94,15 @@ describe("the shop side", () => {
 
 describe("paying the shop's UPI first", () => {
   it("records the customer's claim and lets the shop confirm it", async () => {
+    const quoteFor = () => api().post("/api/v1/orders/quote").set(customer.auth).send({ fulfilment: "PICKUP", items: [{ variantId, quantity: 1 }], branchId: vendor.branchId }).expect(200);
+    await prisma.vendor.update({ where: { id: vendor.vendorId }, data: { counterUpi: null, payoutUpi: null } });
+    expect((await quoteFor()).body.data.upiToShop).toBe(false);
+    const refused = await place({ paymentMethod: "UPI_TO_SHOP" });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe("SHOP_UNAVAILABLE");
+
     await prisma.vendor.update({ where: { id: vendor.vendorId }, data: { counterUpi: "shop@okicici" } });
+    expect((await quoteFor()).body.data.upiToShop).toBe(true);
     const placed = await place({ paymentMethod: "UPI_TO_SHOP" });
     const view = await api().get(`/api/v1/orders/${placed.body.data.id}`).set(customer.auth).expect(200);
     expect(view.body.data.pickup).toMatchObject({ shopUpi: "shop@okicici", paid: false });

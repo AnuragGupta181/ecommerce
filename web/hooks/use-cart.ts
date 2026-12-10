@@ -95,7 +95,7 @@ export type CheckoutInput = {
 };
 
 /** `deliverable` is false when the shop is closed or doesn't reach this address/point (orders would get SHOP_UNAVAILABLE). */
-export type Quote = { items: CartLine[]; summary: PriceSummary; shop?: Shop | null; deliverable?: boolean; payLater?: PayLaterBlock | null; membership?: OrderMembership | null };
+export type Quote = { items: CartLine[]; summary: PriceSummary; shop?: Shop | null; deliverable?: boolean; payLater?: PayLaterBlock | null; membership?: OrderMembership | null; upiToShop?: boolean };
 
 export function useQuote(input: CheckoutInput, enabled = true) {
   return useQuery({

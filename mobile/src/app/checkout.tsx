@@ -53,7 +53,7 @@ export default function CheckoutScreen() {
   const place = usePlaceOrder();
 
   const payLater = quote.data?.payLater ?? null;
-  const methods = checkoutMethods({ pickup, payLater, codEnabled: settings.data?.codEnabled !== false, upiOnDeliveryEnabled: settings.data?.upiOnDeliveryEnabled !== false });
+  const methods = checkoutMethods({ pickup, payLater, codEnabled: settings.data?.codEnabled !== false, upiOnDeliveryEnabled: settings.data?.upiOnDeliveryEnabled !== false, upiToShop: quote.data?.upiToShop !== false });
   // A method chosen for the other fulfilment no longer applies.
   const method = payment && methods.some((m) => m.value === payment) ? payment : methods[0]?.value;
 
@@ -87,7 +87,7 @@ export default function CheckoutScreen() {
             return;
           }
           if (isShopUnavailable(error)) {
-            Alert.alert("Shop can't deliver now", `${errorMessage(error)} Go back to your cart to switch to another shop.`, [{ text: "Open cart", onPress: () => router.replace("/cart") }, { text: "Close", style: "cancel" }]);
+            Alert.alert("This shop can't take the order", `${errorMessage(error)} Go back to your cart to switch to another shop.`, [{ text: "Open cart", onPress: () => router.replace("/cart") }, { text: "Close", style: "cancel" }]);
             return;
           }
           Alert.alert("Couldn't place order", errorMessage(error));

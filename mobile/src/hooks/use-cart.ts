@@ -94,7 +94,7 @@ export type CheckoutInput = {
 export function useQuote(input: CheckoutInput) {
   return useQuery({
     queryKey: ["quote", input],
-    queryFn: () => api.post<{ items: CartLine[]; summary: PriceSummary; payLater?: PayLaterBlock | null; membership?: OrderMembership | null }>("/orders/quote", input),
+    queryFn: () => api.post<{ items: CartLine[]; summary: PriceSummary; payLater?: PayLaterBlock | null; membership?: OrderMembership | null; upiToShop?: boolean }>("/orders/quote", input),
   });
 }
 

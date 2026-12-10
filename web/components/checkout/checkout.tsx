@@ -91,7 +91,7 @@ export function Checkout() {
 
   const data = quote.data;
   const payLater = data.payLater ?? null;
-  const methods = checkoutMethods({ pickup, payLater, codEnabled: settings.data?.codEnabled !== false, upiOnDeliveryEnabled: settings.data?.upiOnDeliveryEnabled !== false });
+  const methods = checkoutMethods({ pickup, payLater, codEnabled: settings.data?.codEnabled !== false, upiOnDeliveryEnabled: settings.data?.upiOnDeliveryEnabled !== false, upiToShop: data.upiToShop !== false });
   // A method chosen for the other fulfilment no longer applies.
   const method = payment && methods.some((m) => m.value === payment) ? payment : methods[0]?.value;
   const membership = data.membership && data.membership.available > 0 ? data.membership : null;

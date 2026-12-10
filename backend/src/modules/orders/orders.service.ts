@@ -67,8 +67,14 @@ export async function quote(userId: string, input: QuoteInput, browsing: Point |
   const [branch, lines] = await Promise.all([loadShop(prisma, branchId), loadLines(prisma, branchId, requested)]);
   const { summary, shop, deliverable } = await buildQuote(prisma, userId, branch, point, lines, input);
   // The app offers only the methods this customer may use here; placing the order checks again.
-  const [payLater, membership] = await Promise.all([payLaterFor(prisma, userId, shop.vendorId), membershipForOrder(prisma, userId, shop.vendorId, summary.payable, input.useMembership)]);
-  return { shop, items: lines, summary, deliverable, payLater, membership };
+  const [payLater, membership, vendor] = await Promise.all([
+    payLaterFor(prisma, userId, shop.vendorId),
+    membershipForOrder(prisma, userId, shop.vendorId, summary.payable, input.useMembership),
+    prisma.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { counterUpi: true, payoutUpi: true } }),
+  ]);
+  // Same rule placeOrder enforces: UPI_TO_SHOP needs a UPI ID to pay to.
+  const upiToShop = Boolean(vendor.counterUpi ?? vendor.payoutUpi);
+  return { shop, items: lines, summary, deliverable, payLater, membership, upiToShop };
 }
 
 type OrderReceipt = { id: string; orderNumber: string; payable: number; coinsToEarn: number; status: OrderStatus };
