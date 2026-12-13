@@ -18,6 +18,7 @@ browser ──► web (Next.js 16, Vercel)                      ──► backen
 | Route guard | `proxy.ts`, `lib/auth/routes.ts` | Refreshes before render; guests on `/cart`, `/checkout`, `/orders`, `/account`… go to `/login?next=` (open-redirect safe) |
 | Server API client | `lib/server/backend.ts` | For Server Components and Actions |
 | Browser API client | `lib/client/api.ts` | Calls `/api/*`, adds the `x-haat-web` CSRF header on writes |
+| Images | `lib/image-loader.ts` (`images.loaderFile`) | Vercel's optimizer is off (the Hobby plan's 5,000 monthly transformations ran out). Cloudinary photos get `f_auto,c_limit,w_,q_auto` from Cloudinary; other hosts and bundled art are served as is |
 | Bot check | `components/auth/turnstile-widget.tsx`, `lib/server/turnstile.ts` | Cloudflare Turnstile on login, signup and both password-reset steps, verified in the Server Action; off without `TURNSTILE_SECRET_KEY` ([RATE_LIMITING.md](RATE_LIMITING.md)) |
 | Pass-through | `app/api/[...path]/route.ts`, `lib/server/forward-rules.ts` | Shopper endpoints only; never `admin`, `vendor`, `cron` or token-minting `auth/*` |
 | Location | `lib/location.ts`, `components/location/` | `haat_loc` cookie → `X-Location` on every call. GPS, pincode, coordinates or a preset area |

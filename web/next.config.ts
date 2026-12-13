@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    // Our own loader: Cloudinary resizes its photos, everything else is served as is. Vercel's
+    // optimizer is off because the Hobby plan's 5,000 monthly transformations ran out.
+    loader: "custom",
+    loaderFile: "./lib/image-loader.ts",
     // Product photos come from whichever storage driver the backend uses (Cloudinary, Blob, S3,
     // or the local driver in dev), so allow any https host plus the local API.
     remotePatterns: [
