@@ -7,13 +7,17 @@ import type { CSSProperties, ElementType, ReactNode } from "react";
 
 const BUNTING = ["bg-bunting-1", "bg-bunting-2", "bg-bunting-3", "bg-bunting-4", "bg-bunting-5"];
 
-export function Bunting({ flags = 15, className = "" }: { flags?: number; className?: string }) {
+/**
+ * A string of pennants. `desktopFlags`, when larger than `flags`, adds pennants from the `lg`
+ * breakpoint up, so the string can run edge to edge on a wide screen; the caller clips the overflow.
+ */
+export function Bunting({ flags = 15, desktopFlags = flags, className = "" }: { flags?: number; desktopFlags?: number; className?: string }) {
   return (
     <div aria-hidden className={`flex origin-top justify-center gap-0.5 motion-safe:animate-sway ${className}`}>
-      {Array.from({ length: flags }, (_, i) => (
+      {Array.from({ length: Math.max(flags, desktopFlags) }, (_, i) => (
         <span
           key={i}
-          className={`block h-4 w-4 sm:h-5 sm:w-5 ${BUNTING[i % BUNTING.length]}`}
+          className={`h-4 w-4 shrink-0 sm:h-5 sm:w-5 ${i < flags ? "block" : "hidden lg:block"} ${BUNTING[i % BUNTING.length]}`}
           style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
         />
       ))}

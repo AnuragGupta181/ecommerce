@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense>
             <ShowOnAuth>
               <div aria-hidden className="awning-stripes hidden h-2.5 [--stripes:24] lg:block" />
-              <Bunting flags={21} className="flex overflow-hidden lg:overflow-visible lg:pt-0.5" />
+              <Bunting flags={21} desktopFlags={110} className="flex overflow-hidden lg:overflow-x-clip lg:overflow-y-visible lg:pt-0.5" />
             </ShowOnAuth>
           </Suspense>
           <Suspense fallback={<SiteHeaderFallback />}>
