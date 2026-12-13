@@ -64,7 +64,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 | every `/api/v1` call | 300 per min per IP, counted per instance |
 | login for one account | locked 15 min after 10 wrong passwords, from any IP |
 
-Edge rules (Vercel Firewall) and the full design: [RATE_LIMITING.md](RATE_LIMITING.md).
+Edge rules (Vercel Firewall), the web store's Cloudflare Turnstile check and the full design: [RATE_LIMITING.md](RATE_LIMITING.md).
 
 `/password/forgot` sends at most one code a minute and five an hour per account; extra requests still answer 200 but send nothing.
 

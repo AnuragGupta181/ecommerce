@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { login, type FormState } from "@/app/(auth)/actions";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 
 export function LoginForm({ next, notice }: { next: string; notice?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(login, { ok: false });
@@ -28,6 +29,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
           Forgot password?
         </Link>
       </div>
+      <TurnstileWidget action="login" resetKey={state} />
       <SubmitButton pending={pending} pendingLabel="Signing in…">
         Sign in
       </SubmitButton>

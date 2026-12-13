@@ -118,7 +118,8 @@ export default defineConfig({
       name: "web",
       command: process.env.E2E_SKIP_BUILD ? `npx next start --port ${WEB_PORT}` : `npx next build && npx next start --port ${WEB_PORT}`,
       url: `http://127.0.0.1:${WEB_PORT}`,
-      env: { API_URL: `http://localhost:${API_PORT}/api/v1`, NEXT_TELEMETRY_DISABLED: "1" },
+      // Turnstile off: a real widget cannot be solved by the test browser, and keys in web/.env must not leak in.
+      env: { API_URL: `http://localhost:${API_PORT}/api/v1`, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_TURNSTILE_SITE_KEY: "", TURNSTILE_SECRET_KEY: "" },
       timeout: 300_000,
       reuseExistingServer: false,
       stdout: "ignore",

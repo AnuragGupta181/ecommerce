@@ -3,7 +3,8 @@
 How Haat stops floods, password guessing and scrapers. There are two layers:
 
 1. **Vercel Firewall** at the edge, before a request reaches our code. Blocked requests cost no function time.
-2. **Backend limiters** in Express (`backend/src/shared/middleware/rate-limit.ts`), per route.
+2. **Cloudflare Turnstile** on the web store's login, signup and password-reset forms.
+3. **Backend limiters** in Express (`backend/src/shared/middleware/rate-limit.ts`), per route.
 
 Every limit answers **HTTP 429** with the normal error envelope:
 
@@ -46,6 +47,42 @@ Changes are a `PATCH` to `/v1/security/firewall/config` with one action per call
 **If the quota runs out again:** Vercel pauses all projects on the Hobby plan until the 30-day
 window resets. Turn on **Attack Challenge Mode** on `haat-store` (Firewall, top right) while you
 investigate, and check **Firewall, Traffic** for the top IPs, user agents and paths.
+
+## 1b. Cloudflare Turnstile (web store auth forms)
+
+Added on 2026-12-13. The store has no custom domain (`haat-store-omega.vercel.app`), so Cloudflare
+cannot sit in front of the whole site. Turnstile guards the forms bots care about instead.
+
+| Form | Action name |
+|---|---|
+| Login | `login` |
+| Signup | `signup` |
+| Forgot password, send code | `reset_request` |
+| Forgot password, set new password | `reset_confirm` |
+
+- **Widget:** "Haat store auth" in the Cloudflare account, mode **managed**, domains
+  `haat-store-omega.vercel.app`, `localhost`, `127.0.0.1`. Most visitors see a short spinner; doubtful
+  traffic gets a checkbox.
+- **Browser:** `web/components/auth/turnstile-widget.tsx` renders it above the submit button and resets
+  it after every failed submit, because a token works only once.
+- **Server:** the Server Actions in `web/app/(auth)/actions.ts` call `verifyTurnstile()`
+  (`web/lib/server/turnstile.ts`) before they call the backend. It requires `success`, the form's own
+  action name and a hostname from `TURNSTILE_HOSTNAMES`. It fails closed: no token, a Cloudflare error or
+  a mismatch answers "Please complete the security check and try again."
+- **Not covered:** the mobile app and the backend API, which the app calls directly. They keep the
+  backend limiters below. The homepage and product pages stay open so Google can crawl them; page
+  scraping is the Vercel Firewall's job.
+- **Off switch:** with no `TURNSTILE_SECRET_KEY` the widget is hidden and the check is skipped. That is
+  the case in local dev without keys, in preview deployments and in the Playwright e2e run.
+
+| Variable (haat-store) | Where |
+|---|---|
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Vercel Production, public |
+| `TURNSTILE_SECRET_KEY` | Vercel Production, Sensitive |
+| `TURNSTILE_HOSTNAMES` | Vercel Production: `haat-store-omega.vercel.app`. Locally `localhost,127.0.0.1`. Never put `localhost` in production. |
+
+`NEXT_PUBLIC_*` values are baked in at build time, so a changed site key needs a redeploy. Rotate the
+secret in the Cloudflare dashboard (Turnstile, the widget, Rotate secret), then update the Vercel value.
 
 ## 2. Backend limiters
 

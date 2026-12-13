@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { register, type FormState } from "@/app/(auth)/actions";
 import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 
 export function SignupForm({ next, referralCode }: { next: string; referralCode?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(register, { ok: false });
@@ -38,6 +39,7 @@ export function SignupForm({ next, referralCode }: { next: string; referralCode?
         error={errors.password}
       />
       <Field label="Referral code (optional)" name="referralCode" autoComplete="off" defaultValue={state.values?.referralCode ?? referralCode} error={errors.referralCode} />
+      <TurnstileWidget action="signup" resetKey={state} />
       <SubmitButton pending={pending} pendingLabel="Creating your account…">
         Create account
       </SubmitButton>

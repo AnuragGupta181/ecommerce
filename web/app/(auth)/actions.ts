@@ -6,6 +6,7 @@ import { ApiError, fieldErrors, toApiError } from "@/lib/api-error";
 import { safeNext } from "@/lib/auth/routes";
 import { API_URL, REFRESH_COOKIE, clearSession, revokeRefreshToken, writeSession } from "@/lib/auth/session";
 import { contextHeaders, shopperIp } from "@/lib/server/backend";
+import { TURNSTILE_FIELD, verifyTurnstile, type TurnstileAction } from "@/lib/server/turnstile";
 import type { Session } from "@/lib/types";
 
 export type FormState = { ok: boolean; message?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
@@ -31,6 +32,13 @@ async function authPost<T>(path: string, body: unknown): Promise<T> {
   return (json as { data: T }).data;
 }
 
+const BOT_CHECK_FAILED = "Please complete the security check and try again.";
+
+/** Cloudflare Turnstile gate: bots are turned away here, before they reach the backend. */
+async function passedBotCheck(form: FormData, action: TurnstileAction): Promise<boolean> {
+  return verifyTurnstile(form.get(TURNSTILE_FIELD), action, shopperIp(await headers()));
+}
+
 function failed(error: unknown, values?: Record<string, string>): FormState {
   if (error instanceof ApiError) return { ok: false, message: error.message, fieldErrors: fieldErrors(error), values };
   return { ok: false, message: "Something went wrong. Please try again.", values };
@@ -49,6 +57,7 @@ async function startSession(session: Session): Promise<FormState | null> {
 export async function login(_previous: FormState, form: FormData): Promise<FormState> {
   const identifier = text(form, "identifier");
   const values = { identifier };
+  if (!(await passedBotCheck(form, "login"))) return { ok: false, message: BOT_CHECK_FAILED, values };
   let session: Session;
   try {
     session = await authPost<Session>("/auth/login", { identifier, password: String(form.get("password") ?? "") });
@@ -62,6 +71,7 @@ export async function login(_previous: FormState, form: FormData): Promise<FormS
 
 export async function register(_previous: FormState, form: FormData): Promise<FormState> {
   const values = { name: text(form, "name"), email: text(form, "email"), phone: text(form, "phone"), referralCode: text(form, "referralCode") };
+  if (!(await passedBotCheck(form, "signup"))) return { ok: false, message: BOT_CHECK_FAILED, values };
   let session: Session;
   try {
     session = await authPost<Session>("/auth/register", {
@@ -79,6 +89,7 @@ export async function register(_previous: FormState, form: FormData): Promise<Fo
 
 export async function requestResetCode(_previous: FormState, form: FormData): Promise<FormState> {
   const email = text(form, "email");
+  if (!(await passedBotCheck(form, "reset_request"))) return { ok: false, message: BOT_CHECK_FAILED, values: { email } };
   try {
     await authPost("/auth/password/forgot", { email });
   } catch (error) {
@@ -90,6 +101,7 @@ export async function requestResetCode(_previous: FormState, form: FormData): Pr
 
 export async function resetPassword(_previous: FormState, form: FormData): Promise<FormState> {
   const values = { email: text(form, "email"), otp: text(form, "otp") };
+  if (!(await passedBotCheck(form, "reset_confirm"))) return { ok: false, message: BOT_CHECK_FAILED, values };
   try {
     await authPost("/auth/password/reset", { ...values, password: String(form.get("password") ?? "") });
   } catch (error) {

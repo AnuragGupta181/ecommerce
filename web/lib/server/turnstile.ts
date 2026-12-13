@@ -1,0 +1,59 @@
+/**
+ * Cloudflare Turnstile check for the auth forms (login, signup, password reset). It runs in the
+ * Server Action before the backend is called, so the mobile app, which talks to the API directly,
+ * is not affected. Not `server-only`, so the unit tests can import it; only Server Actions call it.
+ */
+
+export const TURNSTILE_FIELD = "cf-turnstile-response";
+export type TurnstileAction = "login" | "signup" | "reset_request" | "reset_confirm";
+
+export type TurnstileConfig = { secret?: string; hostnames: Set<string> };
+
+const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+// Turnstile tokens are at most 2048 characters; anything longer is not one.
+const MAX_TOKEN_LENGTH = 2048;
+
+export function turnstileConfig(env: Record<string, string | undefined> = process.env): TurnstileConfig {
+  const hostnames = (env.TURNSTILE_HOSTNAMES ?? "")
+    .split(",")
+    .map((host) => host.trim())
+    .filter(Boolean);
+  return { secret: env.TURNSTILE_SECRET_KEY?.trim() || undefined, hostnames: new Set(hostnames) };
+}
+
+type SiteverifyResult = { success?: boolean; action?: string; hostname?: string };
+
+/**
+ * True when the request may go on. Without a secret (local dev, previews, e2e) the check is off.
+ * With one it fails closed: a missing token, a network error or a wrong action or host all refuse.
+ */
+export async function verifyTurnstile(
+  token: unknown,
+  action: TurnstileAction,
+  ip: string | undefined,
+  config: TurnstileConfig = turnstileConfig(),
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  if (!config.secret) return true;
+  if (typeof token !== "string" || token.length === 0 || token.length > MAX_TOKEN_LENGTH) return false;
+  if (config.hostnames.size === 0) return false;
+
+  const body = new URLSearchParams({ secret: config.secret, response: token });
+  if (ip) body.set("remoteip", ip);
+
+  let result: SiteverifyResult;
+  try {
+    const res = await fetchImpl(SITEVERIFY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return false;
+    result = (await res.json()) as SiteverifyResult;
+  } catch {
+    return false;
+  }
+  return result.success === true && result.action === action && config.hostnames.has(result.hostname ?? "");
+}
