@@ -26,6 +26,7 @@ real shoppers arrive through `bom1`).
 | AI Bots (managed) | **deny** | AI scrapers get no pages. |
 | `Rate limit per IP` (custom) | path starts with `/`, fixed window, **300 per 60 s per IP**, then **deny** | One page load is about 50 requests (HTML, JS, images, `/api/*`), so real shoppers never reach it. |
 | OWASP core rules | Vercel defaults (log only) | Unchanged. |
+| `CI smoke check bypass` (custom, first) | header `x-haat-smoke` equals the `SMOKE_BYPASS_TOKEN` GitHub secret, then **bypass** | Bot Protection answers curl with a 429 challenge, which made every deploy's smoke check fail and roll back. The deploy workflow sends this header. |
 
 **`haat-api` has no challenge rules on purpose.** The mobile app and the store's server call it
 directly, and neither can solve a browser challenge. A challenge there would break the app. The API
@@ -43,6 +44,8 @@ vercel api "/v1/security/firewall/config/active?projectId=<project id>&teamId=<t
 
 Changes are a `PATCH` to `/v1/security/firewall/config` with one action per call
 (`managedRules.update`, `rules.insert`, `rules.update`, ...). See the Vercel WAF docs.
+
+**Rotating the smoke token:** make a new random value, save it with `gh secret set SMOKE_BYPASS_TOKEN`, then update the bypass rule's header value to match. Until both match, deploys of the store roll back.
 
 **If the quota runs out again:** Vercel pauses all projects on the Hobby plan until the 30-day
 window resets. Turn on **Attack Challenge Mode** on `haat-store` (Firewall, top right) while you

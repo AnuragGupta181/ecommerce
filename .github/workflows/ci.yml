@@ -352,3 +352,4 @@ jobs:
       smoke-url: https://haat-store-omega.vercel.app/
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      SMOKE_BYPASS_TOKEN: ${{ secrets.SMOKE_BYPASS_TOKEN }}

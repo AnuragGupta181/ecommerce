@@ -25,6 +25,9 @@ on:
     secrets:
       VERCEL_TOKEN:
         required: false
+      SMOKE_BYPASS_TOKEN:
+        description: Sent as x-haat-smoke so a Vercel Firewall bypass rule lets the smoke check past bot protection.
+        required: false
 
 permissions:
   contents: read
@@ -114,9 +117,13 @@ jobs:
         if: steps.token.outputs.ok == 'true' && inputs.smoke-url != ''
         env:
           SMOKE_URL: ${{ inputs.smoke-url }}
+          SMOKE_BYPASS_TOKEN: ${{ secrets.SMOKE_BYPASS_TOKEN }}
         run: |
+          # Bot Protection challenges curl with a 429, so a protected site needs the bypass header.
+          header=()
+          [ -n "$SMOKE_BYPASS_TOKEN" ] && header=(-H "x-haat-smoke: $SMOKE_BYPASS_TOKEN")
           for attempt in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "$SMOKE_URL" || true)
+            code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "${header[@]}" "$SMOKE_URL" || true)
             echo "attempt $attempt: $code"
             [ "$code" = "200" ] && exit 0
             sleep 10
