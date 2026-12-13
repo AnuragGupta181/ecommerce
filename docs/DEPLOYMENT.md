@@ -135,7 +135,7 @@ npx eas update --branch production   # JS-only hotfixes
 - [ ] `CORS_ORIGINS` restricted to the admin domain. The mobile app does not need CORS.
 - [ ] HTTPS everywhere. Admin cookies are `Secure`, `HttpOnly` and `SameSite=Lax`.
 - [ ] Neon role with least privilege and the password rotated after it has been shared in any chat or ticket
-- [ ] Rate limiting on `/auth/*`
+- [x] Rate limiting on `/auth/*`, plus Vercel Firewall on `haat-store` ([RATE_LIMITING.md](RATE_LIMITING.md))
 - [ ] Upload size and type limits (images only, 5 MB)
 - [ ] `helmet` enabled, `x-powered-by` disabled
 - [ ] Database backups. Neon point-in-time restore is enabled.
