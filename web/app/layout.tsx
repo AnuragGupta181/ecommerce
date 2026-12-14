@@ -43,7 +43,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="en-IN" className={`${baloo.variable} ${mukta.variable}`}>
-      <body className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {/* A flex column with a growing <main> keeps the footer at the bottom of short pages. */}
+      <body className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <a href="#main" className="sr-only z-50 rounded-xl bg-awning-deep px-4 py-2 font-semibold text-awning-ink focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
           Skip to the market
         </a>
@@ -63,7 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Suspense>
             </HideOnAuth>
           </Suspense>
-          <main id="main" className="shell pt-4 pb-10">
+          <main id="main" className="shell w-full flex-1 pt-4 pb-10">
             {children}
           </main>
           <SiteFooter />
