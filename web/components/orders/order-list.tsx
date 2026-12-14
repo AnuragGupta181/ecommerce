@@ -41,7 +41,7 @@ export function OrderList() {
       ) : orders.isError ? (
         <ErrorBoard title="Your orders are out of reach" message={errorMessage(orders.error)} action={null} />
       ) : items.length === 0 ? (
-        <EmptyShelf title="No orders here" message="Orders you place will show up here.">
+        <EmptyShelf doodle="emptyOrders" title="No orders here" message="Orders you place will show up here.">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-awning px-5 font-semibold text-awning-ink hover:bg-awning-deep">
             <Package aria-hidden className="size-5" /> Start shopping
           </Link>
