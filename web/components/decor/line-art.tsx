@@ -37,10 +37,15 @@ const PAGE: { art: keyof typeof ART; top: string; side: "left" | "right"; tilt: 
   { art: "walker", top: "88%", side: "right", tilt: 7 },
 ];
 
-/** Shown at most 160 px wide, so the 320 px source already covers 2x screens: no optimizer pass. */
+/**
+ * Shown at most 160 px wide, so the 320 px source already covers 2x screens: no optimizer pass.
+ * Eager, because <AfterContent> already mounts them only after the page has loaded, so lazy
+ * loading saves nothing; and on a short page the header or footer drawing is the largest paint,
+ * where a lazy image delays LCP (and Next warns about it).
+ */
 function Drawing({ art, className = "", style }: { art: Art; className?: string; style?: CSSProperties }) {
   return (
-    <Image src={art.src} alt="" width={art.w} height={art.h} unoptimized loading="lazy" fetchPriority="low" draggable={false} className={`h-auto select-none ${className}`} style={style} />
+    <Image src={art.src} alt="" width={art.w} height={art.h} unoptimized loading="eager" fetchPriority="low" draggable={false} className={`h-auto select-none ${className}`} style={style} />
   );
 }
 
