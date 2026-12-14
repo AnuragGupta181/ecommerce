@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { FIRST_ROW } from "@/components/product/first-row";
 import { ProductCrate } from "@/components/product/product-crate";
 import { formatINR } from "@/lib/format";
 import { listingHref } from "@/lib/listing";
@@ -77,7 +78,7 @@ export function ProductShelf({ title, items, href, first = false }: { title: str
       <ul className="grid grid-crates gap-2 sm:gap-3">
         {items.slice(0, 10).map((product, index) => (
           <li key={product.id} className="min-w-0">
-            <ProductCrate product={product} index={index} priority={first && index < 2} />
+            <ProductCrate product={product} index={index} priority={first && index < 2} eager={first && index < FIRST_ROW} />
           </li>
         ))}
       </ul>

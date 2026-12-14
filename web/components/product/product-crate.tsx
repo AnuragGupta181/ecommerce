@@ -24,7 +24,19 @@ export function quickAddVariant(product: ProductCard): string | null {
  * navy action. `compact` is accepted for the home rails and no longer changes anything, since
  * every card is now the compact one.
  */
-export function ProductCrate({ product, priority = false }: { product: ProductCard; index?: number; priority?: boolean; compact?: boolean }) {
+export function ProductCrate({
+  product,
+  priority = false,
+  eager = priority,
+}: {
+  product: ProductCard;
+  index?: number;
+  /** Fetch first: the one or two photos most likely to be the largest paint. */
+  priority?: boolean;
+  /** In the first row on screen: never lazy, or a later card can become a lazy LCP image. */
+  eager?: boolean;
+  compact?: boolean;
+}) {
   const { guard } = useRequireAuth();
   const toggle = useToggleWishlist();
   const { addToBasket, isPending, dialog } = useAddToBasket();
@@ -44,7 +56,7 @@ export function ProductCrate({ product, priority = false }: { product: ProductCa
               src={product.imageUrl}
               alt=""
               fill
-              loading={priority ? "eager" : "lazy"}
+              loading={eager ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
               sizes="(min-width: 1280px) 220px, (min-width: 768px) 30vw, 45vw"
               className="object-contain p-1.5"

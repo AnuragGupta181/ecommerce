@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { SignTitle } from "@/components/market/decor";
+import { FIRST_ROW } from "@/components/product/first-row";
 import { ProductCrate } from "@/components/product/product-crate";
 import type { ProductCard } from "@/lib/types";
 
@@ -25,7 +26,7 @@ export function HomeShelf({ title, items, href, first = false }: { title: string
       <ul className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:grid lg:grid-cols-5 lg:overflow-visible xl:grid-cols-6 lg:[&>li:nth-child(n+11)]:hidden xl:[&>li:nth-child(n+11)]:block">
         {items.slice(0, 12).map((product, index) => (
           <li key={product.id} className="w-[calc((100%-1rem)/2.25)] min-w-0 shrink-0 snap-start sm:w-[calc((100%-1.5rem)/3.25)] md:w-[calc((100%-2rem)/4.25)] lg:w-auto">
-            <ProductCrate product={product} index={index} priority={first && index < 2} compact />
+            <ProductCrate product={product} index={index} priority={first && index < 2} eager={first && index < FIRST_ROW} compact />
           </li>
         ))}
       </ul>

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Doodle, type DoodleName } from "@/components/decor/doodle";
+import { FIRST_ROW } from "@/components/product/first-row";
 import { ProductCrate } from "@/components/product/product-crate";
 import type { PageMeta } from "@/lib/api-error";
 import type { ProductCard } from "@/lib/types";
@@ -11,7 +12,7 @@ export function ProductGrid({ items, label }: { items: ProductCard[]; label: str
     <ul aria-label={label} className="grid grid-crates gap-2 sm:gap-3">
       {items.map((product, index) => (
         <li key={product.id} className="min-w-0">
-          <ProductCrate product={product} index={index} priority={index < 2} />
+          <ProductCrate product={product} index={index} priority={index < 2} eager={index < FIRST_ROW} />
         </li>
       ))}
     </ul>
