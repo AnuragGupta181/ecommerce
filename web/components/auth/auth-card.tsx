@@ -40,7 +40,7 @@ export function AuthCard({
     </>
   );
   return (
-    <div className={`mx-auto w-full ${doodle ? "max-w-md lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-10" : "max-w-md"}`}>
+    <div data-auth-page className={`mx-auto w-full lg:my-auto ${doodle ? "max-w-md lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-10" : "max-w-md"}`}>
       {doodle && (
         <div className="hidden flex-col overflow-hidden rounded-2xl border border-line bg-surface lg:flex">
           {sign}
