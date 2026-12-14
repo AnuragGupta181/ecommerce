@@ -33,7 +33,7 @@ export function Basket() {
   const { items, summary, shop, deliverable } = cart.data;
   if (items.length === 0) {
     return (
-      <EmptyShelf title="Your basket is empty" message="Add items you like and they'll show up here.">
+      <EmptyShelf doodle="emptyBasket" title="Your basket is empty" message="Add items you like and they'll show up here.">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-awning px-5 font-semibold text-awning-ink hover:bg-awning-deep">
           <ShoppingBasket aria-hidden className="size-5" /> Start shopping
         </Link>
