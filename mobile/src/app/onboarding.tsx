@@ -1,18 +1,18 @@
 import { router } from "expo-router";
-import type { LucideIcon } from "lucide-react-native";
-import { Coins, ShoppingBag, Truck } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
+import { Doodle, type DoodleName } from "@/components/decor/doodle";
 import { Button } from "@/components/ui/button";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
 import { deviceStore } from "@/lib/device-store";
 import { colors, spacing } from "@/lib/theme";
 
-const SLIDES: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: ShoppingBag, title: "Your local store, in your pocket", body: "Browse everything on the shelves with honest prices and real stock." },
-  { icon: Truck, title: "Delivered by people you know", body: "Track your order and call your delivery partner directly." },
-  { icon: Coins, title: "Earn coins on every order", body: "Get coins when your order is delivered and use them on the next one." },
+const SLIDES: { doodle: DoodleName; title: string; body: string }[] = [
+  { doodle: "onboardingStore", title: "Your local store, in your pocket", body: "Browse everything on the shelves with honest prices and real stock." },
+  { doodle: "onboardingDelivery", title: "Delivered by people you know", body: "Track your order and call your delivery partner directly." },
+  { doodle: "onboardingCoins", title: "Earn coins on every order", body: "Get coins when your order is delivered and use them on the next one." },
 ];
 
 export default function OnboardingScreen() {
@@ -30,17 +30,16 @@ export default function OnboardingScreen() {
       <Pressable accessibilityRole="button" hitSlop={12} onPress={finish} style={styles.skip}>
         <Text color={colors.ink500}>Skip</Text>
       </Pressable>
-      <View style={styles.center}>
-        <View style={styles.badge}>
-          <slide.icon size={56} color={colors.surface} strokeWidth={1.5} />
-        </View>
+      {/* keyed by slide so each one fades in fresh */}
+      <Animated.View key={slide.doodle} entering={FadeIn.duration(260)} style={styles.center}>
+        <Doodle name={slide.doodle} width={320} />
         <Text variant="display" style={styles.text}>
           {slide.title}
         </Text>
         <Text color={colors.ink700} style={styles.text}>
           {slide.body}
         </Text>
-      </View>
+      </Animated.View>
       <View style={styles.footer}>
         <View style={styles.dots}>
           {SLIDES.map((s, i) => (
@@ -56,7 +55,6 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   skip: { alignSelf: "flex-end", padding: spacing.lg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.lg, padding: spacing.xxl },
-  badge: { width: 140, height: 140, borderRadius: 70, backgroundColor: colors.brand500, alignItems: "center", justifyContent: "center", marginBottom: spacing.lg },
   text: { textAlign: "center" },
   footer: { padding: spacing.lg, gap: spacing.xl },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6 },
