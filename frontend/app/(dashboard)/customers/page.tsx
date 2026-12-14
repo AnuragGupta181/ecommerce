@@ -1,5 +1,6 @@
 import { Users } from "lucide-react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,8 @@ async function CustomersTable({ searchParams }: { searchParams: Promise<SearchPa
   const params = await searchParams;
   const filters = { q: param(params, "q"), blocked: param(params, "blocked"), risk: param(params, "risk"), activity: param(params, "activity") };
   const { items, meta } = await api.list<CustomerRow>("/admin/customers", { ...filters, page: pageParam(params), limit: 20 });
+  // "Now" is request time: io() moves the clock read out of the prerender (cacheComponents).
+  await io();
   const now = new Date().toISOString();
 
   return (

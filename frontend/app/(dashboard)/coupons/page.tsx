@@ -1,5 +1,6 @@
 import { TicketPercent } from "lucide-react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { Suspense } from "react";
 import { CouponDeleteButton, CouponFormButton } from "@/components/marketing/coupon-form";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +42,8 @@ async function CouponsTable({ searchParams }: { searchParams: Promise<SearchPara
   const params = await searchParams;
   const filters = { q: param(params, "q"), status: param(params, "status") };
   const { items, meta } = await api.list<Coupon>("/admin/coupons", { ...filters, page: pageParam(params), limit: 20 });
+  // couponState() reads the clock: io() keeps that at request time, not in the prerender.
+  await io();
 
   return (
     <Card>
