@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 /**
  * Faint grocery photos behind each portal page, themed to what the page is about. Decorative only:
  * fixed in the bottom-right corner, behind the content, no pointer events, hidden from screen readers.
+ * Eager because, being fixed, they are always on screen: lazy made one the LCP image and Next
+ * warned about it. Low fetch priority keeps the page's own data and photos ahead of them.
  */
 const THEMES: { match: RegExp; photos: [string, string] }[] = [
   { match: /\/(orders|counter)/, photos: ["rice", "potatoes"] },
@@ -23,8 +25,8 @@ export function PageBackdrop() {
   const [large, small] = THEMES.find((theme) => theme.match.test(pathname))?.photos ?? DASHBOARD;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 hidden overflow-hidden md:block">
-      <Image src={`/backdrop/${large}.webp`} alt="" width={320} height={320} className="absolute -right-16 -bottom-16 size-80 -rotate-12 object-contain opacity-[0.12]" />
-      <Image src={`/backdrop/${small}.webp`} alt="" width={200} height={200} className="absolute top-1/3 right-[22%] size-48 rotate-12 object-contain opacity-[0.07]" />
+      <Image src={`/backdrop/${large}.webp`} alt="" width={320} height={320} loading="eager" fetchPriority="low" className="absolute -right-16 -bottom-16 size-80 -rotate-12 object-contain opacity-[0.12]" />
+      <Image src={`/backdrop/${small}.webp`} alt="" width={200} height={200} loading="eager" fetchPriority="low" className="absolute top-1/3 right-[22%] size-48 rotate-12 object-contain opacity-[0.07]" />
     </div>
   );
 }
