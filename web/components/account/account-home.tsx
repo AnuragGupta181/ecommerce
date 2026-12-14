@@ -4,6 +4,7 @@ import { BadgeIndianRupee, Bell, ChevronRight, Coins, HelpCircle, Info, LifeBuoy
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { logout } from "@/app/(auth)/actions";
+import { Doodle } from "@/components/decor/doodle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { useMe, useReferralSummary, useSettings, useUnreadCount } from "@/hooks/use-account";
@@ -38,23 +39,27 @@ export function AccountHome() {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
-      <section aria-label="Your profile" className="rounded-xl border border-line bg-surface">
-        <div className="flex items-center gap-3 p-4">
-          <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cream font-display text-lg font-bold text-awning-deep">
-            {user?.name.charAt(0).toUpperCase() ?? "·"}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate font-display text-lg font-bold text-ink">{user?.name ?? "Loading…"}</p>
-            <p className="truncate text-sm text-ink-soft">{user?.email}</p>
+      <div>
+        <section aria-label="Your profile" className="rounded-xl border border-line bg-surface">
+          <div className="flex items-center gap-3 p-4">
+            <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-cream font-display text-lg font-bold text-awning-deep">
+              {user?.name.charAt(0).toUpperCase() ?? "·"}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg font-bold text-ink">{user?.name ?? "Loading…"}</p>
+              <p className="truncate text-sm text-ink-soft">{user?.email}</p>
+            </div>
           </div>
-        </div>
-        <Link href="/account/coins" className="mx-4 mb-4 flex min-h-12 items-center justify-between rounded-xl border border-line bg-cream px-4 text-ink hover:border-awning">
-          <span className="flex items-center gap-2 font-semibold">
-            <Coins aria-hidden className="size-5 text-awning" /> GroLo coins
-          </span>
-          <span className="font-display text-lg font-bold text-awning-deep">{user?.coinBalance ?? "–"}</span>
-        </Link>
-      </section>
+          <Link href="/account/coins" className="mx-4 mb-4 flex min-h-12 items-center justify-between rounded-xl border border-line bg-cream px-4 text-ink hover:border-awning">
+            <span className="flex items-center gap-2 font-semibold">
+              <Coins aria-hidden className="size-5 text-awning" /> GroLo coins
+            </span>
+            <span className="font-display text-lg font-bold text-awning-deep">{user?.coinBalance ?? "–"}</span>
+          </Link>
+        </section>
+        {/* Only the two-column layout leaves room under the profile card; on one column it would push the menu down. */}
+        <Doodle name="explorer" className="mt-8 hidden max-w-72 lg:block" />
+      </div>
 
       <div className="space-y-4">
         <nav aria-label="Account">
