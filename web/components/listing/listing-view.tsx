@@ -58,7 +58,7 @@ export async function ListingView({ query: apiQuery, title, page, heading, above
               <Pagination meta={meta} href={(target) => pageHref(query, target)} />
             </>
           ) : (
-            <EmptyShelf title="Nothing on this shelf" message="Try fewer filters, another word, or a different area: shops near you decide what's in stock.">
+            <EmptyShelf doodle="noResults" title="Nothing on this shelf" message="Try fewer filters, another word, or a different area: shops near you decide what's in stock.">
               <Link href="/" className="inline-grid min-h-11 place-items-center rounded-xl bg-awning px-5 font-semibold text-awning-ink hover:bg-awning-deep">
                 Back to the market
               </Link>
