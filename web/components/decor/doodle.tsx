@@ -21,7 +21,7 @@ const SIZES: Partial<Record<keyof typeof DOODLES, [number, number]>> = { explore
 
 export type DoodleName = keyof typeof DOODLES;
 
-/** `eager` for art above the fold (auth pages, 404); empty states stay lazy. */
+/** `eager` for art above the fold (auth pages, 404, empty states); art lower down stays lazy. */
 export function Doodle({ name, className = "", eager = false }: { name: DoodleName; className?: string; eager?: boolean }) {
   const [width, height] = SIZES[name] ?? [1600, 1200];
   return (
