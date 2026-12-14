@@ -4,6 +4,7 @@ import { X } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Logo } from "@/components/brand/logo";
+import { Doodle, type DoodleName } from "@/components/decor/doodle";
 import { LineArt } from "@/components/decor/line-art";
 import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Screen } from "@/components/ui/screen";
@@ -19,7 +20,8 @@ const HERO_ITEMS = [
   { key: "lemon", source: require("../../../assets/backdrop/lemon.webp"), style: { right: -24, bottom: -30, transform: [{ rotate: "12deg" }] } },
 ];
 
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+/** `doodle` adds a hand-drawn doodle under the header, as the web store does on phones. */
+export function AuthLayout({ title, subtitle, doodle, children }: { title: string; subtitle: string; doodle?: DoodleName; children: ReactNode }) {
   const close = () => {
     // Abandoning auth drops the guest's pending action.
     useLoginPrompt.getState().dismiss();
@@ -53,6 +55,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
               </View>
             </View>
           </View>
+          {doodle ? <Doodle name={doodle} width={224} /> : null}
           <View style={styles.heading}>
             <Text variant="display">{title}</Text>
             <Text color={colors.ink500}>{subtitle}</Text>

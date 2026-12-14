@@ -71,7 +71,7 @@ export default function ProductListingScreen() {
             ) : null
           }
           ListFooterComponent={products.isFetchingNextPage ? <ActivityIndicator color={colors.brand600} /> : null}
-          ListEmptyComponent={<EmptyState icon={PackageSearch} title="No products found" description="Try removing some filters or searching for something else." />}
+          ListEmptyComponent={<EmptyState icon={PackageSearch} doodle="noResults" title="No products found" description="Try removing some filters or searching for something else." />}
         />
       )}
       <SortSheet visible={sheet === "sort"} value={query.sort} onClose={() => setSheet(null)} onChange={(sort) => setQuery({ ...query, sort })} />

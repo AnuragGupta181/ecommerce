@@ -39,13 +39,13 @@ export default function CartScreen() {
         ) : null}
       </View>
       {!isLoggedIn ? (
-        <EmptyState icon={ShoppingCart} title="Your cart is waiting" description="Login to add items and check out." actionLabel="Login" onAction={() => guard(() => undefined, "Login to see your cart")} />
+        <EmptyState icon={ShoppingCart} doodle="emptyBasket" title="Your cart is waiting" description="Login to add items and check out." actionLabel="Login" onAction={() => guard(() => undefined, "Login to see your cart")} />
       ) : cart.isPending ? (
         <Loading />
       ) : cart.isError ? (
         <ErrorState error={cart.error} onRetry={() => cart.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={ShoppingCart} title="Your cart is empty" description="Add items you like and they will show up here." actionLabel="Start shopping" onAction={() => router.push("/")} />
+        <EmptyState icon={ShoppingCart} doodle="emptyBasket" title="Your cart is empty" description="Add items you like and they will show up here." actionLabel="Start shopping" onAction={() => router.push("/")} />
       ) : (
         <>
           <ScrollView

@@ -49,7 +49,7 @@ export default function OrdersScreen() {
           onEndReachedThreshold={0.5}
           onEndReached={() => orders.hasNextPage && !orders.isFetchingNextPage && orders.fetchNextPage()}
           ListFooterComponent={orders.isFetchingNextPage ? <ActivityIndicator color={colors.brand600} /> : null}
-          ListEmptyComponent={<EmptyState icon={Package} title="No orders here" description="Orders you place will show up here." actionLabel="Start shopping" onAction={() => router.dismissTo("/")} />}
+          ListEmptyComponent={<EmptyState icon={Package} doodle="emptyOrders" title="No orders here" description="Orders you place will show up here." actionLabel="Start shopping" onAction={() => router.dismissTo("/")} />}
           renderItem={({ item }) => (
             <Pressable style={({ pressed }) => [styles.card, pressed && styles.pressed]} onPress={() => router.push(`/orders/${item.id}`)}>
               <View style={styles.head}>

@@ -20,7 +20,7 @@ export default function ForgotPasswordScreen() {
   const error = forgot.error ?? (reset.error && Object.keys(errors).length === 0 ? reset.error : null);
 
   return (
-    <AuthLayout title="Reset password" subtitle={sent ? `Enter the 6-digit code we emailed to ${email}.` : "We'll email you a 6-digit code."}>
+    <AuthLayout title="Reset password" doodle="forgotPassword" subtitle={sent ? `Enter the 6-digit code we emailed to ${email}.` : "We'll email you a 6-digit code."}>
       <Input label="Email" value={email} onChangeText={setEmail} editable={!sent} autoCapitalize="none" keyboardType="email-address" />
       {sent ? (
         <>

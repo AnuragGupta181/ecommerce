@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { Doodle, type DoodleName } from "@/components/decor/doodle";
 import { errorMessage } from "@/lib/api";
 import { colors, spacing } from "@/lib/theme";
 import { Button } from "./button";
@@ -23,13 +24,20 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-/** Line icon in a brand-100 circle, a short title and one action (docs/DESIGN.md). */
-export function EmptyState({ icon: Icon, title, description, actionLabel, onAction }: { icon: LucideIcon; title: string; description?: string; actionLabel?: string; onAction?: () => void }) {
+/**
+ * Line icon in a brand-100 circle, a short title and one action (docs/DESIGN.md).
+ * Pass `doodle` to show the hand-drawn doodle in place of the icon, as the web store does.
+ */
+export function EmptyState({ icon: Icon, doodle, title, description, actionLabel, onAction }: { icon: LucideIcon; doodle?: DoodleName; title: string; description?: string; actionLabel?: string; onAction?: () => void }) {
   return (
     <View style={styles.center}>
-      <View style={styles.badge}>
-        <Icon size={26} color={colors.ink900} strokeWidth={1.75} />
-      </View>
+      {doodle ? (
+        <Doodle name={doodle} />
+      ) : (
+        <View style={styles.badge}>
+          <Icon size={26} color={colors.ink900} strokeWidth={1.75} />
+        </View>
+      )}
       <Text variant="h2">{title}</Text>
       {description ? (
         <Text color={colors.ink500} style={styles.text}>

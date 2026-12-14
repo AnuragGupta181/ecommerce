@@ -25,7 +25,7 @@ export default function WishlistScreen() {
         ) : null}
       </View>
       {!isLoggedIn ? (
-        <EmptyState icon={Heart} title="Save what you love" description="Login to keep a wishlist across devices." actionLabel="Login" onAction={() => guard(() => undefined, "Login to see your wishlist")} />
+        <EmptyState icon={Heart} doodle="emptyWishlist" title="Save what you love" description="Login to keep a wishlist across devices." actionLabel="Login" onAction={() => guard(() => undefined, "Login to see your wishlist")} />
       ) : wishlist.isPending ? (
         <Loading layout="grid" />
       ) : wishlist.isError ? (
@@ -39,7 +39,7 @@ export default function WishlistScreen() {
           contentContainerStyle={[styles.list, { paddingBottom: BASKET_CLEARANCE }]}
           refreshControl={<RefreshControl refreshing={wishlist.isRefetching} onRefresh={() => wishlist.refetch()} tintColor={colors.brand600} />}
           renderItem={({ item }) => <ProductCard product={item} />}
-          ListEmptyComponent={<EmptyState icon={Heart} title="Your wishlist is empty" description="Tap the heart on any product to save it here." actionLabel="Start shopping" onAction={() => router.push("/")} />}
+          ListEmptyComponent={<EmptyState icon={Heart} doodle="emptyWishlist" title="Your wishlist is empty" description="Tap the heart on any product to save it here." actionLabel="Start shopping" onAction={() => router.push("/")} />}
         />
       )}
     </Screen>
