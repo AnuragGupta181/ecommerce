@@ -14,6 +14,7 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
   return (
     <AuthCard
       title="Welcome back"
+      doodle="login"
       subtitle={next === "/" ? "Sign in to fill your basket." : "Sign in and we'll pick up where you left off."}
       footer={
         <>

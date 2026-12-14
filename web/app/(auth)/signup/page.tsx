@@ -14,6 +14,7 @@ async function SignupBody({ searchParams }: { searchParams: PageProps<"/signup">
   return (
     <AuthCard
       title="Join the market"
+      doodle="signup"
       subtitle="One account for the app and the website."
       footer={
         <>

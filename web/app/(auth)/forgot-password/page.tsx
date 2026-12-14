@@ -9,6 +9,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard
       title="Reset your password"
+      doodle="forgotPassword"
       subtitle="We'll email you a 6-digit code."
       footer={
         <Link href="/login" className="inline-block min-h-11 content-center font-semibold text-awning-deep hover:underline">
