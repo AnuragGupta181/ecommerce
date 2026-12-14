@@ -13,7 +13,7 @@ export function Wishlist() {
   if (wishlist.isError) return <ErrorBoard title="Your wishlist is out of reach" message={errorMessage(wishlist.error)} action={null} />;
   if (wishlist.data.length === 0) {
     return (
-      <EmptyShelf title="Your wishlist is empty" message="Tap the heart on any product to save it here.">
+      <EmptyShelf doodle="emptyWishlist" title="Your wishlist is empty" message="Tap the heart on any product to save it here.">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-awning px-5 font-semibold text-awning-ink hover:bg-awning-deep">
           <Heart aria-hidden className="size-5" /> Start shopping
         </Link>
