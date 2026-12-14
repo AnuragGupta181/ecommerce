@@ -35,6 +35,7 @@ rebuilds the same picture. Output lives in `web/public/illustrations/doodles/`.
 | `empty-orders.webp` | orders, none yet | A courier's bicycle parked and resting on its stand, its front crate empty, a folded receipt pad on the seat. | The crate |
 | `no-results.webp` | search, no match | A magnifying glass lying over an empty market crate, a few straw strands inside and nothing else. | The glass rim |
 | `not-found.webp` | 404 | A signpost at a fork in a lane, one arm pointing off the page, a basket set down at its foot, the digits 4-0-4 hidden as a pretzel-shaped bread (4), a round melon (0) and another bread (4) on the basket's rim. | The melon |
+| `explorer.webp` | `/account`, large screens only | A shopper stands straight in a kurta, one hand shading the eyes to look down the market lanes, the other holding a cloth tote with coriander and a milk bottle. Portrait: 600 x 800 canvas, delivered at 1200 x 1600. | The tote |
 
 ## How to render
 
