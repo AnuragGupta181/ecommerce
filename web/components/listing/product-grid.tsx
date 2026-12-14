@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { Doodle, type DoodleName } from "@/components/decor/doodle";
 import { ProductCrate } from "@/components/product/product-crate";
 import type { PageMeta } from "@/lib/api-error";
 import type { ProductCard } from "@/lib/types";
@@ -44,9 +45,10 @@ export function Pagination({ meta, href }: { meta: PageMeta; href: (page: number
   );
 }
 
-export function EmptyShelf({ title, message, children }: { title: string; message: string; children?: React.ReactNode }) {
+export function EmptyShelf({ title, message, children, doodle }: { title: string; message: string; children?: React.ReactNode; doodle?: DoodleName }) {
   return (
     <div className="rounded-xl border border-dashed border-line bg-surface px-5 py-8 text-center">
+      {doodle && <Doodle name={doodle} className="mb-3 max-w-60 sm:max-w-72" />}
       <p className="font-display text-lg font-bold text-ink">{title}</p>
       <p className="mx-auto mt-2 max-w-md text-ink-soft">{message}</p>
       {children && <div className="mt-5">{children}</div>}
