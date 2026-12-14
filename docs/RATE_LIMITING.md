@@ -3,7 +3,8 @@
 How Haat stops floods, password guessing and scrapers. There are two layers:
 
 1. **Vercel Firewall** at the edge, before a request reaches our code. Blocked requests cost no function time.
-2. **Cloudflare Turnstile** on the web store's login, signup and password-reset forms.
+2. **Cloudflare Turnstile** on the web store's login, signup and password-reset forms. A full-page
+   Cloudflare challenge for the admin portal and the Expo web export is planned (§1c).
 3. **Backend limiters** in Express (`backend/src/shared/middleware/rate-limit.ts`), per route.
 
 Every limit answers **HTTP 429** with the normal error envelope:
@@ -86,6 +87,56 @@ cannot sit in front of the whole site. Turnstile guards the forms bots care abou
 
 `NEXT_PUBLIC_*` values are baked in at build time, so a changed site key needs a redeploy. Rotate the
 secret in the Cloudflare dashboard (Turnstile, the widget, Rotate secret), then update the Vercel value.
+
+## 1c. Full-page Cloudflare challenge (admin and Expo web, planned)
+
+**Status:** decided 2026-12-14, not built. Top priority security task in [PLAN.md](PLAN.md); it starts
+as soon as the owner buys a domain.
+
+**Goal:** anyone opening the admin portal (`frontend/`, `haat-admin`) or the Expo web export
+(`mobile/`, `haat-web`) first sees Cloudflare's own full-page "Verify you are human" screen. The app
+loads only after it passes. These two apps are not for the public, so SEO does not matter. The
+customer web store (`web/`, `haat-store`) is **out of scope**: it keeps §1 and §1b.
+
+**Why it waits for a domain:** Cloudflare can only show its challenge page for traffic that flows
+through Cloudflare, which means a hostname on a Cloudflare zone with a proxied (orange cloud) DNS
+record. `*.vercel.app` names cannot be put behind Cloudflare. A home-made full-page Turnstile gate
+(option A) was considered and rejected in favour of the real thing.
+
+**Steps when the domain exists** (use the `cf` CLI or the Cloudflare MCP; this repo has no Wrangler config):
+
+1. Add the domain to Cloudflare, switch the registrar's nameservers, wait for the zone to be active.
+2. Pick two hostnames, for example `admin.<domain>` (haat-admin) and `app.<domain>` (haat-web).
+   Add each to its Vercel project, then create the DNS records in Cloudflare as Vercel shows them
+   (CNAME to Vercel's target). Keep them **DNS only** until Vercel shows the domain as valid and the
+   certificate is issued, then turn the proxy on. Set SSL/TLS mode to **Full (strict)**.
+3. WAF, Custom rules, one rule, action **Managed Challenge**:
+   `(http.host in {"admin.<domain>" "app.<domain>"}) and not starts_with(http.request.uri.path, "/api/")`
+   Static files need no exception: the browser fetches them after it passed, with the `cf_clearance`
+   cookie. `/api/*` is skipped because it is called by `fetch`, which cannot show a challenge.
+4. Security, Settings: **Challenge Passage** 24 hours, so a person is asked at most once a day.
+   Kept long on purpose: `cf_clearance` is tied to the browser and IP, so a shorter time adds no real
+   protection, and the vendor counter POS is open all day and must not be challenged mid-sale.
+5. WAF, **Rate limiting rules** (the Free plan allows one rule, counted per IP over 10 s): same
+   hostnames as step 3, **100 requests per 10 s per IP**, then **Block** for the shortest timeout.
+   This, not the challenge, is what stops a flood from a browser that already passed. A page load is
+   about 50 requests, so real users never reach it. If staff get blocked, raise the number.
+6. Smoke check: a **Skip** rule placed before the challenge rule when header `x-haat-smoke` equals the
+   `SMOKE_BYPASS_TOKEN` secret. Change `smoke-url` for `mobile` in `.github/workflows/ci.yml` to the new
+   hostname; the admin keeps no smoke check.
+7. Close the side door, otherwise bots just use the old `.vercel.app` link:
+   - In each Vercel project, set the `.vercel.app` production domain to **redirect** to the new hostname.
+   - Stronger: a Cloudflare Transform rule adds a secret request header on these hostnames, and a
+     Vercel Firewall rule on `haat-admin` and `haat-web` denies requests without it.
+8. Update env: `EXPO_PUBLIC_API_URL` for the web build becomes `https://app.<domain>/api/v1`;
+   `API_URL` and cookie settings of the admin need no change. Add the new hosts to backend CORS if the
+   web export calls the API cross-origin.
+9. Check: a fresh browser sees the full-page challenge on both hostnames, passes, and the app works
+   (login, `/api` calls). `curl` without the bypass header gets a 403 challenge. Then update this
+   section, [DEPLOYMENT.md](DEPLOYMENT.md) and the live links in [PLAN.md](PLAN.md).
+
+**Not covered:** the backend `haat-api` stays outside the challenge, because the native mobile app
+and the store's server call it directly; it keeps §2.
 
 ## 2. Backend limiters
 

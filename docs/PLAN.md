@@ -36,6 +36,23 @@ The old single-branch plan (`branch_management_plan.md`) was replaced by the mar
 
 ## Open work
 
+### Security: full-page Cloudflare challenge (TOP PRIORITY, blocked on a custom domain)
+
+Owner decision 2026-12-14: the admin portal (`frontend/`) and the Expo web export (`mobile/`,
+`haat-web`) get Cloudflare's own full-page "Verify you are human" challenge in front of every page,
+so a leaked public link cannot be scraped or flooded. The customer web store (`web/`) is **not**
+included; it keeps its form-level Turnstile and Vercel Firewall rules. SEO does not matter for these
+two apps. Waiting on the owner to buy a domain; start the moment it exists. Design and steps:
+[RATE_LIMITING.md §1c](RATE_LIMITING.md#1c-full-page-cloudflare-challenge-admin-and-expo-web-planned).
+
+- [ ] Domain bought and added to Cloudflare (nameservers moved, zone active)
+- [ ] Custom subdomains on Vercel for `haat-admin` and `haat-web`, DNS records proxied (orange cloud) in Cloudflare
+- [ ] Cloudflare WAF custom rule: Managed Challenge on those two hostnames, skipping `/api/*`; Challenge Passage 24 hours
+- [ ] Cloudflare rate limiting rule on the same hostnames: 100 requests per 10 s per IP, then block
+- [ ] Lock the old `*.vercel.app` links so the challenge cannot be bypassed
+- [ ] Smoke check bypass for the deploy workflow, update `ci.yml` smoke URLs
+- [ ] Verify in a browser and with curl, then update RATE_LIMITING.md, DEPLOYMENT.md and the live links above
+
 ### Quality (manual checks)
 
 - [ ] Mobile: first run on an Android emulator or device (fonts, splash, onboarding, API reachability via LAN IP) and a manual pass of every flow against the seeded API
