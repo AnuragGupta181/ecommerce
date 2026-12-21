@@ -2896,25 +2896,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/query-core@npm:5.108.7":
-  version: 5.108.7
-  resolution: "@tanstack/query-core@npm:5.108.7"
-  checksum: 10c0/9205cbd14ecd24cdfa2efd7b3a849d4718d636588f0ee5f6c35a329535335021305a708a5b09bdb72ada636cf55d834594541c07897e1dd9e6ee6945c3543aa7
+"@tanstack/query-core@npm:5.108.8":
+  version: 5.108.8
+  resolution: "@tanstack/query-core@npm:5.108.8"
+  checksum: 10c0/280b4ba6909adabd6d5d6ac9028ea205e4b8fafe89f63e4b6aea9c46dfcd7da634c366c2e34e1785569e62c0573bc922703b7429ad0de244ee9eefbe3c4bbdae
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:^5.108.7":
-  version: 5.108.7
-  resolution: "@tanstack/react-query@npm:5.108.7"
+"@tanstack/react-query@npm:^5.108.8":
+  version: 5.108.8
+  resolution: "@tanstack/react-query@npm:5.108.8"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.7"
+    "@tanstack/query-core": "npm:5.108.8"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/43890f46444d0da6f26cd310b5acca50b4c2678e80657621097f1a7f0a75e82b6a59bc7281ed8f0c4561f1cca3f22b9fe47c54f5fe5088c250bd184bd269ed66
+  checksum: 10c0/69704117df3265154c732a87cd8be2a97e8d1bff7617cbb3015996cca45bf8d24c4889fa05692e981d3c69db37fb16b2cf91a3fa6fd81edba99d87be5c8e92e9
   languageName: node
   linkType: hard
 
@@ -6406,7 +6406,7 @@ __metadata:
     "@expo-google-fonts/mukta": "npm:^0.4.1"
     "@react-native-async-storage/async-storage": "npm:2.2.0"
     "@react-native/jest-preset": "npm:0.86.3"
-    "@tanstack/react-query": "npm:^5.108.7"
+    "@tanstack/react-query": "npm:^5.108.8"
     "@testing-library/react-native": "npm:^14.1.1"
     "@types/jest": "npm:29.5.14"
     "@types/react": "npm:~19.2.2"
@@ -6428,7 +6428,7 @@ __metadata:
     expo-web-browser: "npm:~57.0.3"
     jest: "npm:~29.7.0"
     jest-expo: "npm:~57.0.6"
-    lucide-react-native: "npm:^1.89.0"
+    lucide-react-native: "npm:^1.94.0"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
     react-native: "npm:0.86.3"
@@ -8175,9 +8175,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react-native@npm:^1.89.0":
-  version: 1.89.0
-  resolution: "lucide-react-native@npm:1.89.0"
+"lucide-react-native@npm:^1.94.0":
+  version: 1.94.0
+  resolution: "lucide-react-native@npm:1.94.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -8186,7 +8186,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/04d7e0923eda3915d4237d8406a95ed7408a389126bcd9e13cd631a62e264d10a50425a9a576e6877ade1ff3e66ba387fbdac1ec426b03fd4f151eaea73b9db0
+  checksum: 10c0/c5a1bbb2582925d781f44b26f5e062fff2b24818a93d8c09b62291faf97fccdf5363111cd15d44ca6faf03b4612659e85c1a6c6a65f75af6835d09a865077f92
   languageName: node
   linkType: hard
 
