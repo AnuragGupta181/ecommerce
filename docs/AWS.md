@@ -16,6 +16,7 @@
 - **Everything runs on AWS** (owner decision, 31 Dec 2026): API, customer store, admin portal, Redis and
   database. Vercel is removed after the move. Cloudinary stays for images and Cloudflare stays in front.
 - **Terraform defines the setup**, and sizes can be changed later (§5).
+- **Domain:** `groloindia.com`, owned by the company and already on Cloudflare (§3).
 - Decision record: [ADR 0012](adr/0012-aws-hosting-terraform.md).
 
 The $100 AWS sign-up credit expires 12 months after the account is opened, so open the account only
@@ -88,13 +89,37 @@ Shoppers, shops, admins, mobile app
 | GitHub Actions | OIDC role limited to this repository's `main` branch. No long-lived AWS keys |
 | Secrets | Parameter Store (SecureString), written to the server's env file at deploy. Never in git or images |
 
+### Domain and DNS
+
+Checked on 31 Dec 2026: `groloindia.com` is registered until 30 Dec 2029 and uses Cloudflare's name servers.
+Its website address points to an old or empty server today: `www` returns Cloudflare error 525.
+
+| Hostname | Goes to |
+|---|---|
+| `groloindia.com` | Customer store. `www` redirects here |
+| `admin.groloindia.com` | Admin and shop portal |
+| `api.groloindia.com` | API |
+| `app.groloindia.com` | Expo web build, only if it is kept |
+| `staging.`, `admin-staging.`, `api-staging.` | Staging. One level deep, because Cloudflare's free certificate does not cover names like `api.staging.groloindia.com` |
+
+**Do not touch the email records.** Company email runs at GoDaddy. Keep the `MX`, `autodiscover`, SPF and
+`_dmarc` records as they are when the website records change.
+
+**App emails need setup first.** The domain's DMARC policy is `reject`, so mail servers can refuse order and
+login emails sent as `@groloindia.com` by any provider that is not set up for the domain. Before `MAIL_FROM` uses this
+domain:
+
+1. Add the email provider's DKIM records in Cloudflare.
+2. If the provider needs SPF, add it to the existing record. There must be only one SPF record.
+3. Send test emails to Gmail and Outlook, and check that DMARC passes.
+
 ## 4. Containers
 
 | Service | Image | Public hostname | Memory limit to start with |
 |---|---|---|---|
-| `api` | built from `backend/` | `api.<domain>` | 768 MB |
-| `web` | built from `web/` | `<domain>` | 640 MB |
-| `portal` | built from `frontend/` | `admin.<domain>` | 512 MB |
+| `api` | built from `backend/` | `api.groloindia.com` | 768 MB |
+| `web` | built from `web/` | `groloindia.com` | 640 MB |
+| `portal` | built from `frontend/` | `admin.groloindia.com` | 512 MB |
 | `redis` | `redis:7-alpine` | none | 128 MB |
 | `redis-http` | `hiett/serverless-redis-http` | none | 128 MB |
 | `cloudflared` | `cloudflare/cloudflared` | none | 128 MB |
@@ -103,7 +128,7 @@ All of these images are published for ARM. Pin exact versions in the production 
 add up to about 2.3 GB, which leaves room for the system.
 
 The Expo web build (`mobile/`, `haat-web`) must also leave Vercel. It is a set of fixed files, so a small web
-server container can serve it at `app.<domain>`. If the customer store has replaced it, retire it instead.
+server container can serve it at `app.groloindia.com`. If the customer store has replaced it, retire it instead.
 
 ### Environment changes from Vercel
 
@@ -112,16 +137,17 @@ server container can serve it at `app.<domain>`. If the customer store has repla
 | api | `NODE_ENV` | `production` |
 | api | `DATABASE_URL` | RDS endpoint with `?sslmode=verify-full&sslrootcert=/certs/global-bundle.pem` |
 | api | `DIRECT_URL` | Same database with `?sslmode=require`, for migrations. RDS has no separate pooled address |
+| api | `MAIL_FROM` | An `@groloindia.com` address, after the email setup in §3 |
 | api | `ENABLE_SCHEDULER` | `true`. Runs the daily job at 18:00 IST and the pickup sweep every 10 minutes |
 | api | `UPSTASH_REDIS_REST_URL`, `_TOKEN` | `http://redis-http:80` and a long random token |
 | api | `TYPESENSE_URL`, `TYPESENSE_API_KEY` | Empty. This turns on Postgres search |
 | api | `STORAGE_DRIVER` | `cloudinary` |
-| api | `PUBLIC_URL`, `PORTAL_URL`, `CORS_ORIGINS` | The new domain |
+| api | `PUBLIC_URL`, `PORTAL_URL`, `CORS_ORIGINS` | `https://api.groloindia.com`, `https://admin.groloindia.com`, and the store and portal addresses |
 | web, portal | `API_URL` | `http://api:4000/api/v1`, inside the Docker network |
 | web, api | `WEB_PROXY_SECRET` | The same value in both |
-| web | `SITE_URL` | `https://<domain>`. The Vercel fallback does not exist here |
-| web | `TURNSTILE_HOSTNAMES` | Add the new domain |
-| mobile | `EXPO_PUBLIC_API_URL` | `https://api.<domain>/api/v1`. It is built into the app, so phones need an update |
+| web | `SITE_URL` | `https://groloindia.com`. The Vercel fallback does not exist here |
+| web | `TURNSTILE_HOSTNAMES` | `groloindia.com` |
+| mobile | `EXPO_PUBLIC_API_URL` | `https://api.groloindia.com/api/v1`. It is built into the app, so phones need an update |
 
 RDS for PostgreSQL 15 and later refuses connections without TLS, so the RDS certificate bundle must be in
 the API image. The runtime driver (`pg`) and Prisma's migration engine read TLS options differently. Test
@@ -210,7 +236,7 @@ images. Do not buy the 1-year commitment until the size has settled.
 | A seed mode that creates only the admin and settings | **`pnpm db:seed` adds demo data, and `--catalog-only` still adds demo shops.** Neither is safe for a real store |
 | `web/lib/server/context.ts` must read `CF-Connecting-IP` | It takes the first `X-Forwarded-For` value. Behind Cloudflare a visitor can fake that and avoid rate limits |
 | `/api/v1/health` must check the database | On 31 Dec 2026 it returned `ok` while every product request failed |
-| Mobile: call `https://api.<domain>` from the first store release, and add a minimum-version check | The API address is built into the app. See phase 3 |
+| Mobile: call `https://api.groloindia.com` from the first store release, and add a minimum-version check | The API address is built into the app. See phase 3 |
 | Deploy workflow for AWS | `vercel-deploy.yml` only knows Vercel |
 
 The API itself needs no change for client IPs: it trusts one proxy hop and reads the last
@@ -222,11 +248,11 @@ Each phase ends with a check. Do not start the next one until it passes.
 
 ### Phase 0: before AWS
 1. Upgrade Neon to Launch, or wait for the quota reset on 1 January. The live site is down until then.
-2. Buy a domain and add it to Cloudflare. **The tunnel cannot work without it.** It also unblocks the top
-   item in [PLAN.md](PLAN.md).
+2. Done: `groloindia.com` is on Cloudflare. Confirm the owner can log in to both GoDaddy and Cloudflare, and
+   turn on two-factor login for both. This also unblocks the top item in [PLAN.md](PLAN.md).
 3. Find out what keeps the Neon database awake.
 
-**Check:** the live products endpoint returns 200, and the domain is active in Cloudflare.
+**Check:** the live products endpoint returns 200, and both accounts are accessible.
 
 ### Phase 1: make the apps portable
 1. Make the code changes in §6.
@@ -244,7 +270,7 @@ AWS cost so far.
 3. Apply for AWS Activate ($1,000 for eligible self-funded startups).
 4. Create the state bucket, then run `terraform plan` and `apply` for staging. Add the secret values in
    Parameter Store.
-5. Connect the tunnel to `staging.<domain>` hostnames and deploy.
+5. Connect the tunnel to the staging hostnames in §3 and deploy. Set up app email and test it.
 6. Load-test, and record memory and CPU for each container.
 
 **Check:** smoke test passes on staging, memory stays under 80%, a restored RDS snapshot opens,
@@ -257,9 +283,9 @@ production database**:
 
 1. Apply Terraform for production, then run `pnpm db:deploy` against RDS.
 2. Create the admin and settings with the new seed mode, then add the real catalogue and shops.
-3. **Close the old way in.** Make the old Vercel API forward every request to `https://api.<domain>`, and
+3. **Close the old way in.** Make the old Vercel API forward every request to `https://api.groloindia.com`, and
    remove its Neon credentials. Old app versions and the Expo web build then write to RDS, never to Neon.
-4. Point the domain at the tunnel and publish the mobile update.
+4. Point `groloindia.com`, `www`, `admin` and `api` at the tunnel, leave the email records alone, and publish the mobile update.
 5. Keep the forwarding until old app versions are no longer in use.
 
 If real orders exist in Neon by then, copy them instead: stop writes on every client, `pg_dump` from the direct Neon URL,

@@ -36,16 +36,16 @@ The old single-branch plan (`branch_management_plan.md`) was replaced by the mar
 
 ## Open work
 
-### Security: full-page Cloudflare challenge (TOP PRIORITY, blocked on a custom domain)
+### Security: full-page Cloudflare challenge (TOP PRIORITY, domain ready)
 
 Owner decision 2026-12-14: the admin portal (`frontend/`) and the Expo web export (`mobile/`,
 `haat-web`) get Cloudflare's own full-page "Verify you are human" challenge in front of every page,
 so a leaked public link cannot be scraped or flooded. The customer web store (`web/`) is **not**
 included; it keeps its form-level Turnstile and Vercel Firewall rules. SEO does not matter for these
-two apps. Waiting on the owner to buy a domain; start the moment it exists. Design and steps:
+two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-30. Design and steps:
 [RATE_LIMITING.md §1c](RATE_LIMITING.md#1c-full-page-cloudflare-challenge-admin-and-expo-web-planned).
 
-- [ ] Domain bought and added to Cloudflare (nameservers moved, zone active)
+- [x] Domain bought and added to Cloudflare: `groloindia.com` (nameservers checked 2026-12-31)
 - [ ] Custom subdomains on Vercel for `haat-admin` and `haat-web`, DNS records proxied (orange cloud) in Cloudflare
 - [ ] Cloudflare WAF custom rule: Managed Challenge on those two hostnames, skipping `/api/*`; Challenge Passage 24 hours
 - [ ] Cloudflare rate limiting rule on the same hostnames: 100 requests per 10 s per IP, then block
@@ -66,9 +66,10 @@ two apps. Waiting on the owner to buy a domain; start the moment it exists. Desi
 - [ ] `/api/v1/health` checks the database (it said `ok` during that outage)
 - [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
 - [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
-- [ ] Mobile: use `https://api.<domain>` from the first store release and add a minimum-version check
+- [ ] Mobile: use `https://api.groloindia.com` from the first store release and add a minimum-version check
 - [x] Hosting decided (2026-12-31): everything on AWS, 4 GB `t4g.medium` and `db.t4g.micro`, no Typesense, Vercel removed after the move ([ADR 0012](adr/0012-aws-hosting-terraform.md))
-- [ ] AWS move, phases 0 to 4 in [AWS.md](AWS.md) (waiting for a domain)
+- [ ] AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`)
+- [ ] App email from `@groloindia.com`: add the provider's DKIM records first, because the domain's DMARC policy is `reject` ([AWS.md](AWS.md) §3)
 - [ ] Dockerfiles for backend, web and frontend, and a production compose file (AWS phase 1)
 - [ ] Web: read the shopper's IP from `CF-Connecting-IP` before moving behind Cloudflare (AWS phase 1)
 - [ ] EAS build profiles for mobile
