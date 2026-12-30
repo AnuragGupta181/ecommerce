@@ -3,9 +3,16 @@
  * pass-through, Server Actions and the session refresh all build them the same way.
  */
 
-/** The shopper's IP, as our edge saw it. Only meaningful with WEB_PROXY_SECRET set on both sides. */
+/**
+ * The shopper's IP, as our edge saw it. Only meaningful with WEB_PROXY_SECRET set on both sides.
+ *
+ * Each host overwrites only its own header, so only that one is trusted: on Vercel a visitor could
+ * send a fake CF-Connecting-IP, and behind Cloudflare a fake X-Vercel-Forwarded-For. The first
+ * X-Forwarded-For value is visitor-controlled behind Cloudflare; it is the fallback for local runs.
+ */
 export function shopperIp(source: Headers): string | undefined {
-  const raw = source.get("x-vercel-forwarded-for") ?? source.get("x-forwarded-for") ?? source.get("x-real-ip");
+  const edge = process.env.VERCEL ? source.get("x-vercel-forwarded-for") : source.get("cf-connecting-ip");
+  const raw = edge ?? source.get("x-forwarded-for") ?? source.get("x-real-ip");
   return raw?.split(",")[0]?.trim() || undefined;
 }
 

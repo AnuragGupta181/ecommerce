@@ -1,0 +1,12 @@
+# Everything not needed to build. Secrets must never reach an image layer.
+.env
+.env.*
+node_modules
+dist
+coverage
+uploads
+src/generated
+.vercel
+*.log
+Dockerfile
+.dockerignore

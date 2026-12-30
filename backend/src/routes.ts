@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { cacheHealth, pingCache } from "./infra/cache/cache.js";
+import { databaseUp } from "./infra/db/db-health.js";
 import { adminOnly } from "./shared/middleware/auth.js";
 import { ok } from "./shared/http/http.js";
 import { addressesRouter } from "./modules/addresses/addresses.routes.js";
@@ -48,9 +49,13 @@ import { adminVendorsRouter, vendorProfileRouter, vendorsRouter, vendorStaffRout
 
 export const apiRouter = Router();
 
-// No network calls here: uptime probes hit it often, and every Redis command is billed.
-apiRouter.get("/health", (_req, res) => {
-  res.json(ok({ status: "ok", cache: cacheHealth(), time: new Date().toISOString() }));
+// Probes hit this often: the database result is reused for 30 s, and Redis is never called because
+// every command is billed. 503 tells monitors and deploys that the store cannot serve requests.
+apiRouter.get("/health", async (_req, res) => {
+  const database = await databaseUp();
+  res.status(database ? 200 : 503).json(
+    ok({ status: database ? "ok" : "down", database: database ? "ok" : "down", cache: cacheHealth(), time: new Date().toISOString() }),
+  );
 });
 
 // Public (guest-browsable) and customer routes

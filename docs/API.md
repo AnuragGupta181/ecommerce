@@ -359,7 +359,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/customer-reports?status=OPEN\|RESOLVED&userId=` | shops' reports with customer and shop |
 | PATCH | `/customer-reports/:id` | `{ resolution, markDefaulter? }` closes a report, optionally flagging the customer |
 
-`GET /health` (public) makes no network call and reports `cache`: `memory`, `upstash` or `degraded` (this instance saw a Redis error in the last 60 s). A blocked admin, vendor owner or staff member is refused on admin and vendor routes at once (401), without waiting for the access token to expire.
+`GET /health` (public) answers 200 with `status: "ok"`, or **503** with `status: "down"` and `database: "down"` when the database does not answer. The result is reused for 30 s (5 s after a failure). It makes no Redis call and reports `cache`: `memory`, `upstash` or `degraded` (this instance saw a Redis error in the last 60 s). A blocked admin, vendor owner or staff member is refused on admin and vendor routes at once (401), without waiting for the access token to expire.
 
 Error codes added: `CART_SHOP_CONFLICT` (409), `SHOP_UNAVAILABLE` (409), `PREPAID_ONLY` (409).
 

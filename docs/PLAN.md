@@ -63,19 +63,22 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 ### Deployment
 
 - [ ] **Live site down since 29 Dec 2026:** the Neon Free quota ran out (about 110 of 100 CU-hours). Upgrade to Launch or wait for the reset on 1 Jan, then find what keeps the database awake
-- [ ] `/api/v1/health` checks the database (it said `ok` during that outage)
-- [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
+- [x] `/api/v1/health` checks the database (it said `ok` during that outage)
+- [x] Seed mode that creates only the admin and settings: `pnpm db:seed --admin-only`
+- [ ] Production starts with an empty database (owner decision, 2026-12-31): today's data is demo data and is not copied. Admin adds categories and brands, approves the shop, then the vendor adds products and stock ([AWS.md](AWS.md) §7 phase 3)
 - [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
-- [ ] Mobile: use `https://api.groloindia.com` from the first store release and add a minimum-version check
+- [x] Mobile: minimum-version check (`MOBILE_MIN_VERSION`)
+- [ ] Mobile: use `https://api.groloindia.com` from the first store release
 - [x] Hosting decided (2026-12-31): everything on AWS, 4 GB `t4g.medium` and `db.t4g.micro`, no Typesense, Vercel removed after the move ([ADR 0012](adr/0012-aws-hosting-terraform.md))
 - [ ] AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`)
 - [ ] App email from `@groloindia.com`: add the provider's DKIM records first, because the domain's DMARC policy is `reject` ([AWS.md](AWS.md) §3)
-- [ ] Dockerfiles for backend, web and frontend, and a production compose file (AWS phase 1)
-- [ ] Web: read the shopper's IP from `CF-Connecting-IP` before moving behind Cloudflare (AWS phase 1)
+- [x] Dockerfiles for backend, web and frontend, and a production compose file ([infra/README.md](../infra/README.md))
+- [x] Web: read the shopper's IP from `CF-Connecting-IP` before moving behind Cloudflare (AWS phase 1)
 - [ ] EAS build profiles for mobile
-- [ ] Owner approves adding `infra/**` to the write allow list in `.cursor/hooks/policy.json`
-- [ ] Terraform for staging and production, with sizes as variables ([AWS.md](AWS.md) §5)
-- [ ] GitHub Actions: Terraform `fmt`, `validate` and `plan` on pull requests, and an AWS deploy workflow to replace `vercel-deploy.yml`
+- [x] Owner approves adding `infra/**` to the write allow list in `.cursor/hooks/policy.json`
+- [x] Terraform for staging and production, with sizes as variables: written and validated, not applied ([AWS.md](AWS.md) §5)
+- [x] GitHub Actions: Terraform `fmt` and `validate` on pull requests, and a manual AWS deploy workflow (not run yet: needs the AWS account)
+- [ ] Remove `vercel-deploy.yml` after the move
 - [ ] Expo web build: move it to the AWS server or retire it
 - [ ] Switch the live API to a fresh production database before real use (the live site uses the dev database and public test accounts)
 - [ ] Pickup sweep: on Vercel Hobby it runs once a day with the daily cron. Point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10 to 15 minutes, with the `CRON_SECRET` bearer

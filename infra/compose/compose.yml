@@ -1,0 +1,116 @@
+# Production containers for one server (docs/AWS.md section 4). infra/compose/deploy.sh runs it on
+# the server; compose.local.yml adapts it for a laptop. `docker-compose.yml` at the repository root
+# is only for development.
+name: haat
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  api:
+    <<: *service
+    image: ${API_IMAGE:?}
+    # `raw`: values are taken literally, so a $ or a quote in a password needs no escaping.
+    env_file: &api-env
+      - path: ${ENV_DIR:?}/api.env
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      UPSTASH_REDIS_REST_URL: http://redis-http:80
+      UPSTASH_REDIS_REST_TOKEN: ${REDIS_HTTP_TOKEN:?}
+      # The store proves its identity to the API with this, so both must get the same value.
+      WEB_PROXY_SECRET: ${WEB_PROXY_SECRET:?}
+    mem_limit: 768m
+    depends_on:
+      redis-http: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+      start_interval: 3s
+    # The API needs up to 10 s to finish open requests and send pending notifications.
+    stop_grace_period: 15s
+
+  # Not started by `up`: deploy.sh runs it before the new API starts.
+  migrate:
+    image: ${API_TOOLS_IMAGE:?}
+    profiles: [tools]
+    env_file: *api-env
+    mem_limit: 768m
+    logging: *logging
+
+  web:
+    <<: *service
+    image: ${WEB_IMAGE:?}
+    env_file:
+      - path: ${ENV_DIR:?}/web.env
+        format: raw
+    environment:
+      API_URL: http://api:4000/api/v1
+      WEB_PROXY_SECRET: ${WEB_PROXY_SECRET:?}
+    mem_limit: 640m
+    healthcheck: &next-health
+      # robots.txt needs no API call, so this stays healthy (and serves error pages) if the API is down.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+      start_interval: 3s
+
+  portal:
+    <<: *service
+    image: ${PORTAL_IMAGE:?}
+    environment:
+      API_URL: http://api:4000/api/v1
+    mem_limit: 512m
+    healthcheck:
+      <<: *next-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+
+  # A cache only: nothing is written to disk, and the oldest keys go first when it is full.
+  redis:
+    <<: *service
+    image: redis:7.4.12-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_interval: 1s
+      start_period: 10s
+
+  # Upstash's REST API in front of Redis, because the API uses the Upstash client everywhere.
+  redis-http:
+    <<: *service
+    image: hiett/serverless-redis-http:0.0.10
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: ${REDIS_HTTP_TOKEN:?}
+      SRH_CONNECTION_STRING: redis://redis:6379
+    mem_limit: 128m
+    depends_on:
+      redis: { condition: service_healthy }
+
+  # The only way in from the internet. It calls out to Cloudflare, so no port is open.
+  cloudflared:
+    <<: *service
+    image: cloudflare/cloudflared:2026.12.2
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+    mem_limit: 128m

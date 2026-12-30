@@ -1,0 +1,156 @@
+# Deploys the API, store and portal to the AWS server (docs/AWS.md section 8). Started by hand only:
+# Actions -> AWS deploy -> Run workflow, on main. It does nothing until Terraform has created the
+# environment and its output is saved as the repository variable AWS_STAGING or AWS_PROD.
+# The live site still deploys to Vercel from ci.yml until the move is finished.
+name: AWS deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, prod]
+        default: staging
+      release:
+        description: "Roll back: an earlier release name from a previous run. Empty builds this commit."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: aws-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  settings:
+    name: Read settings
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.read.outputs.ready }}
+      role: ${{ steps.read.outputs.role }}
+      instance: ${{ steps.read.outputs.instance }}
+      registry: ${{ steps.read.outputs.registry }}
+      site_url: ${{ steps.read.outputs.site_url }}
+      api_url: ${{ steps.read.outputs.api_url }}
+      turnstile_site_key: ${{ steps.read.outputs.turnstile_site_key }}
+      release: ${{ steps.read.outputs.release }}
+    steps:
+      - id: read
+        env:
+          TARGET: ${{ inputs.environment }}
+          STAGING: ${{ vars.AWS_STAGING }}
+          PROD: ${{ vars.AWS_PROD }}
+          ROLLBACK: ${{ inputs.release }}
+        run: |
+          if [ "$TARGET" = prod ]; then config=$PROD; else config=$STAGING; fi
+          if [ -z "$config" ]; then
+            echo "::notice title=AWS deploy skipped::Save Terraform's github_variable output as AWS_${TARGET^^} first."
+            exit 0
+          fi
+          release=${ROLLBACK:-${GITHUB_SHA::12}-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT}
+          [[ "$release" =~ ^[a-z0-9-]+$ ]] || { echo "::error::Not a release name"; exit 1; }
+          jq -er 'to_entries[] | "\(.key)=\(.value)"' <<< "$config" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "### $TARGET release: \`$release\`" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build ${{ matrix.image }}${{ matrix.suffix }}
+    needs: settings
+    if: needs.settings.outputs.ready == 'true' && inputs.release == ''
+    # ARM, like the server.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { image: api, folder: backend, target: runtime, suffix: "" }
+          - { image: api, folder: backend, target: tools, suffix: "-tools" }
+          - { image: web, folder: web, target: runtime, suffix: "" }
+          - { image: portal, folder: frontend, target: runtime, suffix: "" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ needs.settings.outputs.role }}
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.folder }}
+          target: ${{ matrix.target }}
+          platforms: linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ needs.settings.outputs.registry }}/haat/${{ inputs.environment }}/${{ matrix.image }}:${{ needs.settings.outputs.release }}${{ matrix.suffix }}
+          # Only web/Dockerfile reads these; the others ignore them.
+          build-args: |
+            SITE_URL=${{ needs.settings.outputs.site_url }}
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ needs.settings.outputs.turnstile_site_key }}
+          cache-from: type=gha,scope=${{ matrix.image }}${{ matrix.suffix }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}${{ matrix.suffix }}
+
+  deploy:
+    name: Deploy
+    needs: [settings, build]
+    # A rollback skips `build`; `!cancelled()` stops GitHub from skipping this job with it.
+    if: ${{ !cancelled() && needs.settings.outputs.ready == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TARGET: ${{ inputs.environment }}
+      RELEASE: ${{ needs.settings.outputs.release }}
+      REGISTRY: ${{ needs.settings.outputs.registry }}
+      INSTANCE: ${{ needs.settings.outputs.instance }}
+      API_URL: ${{ needs.settings.outputs.api_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ needs.settings.outputs.role }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Database snapshot before migrations
+        if: inputs.environment == 'prod'
+        run: |
+          id="haat-prod-before-$RELEASE-$GITHUB_RUN_ID"
+          aws rds create-db-snapshot --db-instance-identifier haat-prod --db-snapshot-identifier "$id" > /dev/null
+          aws rds wait db-snapshot-available --db-snapshot-identifier "$id"
+      - name: Install the release on the server
+        run: |
+          compose=$(base64 -w0 infra/compose/compose.yml)
+          script=$(base64 -w0 infra/compose/deploy.sh)
+          jq -n --arg compose "$compose" --arg script "$script" --arg run "bash /opt/haat/incoming/deploy.sh $TARGET $AWS_REGION $REGISTRY $RELEASE" '{commands: [
+            "set -e",
+            "install -d -m 700 /opt/haat/incoming",
+            "echo \($compose) | base64 -d > /opt/haat/incoming/compose.yml",
+            "echo \($script) | base64 -d > /opt/haat/incoming/deploy.sh",
+            $run
+          ], executionTimeout: ["1800"]}' > parameters.json
+          command=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript --comment "Haat $RELEASE" --parameters file://parameters.json --query Command.CommandId --output text)
+          status=Pending
+          while [[ "$status" =~ ^(Pending|InProgress|Delayed)$ ]]; do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$INSTANCE" --query Status --output text)
+          done
+          aws ssm get-command-invocation --command-id "$command" --instance-id "$INSTANCE" --query '[StandardOutputContent,StandardErrorContent]' --output text
+          [ "$status" = Success ] || { echo "::error::Deploy ended with $status"; exit 1; }
+      - name: Check the API from the internet
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$API_URL/api/v1/health" || true)
+            echo "attempt $attempt: $code"
+            [ "$code" = 200 ] && exit 0
+            sleep 10
+          done
+          echo "::error::$API_URL/api/v1/health did not answer 200. The containers are healthy, so check the Cloudflare Tunnel."
+          exit 1

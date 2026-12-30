@@ -1,0 +1,37 @@
+# Checks the files in infra/. It has no AWS login and cannot change anything: the owner runs `plan`
+# and `apply` (infra/README.md).
+name: Infra checks
+
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Terraform and Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform fmt -check -recursive infra/terraform
+      - name: Validate every environment
+        run: |
+          for env in account staging prod; do
+            terraform -chdir="infra/terraform/envs/$env" init -backend=false -lockfile=readonly -input=false
+            terraform -chdir="infra/terraform/envs/$env" validate
+          done
+      - name: Check the deploy script and Compose files
+        working-directory: infra/compose
+        run: |
+          bash -n deploy.sh
+          docker compose --env-file local/compose.env -f compose.yml config --quiet
+          docker compose --env-file local/compose.env -f compose.yml -f compose.local.yml config --quiet

@@ -1,0 +1,14 @@
+# Terraform state can hold sensitive values and must never be committed. Lock files are committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+*_override.tf
+# Filled-in copies of the *.example files
+backend.hcl
+*.auto.tfvars
+# Local container settings
+compose/env/

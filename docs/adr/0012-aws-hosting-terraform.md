@@ -25,6 +25,7 @@ the move. Details: [AWS.md](../AWS.md).
 - Bad or risky: one server means downtime when it restarts or fails. We now manage server updates, alerts and
   deploys ourselves. It costs about $11 a month more than Vercel Pro with Neon Launch. Postgres search misses
   spelling mistakes.
+- The owner approved agent writes to `infra/**` on 2026-12-31.
 - Follow-up tasks: the Deployment list in [PLAN.md](../PLAN.md). ADR 0002 and ADR 0007 still describe the
   code: Redis runs in a container instead of at Upstash, and Typesense stays switched off.
 

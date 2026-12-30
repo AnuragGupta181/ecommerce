@@ -16,6 +16,7 @@
       "docs/TESTING.md",
       "docs/**",
       "frontend/**",
+      "infra/**",
       "mobile/**",
       "web/**"
     ],

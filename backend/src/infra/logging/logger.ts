@@ -7,6 +7,8 @@ export const logger = pino({
     paths: [
       "req.headers.authorization",
       "req.headers.cookie",
+      // Whoever has it can fake a shopper's IP and get around rate limits.
+      'req.headers["x-haat-proxy-secret"]',
       "*.password",
       "*.passwordHash",
       "*.refreshToken",

@@ -1,0 +1,72 @@
+#!/bin/bash
+# First boot of the server: Docker, the Compose plugin, swap and the metrics timer. The apps are
+# installed by the deploy workflow (infra/compose/deploy.sh).
+set -euo pipefail
+
+dnf install -y docker jq
+
+# Amazon Linux has no Compose package. The checksum is of the arm64 build of this exact version.
+compose=/usr/local/lib/docker/cli-plugins/docker-compose
+mkdir -p "$(dirname "$compose")"
+curl -fsSL --retry 5 -o "$compose" https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64
+echo "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce  $compose" | sha256sum -c -
+chmod 755 "$compose"
+
+# A cushion for short memory peaks, such as a migration during a deploy.
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+echo "/swapfile none swap sw 0 0" >> /etc/fstab
+swapon /swapfile
+echo "vm.swappiness = 10" > /etc/sysctl.d/90-haat.conf
+sysctl --system > /dev/null
+
+install -d -m 700 /opt/haat /opt/haat/releases
+systemctl enable --now docker
+
+# Metrics AWS cannot see from outside the server (docs/AWS.md section 8).
+cat > /usr/local/bin/haat-metrics <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+memory=$(awk '/^MemTotal/ {t=$2} /^MemAvailable/ {a=$2} END {printf "%.1f", (t-a)*100/t}' /proc/meminfo)
+disk=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+metric() { printf '{"MetricName":"%s","Value":%s,"Unit":"%s"}' "$1" "$2" "$3"; }
+data="$(metric MemoryUsedPercent "$memory" Percent),$(metric DiskUsedPercent "$disk" Percent)"
+
+ids=$(docker ps -aq --filter label=com.docker.compose.project=haat --filter label=com.docker.compose.oneoff=False || true)
+if [ -n "$ids" ]; then
+  highest=$(docker stats --no-stream --format '{{.MemPerc}}' $ids | tr -d '%' | sort -rn | head -1)
+  unhealthy=$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}healthy{{end}}' $ids | grep -vcE '^running (healthy|starting)$' || true)
+  total=$(docker inspect -f '{{.RestartCount}}' $ids | awk '{s+=$1} END {print s+0}')
+  before=$(cat /run/haat-restarts 2>/dev/null || echo 0)
+  echo "$total" > /run/haat-restarts
+  # A deploy recreates containers and resets their counters, so a drop is not a restart.
+  restarts=$(( total > before ? total - before : 0 ))
+  data="$data,$(metric ContainerMemoryPercent "$highest" Percent),$(metric ContainersNotHealthy "$unhealthy" Count),$(metric ContainerRestarts "$restarts" Count)"
+fi
+aws cloudwatch put-metric-data --region ${region} --namespace ${namespace} --metric-data "[$data]"
+SCRIPT
+chmod 755 /usr/local/bin/haat-metrics
+
+cat > /etc/systemd/system/haat-metrics.service <<'UNIT'
+[Unit]
+Description=Send memory, disk and container metrics to CloudWatch
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/haat-metrics
+UNIT
+cat > /etc/systemd/system/haat-metrics.timer <<'UNIT'
+[Unit]
+Description=Run haat-metrics every minute
+
+[Timer]
+OnActiveSec=1min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now haat-metrics.timer

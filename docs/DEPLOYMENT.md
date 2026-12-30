@@ -59,6 +59,8 @@ Mobile app ───────────────────────
 | `WHATSAPP_META_TOKEN`, `WHATSAPP_META_PHONE_ID` | if `meta` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | if `twilio` |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | first admin created by seed |
+| `STORE_SUPPORT_EMAIL`, `STORE_SUPPORT_PHONE`, `STORE_ADMIN_WHATSAPP` | only for `pnpm db:seed --admin-only`: real contact details for a real store |
+| `MOBILE_MIN_VERSION` | oldest app version that may be used, e.g. `1.2.0`. Older ones show an update screen. Empty = all |
 | `AI_PROVIDERS`, `AI_TAG_CHAIN`, `AI_EMBED_CHAIN` | search tags and embeddings (ADR 0007). Empty = no generated tags. Chains list provider names in fallback order |
 | `<NAME>_BASE_URL`, `<NAME>_API_KEYS`, `<NAME>_CHAT_MODEL`, `<NAME>_EMBED_MODEL`, `<NAME>_EXTRA_BODY` | one set per name in `AI_PROVIDERS`. `EXTRA_BODY` is optional JSON merged into chat requests (`{"reasoning_effort":"low"}` for gpt-oss). Keys are comma separated and rotated; empty for keyless local servers. Current choice: `groq` (`openai/gpt-oss-120b`), `groq_qwen` (`qwen/qwen3.8-27b`, same Groq keys, separate rate limit), `openrouter` (`google/gemma-3-27b-it`, embeddings `baai/bge-m3`). A wrong value stops the API at boot |
 | `TYPESENSE_URL`, `TYPESENSE_API_KEY` | search index (ADR 0007). Admin key, backend only, never in a client. Empty = Postgres search. Local: `docker compose up -d typesense`, `http://localhost:8108`, key `local-typesense-key`; production: the Typesense Cloud node URL. After the first deploy run `pnpm search:reindex` once (with production env); the daily cron rebuilds it after tagging |
@@ -88,10 +90,10 @@ pnpm install --frozen-lockfile
 pnpm prisma migrate deploy     # uses DIRECT_URL
 pnpm build
 node dist/server.js
-# There is no Dockerfile yet; it is phase 1 of docs/AWS.md
+# Or build the Docker image: backend/Dockerfile (infra/README.md)
 ```
 
-`pnpm db:seed` creates the admin user and the default settings, **but also demo products, shops, riders and orders**. `--catalog-only` still adds demo shops. Do not run either on a real store; an admin-and-settings-only mode is planned in [AWS.md](AWS.md) §6.
+`pnpm db:seed` creates the admin user and the default settings, **but also demo products, shops, riders and orders**. `--catalog-only` still adds demo shops. Do not run either on a real store; use `pnpm db:seed --admin-only`, which creates only the admin and the settings and stops if a value is missing or a placeholder.
 
 ### Smart search (ADR 0007), first release
 

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { LoginSheet } from "@/components/auth/login-sheet";
+import { UpdateGate } from "@/components/ui/update-gate";
 import { useAuthStore } from "@/lib/auth-store";
 import { deviceStore } from "@/lib/device-store";
 import { useLocationStore } from "@/lib/location-store";
@@ -58,15 +59,17 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
-            <Stack.Screen name="login" options={{ presentation: "modal" }} />
-            <Stack.Screen name="signup" options={{ presentation: "modal" }} />
-            <Stack.Screen name="forgot-password" options={{ presentation: "modal" }} />
-            <Stack.Screen name="order-success" options={{ gestureEnabled: false }} />
-          </Stack>
-          <LoginSheet />
+          <UpdateGate>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
+              <Stack.Screen name="login" options={{ presentation: "modal" }} />
+              <Stack.Screen name="signup" options={{ presentation: "modal" }} />
+              <Stack.Screen name="forgot-password" options={{ presentation: "modal" }} />
+              <Stack.Screen name="order-success" options={{ gestureEnabled: false }} />
+            </Stack>
+            <LoginSheet />
+          </UpdateGate>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

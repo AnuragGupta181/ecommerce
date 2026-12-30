@@ -1,0 +1,4 @@
+# Copy to backend.hcl (git ignores the copy) and fill in. Used by `terraform init` in every folder.
+bucket              = "grolo-terraform-state-000000000000"
+profile             = "grolo"
+allowed_account_ids = ["000000000000"]

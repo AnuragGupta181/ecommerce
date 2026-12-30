@@ -270,7 +270,7 @@ async function main() {
   await step("counter bill reduces stock", async () => {
     const before = (await call("GET", `/vendor/listings?q=${encodeURIComponent(product.name)}`, { token: vt })).data.find((l) => l.id === nearest.listingId).stock;
     const bill = await post("/vendor/counter-sales", { branchId: nearest.shop.branchId, items: [{ listingId: nearest.listingId, quantity: 1 }], method: "CASH" }, vt);
-    assert(bill.number.startsWith("BILL-"), "no bill number");
+    assert(/\/\d{4}-\d{2}\/\d+$/.test(bill.number), `unexpected bill number ${bill.number}`);
     const after = (await call("GET", `/vendor/listings?q=${encodeURIComponent(product.name)}`, { token: vt })).data.find((l) => l.id === nearest.listingId).stock;
     assert(after === before - 1, `stock ${before} → ${after}`);
   });

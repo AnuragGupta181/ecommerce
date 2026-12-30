@@ -1,0 +1,13 @@
+# Everything not needed to build. Secrets must never reach an image layer.
+.env
+.env.*
+node_modules
+.next
+coverage
+tests
+playwright-report
+test-results
+.vercel
+*.log
+Dockerfile
+.dockerignore

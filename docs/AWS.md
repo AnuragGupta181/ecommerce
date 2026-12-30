@@ -1,6 +1,7 @@
 # AWS infrastructure and migration plan
 
-> **Status: planned, nothing is built yet.** The live apps still run on Vercel and Neon
+> **Status: phase 1 is written, nothing exists on AWS yet.** The files and the setup steps are in
+> [infra/README.md](../infra/README.md). The live apps still run on Vercel and Neon
 > ([DEPLOYMENT.md](DEPLOYMENT.md) §0). Prices were read from the AWS price list for Mumbai
 > (`ap-south-1`) on 31 Dec 2026. Costs and the Azure comparison are in
 > [DEPLOYMENT_COST.md](DEPLOYMENT_COST.md).
@@ -180,15 +181,18 @@ created by hand in the AWS console, except the account, MFA and the bucket that 
 
 ```
 infra/terraform/
-  modules/haat/        network, server, database, roles, registry, secrets paths, alerts, budget
+  modules/haat/        network, server, database, roles, registry, alerts
+  envs/account/        GitHub login and budget, once per AWS account
   envs/staging/        main.tf, backend.tf, terraform.tfvars
   envs/prod/           main.tf, backend.tf, terraform.tfvars
 ```
 
 Production and staging use the same module with separate state files. A change is tried on staging first.
 
-`infra/` is not in the write allow list (`.cursor/hooks/policy.json`). The owner must approve adding
-`infra/**` before an agent can create these files.
+`envs/account` is separate so that removing staging never removes production's deploy login.
+
+**Only the GroLo account.** Every folder requires the account number and a named AWS profile, and Terraform
+stops if the login belongs to any other account.
 
 ### Settings that can change later
 
@@ -223,11 +227,13 @@ images. Do not buy the 1-year commitment until the size has settled.
   password with `password_wo`, which is not stored in state (Terraform 1.11 or later).
 - **Versions:** pin Terraform and the AWS provider, and commit `.terraform.lock.hcl`. The current versions on
   31 Dec 2026 were Terraform 1.17.3 and AWS provider 6.75.0.
-- **Pull requests** run `fmt`, `validate` and `plan`. Only the owner approves `apply` for production.
+- **Pull requests** run `fmt` and `validate`, without any AWS login. The owner runs `plan` and `apply`.
 - **Terraform does not deploy the apps.** GitHub Actions does (§8), so an app release never touches servers
   or the database.
 
 ## 6. Code changes needed first
+
+Done on 31 Dec 2026, except the mobile API address, which goes into the first store release.
 
 | Change | Why |
 |---|---|
@@ -278,11 +284,17 @@ AWS cost so far.
 fake `X-Forwarded-For` header does not change the rate-limit bucket.
 
 ### Phase 3: move production
-The live site uses the seeded development database with public test accounts, so **start with a fresh
-production database**:
+**Production starts with an empty database** (owner decision, 31 Dec 2026). Today's data is almost all demo
+data added by hand, so none of it is copied, and the public test accounts stay behind. Nothing in the old
+database has to be deleted first: AWS creates a new one.
 
 1. Apply Terraform for production, then run `pnpm db:deploy` against RDS.
-2. Create the admin and settings with the new seed mode, then add the real catalogue and shops.
+2. Create the admin and settings with `--admin-only` ([infra/README.md](../infra/README.md) step 8). Then, in
+   this order, because each step needs the one before it:
+   1. Admin: add categories and brands. Shops cannot create categories, and a product needs one.
+   2. Vendor: sign up at `/vendor/signup`. Admin: approve the shop.
+   3. Vendor: add the branch with its location and hours, then products, prices and stock.
+   4. Admin: add banners and coupons, and check the delivery and coin settings.
 3. **Close the old way in.** Make the old Vercel API forward every request to `https://api.groloindia.com`, and
    remove its Neon credentials. Old app versions and the Expo web build then write to RDS, never to Neon.
 4. Point `groloindia.com`, `www`, `admin` and `api` at the tunnel, leave the email records alone, and publish the mobile update.
@@ -334,8 +346,8 @@ every three months. Redis needs no backup because it is a cache.
 | Server status check | Fails | Automatic recovery, then investigate |
 | `/api/v1/health` from outside AWS | Two failures in a row | Check containers, then roll back |
 
-EC2 does not report memory by default. Install the CloudWatch agent for server memory, and run a small
-scheduled script that sends each container's memory and restart count.
+EC2 does not report memory by default. A small script on the server (`server-setup.sh.tftpl`) sends server
+memory, disk, the fullest container, unhealthy containers and restarts every minute.
 
 **Bandwidth.** The API already compresses its responses (`backend/src/bootstrap/http.ts`). AWS gives 100 GB of
 outbound traffic free each month, then charges $0.1093 per GB from Mumbai. Cloudinary serves the images, so

@@ -1,0 +1,46 @@
+# Runs the production containers on a laptop with a local Postgres. No AWS or Cloudflare account.
+# See infra/README.md. Everything it creates is removed with:
+#   docker compose -p haat-local ... down --volumes
+name: haat-local
+
+services:
+  api:
+    build: { context: ../../backend, target: runtime }
+    ports: ["127.0.0.1:4400:4000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  migrate:
+    build: { context: ../../backend, target: tools }
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    build:
+      context: ../../web
+      args: { SITE_URL: "http://localhost:3401" }
+    ports: ["127.0.0.1:3401:3001"]
+
+  portal:
+    build: { context: ../../frontend }
+    ports: ["127.0.0.1:3400:3000"]
+
+  # Same version as the planned RDS database.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: haat
+      POSTGRES_PASSWORD: haat
+      POSTGRES_DB: haat
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haat"]
+      interval: 5s
+      retries: 10
+
+  # No tunnel on a laptop.
+  cloudflared:
+    profiles: [never]
+
+volumes:
+  pgdata:

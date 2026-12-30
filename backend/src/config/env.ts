@@ -70,6 +70,12 @@ const envSchema = z.object({
   ORS_API_KEY: optionalString,
   CRON_SECRET: optionalString,
   PORTAL_URL: z.url().default("http://localhost:3000"),
+  /** Phones running an older app version are asked to update. Unset → every version works. */
+  MOBILE_MIN_VERSION: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/, "use a version like 1.2.0")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
 
   /** Shared cache and rate limits across serverless instances. Unset → per-process memory store. */
   UPSTASH_REDIS_REST_URL: optionalString,

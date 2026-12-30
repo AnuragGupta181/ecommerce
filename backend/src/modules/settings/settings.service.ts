@@ -1,4 +1,5 @@
 import type { Settings } from "../../generated/prisma/client.js";
+import { env } from "../../config/env.js";
 import { cacheKeys } from "../../infra/cache/cache-keys.js";
 import { bumpVersion, cached } from "../../infra/cache/cached.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
@@ -44,6 +45,7 @@ export async function getPublicSettings() {
     referralReferrerCoins: s.referralReferrerCoins,
     referralRefereeCoins: s.referralRefereeCoins,
     gstRatesBps: s.gstRatesBps,
+    minAppVersion: env.MOBILE_MIN_VERSION ?? null,
   };
 }
 

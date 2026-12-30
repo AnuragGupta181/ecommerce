@@ -100,6 +100,10 @@ To redeploy without a code change, run CI by hand on `main` (Actions -> CI -> Ru
 `gh workflow run CI --ref main`): every test job runs, then every app deploys. Deploy jobs start
 with `!cancelled()` because `CI result` depends on test jobs that skip when their app is unchanged.
 
+`infra/` holds the AWS move (ADR 0012): Terraform, the production Compose file and `deploy.sh`, with steps in
+[infra/README.md](infra/README.md). `aws-deploy.yml` is started by hand and `terraform.yml` only checks files.
+Use only the GroLo AWS account, never the login or AWS tools already on a computer.
+
 ## Backend source layout
 
 `backend/src/` is split by what a file depends on, not by feature:

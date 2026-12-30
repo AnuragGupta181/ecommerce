@@ -328,6 +328,8 @@ export type StoreSettings = {
   referralEnabled?: boolean;
   referralReferrerCoins?: number;
   referralRefereeCoins?: number;
+  /** Oldest app version the API still supports; null or missing means any. */
+  minAppVersion?: string | null;
 };
 
 export type ReferralSummary = {
