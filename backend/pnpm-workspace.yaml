@@ -2,3 +2,5 @@ allowBuilds:
   "@prisma/engines": true
   esbuild: true
   prisma: true
+  # Uses its prebuilt binary, so its install script is not needed.
+  sharp: false

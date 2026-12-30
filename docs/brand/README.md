@@ -8,7 +8,7 @@ everywhere.
 ## Current files (blue theme)
 
 The blue set replaces the yellow and wood files below ([ADR 0011](../adr/0011-blue-theme.md)).
-Colours: navy `#0B3D6B` and tan text `#9A5A1F` (on light), white on navy (reversed).
+Colours: navy `#0B3D6B` and tan text `#9A5A1F` (on light), white "GroLo" with gold `#D69A5E` "INDIA" on navy (reversed).
 
 | File | Use |
 |---|---|
@@ -52,7 +52,7 @@ an `<img>` of these files. It takes `variant` (`lockup`, `wordmark`, `mark`) and
 - Use "INDIA" in the full lockup only when "INDIA" is at least about 8 px tall. Below that, use
   the wordmark.
 - Leave clear space on every side equal to the height of the "o" counter.
-- Never put a white logo on a light surface. Use the reversed (white) version only on navy or other dark surfaces. Never put tan text on a dark surface.
+- Never put a white logo on a light surface. Use the reversed (white) version only on navy or other dark surfaces. On dark surfaces "INDIA" is the bright gold, never the dark one.
 - Don't stretch, outline, add shadows or gradients, or re-set the letters in a font.
 - Smallest size: wordmark 16 px tall, the G alone 16 px.
 

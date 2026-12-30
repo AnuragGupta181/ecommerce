@@ -63,7 +63,7 @@ export default function HomeScreen() {
           <Bunting style={styles.bunting} />
           <View style={styles.header}>
             <View style={styles.greeting}>
-              <Logo variant="wordmark" height={28} />
+              <Logo height={44} />
               {location ? <LocationBar compact onPress={() => setPickerOpen(true)} /> : <Text variant="small" color={colors.ink500}>
                 {name ? `Hello, ${name}` : "Your neighbourhood store"}
               </Text>}

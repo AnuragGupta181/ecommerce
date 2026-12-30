@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PageLineArt } from "@/components/decor/line-art";
 import { JsonLd } from "@/components/seo/json-ld";
 import { StoreFeed, StoreFeedSkeleton } from "@/components/store/store-feed";
+import { COMPANY } from "@/lib/company";
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** Who runs the site, and the sitelinks search box Google can show under the result. */
 const SITE_SCHEMA = [
-  { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/"), logo: absoluteUrl("/apple-icon.png"), description: SITE_DESCRIPTION },
+  { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/"), logo: absoluteUrl("/apple-icon.png"), description: SITE_DESCRIPTION, legalName: COMPANY.legalName, email: COMPANY.supportEmail, address: COMPANY.address },
   {
     "@context": "https://schema.org",
     "@type": "WebSite",

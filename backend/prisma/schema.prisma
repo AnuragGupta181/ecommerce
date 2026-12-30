@@ -1064,7 +1064,7 @@ model Referral {
 model Settings {
   id                      Int      @id @default(1)
   storeName               String   @default("GroLo")
-  supportEmail            String   @default("support@grolo.local")
+  supportEmail            String   @default("support@groloindia.com")
   supportPhone            String   @default("")
   adminEmail              String   @default("")
   adminWhatsapp           String   @default("")

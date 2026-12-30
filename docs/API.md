@@ -119,7 +119,7 @@ Edge rules (Vercel Firewall), the web store's Cloudflare Turnstile check and the
 | PATCH | `/profile` | `{ name?, phone?, avatarUrl? }` |
 | GET | `/profile/referrals` | `{ referralCode, completedCount, pendingCount, totalCoinsEarned, referrerBonus, refereeBonus, enabled }` |
 | POST | `/profile/referrals` | `{ referralCode }`: applies referral code before first order |
-| POST | `/uploads/avatar` | multipart `file` (JPEG/PNG/WebP, max 5 MB) → `{ url }` |
+| POST | `/uploads/avatar` | multipart `file` (JPEG, PNG, WebP, AVIF or GIF, max 5 MB) → `{ url }`. Every upload endpoint stores the image as WebP, at most 2000 px, without metadata |
 | GET/POST | `/addresses` | list / create `{ name, phone, line1, line2?, landmark?, city, state, pincode, type, isDefault }` |
 | PATCH/DELETE | `/addresses/:id` | update / delete (the default moves to the next address) |
 | POST | `/addresses/:id/default` | make default |

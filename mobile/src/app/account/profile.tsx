@@ -11,6 +11,7 @@ import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useChangePassword, useReferralSummary, useUpdateProfile } from "@/hooks/use-account";
 import { goBack } from "@/lib/navigation";
+import { COMPANY } from "@/lib/company";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { colors, fonts, radius, spacing } from "@/lib/theme";
@@ -58,7 +59,7 @@ export default function ProfileScreen() {
                   icon={<Share2 size={14} color={colors.brand500} />}
                   onPress={() => {
                     Share.share({
-                      message: `Shop on GroLo! Use my referral code ${referralCode} when signing up to get ₹${referrals.data?.refereeBonus ?? 25} in coins: https://haat.local`,
+                      message: `Shop on GroLo! Use my referral code ${referralCode} when signing up to get ₹${referrals.data?.refereeBonus ?? 25} in coins: ${COMPANY.website}`,
                     });
                   }}
                 />

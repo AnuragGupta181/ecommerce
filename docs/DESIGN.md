@@ -169,7 +169,7 @@ headers and tabular numbers. When migrating, map `brand-500` to `awning`, `brand
 - **Logo:** GroLo India ([docs/brand/](brand/README.md), [ADR 0010](adr/0010-grolo-brand.md)). Use
   each app's `Logo` component, never a typed name. Navy lockup (navy "GroLo" with tan "INDIA") on
   white or Alice blue. The reversed lockup (white on navy) goes on the navy header band and other dark
-  surfaces. Headers use the wordmark when space is tight; sign-in pages and the footer use the full lockup.
+  surfaces. Headers, sign-in pages and the footer use the full lockup, at least 44 px tall so "INDIA" stays readable. "INDIA" is gold `#D69A5E` on navy and dark gold `#9A5A1F` on light surfaces.
 - **Icons** come from Lucide (`lucide-react` / `lucide-react-native`) at 1.75 stroke width, 2.5 for
   an active tab.
 - **Icons8 is allowed in two places** ([ADR 0009](adr/0009-icons-lucide-no-emoji.md), amended): the

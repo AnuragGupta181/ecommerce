@@ -14,20 +14,21 @@ import { ScrollHeader } from "./scroll-header";
 import { SearchBox } from "./search-box";
 
 /**
- * Phones and tablets: the navy wordmark with the tagline, as in the app. Desktop: the navy sign.
+ * Phones and tablets: the navy logo with the tagline, as in the app. Desktop: the navy sign.
+ * 2.75rem is the smallest height at which the gold "INDIA" stays readable (docs/brand/README.md).
  * The label includes the visible tagline so voice control matches what is on screen (WCAG 2.5.3).
  */
 function HeaderLogo({ selected = false }: { selected?: boolean }) {
   return (
     <Link href="/" aria-label="GroLo India, your neighbourhood store, back to the market" className="shrink-0 rounded-xl">
       <span className="flex flex-col gap-0.5 lg:hidden">
-        <Logo variant="wordmark" title="" className="h-7 w-auto self-start" />
+        <Logo title="" className="h-11 w-auto self-start" />
         <span hidden={selected} className="text-xs font-semibold text-ink-soft">
           Your neighbourhood store
         </span>
       </span>
-      <span className="hidden rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-3 py-1.5 shadow-crate lg:block">
-        <Logo variant="wordmark" tone="sign" title="" className="h-6 w-auto" />
+      <span className="hidden rounded-xl border-[0.1875rem] border-wood-dark bg-sign px-3 py-1 shadow-crate lg:block">
+        <Logo tone="sign" title="" className="h-11 w-auto" />
       </span>
     </Link>
   );

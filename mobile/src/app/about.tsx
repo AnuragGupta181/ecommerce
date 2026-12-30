@@ -9,6 +9,7 @@ import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useSettings } from "@/hooks/use-catalog";
+import { COMPANY } from "@/lib/company";
 import { colors, radius, spacing } from "@/lib/theme";
 
 const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
@@ -18,12 +19,19 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Coins, title: "GroLo coins", body: "Earn coins on delivered orders and use them on your next one." },
 ];
 
+const COMPANY_ROWS = [
+  ["Company", COMPANY.legalName],
+  ["Address", COMPANY.address],
+  ["GSTIN", COMPANY.gstin],
+  ["LLPIN", COMPANY.llpin],
+] as const;
+
 const open = (url: string) => Linking.openURL(url).catch(() => undefined);
 
 export default function AboutScreen() {
   const settings = useSettings();
   const phone = settings.data?.supportPhone;
-  const email = settings.data?.supportEmail;
+  const email = settings.data?.supportEmail || COMPANY.supportEmail;
   const version = Constants.expoConfig?.version;
 
   return (
@@ -56,12 +64,23 @@ export default function AboutScreen() {
           ))}
         </Card>
 
-        {phone || email ? (
-          <Card title="Contact us">
-            {phone ? <LinkRow icon={Phone} label={phone} hint={`Call ${phone}`} onPress={() => open(`tel:${phone}`)} /> : null}
-            {email ? <LinkRow icon={Mail} label={email} hint={`Email ${email}`} onPress={() => open(`mailto:${email}`)} /> : null}
-          </Card>
-        ) : null}
+        <Card title="Contact us">
+          {phone ? <LinkRow icon={Phone} label={phone} hint={`Call ${phone}`} onPress={() => open(`tel:${phone}`)} /> : null}
+          {[email, COMPANY.email].map((address) => (
+            <LinkRow key={address} icon={Mail} label={address} hint={`Email ${address}`} onPress={() => open(`mailto:${address}`)} />
+          ))}
+        </Card>
+
+        <Card title="Company details">
+          {COMPANY_ROWS.map(([label, value]) => (
+            <View key={label}>
+              <Text variant="small" color={colors.ink500}>
+                {label}
+              </Text>
+              <Text>{value}</Text>
+            </View>
+          ))}
+        </Card>
 
         {/* The only Icons8 credit in the app; their free licence asks for a visible link. */}
         <Card title="Credits">

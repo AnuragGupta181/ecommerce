@@ -22,7 +22,7 @@ const INDIA =
 const VIEWBOX = { mark: "8 18 204 204", wordmark: "4 14 849 212", lockup: "4 14 849 296" } as const;
 const ASPECT = { mark: 1, wordmark: 849 / 212, lockup: 849 / 296 } as const;
 
-/** Tan text colour for "INDIA" on light surfaces (AA); on navy everything is white. */
+/** Dark gold for "INDIA" on light surfaces (AA); on navy it is the brighter gold. */
 const INDIA_TAN = colors.tanText;
 
 type LogoProps = {
@@ -31,7 +31,7 @@ type LogoProps = {
   height: number;
   /** Overrides the word colour (default navy). */
   color?: string;
-  /** "onNavy" draws the whole logo white for navy surfaces. */
+  /** "onNavy" draws a white "GroLo" with gold "INDIA" for navy surfaces. */
   tone?: "default" | "onNavy";
   /** Leave empty when the surrounding control already names the brand. */
   label?: string;
@@ -40,7 +40,7 @@ type LogoProps = {
 export function Logo({ variant = "lockup", height, color, tone = "default", label = "GroLo India" }: LogoProps) {
   const onNavy = tone === "onNavy";
   const wordColor = color ?? (onNavy ? colors.onBrand : colors.brand500);
-  const indiaColor = onNavy ? (color ?? colors.onBrand) : INDIA_TAN;
+  const indiaColor = onNavy ? (color ?? colors.tanDecor) : INDIA_TAN;
   const paths = variant === "mark" ? MARK : [...MARK, ...LETTERS];
   return (
     <Svg

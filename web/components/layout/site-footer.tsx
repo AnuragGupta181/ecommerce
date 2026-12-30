@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { FooterScene } from "@/components/decor/line-art";
+import { COMPANY } from "@/lib/company";
 
 /** Static, so it renders in the page shell. The phone layout's bottom tabs sit below it. */
 export function SiteFooter() {
@@ -16,6 +17,19 @@ export function SiteFooter() {
             About GroLo
           </Link>
         </div>
+      </div>
+      <div className="shell flex flex-col items-center gap-1 border-t border-line pt-4 pb-6 text-center text-sm text-ink-soft sm:items-start sm:text-left">
+        <p className="font-semibold text-ink">GroLo India is a brand of {COMPANY.legalName}</p>
+        <address className="not-italic">{COMPANY.address}</address>
+        <p>
+          GSTIN {COMPANY.gstin} · LLPIN {COMPANY.llpin}
+        </p>
+        <p>
+          Support:{" "}
+          <a href={`mailto:${COMPANY.supportEmail}`} className="inline-flex min-h-6 items-center font-semibold text-awning-deep underline underline-offset-2">
+            {COMPANY.supportEmail}
+          </a>
+        </p>
       </div>
     </footer>
   );

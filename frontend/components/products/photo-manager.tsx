@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { uploadImage, uploadVendorImage } from "@/lib/server/upload-action";
 
 export const MAX_PRODUCT_PHOTOS = 10;
-const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
+const ACCEPTED = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
 // Server Action bodies are capped at 6 MB (next.config.ts); keep a margin for the form overhead.
 const MAX_FILE_BYTES = 5.5 * 1024 * 1024;
 
@@ -43,7 +43,7 @@ export function PhotoManager({ value, onChange, portal = "admin", max = MAX_PROD
   async function addFiles(files: File[]) {
     const valid = files.filter((file) => {
       if (!ACCEPTED.includes(file.type)) {
-        toast.error(`${file.name}: only JPEG, PNG or WebP`);
+        toast.error(`${file.name}: only JPEG, PNG, WebP, AVIF or GIF`);
         return false;
       }
       if (file.size > MAX_FILE_BYTES) {

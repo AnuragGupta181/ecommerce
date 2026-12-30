@@ -45,7 +45,7 @@ export function ImagePicker({ value, onChange, label = "Image", portal = "admin"
       <input
         ref={input}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
         hidden
         onChange={(event) => {
           const file = event.target.files?.[0];

@@ -50,8 +50,8 @@ async function seedSettings() {
     create: {
       id: 1,
       storeName: "GroLo",
-      supportEmail: "support@grolo.local",
-      supportPhone: "+919800000000",
+      supportEmail: "support@groloindia.com",
+      supportPhone: "+919695459186",
       adminEmail: process.env.ADMIN_SEED_EMAIL ?? "admin@haat.local",
       adminWhatsapp: "+919800000000",
     },

@@ -11,6 +11,7 @@ import { useLogout } from "@/hooks/use-auth";
 import { useSettings } from "@/hooks/use-catalog";
 import { useChatUnread } from "@/hooks/use-support";
 import { useAuthStore } from "@/lib/auth-store";
+import { COMPANY } from "@/lib/company";
 import { colors, radius, spacing } from "@/lib/theme";
 
 export default function AccountScreen() {
@@ -23,7 +24,7 @@ export default function AccountScreen() {
 
   const help = () => {
     const phone = settings.data?.supportPhone;
-    const email = settings.data?.supportEmail;
+    const email = settings.data?.supportEmail || COMPANY.supportEmail;
     Alert.alert("Help & support", [phone, email].filter(Boolean).join("\n") || "Contact the store for help.", [
       ...(phone ? [{ text: "Call", onPress: () => Linking.openURL(`tel:${phone}`) }] : []),
       ...(email ? [{ text: "Email", onPress: () => Linking.openURL(`mailto:${email}`) }] : []),

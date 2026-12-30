@@ -26,7 +26,7 @@ describe("referral attribution business rules", () => {
   const mockSettings = {
     id: 1,
     storeName: "GroLo",
-    supportEmail: "support@grolo.local",
+    supportEmail: "support@groloindia.com",
     supportPhone: "",
     adminEmail: "",
     adminWhatsapp: "",

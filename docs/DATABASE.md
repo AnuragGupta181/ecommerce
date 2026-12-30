@@ -141,4 +141,5 @@ Rebrand data migrations (2026-12-02), each changing only untouched default value
 `20261202010000_grolo_store_names` (store, platform shop and branch names; `Settings.storeName`
 default `GroLo`), `20261202020000_grolo_coupon_code` (`HAAT50` to `GROLO50`),
 `20261202030000_grolo_referral_codes` (`HAAT....` to `GROLO....`, same suffix; the API still
-accepts a typed `HAAT` code) and `20261202040000_grolo_support_email` (`support@grolo.local`).
+accepts a typed `HAAT` code) and `20261202040000_grolo_support_email` (`support@grolo.local`). On 2026-12-31
+`20261231000000_grolo_contact_details` replaced the placeholder support email and phone with the real ones.

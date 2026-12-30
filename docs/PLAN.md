@@ -80,7 +80,7 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 - [ ] Switch the live API to a fresh production database before real use (the live site uses the dev database and public test accounts)
 - [ ] Pickup sweep: on Vercel Hobby it runs once a day with the daily cron. Point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10 to 15 minutes, with the `CRON_SECRET` bearer
 - [ ] Live API: `GET /` alone returns 500 `FUNCTION_INVOCATION_FAILED` (every other unknown path is a JSON 404, and `/` is a 404 locally). Likely Vercel's Express preset picking `src/app.ts`, which exports a factory, as an entry for `/`. Harmless (nothing calls the bare root); check on a preview before changing the `haat-api` framework setting
-- [ ] Real support address in admin Settings (`support@grolo.local` is a placeholder)
+- [x] Real support address (`support@groloindia.com`), company details in the web footer and both About pages
 - [ ] Typesense key mismatch locally (HTTP 401): recreate the container with `docker compose --env-file backend/.env up -d --force-recreate typesense`, then `pnpm search:reindex`. Search falls back to Postgres meanwhile
 
 ### Backend and product follow-ups

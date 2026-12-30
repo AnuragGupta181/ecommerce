@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
 import { PageLineArt } from "@/components/decor/line-art";
+import { COMPANY } from "@/lib/company";
 import { backend } from "@/lib/server/backend";
 import type { StoreSettings } from "@/lib/types";
 
@@ -20,6 +21,13 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Coins, title: "GroLo coins", body: "Earn coins on delivered orders and use them on your next one." },
 ];
 
+const COMPANY_ROWS = [
+  ["Company", COMPANY.legalName],
+  ["Address", COMPANY.address],
+  ["GSTIN", COMPANY.gstin],
+  ["LLPIN", COMPANY.llpin],
+] as const;
+
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={`about-${title}`} className="rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -31,12 +39,11 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-/** Contact details come from the store settings; the section is left out if the API is down. */
+/** Contact details come from the store settings; without the API the company email still shows. */
 async function Contact() {
   const settings = await backend.get<StoreSettings>("/settings").catch(() => null);
   const phone = settings?.supportPhone;
-  const email = settings?.supportEmail;
-  if (!phone && !email) return null;
+  const email = settings?.supportEmail || COMPANY.supportEmail;
   const row = "flex min-h-11 items-center gap-3 rounded-lg font-semibold text-awning-deep hover:underline";
   return (
     <Card title="Contact us">
@@ -48,13 +55,13 @@ async function Contact() {
             </a>
           </li>
         )}
-        {email && (
-          <li>
-            <a href={`mailto:${email}`} className={row}>
-              <Mail aria-hidden className="size-5 text-awning" /> {email}
+        {[email, COMPANY.email].map((address) => (
+          <li key={address}>
+            <a href={`mailto:${address}`} className={row}>
+              <Mail aria-hidden className="size-5 text-awning" /> {address}
             </a>
           </li>
-        )}
+        ))}
       </ul>
     </Card>
   );
@@ -92,6 +99,17 @@ export default function AboutPage() {
       <Suspense fallback={null}>
         <Contact />
       </Suspense>
+
+      <Card title="Company details">
+        <dl className="space-y-3 text-sm">
+          {COMPANY_ROWS.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-ink-soft">{label}</dt>
+              <dd className="font-semibold text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
 
       {/* The only Icons8 credit on the site; their free licence asks for a visible link (docs/CREDITS.md). */}
       <Card title="Credits">
