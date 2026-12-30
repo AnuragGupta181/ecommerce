@@ -1,6 +1,24 @@
-# Haat — Deployment Cost Report
+# Haat: Deployment Cost Report
 
-> **Prepared:** 10 Nov 2026 · **Target:** 500 DAU · **Currency:** INR (₹95 = $1 USD)
+> **Prepared:** 10 Nov 2026 · **Updated:** 31 Dec 2026 · **Target:** 500 DAU · **Planning rate:** ₹95 = $1
+> (the market rate was ₹93.63 on 30 Dec 2026)
+>
+> AWS and Azure prices come from their public price lists for Mumbai and Central India, using 730 hours a
+> month. How to build the AWS setup: [AWS.md](AWS.md).
+
+**In short**
+
+- **Chosen (owner decision, 31 Dec 2026): everything on AWS**, one 4 GB server and RDS, about **$43 a month**
+  or ₹4,819 with GST. Built with Terraform, so sizes can change later.
+- **Cheaper but not chosen:** Vercel Pro and Neon Launch, about $32 a month at December 2026 usage.
+- **AWS beats Azure** for this app: $43 against $47 for the same setup, and the code already supports S3.
+
+**What the November version got wrong**
+
+- It showed Azure at about half the price of AWS. It compared a small Azure setup with a larger AWS setup
+  that had three containers and a load balancer. Like for like, AWS is slightly cheaper.
+- It said RDS is free for 12 months. Accounts opened after 15 July 2025 get credits instead.
+- It left out the customer web store as a separate app.
 
 ---
 
@@ -11,10 +29,10 @@
 | **Backend API** | Node.js 22, Express 5, Prisma 7 | 293 endpoints, 66 DB models |
 | **Admin/Vendor Portal** | Next.js 16 (SSR, Server Actions) | BFF pattern, httpOnly sessions |
 | **Mobile App** | Expo SDK 57 (React Native) | iOS + Android via EAS Build |
-| **PostgreSQL** | Neon (serverless) | 1,976-line schema |
+| **PostgreSQL** | Neon (serverless) | About 63 MB of data on 31 Dec 2026 |
 | **Redis** | Upstash | Caching, rate limits, key health |
-| **Search Engine** | Typesense Cloud | Full-text product search |
-| **Image Storage** | Cloudinary (current) or S3/R2 | Multi-driver support built in |
+| **Search Engine** | Postgres search at launch | Typesense is optional and skipped for now (owner decision, 31 Dec 2026) |
+| **Image Storage** | Cloudinary (current) or S3/R2 | Multi-driver support built in. There is no Azure Blob driver |
 | **AI/LLM** | Groq / OpenRouter | Search tags, product suggestions |
 | **Notifications** | Email (SMTP), WhatsApp (Meta API) | Background, post-commit |
 | **Cron Jobs** | Daily at 18:00 IST + pickup sweep | Subscription reminders, tag retry, etc. |
@@ -23,92 +41,89 @@
 
 ## 2. Deployment Options Compared
 
-### Option A — AWS ECS Fargate (Mumbai `ap-south-1`)
+### Like for like: one server and a managed database
 
-> Production-grade, auto-scaling, enterprise-ready. A 2-by-day / 1-by-night container strategy works natively with ECS Service Auto Scaling (scheduled scaling policies).
+Both run the API, web store, portal and Redis on one 2 vCPU, 4 GB server, with Cloudflare Free in front.
+**No option in this report includes Typesense**, so the totals compare the same features.
 
-| Component | Service | Monthly Cost |
+| Component | AWS Mumbai | Azure Central India |
 |---|---|---|
-| Backend API (0.5 vCPU, 1GB) — 2 tasks day / 1 night | ECS Fargate | $31 (₹2,945) |
-| Frontend Portal (0.5 vCPU, 1GB) — 1 task 24/7 | ECS Fargate | $19 (₹1,805) |
-| Load Balancer | ALB + public IPv4 | $23 (₹2,185) |
-| Container Registry | ECR | $0.20 (₹19) |
-| Database | RDS PostgreSQL db.t4g.micro | $19 (₹1,805) |
-| Image Storage (10 GB) | S3 | $0.35 (₹33) |
-| CDN | CloudFront (20 GB transfer) | $4 (₹380) |
-| DNS | Route 53 | $0.70 (₹67) |
-| SSL Certificates | ACM | **FREE** |
-| Transactional Email | SES (~5K emails/mo) | $0.50 (₹48) |
-| **AWS Subtotal** | | **~$98/mo (~₹9,310)** |
+| Server | `t4g.medium` $16.35 | `B2pls v2` $16.35 |
+| Server disk | 30 GB gp3 $2.74 | 32 GB E4 SSD $2.64 |
+| PostgreSQL | `db.t4g.micro`, 20 GB $17.95 | `B1ms`, 32 GB $22.08 |
+| Public IPv4 | $3.65 | $3.65 |
+| Logs, registry, email (estimate) | $2.30 | $2.30 |
+| **Total before GST** | **$42.99 (₹4,084)** | **$47.02 (₹4,467)** |
+| **Total with 18% GST** | **$50.73 (₹4,819)** | **$55.48 (₹5,271)** |
+| With a 1-year commitment and GST | $39.80 (₹3,781) | $47.60 (₹4,522) |
 
-> **First 12 months:** RDS has a free tier (db.t4g.micro). Drops total to **~$79/mo (~₹7,505)**.
+The Azure commitment covers only the server. Its price list has no reserved price for `B1ms`.
 
----
+### Other ways to run it
 
-### Option B — Azure (Central India)
-
-| Component | Service | Monthly Cost |
-|---|---|---|
-| Backend API | App Service B1 (1 vCPU, 1.75 GB) | $15 (₹1,425) |
-| Frontend Portal | App Service B1 | $15 (₹1,425) |
-| Database | PostgreSQL Flexible B1ms + 32 GB | $22 (₹2,090) |
-| Image Storage (10 GB) | Blob Storage (Hot/LRS) | $0.25 (₹24) |
-| CDN | Use Cloudflare free (Azure CDN = $35 / ₹3,325!) | **FREE** |
-| DNS | Azure DNS | $0.50 (₹48) |
-| SSL | Free with App Service | **FREE** |
-| Email | SendGrid free tier (100/day) | **FREE** |
-| **Azure Subtotal** | | **~$53/mo (~₹5,035)** |
-
-> Azure App Service B1 is **flat-rate** (no per-hour billing). Cheaper for always-on workloads, but **no auto-scaling** on B1 — S1 ($73/mo each) is needed for autoscaling rules. For 500 DAU, B1 is sufficient.
-
----
-
-### Option C — Budget Platforms
-
-| Platform | Setup | Monthly Cost | Pros | Cons |
-|---|---|---|---|---|
-| **Render** | 2× Starter ($7) + PG ($7) | **$21 (~₹1,995)** | Flat rate, simple | Cold starts, limited regions |
-| **Railway** | 2 services + metered PG | **$20–35 (~₹1,900–₹3,325)** | Great DX, metered | Can spike with traffic |
-| **Fly.io** | 2 machines + self-managed PG | **$10–20 (~₹950–₹1,900)** | Cheapest compute | PG is DIY |
-| **Google Cloud Run** | 2 services + Neon free | **$5–10 (~₹475–₹950)** | Scale-to-zero, 2M req/mo free | Cold starts |
-| **DigitalOcean** | 2 containers + managed DB | **$22–35 (~₹2,090–₹3,325)** | Generous bandwidth | Fewer regions |
-
-> **Google Cloud Run + Neon free tier** is the cheapest at ~$5–10/mo for compute. But cold starts (2–5s) can hurt e-commerce UX. Render/Railway are the sweet spot for cost vs reliability.
-
----
-
-### Option D — Stay on Vercel (Upgraded)
-
-The project is **currently on Vercel Hobby** (free, non-commercial). For a commercial e-commerce app:
-
-| Plan | Cost | What You Get |
-|---|---|---|
-| **Vercel Pro** | $20/mo per seat (~₹1,900) | Commercial use allowed, 100 cron jobs, multi-region |
-| Backend as Serverless | Included in Pro | But: 60s timeout, limited for long operations |
-| Frontend SSR | Included in Pro | Excellent Next.js support |
-
-> **Vercel Hobby plan prohibits commercial use.** Upgrading to Pro ($20/mo) is mandatory if remaining on Vercel. Also, Express on serverless has limitations: no WebSockets, no in-process scheduler, cron limited to 2/day on Hobby. For a cron-heavy backend, a long-running container (Render/Railway/ECS) is better.
-
----
-
-## 3. Third-Party Services (Required Regardless of Platform)
-
-These costs apply **on top of** whichever compute platform is chosen:
-
-| Service | Provider | Monthly Cost | Notes |
+| Option | Before GST | With GST | Notes |
 |---|---|---|---|
-| **PostgreSQL** | Neon Free → Launch | **$0–27** (₹0–₹2,565) | Free: 1 GB, 100 CU-hrs. Launch: ~$27/mo |
-| **Redis** | Upstash PAYG | **$0–5** (₹0–₹475) | Free: 500K commands. PAYG: $0.20/100K commands |
-| **Search** | Typesense Cloud (0.5 GB) | **$22–32** (₹2,090–₹3,040) | Smallest cluster. Unlimited searches |
-| **Images** | Cloudinary Free | **$0** | 25 credits (≈25 GB bandwidth OR 25K transforms) |
-| **Images (if outgrow free)** | Cloudflare R2 (10 GB) | **$0.15** (₹14) | No egress fees; recommended S3 alternative |
-| **AI/LLM** | See AI section below | **$5–15** (₹475–₹1,425) | For search tags + product suggestions |
-| **WhatsApp** | Meta Cloud API | **$0–10** (₹0–₹950) | 1,000 free conversations/mo |
-| **Push Notifications** | Firebase Cloud Messaging | **FREE** | No limits |
+| **Vercel Pro and Neon Launch** | **$32** | **₹3,587** | Current hosts. $20 plus about $12 at December usage. No server work |
+| AWS Lightsail, 4 GB server and 1 GB database | $41 | ₹4,630 | Fixed price, no commitment. Harder to grow than EC2 |
+| Azure App Service, one Linux `B2` plan for all three apps | $51 | ₹5,679 | Managed. Redis must run elsewhere |
+| AWS for everything except the portal, which stays on Vercel Pro | $63 | ₹7,061 | $20 more for one low-traffic app. The free Vercel plan does not allow business use |
+| AWS with load balancer and AWS WAF | $69 | ₹7,762 | Same single server. Adds cost, not a second server |
+| Azure with Front Door Standard | $82 | ₹9,194 | Managed firewall rules need Front Door Premium, $330 a month |
+| AWS ECS Fargate, three ARM tasks and a load balancer | $88 | ₹9,838 | Worth it only when two or more servers are needed |
+
+### Credits for new accounts
+
+| | AWS | Azure |
+|---|---|---|
+| Sign-up credit | $100, plus up to $100 for setup tasks. Expires after 12 months | $200 for 30 days, only if the person never had an Azure subscription |
+| Free database | Paid from the credit | `B1ms` for 12 months with a free account |
+| Startup programme | Activate: $1,000 for eligible self-funded startups | Up to $5,000 after business checks, but it expires in about 9 months |
+| What it covers here | About 2 to 4.5 months from the sign-up credit | About $420 of real use before the startup credit expires |
+
+The owner tried Azure and was offered pay-as-you-go with no credit. The usual reason is an earlier Azure
+subscription, or a card or phone number already used for one.
+
+### Budget platforms
+
+> Not re-checked in the 31 Dec 2026 update.
+
+| Platform | Setup | Monthly cost | Drawback |
+|---|---|---|---|
+| **Render** | 2 Starter services and Postgres | $21 (~₹1,995) | Limited regions |
+| **Railway** | 2 services and metered Postgres | $20–35 (~₹1,900–₹3,325) | Can rise with traffic |
+| **Fly.io** | 2 machines and self-managed Postgres | $10–20 (~₹950–₹1,900) | You manage the database |
+| **Google Cloud Run** | 2 services and Neon | $5–10 (~₹475–₹950) | Slow first request after idle time |
+| **DigitalOcean** | 2 containers and managed database | $22–35 (~₹2,090–₹3,325) | Fewer regions |
+
+### Staying on Vercel
+
+Vercel's free Hobby plan does not allow commercial use, so a real store needs **Pro at $20 a month**. That
+includes one deploying seat and $20 of usage. More usage is billed on top.
+
+---
+
+## 3. Third-Party Services
+
+These come on top of the hosting cost.
+
+| Service | Provider | Monthly cost | Notes |
+|---|---|---|---|
+| **PostgreSQL** | Neon Launch | **about $12** at December usage, about $19 if always awake | $0.106 per CU-hour and $0.35 per GB. Not needed with RDS |
+| **PostgreSQL** | Neon Free | **$0** | 100 CU-hours, 1 GB, 5 GB transfer. **Ran out on 29 Dec 2026 and took the live site down** |
+| **Redis** | Upstash | **$0–5** (₹0–₹475) | Free on AWS or an Azure server: it runs in a container |
+| **Search** | Typesense Cloud, 0.5 GB | **about $22** (₹2,090) | Optional. Search falls back to Postgres. Runs in a container on AWS or an Azure server |
+| **Images** | Cloudinary Free | **$0** | 25 credits. Also resizes photos for the web store |
+| **Images, if outgrown** | S3 with CloudFront, 10 GB | **about $0.25** (₹24) | Needs resizing at upload first |
+| **Images, if outgrown** | Cloudflare R2 | **$0** for the first 10 GB, then $0.0185 per GB (from 1 Jan 2027 for new subscriptions, 15 Mar 2027 for existing ones; $0.015 before that) | No transfer fees. Works with the same S3 driver |
+| **AI/LLM** | See section 4 | **$0–3** | Search tags and product suggestions |
+| **WhatsApp** | Meta Cloud API | **$0–10** (₹0–₹950) | Not re-checked |
+| **Push notifications** | Firebase | **Free** | |
 
 ---
 
 ## 4. AI/LLM: API vs Self-Hosted
+
+> Not re-checked in the 31 Dec 2026 update.
 
 ### Current AI Usage in Haat
 - **Search tag generation** — multilingual product tags (English, Hindi, Hinglish, Bhojpuri)
@@ -157,6 +172,8 @@ Self-hosted Gemma 3 4B:     ₹12,350+/month  <-- 50-300x more expensive
 
 ## 5. App Store & One-Time Costs
 
+> Not re-checked in the 31 Dec 2026 update.
+
 | Item | Cost | Type |
 |---|---|---|
 | **Google Play Store** developer account | **$25 (₹2,375)** | One-time |
@@ -168,88 +185,37 @@ Self-hosted Gemma 3 4B:     ₹12,350+/month  <-- 50-300x more expensive
 
 ---
 
-## 6. The Final Monthly Breakdown
+## 6. Monthly Breakdown
 
-### Month 1 — Launch Month (One-Time + Monthly)
+Hosting figures include 18% GST. One-time costs do not. Upstash or self-hosted Redis, Cloudinary, AI,
+WhatsApp and Firebase are counted at ₹0, which assumes their free plans are enough.
 
-#### Recommended: Render/Railway Stack (Best Value)
-| Category | Cost (INR) |
-|---|---|
-| **Compute** — Render (2 services + PG) | ₹1,995 |
-| **Neon** — PostgreSQL (free tier) | ₹0 |
-| **Upstash** — Redis (free tier) | ₹0 |
-| **Typesense Cloud** — Search | ₹2,090 |
-| **Cloudinary** — Images (free tier) | ₹0 |
-| **AI/LLM** — Groq free tier | ₹0 |
-| **WhatsApp** — Meta Cloud API (free tier) | ₹0 |
-| **Firebase** — Push notifications | ₹0 |
-| **Domain** — .com registration | ₹1,140 |
-| **Play Store** — One-time registration | ₹2,375 |
-| **Apple Developer** — Annual (month 1 of 12) | ₹9,405 |
-| **EAS Build** — Expo builds (free tier) | ₹0 |
-| **Month 1 Total** | **₹17,005 (~$179)** |
+| | Vercel and Neon | AWS (EC2 and RDS) | Azure (server and Postgres) | Azure App Service |
+|---|---|---|---|---|
+| Hosting and database | ₹3,587 | ₹4,819 | ₹5,271 | ₹5,679 |
+| Domain (.com) | ₹1,140 | ₹1,140 | ₹1,140 | ₹1,140 |
+| Play Store, one time | ₹2,375 | ₹2,375 | ₹2,375 | ₹2,375 |
+| Apple Developer, yearly | ₹9,405 | ₹9,405 | ₹9,405 | ₹9,405 |
+| **Month 1** | **₹16,507** | **₹17,739** | **₹18,191** | **₹18,599** |
+| **Month 2 onwards** | **₹3,587** | **₹4,819** | **₹5,271** | **₹5,679** |
 
-*(Includes ₹12,920 in one-time/annual store and domain costs).*
-
-#### AWS ECS Fargate Stack (Production-Grade)
-| Category | Cost (INR) |
-|---|---|
-| **ECS Fargate** — Backend (2 day / 1 night) | ₹2,945 |
-| **ECS Fargate** — Frontend (1 task 24/7) | ₹1,805 |
-| **ALB** — Load balancer + IPv4 | ₹2,185 |
-| **RDS** — PostgreSQL (free tier yr 1) | ₹0 |
-| **S3** — Image storage | ₹33 |
-| **CloudFront** — CDN | ₹380 |
-| **Route 53** — DNS | ₹67 |
-| **SES** — Email | ₹48 |
-| **ECR** — Container registry | ₹19 |
-| **Upstash** — Redis (free tier) | ₹0 |
-| **Typesense Cloud** | ₹2,090 |
-| **Cloudinary** — Free tier | ₹0 |
-| **AI/LLM** — Groq free | ₹0 |
-| **Domain + App Stores** | ₹12,920 |
-| **Month 1 Total** | **₹22,492 (~$237)** |
-
-#### Azure Stack
-| Category | Cost (INR) |
-|---|---|
-| **App Service** — Backend B1 | ₹1,425 |
-| **App Service** — Frontend B1 | ₹1,425 |
-| **PostgreSQL** — Flexible B1ms | ₹2,090 |
-| **Blob Storage** — 10 GB | ₹24 |
-| **Cloudflare** — CDN/DNS (free) | ₹0 |
-| **Upstash** — Redis (free) | ₹0 |
-| **Typesense Cloud** | ₹2,090 |
-| **Cloudinary** — Free | ₹0 |
-| **AI/LLM** — Groq free | ₹0 |
-| **Domain + App Stores** | ₹12,920 |
-| **Month 1 Total** | **₹20,022 (~$211)** |
+Typesense is left out of every column. If it is added later, Typesense Cloud costs about ₹2,090 a month before
+GST on any platform. On the AWS or Azure server it can run in a container at no extra cost if memory allows.
 
 ---
 
-### Month 2+ — Ongoing Monthly Cost
+## 7. First Year
 
-| Stack | Monthly (INR) | Monthly (USD) |
-|---|---|---|
-| **Render/Railway** (Recommended) | **₹4,085** | **$43** |
-| **Azure App Service** | **₹7,102** | **$75** |
-| **AWS ECS Fargate** (with RDS free tier) | **₹9,572** | **$101** |
-| **AWS ECS Fargate** (after free tier) | **₹11,377** | **$120** |
-| **Google Cloud Run** (ultra-budget) | **₹2,565** | **$27** |
-
----
-
-## 7. 12-Month Cost Projection (Recommended Stack)
-
-| Month | One-Time / Annual | Recurring | **Total** |
+| | Hosting, 12 months | One-time and yearly | **Year 1** |
 |---|---|---|---|
-| **Month 1** | ₹12,920 (domain + store accounts) | ₹4,085 | **₹17,005** |
-| **Month 2** | — | ₹4,085 | **₹4,085** |
-| **Month 3** | — | ₹4,085 | **₹4,085** |
-| **Month 4–6** | — | ₹4,085 × 3 | **₹12,255** |
-| **Month 7–12** | — | ₹4,085 × 6 | **₹24,510** |
-| **Year 1 Total** | **₹12,920** | **₹49,020** | **₹61,940 (~$652)** |
-| **Year 2 Total** | **₹10,545** (Apple + domain renewals) | **₹49,020** | **₹59,565 (~$627)** |
+| **Vercel and Neon** (now) | ₹43,044 | ₹12,920 | **₹55,964** |
+| **AWS**, 3 months on demand then a 1-year commitment | ₹48,486 | ₹12,920 | **₹61,406** |
+| **AWS**, on demand all year | ₹57,828 | ₹12,920 | **₹70,748** |
+| **Azure server and Postgres** | ₹63,252 | ₹12,920 | **₹76,172** |
+| **Azure App Service** | ₹68,148 | ₹12,920 | **₹81,068** |
+
+No credits are included. The $100 AWS sign-up credit is worth ₹9,500. We have not confirmed whether
+credits also pay the GST.
 
 ---
 
@@ -257,8 +223,27 @@ Self-hosted Gemma 3 4B:     ₹12,350+/month  <-- 50-300x more expensive
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Outgrowing Cloudinary free tier | +₹8,455/mo (Plus plan) | Switch `STORAGE_DRIVER=s3` to Cloudflare R2 (zero egress, ₹14/mo) |
-| Outgrowing Neon free tier | +₹2,565/mo | Upgrade to Neon Launch Plan or migrate to managed PG |
-| Outgrowing Upstash free tier | +₹475/mo | Pay-as-you-go billing ($0.20/100K commands) |
-| SMS gateway costs (OTP) | +₹6,100–8,500/mo | Primary driver of recurring cost; use WhatsApp OTP or email verification |
-| Apple Developer fee | ₹9,405/year | Required annual fee ($99/yr) to keep iOS app active on App Store |
+| Neon Free quota runs out again | **The site goes down until the month resets** | Neon Launch, and find what keeps the database awake |
+| Database awake all day on Neon Launch | About $19 a month instead of $12 | Stop unneeded polling |
+| AWS credits finish unnoticed | The card is charged | Budget alerts at $25, $50 and $75 |
+| 1-year commitment bought too early | You pay even if you leave | Wait for 2 to 3 stable months |
+| RDS outgrows 1 GB RAM | +$15.33 a month | Alerts in [AWS.md](AWS.md) §8 |
+| Outgrowing Cloudinary free tier | +₹8,455 a month (Plus plan, not re-checked) | Resize at upload, then S3 or R2 |
+| SMS gateway costs (OTP) | +₹6,100–8,500 a month (not re-checked) | WhatsApp OTP or email verification |
+| Apple Developer fee | ₹9,405 a year | Required to keep the iOS app on the App Store |
+
+## 9. Sources
+
+[Azure price API](https://prices.azure.com/api/retail/prices) ·
+[AWS EC2](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-south-1/index.csv) ·
+[AWS RDS](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-south-1/index.csv) ·
+[AWS Lightsail](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonLightsail/current/ap-south-1/index.csv) ·
+[AWS free tier](https://aws.amazon.com/rds/faqs/) ·
+[AWS Activate](https://aws.amazon.com/startups/credits) ·
+[Azure free account](https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account) ·
+[Microsoft for Startups](https://learn.microsoft.com/en-us/startups/microsoft-for-startups/mfs-faqs) ·
+[Neon plans](https://neon.com/docs/introduction/plans.md) ·
+[Vercel pricing](https://vercel.com/pricing) ·
+[Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines) ·
+[Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) ·
+[Typesense price (third party)](https://aiproductivity.ai/pricing/typesense/)

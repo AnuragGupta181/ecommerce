@@ -62,9 +62,20 @@ two apps. Waiting on the owner to buy a domain; start the moment it exists. Desi
 
 ### Deployment
 
-- [ ] Backend Dockerfile and production compose (only needed for the Render or AWS move)
+- [ ] **Live site down since 29 Dec 2026:** the Neon Free quota ran out (about 110 of 100 CU-hours). Upgrade to Launch or wait for the reset on 1 Jan, then find what keeps the database awake
+- [ ] `/api/v1/health` checks the database (it said `ok` during that outage)
+- [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
+- [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
+- [ ] Mobile: use `https://api.<domain>` from the first store release and add a minimum-version check
+- [x] Hosting decided (2026-12-31): everything on AWS, 4 GB `t4g.medium` and `db.t4g.micro`, no Typesense, Vercel removed after the move ([ADR 0012](adr/0012-aws-hosting-terraform.md))
+- [ ] AWS move, phases 0 to 4 in [AWS.md](AWS.md) (waiting for a domain)
+- [ ] Dockerfiles for backend, web and frontend, and a production compose file (AWS phase 1)
+- [ ] Web: read the shopper's IP from `CF-Connecting-IP` before moving behind Cloudflare (AWS phase 1)
 - [ ] EAS build profiles for mobile
-- [ ] Render/AWS deployment config
+- [ ] Owner approves adding `infra/**` to the write allow list in `.cursor/hooks/policy.json`
+- [ ] Terraform for staging and production, with sizes as variables ([AWS.md](AWS.md) §5)
+- [ ] GitHub Actions: Terraform `fmt`, `validate` and `plan` on pull requests, and an AWS deploy workflow to replace `vercel-deploy.yml`
+- [ ] Expo web build: move it to the AWS server or retire it
 - [ ] Switch the live API to a fresh production database before real use (the live site uses the dev database and public test accounts)
 - [ ] Pickup sweep: on Vercel Hobby it runs once a day with the daily cron. Point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10 to 15 minutes, with the `CRON_SECRET` bearer
 - [ ] Live API: `GET /` alone returns 500 `FUNCTION_INVOCATION_FAILED` (every other unknown path is a JSON 404, and `/` is a 404 locally). Likely Vercel's Express preset picking `src/app.ts`, which exports a factory, as an entry for `/`. Harmless (nothing calls the bare root); check on a preview before changing the `haat-api` framework setting

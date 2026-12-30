@@ -17,19 +17,19 @@ The live API uses the seeded **development** database, so the logins in [TEST_AC
 - **Same-origin API for the web app:** `mobile/vercel.json` rewrites `/api/*` to the API, and the app's `EXPO_PUBLIC_API_URL` is `https://haat-web.vercel.app/api/v1`. Browser calls are then same-origin and need no CORS preflight. Other origins still get CORS, with preflights cached for 2 hours.
 - **Edge caching:** `/categories` and `/settings` are identical for everyone and send `s-maxage=300`, so the CDN answers them. Admin changes to categories or settings can take up to 5 minutes to show in the apps.
 - **Web build of the app:** sessions use `localStorage` on web (the keychain on phones, `src/lib/secure-storage.ts`); voice search is phone-only.
-- **Later on Render / AWS:** the same API runs as a long-lived server (`pnpm build && node dist/server.js`); set `ENABLE_SCHEDULER=true` or call `/api/v1/cron/daily` from a cron, and choose `STORAGE_DRIVER=s3` if wanted (docs/MARKETPLACE.md §14).
+- **Later on Render / AWS:** the same API runs as a long-lived server (`pnpm build && node dist/server.js`); set `ENABLE_SCHEDULER=true` or call `/api/v1/cron/daily` from a cron, and choose `STORAGE_DRIVER=s3` if wanted (docs/MARKETPLACE.md §14). The AWS design and step-by-step move are in [AWS.md](AWS.md).
 
 ## 1. Topology
 
 | Component | Recommended host | Alternative |
 |---|---|---|
-| PostgreSQL | **Neon** (serverless Postgres, branching for test/preview) | RDS, Supabase |
-| Backend API | Render / Railway / Fly.io (Docker) | EC2 + Docker, ECS Fargate |
+| PostgreSQL | **Neon** (serverless Postgres, branching for test/preview). Use the Launch plan for real traffic: the Free quota ran out on 29 Dec 2026 and took the site down | RDS ([AWS.md](AWS.md)), Supabase |
+| Backend API | **Vercel** today, EC2 + Docker next ([AWS.md](AWS.md)) | Render / Railway / Fly.io, ECS Fargate |
 | Admin dashboard and web store | **Vercel** | Docker on the same host as the API |
 | Mobile app | **EAS Build** → Play Store / App Store, EAS Update for OTA JS updates | — |
 | Email | Any SMTP (Brevo, SES, Postmark, Gmail app password for very small volume) | — |
 | WhatsApp | Meta WhatsApp Cloud API (approved templates) or Twilio WhatsApp | `log` provider + manual `wa.me` links |
-| Images | Local disk volume (small stores) | S3 / Cloudflare R2 (storage driver interface) |
+| Images | **Cloudinary** (also resizes photos for the web store) | S3 / Cloudflare R2 (storage driver interface). No Azure Blob driver |
 
 ```
              ┌──────────── Vercel ────────────┐
@@ -88,10 +88,10 @@ pnpm install --frozen-lockfile
 pnpm prisma migrate deploy     # uses DIRECT_URL
 pnpm build
 node dist/server.js
-# or: docker build -t haat-api . && docker run --env-file .env -p 4000:4000 haat-api
+# There is no Dockerfile yet; it is phase 1 of docs/AWS.md
 ```
 
-Run `pnpm db:seed` once to create the admin user and the default settings.
+`pnpm db:seed` creates the admin user and the default settings, **but also demo products, shops, riders and orders**. `--catalog-only` still adds demo shops. Do not run either on a real store; an admin-and-settings-only mode is planned in [AWS.md](AWS.md) §6.
 
 ### Smart search (ADR 0007), first release
 
@@ -150,4 +150,4 @@ npx eas update --branch production   # JS-only hotfixes
 
 ## 6. Cost analysis
 
-For a full month-by-month cost breakdown, 500 DAU projections, cloud platform comparisons (AWS ECS vs. Azure vs. Render/Railway), and AI API vs. self-hosting analysis, see [DEPLOYMENT_COST.md](DEPLOYMENT_COST.md).
+Monthly and first-year costs, the AWS and Azure comparison, and AI API vs. self-hosting: [DEPLOYMENT_COST.md](DEPLOYMENT_COST.md). Azure on its own: [cost.md](cost.md).
