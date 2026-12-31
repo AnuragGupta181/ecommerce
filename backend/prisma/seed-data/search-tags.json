@@ -1,0 +1,210 @@
+{
+  "apple": {
+    "en": ["apple", "apples", "red apple", "fresh apple", "fresh fruit", "fruit"],
+    "hi": ["सेब", "सेव", "ताज़ा सेब", "लाल सेब", "फल"],
+    "hinglish": ["seb", "sev", "saib", "taza seb", "lal seb", "phal"],
+    "local": [],
+    "synonyms": ["fruit chaat", "apple fruit", "fal"],
+    "misspellings": ["aple", "appel", "appl", "epal", "aapal"]
+  },
+  "cat-food": {
+    "en": ["cat food", "dry cat food", "pet food", "adult cat food", "food for cats"],
+    "hi": ["बिल्ली का खाना", "कैट फूड", "पालतू का खाना", "बिल्ली का दाना"],
+    "hinglish": ["billi ka khana", "billi ka dana", "paltu ka khana", "billi"],
+    "local": ["bilai ka khana", "बिलाई का खाना", "bilar"],
+    "synonyms": ["cat feed", "cat meal", "kitty food", "cat kibble"],
+    "misspellings": ["cat fud", "cat fod", "kat food", "catt food"]
+  },
+  "cooking-oil": {
+    "en": ["cooking oil", "refined oil", "refined cooking oil", "edible oil", "frying oil", "oil"],
+    "hi": ["तेल", "रिफाइंड तेल", "खाने का तेल", "रिफाइंड", "खाना पकाने का तेल", "तलने का तेल"],
+    "hinglish": ["tel", "khane ka tel", "rifain tel", "khana banane ka tel", "talne ka tel"],
+    "local": [],
+    "synonyms": ["refined", "kitchen oil", "vegetable oil"],
+    "misspellings": ["refind oil", "refine oil", "rifined oil", "coking oil", "oyel", "refaind"]
+  },
+  "cucumber": {
+    "en": ["cucumber", "cucumbers", "fresh cucumber", "salad cucumber", "salad vegetable"],
+    "hi": ["खीरा", "ताज़ा खीरा", "सलाद", "सब्ज़ी", "हरा खीरा"],
+    "hinglish": ["kheera", "khira", "taza kheera", "hara kheera", "sabzi"],
+    "local": [],
+    "synonyms": ["kakdi", "ककड़ी", "salad", "raita"],
+    "misspellings": ["cucumbar", "cucmber", "cocumber", "kukumber", "qucumber", "kheeraa"]
+  },
+  "dog-food": {
+    "en": ["dog food", "dry dog food", "pet food", "adult dog food", "food for dogs"],
+    "hi": ["कुत्ते का खाना", "डॉग फूड", "पालतू का खाना", "कुत्ते का दाना"],
+    "hinglish": ["kutte ka khana", "kutte ka dana", "paltu ka khana", "kutta"],
+    "local": ["kukur ka khana", "कुकुर का खाना", "kukur"],
+    "synonyms": ["dog feed", "dog meal", "dog kibble"],
+    "misspellings": ["dog fud", "dog fod", "dogg food", "dag food"]
+  },
+  "eggs": {
+    "en": ["eggs", "egg", "fresh eggs", "breakfast eggs", "boiled egg", "egg curry"],
+    "hi": ["अंडा", "अंडे", "अण्डा", "ताज़ा अंडे"],
+    "hinglish": ["anda", "ande", "taza ande", "murgi ka anda"],
+    "local": [],
+    "synonyms": ["omelette", "anda curry", "egg tray"],
+    "misspellings": ["eg", "eggz", "egs", "aggs", "andda", "unda"]
+  },
+  "everyday-socks-pack-of-3": {
+    "en": ["socks", "everyday socks", "plain socks", "school socks", "office socks", "sock"],
+    "hi": ["मोज़े", "मोजे", "मोज़ा", "जुराब", "स्कूल के मोज़े"],
+    "hinglish": ["moze", "moje", "moza", "juraab", "jurab", "school ke moje"],
+    "local": ["mauja", "मौजा", "mauje"],
+    "synonyms": ["daily wear socks", "foot socks", "pair of socks"],
+    "misspellings": ["soks", "sox", "shocks", "soaks", "sockes"]
+  },
+  "green-bell-pepper": {
+    "en": ["capsicum", "green capsicum", "bell pepper", "green bell pepper", "green pepper", "fresh vegetable"],
+    "hi": ["शिमला मिर्च", "हरी शिमला मिर्च", "सब्ज़ी", "कैप्सिकम"],
+    "hinglish": ["shimla mirch", "simla mirch", "hari shimla mirch", "sabzi"],
+    "local": ["simla marcha", "शिमला मरचा"],
+    "synonyms": ["sweet pepper", "noodles vegetable", "shimla mirchi"],
+    "misspellings": ["capcicum", "capsicam", "capsikum", "kapsicum", "capsicm", "shimla mirc"]
+  },
+  "green-chili-pepper": {
+    "en": ["green chilli", "green chillies", "chilli", "hot chilli", "fresh chilli", "green chili"],
+    "hi": ["हरी मिर्च", "मिर्च", "तीखी मिर्च", "मिर्ची", "ताज़ी मिर्च"],
+    "hinglish": ["hari mirch", "mirch", "mirchi", "teekhi mirch", "hari mirchi"],
+    "local": ["marcha", "मरचा", "hariyar marcha", "हरियर मरचा", "mircha"],
+    "synonyms": ["chile", "chilly", "spicy pepper"],
+    "misspellings": ["green chily", "grren chilli", "chili peper", "hari mirc", "chillie"]
+  },
+  "honey-jar": {
+    "en": ["honey", "honey jar", "honey bottle", "natural sweetener"],
+    "hi": ["शहद", "मधु", "शहद की शीशी"],
+    "hinglish": ["shahad", "shehad", "shahed", "madhu"],
+    "local": ["madh", "मध"],
+    "synonyms": ["bee honey", "sahad", "honey for breakfast"],
+    "misspellings": ["hony", "honney", "huney", "hani", "shahd", "shhad"]
+  },
+  "ice-cream": {
+    "en": ["ice cream", "ice cream tub", "frozen dessert", "dessert", "family tub"],
+    "hi": ["आइसक्रीम", "आइस क्रीम", "मलाई बर्फ", "ठंडी मिठाई"],
+    "hinglish": ["malai baraf", "thandi mithai", "aaiskrim"],
+    "local": [],
+    "synonyms": ["icecream", "kulfi", "कुल्फी", "sweet dish"],
+    "misspellings": ["ice crem", "ice creem", "icecreem", "ise cream", "ice kream", "icecrem"]
+  },
+  "juice": {
+    "en": ["juice", "fruit juice", "mixed fruit juice", "mixed juice", "packaged juice", "juice pack"],
+    "hi": ["जूस", "फलों का रस", "फ्रूट जूस", "मिक्स फ्रूट जूस", "रस"],
+    "hinglish": ["ras", "phal ka ras", "phalon ka ras", "joos"],
+    "local": [],
+    "synonyms": ["fruit drink", "tetra pack juice", "fal ka ras"],
+    "misspellings": ["juce", "jucie", "juise", "jus", "juic", "mix frut juice"]
+  },
+  "kiwi": {
+    "en": ["kiwi", "kiwi fruit", "green kiwi", "fresh kiwi", "fruit"],
+    "hi": ["कीवी", "किवी", "कीवी फल", "फल"],
+    "hinglish": ["keevi", "kivi", "kiwi phal"],
+    "local": [],
+    "synonyms": ["kiwifruit", "smoothie fruit"],
+    "misspellings": ["kiwee", "kiwwi", "kewi", "qiwi", "kiwii"]
+  },
+  "knitted-sweater": {
+    "en": ["sweater", "knitted sweater", "winter sweater", "cable knit sweater", "warm sweater", "pullover", "winter wear"],
+    "hi": ["स्वेटर", "गरम स्वेटर", "बुना हुआ स्वेटर", "सर्दी का स्वेटर", "गरम कपड़े"],
+    "hinglish": ["swetar", "garam swetar", "sardi ka sweater", "bunai wala sweater", "garam kapde"],
+    "local": ["suitar", "सुइटर", "jaada ke kapda"],
+    "synonyms": ["jumper", "knitwear", "woollen sweater"],
+    "misspellings": ["sweter", "sweatar", "sweatr", "swater", "sweeter", "nitted sweater"]
+  },
+  "lemon": {
+    "en": ["lemon", "lemons", "fresh lemon", "lime", "lemon for salad"],
+    "hi": ["नींबू", "नीबू", "निंबू", "ताज़ा नींबू"],
+    "hinglish": ["nimbu", "neembu", "nimboo", "taza nimbu"],
+    "local": ["nebu", "नेबू", "nebua", "नेबुआ"],
+    "synonyms": ["nimbu pani", "नींबू पानी", "shikanji", "lemonade"],
+    "misspellings": ["leman", "lemmon", "limon", "lemn", "nimbo", "nimbuu"]
+  },
+  "milk": {
+    "en": ["milk", "fresh milk", "dairy milk", "milk packet", "tea milk"],
+    "hi": ["दूध", "ताज़ा दूध", "दूध का पैकेट", "चाय का दूध"],
+    "hinglish": ["doodh", "dudh", "taza doodh", "chai ka doodh"],
+    "local": [],
+    "synonyms": ["dairy", "milk pouch", "doodh packet"],
+    "misspellings": ["millk", "mlik", "melk", "milkk", "dhoodh", "dood"]
+  },
+  "nescafe-coffee": {
+    "en": ["coffee", "instant coffee", "coffee powder", "hot coffee", "cold coffee"],
+    "hi": ["कॉफ़ी", "कॉफी", "इंस्टेंट कॉफी", "कॉफी पाउडर", "ठंडी कॉफी"],
+    "hinglish": ["kaafi", "kofi", "thandi coffee", "garam coffee"],
+    "local": [],
+    "synonyms": ["black coffee", "coffee jar", "caffeine drink"],
+    "misspellings": ["cofee", "coffe", "coffy", "cofe", "koffee", "instent coffee"]
+  },
+  "rice": {
+    "en": ["rice", "regular rice", "daily rice", "white rice", "everyday rice", "raw rice"],
+    "hi": ["चावल", "सादा चावल", "रोज़ का चावल", "सफेद चावल", "खिचड़ी का चावल"],
+    "hinglish": ["chawal", "chaawal", "chaval", "sada chawal", "khichdi ka chawal"],
+    "local": ["chaur", "चाउर", "chaaur"],
+    "synonyms": ["pulao rice", "bhaat", "भात", "khichdi"],
+    "misspellings": ["ryce", "rics", "raice", "chawl", "chawel"]
+  },
+  "soft-drinks": {
+    "en": ["soft drink", "cold drink", "fizzy drink", "soda", "chilled drink", "soft drinks"],
+    "hi": ["कोल्ड ड्रिंक", "ठंडा", "सॉफ्ट ड्रिंक", "सोडा", "ठंडा पेय"],
+    "hinglish": ["thanda", "thanda drink", "thanda peya", "kold drink"],
+    "local": [],
+    "synonyms": ["carbonated drink", "cola", "aerated drink", "party drink"],
+    "misspellings": ["cold drnk", "cold dring", "colddrink", "soft drnk", "sof drink", "cold drinc"]
+  },
+  "strawberry": {
+    "en": ["strawberry", "strawberries", "fresh strawberry", "berry", "seasonal fruit", "fruit"],
+    "hi": ["स्ट्रॉबेरी", "स्ट्राबेरी", "ताज़ी स्ट्रॉबेरी", "फल"],
+    "hinglish": ["istrawberry", "taza strawberry", "phal"],
+    "local": [],
+    "synonyms": ["berries", "shake fruit", "strawberry shake"],
+    "misspellings": ["strawbery", "stawberry", "strabery", "straberry", "strobery", "strawberi"]
+  },
+  "tissue-paper-box": {
+    "en": ["tissue paper", "tissue box", "facial tissue", "face tissue", "paper napkin", "car tissue"],
+    "hi": ["टिशू पेपर", "टिश्यू पेपर", "टिशू बॉक्स", "पेपर नैपकिन"],
+    "hinglish": ["tishu paper", "tisu", "muh pochne ka paper", "haath pochne ka paper"],
+    "local": [],
+    "synonyms": ["tissue", "napkin", "paper towel", "tissues"],
+    "misspellings": ["tisue paper", "tissu paper", "tissue peper", "tishue", "tisshu"]
+  },
+  "water": {
+    "en": ["water", "drinking water", "water bottle", "packaged water", "mineral water", "bottled water"],
+    "hi": ["पानी", "पीने का पानी", "पानी की बोतल", "मिनरल वाटर", "जल"],
+    "hinglish": ["pani", "paani", "peene ka pani", "pani ki botal", "jal"],
+    "local": [],
+    "synonyms": ["sealed water", "pani bottle", "bottle"],
+    "misspellings": ["watar", "wter", "watter", "minral water", "mineral watar", "vatar"]
+  },
+  "winter-gloves": {
+    "en": ["gloves", "winter gloves", "hand gloves", "riding gloves", "bike gloves", "warm gloves"],
+    "hi": ["दस्ताने", "दस्ताना", "गरम दस्ताने", "हाथ के दस्ताने", "सर्दी के दस्ताने"],
+    "hinglish": ["dastane", "dastana", "garam dastane", "haath ke dastane", "sardi ke dastane"],
+    "local": ["hath moja", "हाथ मोजा", "hath ka moja"],
+    "synonyms": ["leather look gloves", "driving gloves", "scooty gloves"],
+    "misspellings": ["glovs", "glooves", "globes", "hand glows", "gluves", "dastaane"]
+  },
+  "winter-shawl": {
+    "en": ["shawl", "winter shawl", "warm shawl", "fringed shawl", "muffler", "stole", "winter wear"],
+    "hi": ["शॉल", "गरम शॉल", "शाल", "मफलर", "गुलूबंद", "सर्दी की शॉल"],
+    "hinglish": ["shaal", "garam shaal", "gulband", "maflar", "sardi ki shaal"],
+    "local": ["garam chaddar", "गरम चद्दर"],
+    "synonyms": ["wrap", "scarf", "dushala", "दुशाला"],
+    "misspellings": ["shwal", "shawal", "shol", "shaul", "mufler", "mafler"]
+  },
+  "woollen-cap": {
+    "en": ["woollen cap", "winter cap", "warm cap", "knitted cap", "beanie", "ear cover cap"],
+    "hi": ["ऊनी टोपी", "गरम टोपी", "टोपी", "टोपा", "सर्दी की टोपी", "कनटोप"],
+    "hinglish": ["topi", "topa", "ooni topi", "garam topi", "sardi ki topi", "kantop"],
+    "local": ["kantopa", "कनटोपा", "jaada ke topi"],
+    "synonyms": ["woolen cap", "monkey cap", "skull cap", "winter hat"],
+    "misspellings": ["wolen cap", "woolan cap", "wollen cap", "bini cap", "benie", "winter kap"]
+  },
+  "woollen-socks": {
+    "en": ["woollen socks", "winter socks", "warm socks", "knitted socks", "socks", "thick socks"],
+    "hi": ["ऊनी मोज़े", "गरम मोज़े", "मोज़े", "मोजे", "सर्दी के मोज़े", "जुराब"],
+    "hinglish": ["ooni moje", "garam moje", "garam moze", "moje", "sardi ke moje", "jurab"],
+    "local": ["garam mauja", "गरम मौजा", "mauja"],
+    "synonyms": ["woolen socks", "wool socks", "foot warmer"],
+    "misspellings": ["wolen socks", "woolan socks", "wollen soks", "soks", "sox", "winter soks"]
+  }
+}

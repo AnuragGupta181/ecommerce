@@ -8,12 +8,12 @@ import type { CSSProperties, ElementType, ReactNode } from "react";
 const BUNTING = ["bg-bunting-1", "bg-bunting-2", "bg-bunting-3", "bg-bunting-4", "bg-bunting-5"];
 
 /**
- * A string of pennants. `desktopFlags`, when larger than `flags`, adds pennants from the `lg`
+ * A string of pennants. It hangs still (owner decision, 2027-01-01). `desktopFlags`, when larger than `flags`, adds pennants from the `lg`
  * breakpoint up, so the string can run edge to edge on a wide screen; the caller clips the overflow.
  */
 export function Bunting({ flags = 15, desktopFlags = flags, className = "" }: { flags?: number; desktopFlags?: number; className?: string }) {
   return (
-    <div aria-hidden className={`flex origin-top justify-center gap-0.5 motion-safe:animate-sway ${className}`}>
+    <div aria-hidden className={`flex justify-center gap-0.5 ${className}`}>
       {Array.from({ length: Math.max(flags, desktopFlags) }, (_, i) => (
         <span
           key={i}

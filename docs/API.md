@@ -90,6 +90,13 @@ Edge rules (Vercel Firewall), the web store's Cloudflare Turnstile check and the
 | GET | `/coupons` | 🌐 | public offers; with a token, first-order offers are left out once the customer has a non-cancelled order |
 | GET | `/reviews?productId=&rating=&sort=` | 🌐 | `sort`: `recent` \| `rating_high` \| `rating_low` |
 
+Location lookups, used by the location pickers. Both answer `{ lat, lng, name, pincode }` or `null` (unknown, or the lookup service is off or busy), never an error, and are cached for 30 days:
+
+| Method | Path | Auth | Returns |
+|---|---|---|---|
+| GET | `/geo/place?lat=&lng=` | 🌐 | town and pincode at a point, rounded to about 100 m before it leaves the API |
+| GET | `/geo/pincodes/:pincode` | 🌐 | where a pincode is, to find the nearest served area |
+
 ### Listing query (`GET /products`)
 
 | Param | Example | Meaning |

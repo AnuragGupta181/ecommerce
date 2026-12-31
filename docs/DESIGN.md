@@ -180,8 +180,8 @@ headers and tabular numbers. When migrating, map `brand-500` to `awning`, `brand
   a chip that only takes text says it in words. Log output uses `ok` / `FAIL`.
 - Product images sit on a `page` background with `contain` fit, so they are never cropped. Products
   without a photo use the light blue placeholder (`#DCEAF7` with navy text).
-- **Line-art decoration:** the nine illustrations in `web/public/illustrations/` appear faint (8 to
-  12% opacity) and tilted in the page gutters and behind the footer. They never take touches or
+- **Line-art decoration:** illustrations in `web/public/illustrations/` appear faint (8 to
+  12% opacity) and tilted in the page gutters and in the free part of the desktop footer. They never take touches or
   screen-reader focus (`alt=""`, `pointer-events: none`) and text over them keeps its contrast.
 - **Loading:** first loads show a skeleton shaped like the page, never a full-screen spinner.
   Spinners remain only inside buttons and for "load more".
@@ -189,7 +189,7 @@ headers and tabular numbers. When migrating, map `brand-500` to `awning`, `brand
 ## 8. Motion
 
 The full catalogue with durations and easings is in [docs/design/README.md](design/README.md) and
-`tokens.json`. In short: swaying bunting, a courier rider on the header, faint floating line art,
+`tokens.json`. In short: still bunting, a courier rider on the header, faint floating line art,
 a footer scene, a 3.5 s shop carousel, a tab icon that redraws and pops, and sections that rise on
 scroll. Rules:
 

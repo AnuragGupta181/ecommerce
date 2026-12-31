@@ -169,13 +169,33 @@ test.describe("api pass-through guards", () => {
   });
 });
 
+test("a shopper outside the served areas is told so and offered the nearest one", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 26.4499, longitude: 80.3319, accuracy: 20 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Choose your area|Delivering to/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Where should we deliver?" });
+  await dialog.getByRole("button", { name: "Use my current location" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("We do not deliver to your location");
+  const nearest = dialog.getByRole("listitem").first();
+  await expect(nearest).toContainText("Hamirpur");
+  await nearest.getByRole("button").click();
+  await expect(page.getByRole("button", { name: /Delivering to\s*Hamirpur 210301/ })).toBeVisible();
+});
+
 test("choosing an area re-prices the market for it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Choose your area|Delivering to/ }).click();
   const dialog = page.getByRole("dialog", { name: "Where should we deliver?" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: /Hebbal/ }).click();
+  await dialog.getByRole("button", { name: /Rath/ }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: /Delivering to\s*Hebbal/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Delivering to\s*Rath/ })).toBeVisible();
+
+  // The seeded shops are in Bengaluru, so their coordinates bring the stalls back.
+  await page.getByRole("button", { name: /Delivering to\s*Rath/ }).click();
+  await dialog.getByLabel("Pincode or coordinates").fill("13.035, 77.597");
+  await dialog.getByRole("button", { name: "Set", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: "Stalls near you" })).toBeVisible();
 });

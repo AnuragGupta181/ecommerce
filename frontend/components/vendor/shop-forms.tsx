@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { Branch, BranchInput, GstScheme, Vendor, VendorExtra, VendorProfileInput } from "@/lib/marketplace-types";
+import { shopPosition } from "@/lib/shop-position";
 import { useAction } from "@/lib/use-action";
 
 const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
@@ -178,6 +179,20 @@ function branchInput(draft: BranchDraft): BranchInput {
 /** Branch location, hours and delivery charges. Also used as-is by the public signup page. */
 export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { draft: BranchDraft; onChange: (draft: BranchDraft) => void; errors: Record<string, string>; prefix?: string }) {
   const [locating, setLocating] = useState(false);
+  const [located, setLocated] = useState<{ ok: boolean; message: string } | null>(null);
+  const locate = async () => {
+    setLocating(true);
+    setLocated(null);
+    try {
+      const { lat, lng, accuracy } = await shopPosition();
+      onChange({ ...draft, lat: lat.toFixed(6), lng: lng.toFixed(6) });
+      setLocated({ ok: true, message: `Location filled in, correct to about ${Math.max(1, Math.round(accuracy))} m. Check it on a map before you save.` });
+    } catch (cause) {
+      setLocated({ ok: false, message: cause instanceof Error ? cause.message : "We couldn't find your location." });
+    } finally {
+      setLocating(false);
+    }
+  };
   const text = (key: keyof BranchDraft) => ({
     id: `${prefix}-${key}`,
     value: draft[key],
@@ -186,7 +201,7 @@ export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { d
   const error = (key: string) => errors[key] ?? errors[`branch.${key}`];
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Branch name" htmlFor={`${prefix}-name`} error={error("name")} hint="e.g. the area: Hebbal">
+      <Field label="Branch name" htmlFor={`${prefix}-name`} error={error("name")} hint="e.g. the area: Rath">
         <Input {...text("name")} />
       </Field>
       <Field label="Branch phone (optional)" htmlFor={`${prefix}-phone`} error={error("phone")}>
@@ -220,22 +235,16 @@ export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { d
             variant="outline"
             pending={locating}
             className="w-full"
-            onClick={() => {
-              if (!navigator.geolocation) return;
-              setLocating(true);
-              navigator.geolocation.getCurrentPosition(
-                (position) => {
-                  setLocating(false);
-                  onChange({ ...draft, lat: position.coords.latitude.toFixed(6), lng: position.coords.longitude.toFixed(6) });
-                },
-                () => setLocating(false),
-                { enableHighAccuracy: true, timeout: 10_000 },
-              );
-            }}
+            onClick={locate}
           >
             Use my location
           </Button>
         </div>
+        {located && (
+          <p role={located.ok ? "status" : "alert"} className={`col-span-full text-sm ${located.ok ? "text-ink-500" : "text-danger"}`}>
+            {located.message}
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Opens (24h)" htmlFor={`${prefix}-opensAt`} error={error("opensAt")}>

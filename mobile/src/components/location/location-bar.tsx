@@ -4,7 +4,7 @@ import { Text } from "@/components/ui/text";
 import { useDeliveryLocation } from "@/hooks/use-location";
 import { colors, radius, spacing } from "@/lib/theme";
 
-/** "Delivering to Hebbal 560024 ▾": prices, shops and fees all follow this choice. */
+/** "Delivering to Rath 210431 ▾": prices, shops and fees all follow this choice. */
 export function LocationBar({ compact = false, onPress }: { compact?: boolean; onPress: () => void }) {
   const location = useDeliveryLocation();
 

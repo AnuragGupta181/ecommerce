@@ -87,10 +87,10 @@ web, `AccessibilityInfo.isReduceMotionEnabled` on mobile). Web names are in `web
 
 | Motion | Where | Duration and easing | Details |
 |---|---|---|---|
-| Bunting sway | flags in `components/market/decor.tsx` | 4.2 s ease-in-out, infinite | rotate -1.3 to +1.3 deg. Flags in navy, tan, light blue. `swing` variant 5.2 s, +/-1.8 deg |
+| Hanging sign swing | `HangingSign` in `components/market/decor.tsx` | 5.2 s ease-in-out, infinite | rotate -1.8 to +1.8 deg. The bunting flags hang still |
 | Header courier rider | bottom edge of the header band | 30 s linear, infinite | the bike drawing rides right to left from off-screen right to off-screen left, 28 px tall, 35% opacity, passes behind logo and search |
-| Line art in gutters | `components/decor/line-art.tsx` | static, a few float 6 s ease-in-out alternate | faint tilted drawings in the page gutters, 8% opacity (phone 10%, desktop 12%), 96 to 160 px wide. Float: translateY 0 to -8 px. Never take touches |
-| Footer scene | behind the footer | static | row of drawings, 16% opacity, 80 to 104 px high, alternating tilt -7 / +6 deg, clipped by the footer |
+| Line art in gutters | `components/decor/line-art.tsx` | static, a few float 6 s ease-in-out alternate | faint tilted drawings, 12% opacity, up to 160 px wide but never wider than the gutter; hidden under 1408 px. One per 26 rem of page height, so the count grows with the products. Float: translateY 0 to -8 px. Never take touches |
+| Footer scene | middle of the desktop footer | static | three drawings on one baseline, 2.5 rem apart; 20% opacity, 7 rem high (5 rem under 1280 px); hidden under 1024 px |
 | Nearby stalls carousel | home | advance every 3.5 s | pauses while hovered, focused or touched, has a Pause / Play button, never moves under reduced motion |
 | Tab icon redraw and pop | active bottom tab, on every tap | draw 0.8 s ease-out, pop 0.45 s ease-out | strokes draw from dash offset 100 to 0; the icon scales 0.85, 1.12, 1 |
 | Count bubble pop | basket count | 0.28 s ease | scale 1, 1.2, 1 |

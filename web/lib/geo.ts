@@ -37,16 +37,50 @@ export type PresetArea = Point & { name: string; pincode: string };
 
 /** The areas the launch shops serve; picking one is the no-GPS fallback. */
 export const PRESET_AREAS: PresetArea[] = [
-  { name: "Hebbal", pincode: "560024", lat: 13.035, lng: 77.597 },
-  { name: "Banashankari", pincode: "560050", lat: 12.935, lng: 77.555 },
-  { name: "MG Road", pincode: "560001", lat: 12.9756, lng: 77.6066 },
-  { name: "Indiranagar", pincode: "560038", lat: 12.9784, lng: 77.6408 },
-  { name: "Koramangala", pincode: "560034", lat: 12.9352, lng: 77.6245 },
-  { name: "Jayanagar", pincode: "560041", lat: 12.925, lng: 77.5938 },
-  { name: "Malleshwaram", pincode: "560003", lat: 13.0035, lng: 77.5709 },
-  { name: "Whitefield", pincode: "560066", lat: 12.9698, lng: 77.75 },
+  { name: "Rath", pincode: "210431", lat: 25.5937, lng: 79.5665 },
+  { name: "Gohand", pincode: "210430", lat: 25.6986, lng: 79.5447 },
+  { name: "Sarila", pincode: "210432", lat: 25.7749, lng: 79.6741 },
+  { name: "Muskara", pincode: "210506", lat: 25.6615, lng: 79.7954 },
+  { name: "Hamirpur", pincode: "210301", lat: 25.9516, lng: 80.1511 },
 ];
 
 export function presetByPincode(pincode: string): PresetArea | undefined {
   return PRESET_AREAS.find((area) => area.pincode === pincode.trim());
+}
+
+/** In town, a GPS fix takes the town's name; in the villages around it, "Near" the closest town. */
+const IN_AREA_KM = 4;
+/** How far around each town we deliver. Beyond it the shopper is told so and offered the nearest area. */
+const SERVED_KM = 15;
+
+export type AreaDistance = PresetArea & { km: number };
+
+export function areasByDistance(point: Point): AreaDistance[] {
+  return PRESET_AREAS.map((area) => ({ ...area, km: haversineKm(point, area) })).sort((a, b) => a.km - b.km);
+}
+
+/** Names a point after the closest launch area; null when we do not deliver there. */
+export function areaLabel(point: Point): string | null {
+  const [closest] = areasByDistance(point);
+  if (!closest || closest.km > SERVED_KM) return null;
+  return closest.km <= IN_AREA_KM ? closest.name : `Near ${closest.name}`;
+}
+
+/** "Rath 210431"; just the name while the pincode is unknown. */
+export function withPincode(name: string, pincode: string | null | undefined): string {
+  return pincode ? `${name} ${pincode}` : name;
+}
+
+/** What to tell a shopper we cannot reach. `place` is whatever is known: a town, a pincode, both or neither. */
+export function notServedMessage(place: { name: string | null; pincode: string | null } | null): string {
+  const where = [place?.name, place?.pincode].filter(Boolean).join(" ");
+  return `We do not deliver to your location${where ? ` (${where})` : ""} yet. You can pick the nearest area we serve below.`;
+}
+
+function haversineKm(a: Point, b: Point): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
 }

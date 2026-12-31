@@ -11,6 +11,7 @@ import { adminCategoriesRouter, categoriesRouter } from "./modules/categories/ca
 import { coinsRouter } from "./modules/coins/coins.routes.js";
 import { adminCouponsRouter, couponsRouter } from "./modules/coupons/coupons.routes.js";
 import { adminDashboardRouter } from "./modules/dashboard/dashboard.routes.js";
+import { geoRouter } from "./modules/geo/geo.routes.js";
 import { homeRouter } from "./modules/home/home.routes.js";
 import { adminNotificationLogRouter, notificationsRouter } from "./modules/notifications/notifications.routes.js";
 import { adminOrdersRouter, ordersRouter, vendorOrdersRouter } from "./modules/orders/orders.routes.js";
@@ -56,6 +57,7 @@ apiRouter.get("/health", (_req, res) => {
 // Public (guest-browsable) and customer routes
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/home", homeRouter);
+apiRouter.use("/geo", geoRouter);
 apiRouter.use("/settings", settingsRouter);
 apiRouter.use("/categories", categoriesRouter);
 apiRouter.use("/brands", brandsRouter);

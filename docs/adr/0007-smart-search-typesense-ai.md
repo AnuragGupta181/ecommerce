@@ -48,6 +48,8 @@ multilingual results. Old products have no useful tags.
 - Bad or risky: a new hosted service (Typesense Cloud) and paid AI calls; free-tier token limits slow the
   backfill (roughly 100 products per Groq account per day on `openai/gpt-oss-120b`); embeddings have one
   provider today, so an OpenRouter outage leaves keyword search only.
+- Update, 2027-01-01: the launch products use hand-written, locked tags loaded from a file, because the generated ones had
+  wrong words. Generation stays on for products added later.
 - Follow-up tasks: Phase 20 in [PLAN.md](../PLAN.md).
 
 ## Alternatives considered

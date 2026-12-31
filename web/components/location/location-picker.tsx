@@ -4,8 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, LocateFixed, MapPin, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
-import { currentPosition, nearestAreaName, writeLocationCookie } from "@/lib/client/location";
-import { PRESET_AREAS, parseLatLng, presetByPincode } from "@/lib/geo";
+import { currentPosition, MAX_ACCURACY_M, placeAt, placeOfPincode, writeLocationCookie } from "@/lib/client/location";
+import { areaLabel, areasByDistance, formatDistance, notServedMessage, PRESET_AREAS, parseLatLng, presetByPincode, withPincode, type Point, type PresetArea } from "@/lib/geo";
 import type { DeliveryLocation } from "@/lib/location";
 
 /**
@@ -15,7 +15,13 @@ import type { DeliveryLocation } from "@/lib/location";
 export function LocationPicker({ location, compact = false }: { location: DeliveryLocation | null; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [place, setPlace] = useState("");
+  /** Where a shopper we do not reach is, so the areas can be listed nearest first. */
+  const [from, setFrom] = useState<Point | null>(null);
+  const [checking, setChecking] = useState(false);
   const [locating, setLocating] = useState(false);
+  /** Browsers can sit behind a second, system-level question; say so rather than look stuck. */
+  const [slow, setSlow] = useState(false);
   const [refreshing, startRefresh] = useTransition();
   const ref = useRef<HTMLDialogElement>(null);
   const queryClient = useQueryClient();
@@ -28,10 +34,21 @@ export function LocationPicker({ location, compact = false }: { location: Delive
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  useEffect(() => {
+    if (!locating) return;
+    const timer = window.setTimeout(() => setSlow(true), 4_000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [locating]);
+
   const choose = (next: DeliveryLocation) => {
     writeLocationCookie(next);
     setOpen(false);
     setError(null);
+    setFrom(null);
+    setPlace("");
     startRefresh(() => {
       queryClient.invalidateQueries();
       router.refresh();
@@ -41,9 +58,19 @@ export function LocationPicker({ location, compact = false }: { location: Delive
   const detect = async () => {
     setLocating(true);
     setError(null);
+    setFrom(null);
     try {
-      const point = await currentPosition();
-      choose({ ...point, label: nearestAreaName(point) ?? "Current location", source: "gps" });
+      const { accuracy, ...point } = await currentPosition();
+      const found = await placeAt(point);
+      setPlace(found?.pincode ?? "");
+      if (accuracy > MAX_ACCURACY_M) {
+        setError(`This device only knows roughly where you are. ${found?.pincode ? "Check the pincode above and press Set" : "Enter your pincode"}, or pick your area below.`);
+        return;
+      }
+      const area = areaLabel(point);
+      if (area) return choose({ ...point, label: withPincode(area, found?.pincode), source: "gps" });
+      setFrom(point);
+      setError(notServedMessage(found));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't find you.");
     } finally {
@@ -51,14 +78,29 @@ export function LocationPicker({ location, compact = false }: { location: Delive
     }
   };
 
+  const chooseArea = (area: PresetArea) => choose({ lat: area.lat, lng: area.lng, label: withPincode(area.name, area.pincode), source: "manual" });
+
+  const submitPincode = async (pincode: string) => {
+    setChecking(true);
+    setError(null);
+    setFrom(null);
+    const found = await placeOfPincode(pincode);
+    setChecking(false);
+    const area = found && areaLabel(found);
+    if (found && area) return choose({ lat: found.lat, lng: found.lng, label: withPincode(area, pincode), source: "manual" });
+    if (found) setFrom({ lat: found.lat, lng: found.lng });
+    setError(notServedMessage(found ?? { name: null, pincode }));
+  };
+
   const submitManual = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const text = String(new FormData(event.currentTarget).get("place") ?? "").trim();
+    const text = place.trim();
     const area = presetByPincode(text);
-    if (area) return choose({ lat: area.lat, lng: area.lng, label: area.name, source: "manual" });
+    if (area) return chooseArea(area);
+    if (/^[1-9]\d{5}$/.test(text)) return void submitPincode(text);
     const point = parseLatLng(text);
     if (point) return choose({ ...point, label: "Pinned location", source: "manual" });
-    setError("Enter a 6-digit pincode we serve, or coordinates like 12.97, 77.59.");
+    setError("Enter a 6-digit pincode, or coordinates like 25.59, 79.57.");
   };
 
   return (
@@ -118,6 +160,10 @@ export function LocationPicker({ location, compact = false }: { location: Delive
             {locating ? "Finding you…" : "Use my current location"}
           </button>
 
+          <p role="status" className="mt-2 text-sm text-ink-soft empty:hidden">
+            {slow ? "Still looking. If your browser or device asks to use your location, choose Allow or Yes." : ""}
+          </p>
+
           <form onSubmit={submitManual} className="mt-4" noValidate>
             <label htmlFor="place" className="text-sm font-semibold">
               Pincode or coordinates
@@ -126,40 +172,48 @@ export function LocationPicker({ location, compact = false }: { location: Delive
               <input
                 id="place"
                 name="place"
+                value={place}
+                onChange={(event) => setPlace(event.target.value)}
                 inputMode="text"
                 autoComplete="postal-code"
                 aria-describedby={error ? "location-error" : undefined}
                 aria-invalid={error ? true : undefined}
-                placeholder="560038"
+                placeholder="210431"
                 className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 focus:border-awning"
               />
-              <button type="submit" className="min-h-11 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream">
-                Set
+              <button type="submit" disabled={checking} aria-busy={checking} className="min-h-11 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-70">
+                {checking ? "Checking…" : "Set"}
               </button>
             </div>
             {error && (
-              <p id="location-error" role="alert" className="mt-2 text-sm text-danger">
+              <p id="location-error" role="alert" className="mt-2 rounded-xl border border-danger px-3 py-2 text-sm font-semibold text-danger">
                 {error}
               </p>
             )}
           </form>
 
-          <h3 className="mt-5 text-sm font-semibold">Areas we serve</h3>
+          <h3 className="mt-5 text-sm font-semibold">{from ? "Nearest areas we serve" : "Areas we serve"}</h3>
           <ul className="mt-2 grid grid-cols-2 gap-2">
-            {PRESET_AREAS.map((area) => (
+            {(from ? areasByDistance(from) : PRESET_AREAS.map((area) => ({ ...area, km: null }))).map((area) => (
               <li key={area.pincode}>
                 <button
                   type="button"
-                  onClick={() => choose({ lat: area.lat, lng: area.lng, label: area.name, source: "manual" })}
-                  aria-pressed={location?.label === area.name}
+                  onClick={() => chooseArea(area)}
+                  aria-pressed={location?.lat === area.lat && location?.lng === area.lng}
                   className="flex min-h-11 w-full flex-col items-start justify-center rounded-xl border border-line px-3 py-1.5 text-left hover:border-awning aria-pressed:border-awning-deep aria-pressed:bg-cream"
                 >
                   <span className="font-semibold">{area.name}</span>
-                  <span className="text-xs text-muted">{area.pincode}</span>
+                  <span className="text-xs text-muted">{[area.pincode, formatDistance(area.km)].filter(Boolean).join(" · ")}</span>
                 </button>
               </li>
             ))}
           </ul>
+          <p className="mt-3 text-xs text-muted">
+            Pincodes from{" "}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center underline underline-offset-2">
+              © OpenStreetMap contributors
+            </a>
+          </p>
         </div>
       </dialog>
     </>

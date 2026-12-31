@@ -47,11 +47,13 @@ Blue theme, shared with the mobile app ([ADR 0011](adr/0011-blue-theme.md)). The
 Old market-stall token names are kept, so `awning` and `chalk` now mean navy and `wood` mid blue.
 
 - Fonts: **Baloo 2** (display) and **Mukta** (body), both with Devanagari for Hindi names.
-- Pieces (`components/market/`): `Awning`, `Bunting` (navy, tan and light blue flags that sway),
+- Pieces (`components/market/`): `Awning`, `Bunting` (navy, tan and light blue flags that hang still),
   `HangingSign`, `Shelf`, `ShopkeeperNote`, `PriceTag`. Products are `ProductCrate`s; the home page
   uses the compact white card. The home banner's awning has "GROLO" painted on it, one letter per stripe.
-- Decor (`components/decor/line-art.tsx`): faint Icons8 Ouch line-art drawings in the page gutters, a
-  courier rider driving along the header band, and a footer scene. Credit in [CREDITS.md](CREDITS.md).
+- Decor (`components/decor/line-art.tsx`): faint Icons8 Ouch line-art drawings in the page
+  gutters (one per 26 rem of page height, so a longer page gets more; screens
+  under 1408 px show none), a
+  courier rider driving along the header band, and three drawings in the middle of the desktop footer. Credit in [CREDITS.md](CREDITS.md).
   They are not in the server HTML: `components/decor/after-content.tsx` mounts them after the
   `load` event once the browser is idle (2 s cap), then fades them in, so content and product
   photos load first. Data Saver skips them. Served as the 320 px source (`unoptimized`, low priority).
@@ -70,7 +72,7 @@ Old market-stall token names are kept, so `awning` and `chalk` now mean navy and
 - `/about` mirrors the app's About screen (features, contact from settings) and holds the only
   Icons8 credit; the footer and the account menu link to it.
 - Flat surfaces only (the awning's hard-stop stripes are a pattern, not a gradient). All motion
-  (rider, sway, carousel, rise on scroll, tab redraw) is off under `prefers-reduced-motion`; the shop
+  (rider, sign swing, carousel, rise on scroll, tab redraw) is off under `prefers-reduced-motion`; the shop
   carousel also has a pause button.
 
 ## 3. Running

@@ -150,17 +150,20 @@ How it works today (read from the code, not tested on a device):
 
 - **Customer, web and app:** location is read only after the customer taps the detect button in the location picker. It is not automatic.
 - **Nearby shops:** the API lists active branches of approved shops, open ones first and then by distance, and leaves out those beyond the branch's `deliveryRadiusKm` (5 km by default). Distance is a straight line times 1.3.
-- **Shop owner:** a "Use my location" button in the shop form fills latitude and longitude, or they are typed in. If detection fails, the form shows no message.
-- **Areas to pick by hand:** only 8 areas, all in Bengaluru (`PRESET_AREAS` in `web/lib/geo.ts` and `mobile/src/lib/geo.ts`). On the web, a detected place more than 4 km from them gets no area name.
+- **Shop owner:** a "Use my location" button in the shop form fills latitude and longitude, or they are typed in. It shows the accuracy, or why it failed, and refuses a fix rougher than 1 km.
+- **Areas to pick by hand:** Rath, Gohand, Sarila, Muskara and Hamirpur (`PRESET_AREAS` in `web/lib/geo.ts` and `mobile/src/lib/geo.ts`). A detected place up to 4 km away takes the town's name, up to 15 km "Near" it.
+- **Detection:** tries GPS first, then the quicker network fix, and never selects a fix rougher than 5 km by itself. Pincodes come from OpenStreetMap's Nominatim through `/geo` (free, 1 request a second for the whole app, [policy](https://operations.osmfoundation.org/policies/nominatim/)); past launch volume, move to a paid geocoder by adding a driver in `backend/src/integrations/geocode/`.
+- **Outside the served areas** (more than 15 km from each town): the picker says we do not deliver there and lists the nearest areas first.
+- [x] Owner: set `GEOCODE_USER_AGENT` on `haat-api` to name the store, as OpenStreetMap asks
 
 To do:
 
-- [ ] Owner: name the launch city and areas, so the list can be replaced
+- [x] Launch areas named by the owner, and the Bengaluru list replaced (2027-01-01)
 - [ ] Test detection on a real phone and a laptop: permission allowed, denied and switched off, and GPS off. Compare the point with a map
 - [ ] Test nearby shops with two test shops on `launch-test`, one inside and one outside the delivery range: home, search, product page, cart and checkout
 - [ ] Before any location is set, the API shows shops from everywhere, with only their minimum delivery fee. Decide if that is right, and check the screen when no shop is nearby
-- [ ] Decide: ask for location by itself on the first visit, or keep the button. Browsers and phones always ask the customer for permission first
-- [ ] Shop form: test "Use my location" on a phone at the shop, show a message when it fails, and consider a map pin to correct the point
+- [x] Decided 2027-01-01: keep the button, no prompt on page load. [web.dev](https://web.dev/articles/permissions-best-practices) reports 12% of unprompted requests allowed on desktop, against 30% after a tap
+- [ ] Shop form: test "Use my location" on a phone at the shop, and consider a map pin to correct the point (the failure message is done)
 
 ### Quality (manual checks)
 

@@ -186,6 +186,12 @@ Search works without any of this (Postgres fallback); each step turns on a layer
    rebuilds the index and rolls trending searches into Postgres. The admin **Search** page shows
    index health, tag counts and searches that found nothing.
 
+**Tags without an AI provider.** The 26 launch products use hand-written tags from
+`backend/prisma/seed-data/search-tags.json`, saved on both `launch-test` and `production` on 1 Jan 2027.
+`tsx --env-file=<env file> scripts/load-search-tags.ts` shows what it would save, `--apply` saves it. All groups are locked,
+so product edits do not replace them; "Regenerate" in the portal unlocks a group. Products that already have a locked
+group are skipped unless `--force` is given. Then rebuild the search index, or wait for the daily cron.
+
 ### Admin
 
 ```bash

@@ -6,9 +6,9 @@ import { Input } from "@/components/ui/input";
 import { OptionRow } from "@/components/ui/option-row";
 import { Sheet } from "@/components/ui/sheet";
 import { Text } from "@/components/ui/text";
-import { useDeliveryLocation, useDetectLocation, useSetLocation } from "@/hooks/use-location";
+import { NotServedError, useDeliveryLocation, useDetectLocation, useSetLocation } from "@/hooks/use-location";
 import { errorMessage } from "@/lib/api";
-import { parseLatLng, PRESET_AREAS, presetByPincode } from "@/lib/geo";
+import { areasByDistance, formatDistance, parseLatLng, PRESET_AREAS, presetByPincode } from "@/lib/geo";
 import { colors, spacing } from "@/lib/theme";
 
 /** Detect with GPS, pick an area, or type a pincode / "lat, lng". Every choice re-prices the app. */
@@ -16,6 +16,8 @@ export function LocationSheet({ visible, onClose }: { visible: boolean; onClose:
   const current = useDeliveryLocation();
   const detect = useDetectLocation();
   const setLocation = useSetLocation();
+  const from = detect.error instanceof NotServedError ? detect.error.point : null;
+  const areas = from ? areasByDistance(from) : PRESET_AREAS.map((area) => ({ ...area, km: null }));
   const [manual, setManual] = useState("");
   const [manualError, setManualError] = useState<string>();
 
@@ -24,7 +26,7 @@ export function LocationSheet({ visible, onClose }: { visible: boolean; onClose:
     const preset = /^\d{6}$/.test(text) ? presetByPincode(text) : undefined;
     const point = preset ?? parseLatLng(text);
     if (!point) {
-      setManualError(/^\d{6}$/.test(text) ? "We don't deliver to that pincode yet. Pick an area below." : "Enter a 6-digit pincode or a location like 12.97, 77.59");
+      setManualError(/^\d{6}$/.test(text) ? "We don't deliver to that pincode yet. Pick an area below." : "Enter a 6-digit pincode or a location like 25.59, 79.57");
       return;
     }
     await setLocation({ lat: point.lat, lng: point.lng, label: preset ? `${preset.name} ${preset.pincode}` : "Pinned location", source: "manual" });
@@ -48,18 +50,18 @@ export function LocationSheet({ visible, onClose }: { visible: boolean; onClose:
       ) : null}
       <View style={styles.manual}>
         <View style={styles.flex}>
-          <Input placeholder="Pincode or 12.97, 77.59" value={manual} onChangeText={setManual} error={manualError} onSubmitEditing={applyManual} returnKeyType="done" />
+          <Input placeholder="Pincode or 25.59, 79.57" value={manual} onChangeText={setManual} error={manualError} onSubmitEditing={applyManual} returnKeyType="done" />
         </View>
         <Button title="Set" variant="outline" onPress={applyManual} style={styles.set} />
       </View>
       <Text variant="small" color={colors.ink500}>
-        Areas we serve
+        {from ? "Nearest areas we serve" : "Areas we serve"}
       </Text>
-      {PRESET_AREAS.map((area) => (
+      {areas.map((area) => (
         <OptionRow
           key={area.name}
           label={area.name}
-          description={`Bengaluru ${area.pincode}`}
+          description={[`Hamirpur district ${area.pincode}`, formatDistance(area.km)].filter(Boolean).join(" · ")}
           selected={current?.lat === area.lat && current?.lng === area.lng}
           onPress={async () => {
             await setLocation({ lat: area.lat, lng: area.lng, label: `${area.name} ${area.pincode}`, source: "manual" });

@@ -9,6 +9,7 @@
 /** First path segment of every shopper endpoint (backend src/routes.ts, customer section). */
 const SHOPPER_ROOTS = new Set([
   "home",
+  "geo",
   "settings",
   "categories",
   "brands",

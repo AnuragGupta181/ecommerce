@@ -68,6 +68,10 @@ const envSchema = z.object({
   /** Straight-line km × this ≈ road km, used when no routing key is set. */
   ROAD_FACTOR: z.coerce.number().min(1).max(3).default(1.3),
   ORS_API_KEY: optionalString,
+  /** Names a GPS point and finds pincodes: nominatim (OpenStreetMap, free, 1 request a second) | off */
+  GEOCODE_DRIVER: z.enum(["nominatim", "off"]).default("nominatim"),
+  /** OpenStreetMap asks each app to name itself, ideally with its web address. */
+  GEOCODE_USER_AGENT: z.string().optional().transform((value) => value || "local-store-api/1.0"),
   CRON_SECRET: optionalString,
   PORTAL_URL: z.url().default("http://localhost:3000"),
 

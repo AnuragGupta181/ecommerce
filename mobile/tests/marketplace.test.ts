@@ -5,7 +5,7 @@ import { conflictMessage, isPrepaidOnly, isShopUnavailable, priceChange, shopCon
 import { checkoutMethods, dueNote, payLaterNote } from "@/lib/payment-methods";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
-import { formatDistance, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
+import { areaLabel, areasByDistance, formatDistance, notServedMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
 import type { ChatMessage, Shop } from "@/lib/types";
 import { addDays, calendarMonths, describeWeekdays, EVERY_DAY, hasWeekday, maskFromNames, namesFromMask, toggleWeekday, weekdayIndex } from "@/lib/weekdays";
 
@@ -68,8 +68,22 @@ describe("location", () => {
   });
 
   it("finds served areas by pincode", () => {
-    expect(presetByPincode("560024")?.name).toBe("Hebbal");
+    expect(presetByPincode("210431")?.name).toBe("Rath");
     expect(presetByPincode("110001")).toBeUndefined();
+  });
+
+  it("names a point after the closest served area", () => {
+    expect(areaLabel({ lat: 25.6, lng: 79.57 })).toBe("Rath");
+    expect(areaLabel({ lat: 25.53, lng: 79.5 })).toBe("Near Rath");
+    expect(areaLabel({ lat: 12.97, lng: 77.59 })).toBeNull();
+    expect(withPincode("Rath", "210431")).toBe("Rath 210431");
+    expect(withPincode("Rath", null)).toBe("Rath");
+  });
+
+  it("offers the nearest areas to someone we do not reach", () => {
+    expect(areasByDistance({ lat: 26.45, lng: 80.33 }).map((area) => area.name)[0]).toBe("Hamirpur");
+    expect(notServedMessage({ name: "Kanpur", pincode: "208001" })).toContain("(Kanpur 208001)");
+    expect(notServedMessage(null)).toContain("to your location yet");
   });
 
   it("formats distances for people", () => {

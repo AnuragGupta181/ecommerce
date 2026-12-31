@@ -8,7 +8,8 @@ import { Field, FormMessage } from "@/components/ui/form";
 import { useSaveAddress } from "@/hooks/use-account";
 import { errorMessage, fieldErrors } from "@/lib/api-error";
 import { safeNext } from "@/lib/auth/routes";
-import { currentPosition, nearestAreaName } from "@/lib/client/location";
+import { currentPosition, MAX_ACCURACY_M, placeAt } from "@/lib/client/location";
+import { areaLabel } from "@/lib/geo";
 import type { Address, AddressInput } from "@/lib/types";
 
 const TYPES: AddressInput["type"][] = ["HOME", "WORK", "OTHER"];
@@ -50,8 +51,16 @@ export function AddressForm({
     setLocating(true);
     setPinError(null);
     try {
-      const point = await currentPosition();
-      setForm((current) => ({ ...current, lat: point.lat, lng: point.lng, line2: current.line2 || nearestAreaName(point) || "" }));
+      const { accuracy, ...point } = await currentPosition();
+      if (accuracy > MAX_ACCURACY_M) throw new Error("This device only gave a rough location. Try again on a phone, or fill in the address yourself.");
+      const place = await placeAt(point);
+      setForm((current) => ({
+        ...current,
+        ...point,
+        line2: current.line2 || areaLabel(point) || "",
+        city: current.city || place?.name || "",
+        pincode: current.pincode || place?.pincode || "",
+      }));
     } catch (error) {
       setPinError(errorMessage(error));
     } finally {

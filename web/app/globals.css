@@ -53,15 +53,10 @@
   --shadow-stall: 0 0.75rem 2rem rgb(11 31 51 / 0.1);
   --shadow-crate: 0 0.25rem 0.75rem rgb(11 31 51 / 0.12);
 
-  --animate-sway: sway 4.2s ease-in-out infinite;
   --animate-swing: swing 5.2s ease-in-out infinite;
   --animate-swing-soft: swing-soft 6s ease-in-out infinite;
   --animate-pop: pop 0.28s ease;
 
-  @keyframes sway {
-    0%, 100% { transform: rotate(-1.3deg); }
-    50% { transform: rotate(1.3deg); }
-  }
   @keyframes swing {
     0%, 100% { transform: rotate(-1.8deg); }
     50% { transform: rotate(1.8deg); }
@@ -135,7 +130,7 @@
 
 /*
  * Line-art decoration (components/decor/line-art.tsx). Pages opt in with <PageLineArt />; the
- * header rider and footer scene are on every page. Faint enough (8-12%) that text over it keeps its contrast; cards are opaque.
+ * header rider and footer scene are on every page. Drawings keep to free space, never under text.
  */
 @layer components {
   .line-art-layer {
@@ -144,10 +139,11 @@
     z-index: -1;
     pointer-events: none;
   }
+  /* One drawing every 26rem; gutter-art.tsx draws as many rows as the page is tall enough for. */
   .line-art {
     position: absolute;
-    width: 6rem;
-    opacity: 0.08;
+    top: calc(1rem + var(--art-row) * 26rem);
+    height: auto;
   }
   /*
    * Pushed out into the gutter, but never past the window edge (that would scroll sideways).
@@ -163,30 +159,15 @@
   .line-art-right {
     right: calc(-1 * var(--art-out));
   }
-  /*
-   * Phones and tablets: the layer stretches to the window edges and clips there, so the drawings
-   * can hang half off the screen without making the page scroll sideways.
-   */
-  @media (width < 64rem) {
-    .line-art-layer {
-      inset-inline: calc(-1 * clamp(1rem, 2.5vw, 3rem));
-      overflow: clip;
-    }
-    .line-art {
-      width: 8rem;
-      opacity: 0.1;
-    }
-    .line-art-left {
-      left: -2.75rem;
-    }
-    .line-art-right {
-      right: -2.75rem;
-    }
+  /* Only as wide as the free gutter, so a drawing never runs under the content. */
+  .line-art {
+    width: min(10rem, var(--art-out));
+    opacity: 0.12;
   }
-  @media (width >= 64rem) {
-    .line-art {
-      width: 10rem;
-      opacity: 0.12;
+  /* Phones, tablets and small laptops have no gutter wide enough to hold a drawing. */
+  @media (width < 88rem) {
+    .line-art-layer {
+      display: none;
     }
   }
   .line-art-float {
@@ -219,46 +200,30 @@
     animation: art-ride 30s linear infinite;
   }
 
-  /* Behind the footer content and clipped by it, so the footer keeps its own height. */
-  footer {
-    position: relative;
-    overflow: hidden;
-  }
-  footer > .shell {
-    position: relative;
-    z-index: 1;
-  }
+  /* Between the footer's two text blocks on desktop, standing on one line; smaller screens have no free space. */
   .footer-scene {
-    display: flex;
-    position: absolute;
-    inset: 0;
-    align-items: center;
-    justify-content: space-around;
-    gap: 1rem;
+    display: none;
     pointer-events: none;
   }
   .footer-scene-item {
     height: 5rem;
     width: auto;
-    opacity: 0.16;
+    opacity: 0.2;
   }
-  .footer-scene-item:nth-child(odd) {
-    rotate: -7deg;
-    translate: 0 0.75rem;
-  }
-  .footer-scene-item:nth-child(even) {
-    rotate: 6deg;
-    translate: 0 -0.5rem;
-  }
-  .footer-scene-item:nth-child(n + 4) {
-    display: none;
-  }
-  @media (width >= 40rem) {
-    .footer-scene-item {
-      height: 6.5rem;
+  @media (width >= 64rem) {
+    .footer-scene {
+      display: flex;
+      flex-shrink: 0;
+      align-items: flex-end;
+      gap: 1.5rem;
     }
-    .footer-scene-item:nth-child(n + 4) {
-      display: block;
+  }
+  @media (width >= 80rem) {
+    .footer-scene {
+      gap: 2.5rem;
+    }
+    .footer-scene-item {
+      height: 7rem;
     }
   }
 

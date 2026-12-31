@@ -4,6 +4,7 @@ describe("forwardablePath", () => {
   it("forwards shopper endpoints", () => {
     expect(forwardablePath(["cart", "items"])).toBe("/cart/items");
     expect(forwardablePath(["products", "amul-milk", "similar"])).toBe("/products/amul-milk/similar");
+    expect(forwardablePath(["geo", "pincodes", "210431"])).toBe("/geo/pincodes/210431");
     expect(forwardablePath(["auth", "me"])).toBe("/auth/me");
     expect(forwardablePath(["auth", "password", "change"])).toBe("/auth/password/change");
   });
