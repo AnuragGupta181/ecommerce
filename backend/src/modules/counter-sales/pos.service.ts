@@ -1,6 +1,7 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { createInAppNotification, inBackground, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendCustomerNotice, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { refreshCustomerStats, tagsFor } from "../customers/customer-tags.service.js";
 import { openMembership, spendMembershipAtCounter, summaryOf } from "../memberships/memberships.service.js";
 import { audit } from "../audit/audit.service.js";
@@ -322,7 +323,10 @@ async function notifyCounterCoins(vendorId: string, alert: CoinAlert) {
     ? `GroLo: ${parts} at ${shop} on bill ${alert.number}. Not you? Reply to this message.`
     : `GroLo: you earned ${alert.coinsEarned} coins at ${shop}. Sign up on the GroLo app with this number to get them.`;
   await sendWhatsAppText({ recipientType: "CUSTOMER", to: alert.phone, template: "counter_coins", text });
-  if (alert.userId) await createInAppNotification(alert.userId, "PROMO", "Coins at the counter", `${parts} at ${shop}, bill ${alert.number}.`);
+  if (!alert.userId) return;
+  const message = `${parts} at ${shop}, bill ${alert.number}.`;
+  await createInAppNotification(alert.userId, "PROMO", "Coins at the counter", message);
+  await sendCustomerNotice(alert.userId, (name) => emails.memberships.counterCoins(name, message));
 }
 
 /** The cashier types the customer's phone: who it is (first name only) and what they can use. */

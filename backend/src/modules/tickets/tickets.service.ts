@@ -4,7 +4,8 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
-import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendCustomerNotice, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";
@@ -52,15 +53,15 @@ export async function createTicket(userId: string, input: CreateTicketInput) {
 }
 
 async function notifyNewTicket(ticketId: string) {
-  const ticket = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId }, include: { user: { select: { name: true } }, vendor: { select: { email: true, shopName: true } } } });
+  const ticket = await prisma.ticket.findUniqueOrThrow({ where: { id: ticketId }, include: { user: { select: { name: true, email: true } }, vendor: { select: { email: true, shopName: true } } } });
   const firstMessage = await prisma.ticketMessage.findFirst({ where: { ticketId }, orderBy: { createdAt: "asc" }, select: { body: true } });
   const settings = await getSettings();
-  const lines = [`From ${ticket.user.name}: ${firstMessage?.body ?? ""}`];
-  const tasks: Promise<unknown>[] = [];
+  const message = firstMessage?.body ?? "";
+  const tasks: Promise<unknown>[] = [sendNotice({ recipientType: "CUSTOMER", to: ticket.user.email, email: emails.support.ticketReceived(ticket, ticket.user.name) })];
   if (ticket.level === "MINOR" && ticket.vendor) {
-    tasks.push(sendNotice({ recipientType: "VENDOR", to: ticket.vendor.email, template: "ticket_new_vendor", subject: `Ticket ${ticket.number}: ${ticket.subject}`, heading: `A customer needs help (${ticket.number})`, lines: [...lines, `Reply: ${env.PORTAL_URL}/vendor/tickets/${ticket.id}`] }));
+    tasks.push(sendNotice({ recipientType: "VENDOR", to: ticket.vendor.email, email: emails.support.ticketNewVendor(ticket, ticket.user.name, message, `${env.PORTAL_URL}/vendor/tickets/${ticket.id}`) }));
   } else {
-    tasks.push(sendNotice({ recipientType: "ADMIN", to: settings.adminEmail, template: "ticket_new_admin", subject: `[${ticket.category}] ${ticket.number}: ${ticket.subject}`, heading: `New ${ticket.level.toLowerCase()} ticket ${ticket.number}`, lines: [...lines, `Open: ${env.PORTAL_URL}/tickets/${ticket.id}`] }));
+    tasks.push(sendNotice({ recipientType: "ADMIN", to: settings.adminEmail, email: emails.support.ticketNewAdmin(ticket, ticket.user.name, message, `${env.PORTAL_URL}/tickets/${ticket.id}`) }));
   }
   await Promise.all(tasks);
 }
@@ -193,7 +194,7 @@ async function notifyReply(ticketId: string, from: TicketSide["kind"], body: str
   if (from !== "CUSTOMER") {
     await Promise.all([
       createInAppNotification(ticket.user.id, "SUPPORT", `Reply on ${ticket.number}`, body.slice(0, 140), { ticketId }),
-      sendNotice({ recipientType: "CUSTOMER", to: ticket.user.email, template: "ticket_reply_customer", subject: `Re: ${ticket.subject} (${ticket.number})`, heading: `${from === "VENDOR" ? "The shop" : "Support"} replied`, lines: [body] }),
+      sendNotice({ recipientType: "CUSTOMER", to: ticket.user.email, email: emails.support.ticketReplyCustomer(ticket, from === "VENDOR" ? "The shop" : "Support", body) }),
     ]);
     return;
   }
@@ -202,10 +203,7 @@ async function notifyReply(ticketId: string, from: TicketSide["kind"], body: str
   await sendNotice({
     recipientType: toVendor ? "VENDOR" : "ADMIN",
     to: toVendor ? ticket.vendor?.email : settings.adminEmail,
-    template: "ticket_reply_staff",
-    subject: `Re: ${ticket.subject} (${ticket.number})`,
-    heading: `${ticket.user.name} replied`,
-    lines: [body, `${env.PORTAL_URL}/${toVendor ? "vendor/" : ""}tickets/${ticket.id}`],
+    email: emails.support.ticketReplyStaff(ticket, ticket.user.name, body, `${env.PORTAL_URL}/${toVendor ? "vendor/" : ""}tickets/${ticket.id}`),
   });
 }
 
@@ -218,6 +216,7 @@ export async function setStatus(side: TicketSide, id: string, status: TicketStat
       data: { ticketId: id, authorId: side.userId, authorRole: "SYSTEM", body: `Status changed to ${status.replace("_", " ").toLowerCase()}${note ? `: ${note}` : ""}` },
     }),
   ]);
+  if (status === "RESOLVED" && ticket.status !== "RESOLVED") inBackground(() => sendCustomerNotice(ticket.userId, (name) => emails.support.ticketResolved(ticket, name, note)));
   return getTicket(side, id);
 }
 

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../../src/infra/db/prisma.js";
 import { flushNotifications } from "../../src/integrations/notify/index.js";
-import { api, createUserSession, createVendorSession, listAtShop, unique } from "../helpers.js";
+import { api, createUserSession, createVendorSession, knownSignupCode, listAtShop, unique } from "../helpers.js";
 
 type Session = Awaited<ReturnType<typeof createUserSession>>;
 type VendorSession = Awaited<ReturnType<typeof createVendorSession>>;
@@ -295,7 +295,7 @@ describe("coins at the counter", () => {
     expect(res.body.data.coinsEarned).toBe(8);
     const signup = await api()
       .post("/api/v1/auth/register")
-      .send({ name: "New Walkin", email: `${unique("walkin")}@test.local`, phone: newPhone, password: "Passw0rd!" });
+      .send(await knownSignupCode({ name: "New Walkin", email: `${unique("walkin")}@test.local`, phone: newPhone, password: "Passw0rd!" }));
     expect(signup.status).toBe(201);
     const user = await prisma.user.findUniqueOrThrow({ where: { email: signup.body.data.user.email } });
     expect(user.coinBalance).toBeGreaterThanOrEqual(8);

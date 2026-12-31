@@ -5,6 +5,7 @@ import * as controller from "./auth.controller.js";
 
 export const authRouter = Router();
 
+authRouter.post("/register/code", authLimiter, controller.requestSignupCode);
 authRouter.post("/register", authLimiter, controller.register);
 authRouter.post("/login", authLimiter, controller.login);
 authRouter.post("/refresh", refreshLimiter, controller.refresh);

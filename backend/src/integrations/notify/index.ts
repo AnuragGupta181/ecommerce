@@ -1,14 +1,12 @@
-import type {
-  NotificationChannel,
-  NotificationType,
-  OrderStatus,
-  RecipientType,
-} from "../../generated/prisma/enums.js";
+import { waitUntil } from "@vercel/functions";
+import type { NotificationChannel, NotificationType, OrderStatus, RecipientType } from "../../generated/prisma/enums.js";
+import { env, isProduction } from "../../config/env.js";
 import { logger } from "../../infra/logging/logger.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { getSettings } from "../../modules/settings/settings.service.js";
 import { sendEmail } from "../email/email.js";
-import { templates, type NotifyOrder, type NotifyRider, type Rendered, type ShippingAddress } from "./templates.js";
+import { emails, renderEmail, renderText, type EmailContent, type NotifyOrder, type NotifyRider, type ShippingAddress } from "./templates.js";
+import { orderStatusCopy } from "./templates/orders.js";
 import type { SendResult } from "./types.js";
 import { sendWhatsApp } from "../whatsapp/whatsapp.js";
 
@@ -18,13 +16,15 @@ const pending = new Set<Promise<unknown>>();
 
 /**
  * Runs side effects (emails, WhatsApp) after the response path without blocking it.
- * Errors are logged, never thrown. Tests call `flushNotifications()` to await them.
+ * Errors are logged, never thrown. On Vercel the instance may be paused the moment the response is
+ * out, so `waitUntil` keeps it running until the task ends; elsewhere it does nothing. Tests call `flushNotifications()` to await them.
  */
 export function inBackground(task: () => Promise<unknown>): void {
   const promise = task()
     .catch((error: unknown) => logger.error({ err: error }, "Background notification task failed"))
     .finally(() => pending.delete(promise));
   pending.add(promise);
+  waitUntil(promise);
 }
 
 export async function flushNotifications(): Promise<void> {
@@ -38,21 +38,14 @@ type Delivery = {
   recipientType: RecipientType;
   recipient: string | null | undefined;
   template: string;
-  rendered: Rendered;
+  subject?: string;
+  body: string;
   orderId?: string;
-  /** Keeps secrets such as OTPs out of the delivery log. */
-  sensitive?: boolean;
+  send: (to: string) => Promise<SendResult>;
 };
 
-async function deliver({ channel, recipientType, recipient, template, rendered, orderId, sensitive }: Delivery) {
-  let result: SendResult;
-  if (!recipient) {
-    result = { status: "SKIPPED", reason: "No recipient address" };
-  } else if (channel === "EMAIL") {
-    result = await sendEmail({ to: recipient, ...rendered });
-  } else {
-    result = await sendWhatsApp(recipient, rendered.text);
-  }
+async function deliver({ channel, recipientType, recipient, template, subject, body, orderId, send }: Delivery): Promise<SendResult> {
+  const result: SendResult = recipient ? await send(recipient) : { status: "SKIPPED", reason: "No recipient address" };
 
   await prisma.notificationLog.create({
     data: {
@@ -60,8 +53,8 @@ async function deliver({ channel, recipientType, recipient, template, rendered, 
       recipientType,
       recipient: recipient ?? "-",
       template,
-      subject: channel === "EMAIL" ? rendered.subject : null,
-      body: sensitive ? "[redacted]" : rendered.text,
+      subject: subject ?? null,
+      body,
       status: result.status,
       error: result.status === "FAILED" ? result.error : result.status === "SKIPPED" ? result.reason : null,
       providerRef: result.status === "SENT" ? result.providerRef : null,
@@ -72,39 +65,53 @@ async function deliver({ channel, recipientType, recipient, template, rendered, 
   if (result.status === "FAILED") {
     logger.warn({ channel, template, orderId, error: result.error }, "Notification delivery failed");
   }
+  return result;
 }
 
-export type Notice = {
-  recipientType: RecipientType;
-  to: string | null | undefined;
-  template: string;
-  subject: string;
-  heading: string;
-  lines: (string | null | undefined)[];
-  orderId?: string;
-};
+const REDACTED = "[redacted]";
+type Recipient = { recipientType: RecipientType; to: string | null | undefined; orderId?: string };
 
-/** Emails a branded notice and records it in the delivery log; never throws. */
-export async function sendNotice(notice: Notice) {
+/** Sends one template by email. The subject can carry a code too, so both are kept out of the log. */
+async function deliverEmail({ recipientType, to, orderId }: Recipient, email: EmailContent) {
+  const { storeName, supportEmail } = await getSettings();
+  const rendered = renderEmail({ storeName, supportEmail }, email);
+  return deliver({
+    channel: "EMAIL",
+    recipientType,
+    recipient: to,
+    template: email.template,
+    subject: email.sensitive ? REDACTED : rendered.subject,
+    body: email.sensitive ? REDACTED : rendered.text,
+    orderId,
+    send: (address) => sendEmail({ to: address, ...rendered }),
+  });
+}
+
+function deliverWhatsApp({ recipientType, to, orderId }: Recipient, template: string, text: string) {
+  return deliver({ channel: "WHATSAPP", recipientType, recipient: to, template, body: text, orderId, send: (phone) => sendWhatsApp(phone, text) });
+}
+
+export type Notice = Recipient & { email: EmailContent };
+
+/** Emails one of the templates in `templates/` and records it in the delivery log; never throws. */
+export async function sendNotice({ email, ...recipient }: Notice) {
   try {
-    const settings = await getSettings();
-    await deliver({
-      channel: "EMAIL",
-      recipientType: notice.recipientType,
-      recipient: notice.to,
-      template: notice.template,
-      rendered: templates.notice(settings.storeName, notice.subject, notice.heading, notice.lines),
-      orderId: notice.orderId,
-    });
+    await deliverEmail(recipient, email);
   } catch (error) {
-    logger.error({ err: error, template: notice.template }, "Notice failed");
+    logger.error({ err: error, template: email.template }, "Notice failed");
   }
+}
+
+/** Emails a customer we only know by user id; does nothing for an unknown id. Never throws. */
+export async function sendCustomerNotice(userId: string, build: (name: string) => EmailContent) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+  if (user) await sendNotice({ recipientType: "CUSTOMER", to: user.email, email: build(user.name) });
 }
 
 /** One plain WhatsApp message (coins alerts, pickup reminders); logged like every delivery, never throws. */
 export async function sendWhatsAppText(notice: { recipientType: RecipientType; to: string | null | undefined; template: string; text: string; orderId?: string }) {
   try {
-    await deliver({ channel: "WHATSAPP", recipientType: notice.recipientType, recipient: notice.to, template: notice.template, rendered: { subject: "", text: notice.text, html: "" }, orderId: notice.orderId });
+    await deliverWhatsApp(notice, notice.template, notice.text);
   } catch (error) {
     logger.error({ err: error, template: notice.template }, "WhatsApp notice failed");
   }
@@ -135,7 +142,10 @@ async function loadOrder(orderId: string) {
   const notifyOrder: NotifyOrder = {
     orderNumber: order.orderNumber,
     payable: order.payable,
+    membershipUsed: order.membershipUsed,
     paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    fulfilment: order.fulfilment,
     shippingAddress: order.shippingAddress as ShippingAddress,
     items: order.items,
     user: order.user,
@@ -147,31 +157,35 @@ async function loadOrder(orderId: string) {
 
 export async function notifyOrderPlaced(orderId: string) {
   const [{ order, notifyOrder }, settings] = await Promise.all([loadOrder(orderId), getSettings()]);
-  const store = settings.storeName;
-  const customer = templates.orderPlacedCustomer(store, notifyOrder);
-  const admin = templates.orderPlacedAdmin(store, notifyOrder);
+  const admin = emails.orders.orderPlacedAdmin(notifyOrder);
 
   await Promise.all([
     createInAppNotification(order.userId, "ORDER", "Order placed", `Your order ${order.orderNumber} has been placed.`, {
       orderId: order.id,
     }),
-    deliver({ channel: "EMAIL", recipientType: "CUSTOMER", recipient: order.user.email, template: "order_placed", rendered: customer, orderId }),
-    deliver({ channel: "EMAIL", recipientType: "ADMIN", recipient: settings.adminEmail, template: "order_placed_admin", rendered: admin, orderId }),
-    deliver({ channel: "WHATSAPP", recipientType: "ADMIN", recipient: settings.adminWhatsapp, template: "order_placed_admin", rendered: admin, orderId }),
+    deliverEmail({ recipientType: "CUSTOMER", to: order.user.email, orderId }, emails.orders.orderPlacedCustomer(notifyOrder)),
+    deliverEmail({ recipientType: "ADMIN", to: settings.adminEmail, orderId }, admin),
+    deliverWhatsApp({ recipientType: "ADMIN", to: settings.adminWhatsapp, orderId }, admin.template, renderText(admin)),
   ]);
 }
+
+/** Tells the shop about its new order, with the customer's address and a map link. */
+export async function notifyVendorOrderPlaced(orderId: string, vendor: { shopName: string; email: string }) {
+  const { notifyOrder } = await loadOrder(orderId);
+  await sendNotice({ recipientType: "VENDOR", to: vendor.email, orderId, email: emails.orders.orderPlacedVendor(notifyOrder, vendor.shopName, vendorOrderUrl(orderId)) });
+}
+
+const vendorOrderUrl = (orderId: string) => `${env.PORTAL_URL}/vendor/orders/${orderId}`;
 
 /** Customer, rider and admin all receive the order ID with the rider's name and number. */
 export async function notifyRiderAssigned(orderId: string) {
   const [{ order, notifyOrder }, settings] = await Promise.all([loadOrder(orderId), getSettings()]);
   if (!order.rider) throw new Error(`Order ${orderId} has no rider`);
   const rider: NotifyRider = order.rider;
-  const store = settings.storeName;
-  const customerMsg = templates.riderAssignedCustomer(store, notifyOrder, rider);
-  const riderMsg = templates.riderAssignedRider(store, notifyOrder, rider);
-  const adminMsg = templates.riderAssignedAdmin(store, notifyOrder, rider);
+  const customer = emails.orders.riderAssignedCustomer(notifyOrder, rider);
+  const toRider = emails.orders.riderAssignedRider(notifyOrder, rider);
+  const admin = emails.orders.riderAssignedAdmin(notifyOrder, rider);
   const customerPhone = notifyOrder.shippingAddress.phone || order.user.phone;
-  const template = "rider_assigned";
 
   await Promise.all([
     createInAppNotification(
@@ -181,56 +195,21 @@ export async function notifyRiderAssigned(orderId: string) {
       `${rider.name} (${rider.phone}) will deliver your order ${order.orderNumber}.`,
       { orderId: order.id },
     ),
-    deliver({ channel: "EMAIL", recipientType: "CUSTOMER", recipient: order.user.email, template, rendered: customerMsg, orderId }),
-    deliver({ channel: "WHATSAPP", recipientType: "CUSTOMER", recipient: customerPhone, template, rendered: customerMsg, orderId }),
-    deliver({ channel: "EMAIL", recipientType: "RIDER", recipient: rider.email, template, rendered: riderMsg, orderId }),
-    deliver({ channel: "WHATSAPP", recipientType: "RIDER", recipient: rider.whatsapp ?? rider.phone, template, rendered: riderMsg, orderId }),
-    deliver({ channel: "EMAIL", recipientType: "ADMIN", recipient: settings.adminEmail, template, rendered: adminMsg, orderId }),
-    deliver({ channel: "WHATSAPP", recipientType: "ADMIN", recipient: settings.adminWhatsapp, template, rendered: adminMsg, orderId }),
+    deliverEmail({ recipientType: "CUSTOMER", to: order.user.email, orderId }, customer),
+    deliverWhatsApp({ recipientType: "CUSTOMER", to: customerPhone, orderId }, customer.template, renderText(customer)),
+    deliverEmail({ recipientType: "RIDER", to: rider.email, orderId }, toRider),
+    deliverWhatsApp({ recipientType: "RIDER", to: rider.whatsapp ?? rider.phone, orderId }, toRider.template, renderText(toRider)),
+    deliverEmail({ recipientType: "ADMIN", to: settings.adminEmail, orderId }, admin),
+    deliverWhatsApp({ recipientType: "ADMIN", to: settings.adminWhatsapp, orderId }, admin.template, renderText(admin)),
   ]);
 }
 
-const statusCopy: Partial<Record<OrderStatus, { title: string; email: boolean; message: (ctx: StatusContext) => string }>> = {
-  CONFIRMED: { title: "Order confirmed", email: false, message: () => "We've confirmed your order and are preparing it." },
-  PACKED: { title: "Order packed", email: false, message: () => "Your order is packed and will be handed to a delivery partner soon." },
-  READY_FOR_PICKUP: {
-    title: "Ready for pickup",
-    email: true,
-    message: ({ pickupCode, shopName }) => `Your order is ready at ${shopName ?? "the shop"}. Show code ${pickupCode ?? ""} at the counter.`,
-  },
-  OUT_FOR_DELIVERY: {
-    title: "Out for delivery",
-    email: true,
-    message: ({ riderName, riderPhone }) =>
-      riderName ? `Your order is on its way with ${riderName} (${riderPhone}).` : "Your order is on its way.",
-  },
-  DELIVERED: {
-    title: "Delivered",
-    email: true,
-    message: ({ coinsEarned }) =>
-      coinsEarned > 0 ? `Your order was delivered. You earned ${coinsEarned} GroLo Coins!` : "Your order was delivered.",
-  },
-  CANCELLED: {
-    title: "Order cancelled",
-    email: true,
-    message: ({ reason }) => `Your order has been cancelled.${reason ? ` Reason: ${reason}` : ""}`,
-  },
-  RETURN_REQUESTED: { title: "Return requested", email: false, message: () => "We've received your return request." },
-  RETURNED: { title: "Return completed", email: true, message: () => "Your return is complete." },
-  RETURN_REJECTED: {
-    title: "Return request declined",
-    email: true,
-    message: ({ reason }) => `Your return request was declined.${reason ? ` ${reason}` : ""}`,
-  },
-};
-
-type StatusContext = { riderName?: string; riderPhone?: string; coinsEarned: number; reason?: string | null; pickupCode?: string | null; shopName?: string | null };
-
-export async function notifyOrderStatus(orderId: string, status: OrderStatus, reason?: string | null) {
-  const copy = statusCopy[status];
+/** Emails the customer about every status; the shop hears about a cancel or return it did not do itself. */
+export async function notifyOrderStatus(orderId: string, status: OrderStatus, reason?: string | null, byVendor = false) {
+  const copy = orderStatusCopy[status];
   if (!copy) return;
-  const [{ order, notifyOrder }, settings] = await Promise.all([loadOrder(orderId), getSettings()]);
-  const shop = status === "READY_FOR_PICKUP" && order.vendorId ? await prisma.vendor.findUnique({ where: { id: order.vendorId }, select: { shopName: true } }) : null;
+  const { order, notifyOrder } = await loadOrder(orderId);
+  const shop = order.vendorId ? await prisma.vendor.findUnique({ where: { id: order.vendorId }, select: { shopName: true, email: true } }) : null;
   const message = copy.message({
     riderName: order.rider?.name,
     riderPhone: order.rider?.phone,
@@ -242,35 +221,36 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus, re
 
   const tasks: Promise<unknown>[] = [
     createInAppNotification(order.userId, "ORDER", copy.title, `${order.orderNumber}: ${message}`, { orderId: order.id }),
+    deliverEmail({ recipientType: "CUSTOMER", to: order.user.email, orderId }, emails.orders.orderStatus(notifyOrder, status, copy.title, message)),
   ];
-  if (copy.email) {
-    tasks.push(
-      deliver({
-        channel: "EMAIL",
-        recipientType: "CUSTOMER",
-        recipient: order.user.email,
-        template: `order_${status.toLowerCase()}`,
-        rendered: templates.orderStatusCustomer(settings.storeName, notifyOrder, copy.title, message),
-        orderId,
-      }),
-    );
+  if (shop && !byVendor && (status === "CANCELLED" || status === "RETURN_REQUESTED")) {
+    const build = status === "CANCELLED" ? emails.orders.orderCancelledVendor : emails.orders.returnRequestedVendor;
+    tasks.push(deliverEmail({ recipientType: "VENDOR", to: shop.email, orderId }, build(notifyOrder, reason, vendorOrderUrl(orderId))));
   }
   // The pickup code goes where the customer will look for it at the shop.
   if (status === "READY_FOR_PICKUP") {
     const phone = (order.shippingAddress as { phone?: string } | null)?.phone;
-    tasks.push(deliver({ channel: "WHATSAPP", recipientType: "CUSTOMER", recipient: phone, template: "pickup_ready", rendered: { subject: copy.title, text: `GroLo: ${order.orderNumber} ${message}`, html: "" }, orderId }));
+    tasks.push(deliverWhatsApp({ recipientType: "CUSTOMER", to: phone, orderId }, "pickup_ready", `GroLo: ${order.orderNumber} ${message}`));
   }
   await Promise.all(tasks);
 }
 
 export async function sendPasswordResetOtp(user: { name: string; email: string }, otp: string) {
-  const settings = await getSettings();
-  await deliver({
-    channel: "EMAIL",
-    recipientType: "CUSTOMER",
-    recipient: user.email,
-    template: "password_reset",
-    rendered: templates.passwordResetOtp(settings.storeName, user.name, otp),
-    sensitive: true,
-  });
+  const { storeName } = await getSettings();
+  await deliverEmail({ recipientType: "CUSTOMER", to: user.email }, emails.account.passwordResetCode(storeName, user.name, otp));
+}
+
+/**
+ * True when the code is on its way. Sign-up waits for this, unlike other emails: without the code
+ * the customer is stuck. Without SMTP (local, tests) a skipped send counts as sent.
+ */
+export async function sendSignupCode(email: string, code: string): Promise<boolean> {
+  const { storeName } = await getSettings();
+  const result = await deliverEmail({ recipientType: "CUSTOMER", to: email }, emails.account.signupCode(storeName, code));
+  return result.status === "SENT" || (result.status === "SKIPPED" && !isProduction);
+}
+
+export async function sendWelcome(user: { name: string; email: string }) {
+  const { storeName } = await getSettings();
+  await sendNotice({ recipientType: "CUSTOMER", to: user.email, email: emails.account.welcome(storeName, user.name) });
 }

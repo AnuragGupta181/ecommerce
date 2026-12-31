@@ -14,13 +14,18 @@ export const passwordSchema = z
 
 const email = z.email("Enter a valid email").trim().toLowerCase();
 
-export const registerSchema = z.object({
+const otp = z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code");
+
+/** Everything the sign-up form holds. Checked before a code is sent, so mistakes show at once. */
+export const signupDetailsSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(80),
   email,
   phone: phoneSchema,
   password: passwordSchema,
   referralCode: z.string().trim().optional(),
 });
+
+export const registerSchema = signupDetailsSchema.extend({ otp });
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3, "Enter your email or phone"),
@@ -33,7 +38,7 @@ export const forgotPasswordSchema = z.object({ email });
 
 export const resetPasswordSchema = z.object({
   email,
-  otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
+  otp,
   password: passwordSchema,
 });
 
@@ -42,5 +47,6 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+export type SignupDetails = z.infer<typeof signupDetailsSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

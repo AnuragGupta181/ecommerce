@@ -1,7 +1,7 @@
 import { env } from "../../config/env.js";
-import { formatINR } from "../../shared/utils/money.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { createInAppNotification, sendNotice } from "../../integrations/notify/index.js";
+import { emails, type EmailContent } from "../../integrations/notify/templates.js";
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { expireBatches, expiringBatches } from "../branch-stock/branch-stock.service.js";
 import { expiryAlertDue } from "../branch-stock/fefo.js";
@@ -72,10 +72,7 @@ async function remindTomorrowsDeliveries(tomorrow: string) {
       sendNotice({
         recipientType: "CUSTOMER",
         to: user.email,
-        template: "subscription_reminder",
-        subject: "Your deliveries tomorrow",
-        heading: `Hi ${user.name}, this is coming tomorrow`,
-        lines: [lines.join("\n"), "Not home? Skip the day in the app before 8 pm tonight."],
+        email: emails.subscriptions.subscriptionReminder(user.name, lines),
       }),
     ]);
   }
@@ -112,10 +109,7 @@ async function warnStockForTomorrow(tomorrow: string) {
     await sendNotice({
       recipientType: "VENDOR",
       to: vendor?.email,
-      template: "subscription_stock_warning",
-      subject: `Restock for tomorrow's subscriptions (${tomorrow})`,
-      heading: `${vendor?.shopName ?? "Your shop"} needs more stock for tomorrow`,
-      lines: [lines.join("\n"), `Update stock: ${env.PORTAL_URL}/vendor/stock`],
+      email: emails.shops.subscriptionStockWarning(vendor?.shopName ?? "Your shop", tomorrow, lines, `${env.PORTAL_URL}/vendor/stock`),
     });
   }
   return shortByVendor.size;
@@ -135,10 +129,7 @@ async function remindInstalments(tomorrow: string) {
     await sendNotice({
       recipientType: "CUSTOMER",
       to: instalment.subscription.user.email,
-      template: "subscription_instalment_due",
-      subject: `Payment due tomorrow for ${instalment.subscription.number}`,
-      heading: `${formatINR(unpaid.amount)} is due tomorrow`,
-      lines: [`For your subscription with ${instalment.subscription.vendor.shopName}.`, "Pay the shop or your delivery partner in cash or UPI."],
+      email: emails.subscriptions.subscriptionInstalmentDue(instalment.subscription.number, instalment.subscription.vendor.shopName, unpaid.amount),
     });
   }
   return sent;
@@ -149,10 +140,10 @@ async function completeFinishedSubscriptions(today: string) {
   return count;
 }
 
-async function emailVendors(byVendor: Map<string, string[]>, template: string, subject: string, heading: string, footer: string) {
+async function emailVendors(byVendor: Map<string, string[]>, build: (shopName: string, items: string[], url: string) => EmailContent) {
   for (const [vendorId, lines] of byVendor) {
     const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { email: true, shopName: true } });
-    await sendNotice({ recipientType: "VENDOR", to: vendor?.email, template, subject: `${subject} at ${vendor?.shopName ?? "your shop"}`, heading, lines: [lines.join("\n"), footer] });
+    await sendNotice({ recipientType: "VENDOR", to: vendor?.email, email: build(vendor?.shopName ?? "your shop", lines, `${env.PORTAL_URL}/vendor/stock`) });
   }
 }
 
@@ -172,7 +163,7 @@ async function retireExpiredBatches(today: string) {
     lines.push(`• ${nameOf.get(row.listingId)}: ${row.quantity} units, ${batchLabel(row.batchNo)}, expired ${row.expiryDate}`);
     byVendor.set(row.vendorId, lines);
   }
-  await emailVendors(byVendor, "batch_expired", "Expired stock taken off sale", "Remove these from the shelf and write them off", `Write off: ${env.PORTAL_URL}/vendor/stock`);
+  await emailVendors(byVendor, emails.shops.batchesExpired);
   return expired.length;
 }
 
@@ -190,7 +181,7 @@ async function warnExpiringBatches(today: string) {
     lines.push(`• ${batch.product} at ${batch.branch.name}: ${batch.qtyLeft} units, ${batchLabel(batch.batchNo)}, ${when}${batch.status === "ON_HOLD" ? ", on hold" : ""}`);
     byVendor.set(batch.vendorId, lines);
   }
-  await emailVendors(byVendor, "batch_expiring", "Stock expiring soon", "Sell these first or put an offer on them", `Set an offer price: ${env.PORTAL_URL}/vendor/stock`);
+  await emailVendors(byVendor, emails.shops.batchesExpiring);
   return count;
 }
 

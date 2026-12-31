@@ -35,7 +35,7 @@ ecommerce/
 │   │   ├── config/       env.ts (Zod-validated environment)
 │   │   ├── bootstrap/    startup only: security (helmet, cors), http defaults, shutdown, startServer()
 │   │   ├── infra/        db/ (prisma, retrying pool), logging/ (pino logger), cache/ (Redis: KvStore, cached(), revocation)
-│   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/, pdf/, ai/ (OpenAI-compatible providers, key rotation)
+│   │   ├── integrations/ email/, whatsapp/ (meta, twilio, log), storage/ (local, cloudinary, vercel-blob, s3), notify/ (delivery log, `templates/` with every email: [EMAILS.md](EMAILS.md)), pdf/, ai/ (OpenAI-compatible providers, key rotation)
 │   │   ├── shared/       errors/, http/, middleware/ (auth, error-handler, rate-limit), types/, utils/ (jwt, money, pagination, slug ...)
 │   │   ├── modules/      one folder per domain (see §3)
 │   │   ├── app.ts        express app factory (used by tests and Vercel)

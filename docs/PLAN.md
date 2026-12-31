@@ -48,14 +48,18 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 - [x] All four Vercel projects moved to the `khaira-digital` team (Pro trial until 2027-01-14), GitHub `VERCEL_ORG_ID` and `VERCEL_TOKEN` updated, and all four apps live on the current `main` (2026-12-31)
 - [x] Resend account, with `mail.groloindia.com` verified for sending. DNS records are in Cloudflare
 - [x] `admin@groloindia.com` created as an alias of the support mailbox
+- [x] Email code at sign-up (web and app), and one template folder for every email ([EMAILS.md](EMAILS.md)). Live after the next deploy
+- [x] Live API email settings switched to Resend. They apply from the next deploy
 
 **Fix before launch** (found in the live API logs, 2026-12-31)
 
 - [ ] Request logs held credentials: Vercel tokens, the store-to-API secret and rider links. The code now logs only a short list of safe headers. Still to do: push it, then check the live logs
+- [ ] Apply the `EmailVerification` migration to the live database before or with the deploy that needs it: sign-up fails without the table, and deploys do not run migrations
+- [ ] Update `tests/smoke/run.mjs` for the sign-up code (the folder is outside the agents' write list)
 - [ ] After that deploy, change `WEB_PROXY_SECRET` on `haat-api` and `haat-store` together, because old logs contain it
 - [ ] Meta's crawler (Facebook, WhatsApp) opens the store home page about once a minute, and `/home` queries the database each time. That can keep Neon awake all day, about Rs 1,800 a month instead of Rs 1,100. Limit that crawler in the Vercel Firewall without breaking link previews, cache the guest home feed, then compare Neon compute hours
 - [ ] The Redis cache (Upstash) sometimes misses its 300 ms limit, so `/health` shows `degraded` and the API reads Postgres instead. Check again on the new database, then its region and response times, before changing the limit
-- [ ] Confirm that a normal GitHub deploy can go live by itself. On 2026-12-31 `vercel promote` failed with 403 on the old team, and the four apps were promoted by hand
+- [ ] Confirm that a normal GitHub deploy can go live by itself. On 2026-12-31 `vercel promote` failed with 403 because it asked for the token owner's old default team; the workflow now passes `--scope`
 
 **Step 1. Accounts and plans**
 
@@ -75,12 +79,12 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Step 3. Email**
 
-- [ ] Dev: set the SMTP variables and `MAIL_FROM` (an `@mail.groloindia.com` address) on the API, then test with Gmail and Outlook. Resend's free plan sends 3,000 emails a month but only 100 a day
-- [ ] Dev: email OTP at sign-up. Today only "forgot password" sends a code, and new accounts are not verified
+- [ ] Dev: after the deploy, test the sign-up and reset emails with Gmail and Outlook
+- [ ] Owner: Resend Pro ($20 a month, 50,000 emails) before real customers. The free plan stops at 100 emails a day, and one delivered order sends about 9, so about 10 orders would also block sign-up codes
 
 **Step 4. Payments**
 
-- [ ] Dev: Razorpay in test mode for the API, web store and app. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI. Decide first how shops are paid, and record it in an ADR
+- [ ] Dev: Razorpay in test mode for the API, web store and app, sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI. Decide first how shops are paid, and record it in an ADR
 - [ ] Owner: Razorpay KYC, then live keys. The fee is 2% plus GST on the fee
 
 **Step 5. Food licence and tax**

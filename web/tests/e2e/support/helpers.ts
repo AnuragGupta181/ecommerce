@@ -1,3 +1,4 @@
+import { randomInt, randomUUID } from "node:crypto";
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? "http://localhost:8025";
@@ -17,12 +18,13 @@ export async function setLocation(context: BrowserContext, baseURL: string, loca
   await context.addCookies([{ name: "haat_loc", value: encodeURIComponent(JSON.stringify(location)), url: baseURL }]);
 }
 
-let counter = 0;
-/** A fresh shopper per test, so flows never depend on each other's data. */
+/**
+ * A fresh shopper per test, so flows never depend on each other's data. Random, not time based:
+ * parallel workers start in the same millisecond and would sign up the same person.
+ */
 export function newShopper() {
-  counter += 1;
-  const stamp = `${Date.now().toString(36)}${counter}`;
-  const digits = `9${String(Date.now()).slice(-7)}${String(counter).padStart(2, "0")}`.slice(0, 10);
+  const stamp = randomUUID().replace(/-/g, "").slice(0, 12);
+  const digits = `9${String(randomInt(1_000_000_000)).padStart(9, "0")}`;
   return { name: `Test Shopper ${stamp}`, email: `shopper.${stamp}@haat.test`, phone: digits, password: "Basket2025" };
 }
 
@@ -39,11 +41,27 @@ export function pageAlert(page: Page) {
   return page.getByRole("main").getByRole("alert");
 }
 
-export async function signUp(page: Page, shopper: ReturnType<typeof newShopper>) {
+/** Step 1 of sign-up: fills the details and asks for the code. */
+export async function fillSignup(page: Page, shopper: ReturnType<typeof newShopper>) {
   await field(page, "Full name").fill(shopper.name);
   await field(page, "Email").fill(shopper.email);
   await field(page, "Phone").fill(shopper.phone);
   await field(page, "Password").fill(shopper.password);
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+/** The 6-digit code in the newest email for `to` whose subject says it carries one. */
+export async function emailedCode(to: string): Promise<string> {
+  const otp = /\b(\d{6})\b/.exec(await latestEmailText(to, { subject: "code" }))?.[1];
+  expect(otp, "the email should contain a 6-digit code").toBeTruthy();
+  return otp!;
+}
+
+/** The whole sign-up: details, then the code from the email. */
+export async function signUp(page: Page, shopper: ReturnType<typeof newShopper>) {
+  await fillSignup(page, shopper);
+  await expect(field(page, "6-digit code")).toBeVisible();
+  await field(page, "6-digit code").fill(await emailedCode(shopper.email));
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
@@ -58,10 +76,11 @@ export async function logIn(page: Page, identifier: string, password = DEMO.pass
 type MailpitMessage = { ID: string; To: { Address: string }[]; Subject: string; Created: string };
 
 /** The newest email Mailpit caught for `to`, polled because sending happens in the background. */
-export async function latestEmailText(to: string, timeoutMs = 15_000): Promise<string> {
+export async function latestEmailText(to: string, { subject, timeoutMs = 15_000 }: { subject?: string; timeoutMs?: number } = {}): Promise<string> {
+  const query = `to:"${to}"${subject ? ` subject:"${subject}"` : ""}`;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const res = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}&limit=1`);
+    const res = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(query)}&limit=1`);
     if (res.ok) {
       const { messages } = (await res.json()) as { messages: MailpitMessage[] };
       if (messages[0]) {

@@ -7,8 +7,14 @@ import {
   refreshSchema,
   registerSchema,
   resetPasswordSchema,
+  signupDetailsSchema,
 } from "./auth.schema.js";
 import * as authService from "./auth.service.js";
+
+export async function requestSignupCode(req: Request, res: Response) {
+  await authService.requestSignupCode(signupDetailsSchema.parse(req.body));
+  res.json(ok({ message: "We emailed you a 6-digit code." }));
+}
 
 export async function register(req: Request, res: Response) {
   const input = registerSchema.parse(req.body);

@@ -2,7 +2,8 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { logger } from "../../infra/logging/logger.js";
-import { createInAppNotification, inBackground, sendNotice, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendCustomerNotice, sendNotice, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { formatINR } from "../../shared/utils/money.js";
 import { deliveryDistanceKm } from "../geo/geo.js";
 import { addressPoint } from "../geo/customer-point.js";
@@ -43,10 +44,7 @@ export async function claimUpiPayment(userId: string, orderId: string, reference
     await sendNotice({
       recipientType: "VENDOR",
       to: vendor?.email,
-      template: "pickup_upi_claimed",
-      subject: `UPI payment for order ${order.orderNumber}`,
-      heading: `Check ${formatINR(order.payable)} arrived in your UPI`,
-      lines: [`The customer says they paid for order ${order.orderNumber}${reference ? ` (ref ${reference})` : ""}.`, "Confirm it on the order once the money shows in your account."],
+      email: emails.orders.upiClaimedVendor(order.orderNumber, order.payable, reference),
       orderId: order.id,
     });
   });
@@ -58,11 +56,17 @@ export async function confirmPickupPayment(orderId: string, vendorId: string, ac
   const order = await prisma.order.findFirst({ where: { id: orderId, vendorId, ...AWAITING_UPI } });
   if (!order) throw AppError.notFound("Order");
   if (order.paymentStatus === "PAID") return order;
-  return prisma.$transaction(async (tx) => {
+  const paid = await prisma.$transaction(async (tx) => {
     const updated = await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "PAID", paymentReference: reference ?? order.paymentReference, pickupReminderAt: null } });
     await tx.orderStatusHistory.create({ data: { orderId: order.id, status: order.status, note: `Payment confirmed${reference ? ` (ref ${reference})` : ""}`, actorId: actor.id, actorRole: actor.role } });
     return updated;
   });
+  inBackground(() =>
+    sendCustomerNotice(order.userId, (customerName) =>
+      emails.payments.paymentReceived({ orderNumber: order.orderNumber, amount: order.payable - order.membershipUsed, customerName, reference: paid.paymentReference }),
+    ),
+  );
+  return paid;
 }
 
 /** Hand-over at the counter: the customer's code, and the money if they had not paid yet. */
@@ -147,7 +151,9 @@ async function remind(order: { id: string; orderNumber: string; userId: string; 
       ? `GroLo: your order ${order.orderNumber} is waiting at ${shopName}. Can't come? Open the order in the app and choose delivery.`
       : `GroLo: please collect order ${order.orderNumber} (${formatINR(order.payable)}) from ${shopName}. Unpaid pickups are cancelled ${Math.round(cancelAfterMins / 60)} hours after ordering.`;
   await sendWhatsAppText({ recipientType: "CUSTOMER", to: phone, template: "pickup_reminder", text, orderId: order.id });
-  await createInAppNotification(order.userId, "ORDER", "Your pickup is waiting", text.replace(/^GroLo: /, ""), { orderId: order.id });
+  const message = text.replace(/^GroLo: /, "");
+  await createInAppNotification(order.userId, "ORDER", "Your pickup is waiting", message, { orderId: order.id });
+  await sendCustomerNotice(order.userId, () => emails.orders.pickupReminder(order.orderNumber, `${message.charAt(0).toUpperCase()}${message.slice(1)}`));
 }
 
 /**
@@ -199,10 +205,7 @@ export async function sweepPickups(now = new Date(), scope: { vendorId?: string 
           await sendNotice({
             recipientType: "VENDOR",
             to: order.vendor.email,
-            template: "pickup_overdue",
-            subject: `Paid pickup ${order.orderNumber} not collected`,
-            heading: "Please deliver this order",
-            lines: [`Order ${order.orderNumber} is paid but was not collected. Assign a delivery partner from the order page.`],
+            email: emails.orders.pickupOverdueVendor(order.orderNumber),
             orderId: order.id,
           });
           done.overdue += 1;

@@ -115,7 +115,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | App screen (`mobile/src/app`) | Web route | Status |
 |---|---|---|
 | `(tabs)/index` home | `/` market | Done: banners, categories, nearby stalls, shelves, daily essentials (`flows/auth`, `layout`) |
-| `login`, `signup`, `forgot-password` | `/login`, `/signup`, `/forgot-password` | Done (`flows/auth`) |
+| `login`, `signup`, `forgot-password` | `/login`, `/signup`, `/forgot-password` | Done (`flows/auth`). Sign-up has two steps: details, then the emailed code |
 | login sheet + resume | `/login?next=…&intent=…` | Done (`flows/auth`) |
 | location bar / sheet | header location picker | Done (`flows/auth`) |
 | `onboarding` | — | Not on web: the market is the front door |

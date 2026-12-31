@@ -14,10 +14,17 @@ export function useLogin() {
   });
 }
 
+export type SignupDetails = { name: string; email: string; phone: string; password: string; referralCode?: string };
+
+/** Step 1 of sign-up: the server checks the details and emails a code. */
+export function useSignupCode() {
+  return useMutation({ mutationFn: (input: SignupDetails) => api.post("/auth/register/code", input) });
+}
+
 export function useRegister() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { name: string; email: string; phone: string; password: string; referralCode?: string }) =>
+    mutationFn: (input: SignupDetails & { otp: string }) =>
       api.post<Session>("/auth/register", input),
     onSuccess: async (session) => {
       await useAuthStore.getState().setSession(session);

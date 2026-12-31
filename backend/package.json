@@ -21,6 +21,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "db:studio": "prisma studio",
+    "email:preview": "tsx scripts/preview-emails.ts",
     "db:sync-photos": "tsx --env-file=.env scripts/sync-catalog-photos.ts",
     "search:backfill": "tsx --env-file=.env scripts/search-backfill.ts",
     "search:reindex": "tsx --env-file=.env scripts/search-reindex.ts"
@@ -31,6 +32,7 @@
     "@prisma/client": "7.10.1",
     "@upstash/redis": "^1.41.1",
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^4.0.9",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",
     "cors": "^2.8.6",

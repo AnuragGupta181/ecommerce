@@ -41,7 +41,8 @@ When the access token has expired, the `UNAUTHORIZED` response carries `details.
 
 | Method | Path | Access | Body / Notes |
 |---|---|---|---|
-| POST | `/register` | 🌐 | `{ name, email, phone, password, referralCode? }` → `{ user, accessToken, refreshToken }` |
+| POST | `/register/code` | 🌐 | `{ name, email, phone, password, referralCode? }`: checks every field, then emails a 6-digit code (10 min). 409 when the email or phone is taken, 503 when the email could not be sent |
+| POST | `/register` | 🌐 | the same body plus `otp` → `{ user, accessToken, refreshToken }`. A wrong or expired code is a 422 on `otp`; five wrong tries end the code |
 | POST | `/login` | 🌐 | `{ identifier (email or phone), password }` → session |
 | POST | `/refresh` | 🌐 | `{ refreshToken }` → new session. Tokens rotate on every refresh. Reusing an old token revokes all sessions, except within 10 s of its rotation: parallel requests racing to refresh then each get a fresh session. Logged-out tokens get no grace |
 | POST | `/logout` | 🌐 | `{ refreshToken }` → 204 |
@@ -67,6 +68,7 @@ Passwords must be at least 8 characters and contain at least one letter and one 
 Edge rules (Vercel Firewall), the web store's Cloudflare Turnstile check and the full design: [RATE_LIMITING.md](RATE_LIMITING.md).
 
 `/password/forgot` sends at most one code a minute and five an hour per account; extra requests still answer 200 but send nothing.
+`/register/code` sends at most one a minute (the first code stays valid) and answers 429 after five in an hour for one email.
 
 ## Storefront (guest-browsable)
 

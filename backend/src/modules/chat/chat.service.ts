@@ -3,6 +3,7 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import type { ChatSide } from "./chat.types.js";
 
 const PREVIEW_LENGTH = 120;
@@ -126,21 +127,19 @@ export async function sendMessage(side: ChatSide, conversationId: string, body: 
 async function alertRecipient(conversationId: string, toVendor: boolean, body: string) {
   const conversation = await prisma.conversation.findUniqueOrThrow({
     where: { id: conversationId },
-    include: { vendor: { select: { shopName: true, email: true } }, user: { select: { id: true, name: true } } },
+    include: { vendor: { select: { shopName: true, email: true } }, user: { select: { id: true, name: true, email: true } } },
   });
   if (toVendor) {
     await sendNotice({
       recipientType: "VENDOR",
       to: conversation.vendor.email,
-      template: "chat_message_vendor",
-      subject: `New message from ${conversation.user.name}`,
-      heading: `${conversation.user.name} sent you a message`,
-      lines: [body, `Reply from your portal: ${env.PORTAL_URL}/vendor/messages/${conversation.id}`],
+      email: emails.support.chatMessageVendor(conversation.user.name, body, `${env.PORTAL_URL}/vendor/messages/${conversation.id}`),
     });
   } else {
     await createInAppNotification(conversation.user.id, "CHAT", `Message from ${conversation.vendor.shopName}`, body.slice(0, PREVIEW_LENGTH), {
       conversationId: conversation.id,
     });
+    await sendNotice({ recipientType: "CUSTOMER", to: conversation.user.email, email: emails.support.chatMessageCustomer(conversation.user.name, conversation.vendor.shopName, body) });
   }
 }
 

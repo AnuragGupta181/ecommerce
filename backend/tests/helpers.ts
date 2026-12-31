@@ -1,6 +1,7 @@
 import request from "supertest";
 import { createApp } from "../src/app.js";
 import type { Role } from "../src/generated/prisma/enums.js";
+import { sha256 } from "../src/shared/utils/crypto.js";
 import { hashPassword } from "../src/shared/utils/password.js";
 import { prisma } from "../src/infra/db/prisma.js";
 
@@ -30,6 +31,14 @@ export async function createUserSession(role: Role = "CUSTOMER") {
     refreshToken: string;
   };
   return { user, accessToken, refreshToken, auth: { Authorization: `Bearer ${accessToken}` } };
+}
+
+/** Asks for a sign-up code and swaps in a known one; the real code only exists in the email. */
+export async function knownSignupCode(details: Record<string, unknown>, code = "123456") {
+  await api().post("/api/v1/auth/register/code").send(details).expect(200);
+  const row = await prisma.emailVerification.findFirstOrThrow({ where: { email: String(details.email) }, orderBy: { createdAt: "desc" } });
+  await prisma.emailVerification.update({ where: { id: row.id }, data: { otpHash: sha256(code) } });
+  return { ...details, otp: code };
 }
 
 /** Connaught Place, New Delhi: test shops and addresses sit here so delivery is in range. */

@@ -4,7 +4,7 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, notifyRiderAssigned } from "../../integrations/notify/index.js";
-import { templates, type ShippingAddress } from "../../integrations/notify/templates.js";
+import { emails, renderText, type ShippingAddress } from "../../integrations/notify/templates.js";
 import { getSettings } from "../settings/settings.service.js";
 import { ACTIVE_STATUSES, canTransitionFor, ORDER_TRANSITIONS, RIDER_ASSIGNABLE } from "./order-status.js";
 import { riskSummary } from "../customers/customer-risk.service.js";
@@ -91,12 +91,11 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
   let whatsappLinks: { customer: string; rider: string; admin: string | null } | null = null;
   if (order.rider) {
     const notifyOrder = { ...order, shippingAddress: address };
-    const store = settings.storeName;
     whatsappLinks = {
-      customer: whatsappLink(address.phone, templates.riderAssignedCustomer(store, notifyOrder, order.rider).text),
-      rider: whatsappLink(order.rider.whatsapp ?? order.rider.phone, templates.riderAssignedRider(store, notifyOrder, order.rider).text),
+      customer: whatsappLink(address.phone, renderText(emails.orders.riderAssignedCustomer(notifyOrder, order.rider))),
+      rider: whatsappLink(order.rider.whatsapp ?? order.rider.phone, renderText(emails.orders.riderAssignedRider(notifyOrder, order.rider))),
       admin: settings.adminWhatsapp
-        ? whatsappLink(settings.adminWhatsapp, templates.riderAssignedAdmin(store, notifyOrder, order.rider).text)
+        ? whatsappLink(settings.adminWhatsapp, renderText(emails.orders.riderAssignedAdmin(notifyOrder, order.rider)))
         : null,
     };
   }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEMO, field, latestEmailText, logIn, newShopper, pageAlert, setLocation, signUp } from "../support/helpers";
+import { DEMO, emailedCode, field, fillSignup, latestEmailText, logIn, newShopper, pageAlert, setLocation, signUp } from "../support/helpers";
 
 test.describe("store-first browsing", () => {
   test("a guest lands straight on the market, with real products on the shelves", async ({ page }) => {
@@ -77,9 +77,33 @@ test.describe("sign in to buy", () => {
     const shopper = newShopper();
     // Bypass the browser's own checks to prove the server's message lands on the right field.
     await page.getByRole("main").locator("form").filter({ visible: true }).evaluate((form) => form.setAttribute("novalidate", ""));
-    await signUp(page, { ...shopper, phone: "12345" });
+    await fillSignup(page, { ...shopper, phone: "12345" });
     await expect(page.locator("#phone-error")).toHaveText("Enter a valid 10-digit phone number");
     await expect(field(page, "Full name")).toHaveValue(shopper.name);
+  });
+
+  test("signup needs the emailed code: a wrong one is refused, the right one opens the account", async ({ page }) => {
+    const shopper = newShopper();
+    await page.goto("/signup");
+    await fillSignup(page, shopper);
+    await expect(page.getByRole("main").getByRole("status")).toContainText(shopper.email);
+
+    const code = await emailedCode(shopper.email);
+    await field(page, "6-digit code").fill(code === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.locator("#otp-error")).toContainText("Wrong or expired code");
+
+    // Going back keeps what was typed, apart from the password.
+    await page.getByRole("button", { name: "Change my details" }).click();
+    await expect(field(page, "Email")).toHaveValue(shopper.email);
+    await field(page, "Password").fill(shopper.password);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Asked again within a minute, so the first code is still the one to use.
+    await field(page, "6-digit code").fill(code);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page).toHaveURL("/");
+    expect(await latestEmailText(shopper.email, { subject: "Welcome" })).toContain("Your account is ready");
   });
 });
 
@@ -104,11 +128,15 @@ test("forgot password: the emailed code resets it, and the new password works", 
   await page.getByRole("button", { name: "Send reset code" }).click();
   await expect(page.getByRole("main").getByRole("status")).toContainText("6-digit code");
 
-  const mail = await latestEmailText(shopper.email);
-  const otp = /\b(\d{6})\b/.exec(mail)?.[1];
-  expect(otp, "reset email should contain a 6-digit code").toBeTruthy();
+  // The sign-up code email is older; wait for the reset one.
+  let otp = "";
+  await expect(async () => {
+    const mail = await latestEmailText(shopper.email, { subject: "code" });
+    expect(mail).toContain("Reset your password");
+    otp = /\b(\d{6})\b/.exec(mail)![1]!;
+  }).toPass();
 
-  await field(page, "6-digit code").fill(otp!);
+  await field(page, "6-digit code").fill(otp);
   await field(page, "New password").fill("Market2026");
   await page.getByRole("button", { name: "Set new password" }).click();
   await expect(page).toHaveURL(/\/login\?reset=1/);

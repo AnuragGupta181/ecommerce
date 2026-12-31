@@ -11,6 +11,7 @@ import { prisma, type Db } from "../../infra/db/prisma.js";
 import { slugify } from "../../shared/utils/slug.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { createBranchFor } from "../branches/branch.service.js";
@@ -65,17 +66,16 @@ export async function signupVendor(input: VendorSignupInput) {
     await sendNotice({
       recipientType: "ADMIN",
       to: settings.adminEmail,
-      template: "vendor_signup",
-      subject: `New vendor waiting for approval: ${vendor.shopName}`,
-      heading: `${vendor.shopName} signed up`,
-      lines: [`Owner: ${input.owner.name} (${input.owner.phone})`, `Address: ${vendor.address}`, `Review it: ${env.PORTAL_URL}/vendors/${vendor.id}`],
+      email: emails.shops.vendorSignupAdmin({ shopName: vendor.shopName, ownerName: input.owner.name, ownerPhone: input.owner.phone, address: vendor.address }, `${env.PORTAL_URL}/vendors/${vendor.id}`),
     });
+    await sendNotice({ recipientType: "VENDOR", to: input.owner.email, email: emails.shops.vendorSignupReceived(vendor.shopName) });
   });
   return { id: vendor.id, slug: vendor.slug, shopName: vendor.shopName, status: vendor.status };
 }
 
 export async function adminCreateVendor(input: AdminCreateVendorInput, actor: AuditActor) {
   const vendor = await createVendorWithOwner({ ...input, status: "APPROVED" }, actor);
+  inBackground(() => sendNotice({ recipientType: "VENDOR", to: input.owner.email, email: emails.shops.vendorStatus("approve", vendor.shopName, null, env.PORTAL_URL) }));
   return getVendorAdmin(vendor.id);
 }
 
@@ -263,15 +263,7 @@ export async function setVendorStatus(id: string, { action, reason }: VendorStat
   // Status decides both what the vendor may do and whether shoppers see the shop.
   await bumpVersion(`vendor:${id}`, "shops");
 
-  const copy = {
-    approve: { subject: "Your shop is live", heading: `${vendor.shopName} is approved`, line: "Customers near you can now see your shop and order from it." },
-    reject: { subject: "Your shop application", heading: `${vendor.shopName} was not approved`, line: `Reason: ${reason}` },
-    suspend: { subject: "Your shop is suspended", heading: `${vendor.shopName} is suspended`, line: `Reason: ${reason}` },
-    reactivate: { subject: "Your shop is live again", heading: `${vendor.shopName} is active again`, line: "Customers can order from you again." },
-  }[action];
-  inBackground(() =>
-    sendNotice({ recipientType: "VENDOR", to: vendor.email, template: `vendor_${action}`, subject: copy.subject, heading: copy.heading, lines: [copy.line, `Portal: ${env.PORTAL_URL}`] }),
-  );
+  inBackground(() => sendNotice({ recipientType: "VENDOR", to: vendor.email, email: emails.shops.vendorStatus(action, vendor.shopName, reason, env.PORTAL_URL) }));
   return getVendorAdmin(id);
 }
 

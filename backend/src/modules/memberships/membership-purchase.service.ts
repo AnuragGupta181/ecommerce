@@ -1,8 +1,8 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../../infra/db/prisma.js";
-import { createInAppNotification, inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendCustomerNotice, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { formatINR } from "../../shared/utils/money.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
@@ -76,10 +76,7 @@ export async function claimPurchase(userId: string, id: string, reference?: stri
     await sendNotice({
       recipientType: "VENDOR",
       to: vendor?.email,
-      template: "membership_upi_claimed",
-      subject: "Membership payment to check",
-      heading: `Check ${formatINR(row.deposit)} arrived in your UPI`,
-      lines: [`A customer says they paid for the ${row.plan.name} membership${reference ? ` (ref ${reference})` : ""}.`, "Confirm it under Memberships once the money shows in your account."],
+      email: emails.memberships.membershipClaimedVendor(row.plan.name, row.deposit, reference),
     });
   });
   return toView(updated);
@@ -149,6 +146,7 @@ export async function rejectPurchase(vendorId: string, id: string, reason: strin
   await audit(prisma, actor, { action: "membership.purchase.reject", entity: "MembershipPurchase", entityId: id, vendorId, data: { reason } });
   inBackground(async () => {
     await createInAppNotification(row.userId, "SYSTEM", "Membership not confirmed", `${updated.vendor.shopName} could not confirm your membership payment: ${reason}. Contact the shop if you paid.`);
+    await sendCustomerNotice(row.userId, (name) => emails.memberships.membershipRejected(name, updated.vendor.shopName, reason));
   });
   return toView(updated);
 }

@@ -51,6 +51,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `User` | customers, admins, vendor staff | `role` CUSTOMER\|ADMIN\|VENDOR, `vendorId` + `vendorRole` OWNER\|STAFF for vendor logins, `isSuperAdmin`, `isBlocked`, `coinBalance` (denormalised, changed only via `changeCoins`), `referralCode` (unique uppercase, e.g. `GROLO4X8K`). Pay-later risk ([ADR 0006](adr/0006-customer-trust-and-membership.md)): `codBlockedUntil?` (set by cancels, only pushed later), `isDefaulter`, `defaulterReason?`, `defaulterAt?` (admin flag: prepaid only, not blocked) |
 | `RefreshToken` | sessions | `tokenHash` (SHA-256), `revokedAt`, `rotatedAt` (set only by rotation, so a racing refresh can be told apart from logout or theft), `expiresAt` |
 | `PasswordReset` | OTP reset | `otpHash`, `attempts` (max 5), `expiresAt` (10 min) |
+| `EmailVerification` | sign-up OTP, before the account exists | `email`, `otpHash`, `attempts` (max 5), `expiresAt` (10 min), `usedAt` |
 | `Address` | address book | `isDefault` (one per user, enforced in the service), `lat`/`lng` delivery point |
 | `Category` | 2-level tree | `parentId`, `sortOrder`, `isActive` |
 | `Brand` | — | `slug` unique |
@@ -81,7 +82,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `Review` | — | unique (`userId`, `productId`), `isHidden` |
 | `Banner` | merchandising | `placement` HOME_CAROUSEL\|HOME_STRIP, `linkType` NONE\|PRODUCT\|CATEGORY\|SEARCH\|URL, window |
 | `Notification` | in-app inbox | `type` ORDER\|PROMO\|SYSTEM, `data` JSON (e.g. `orderId`), `readAt` |
-| `NotificationLog` | email/WhatsApp delivery log | `channel`, `recipientType`, `status` SENT\|FAILED\|SKIPPED, `error`. OTP bodies are redacted |
+| `NotificationLog` | email/WhatsApp delivery log | `channel`, `recipientType`, `status` SENT\|FAILED\|SKIPPED, `error`. Subject and body of codes and private links are redacted |
 | `Settings` | store config | fees, thresholds, coin rules, referral rules (`referralEnabled`, `referralReferrerCoins`, `referralRefereeCoins`), return window, payment toggles, admin contacts, `gstRatesBps[]` (allowed GST rates), `counterCoinMaxPerBill`, `counterCoinDailyEarnCap` |
 | `SearchTerm` | trending searches | `count` |
 | `ProductSearchProfile` | generated search tags, 1:1 with `Product`, cascades on delete ([ADR 0007](adr/0007-smart-search-typesense-ai.md)) | `tagsEn`, `tagsHi` (Devanagari), `tagsHinglish`, `tagsLocal` (Bhojpuri/village), `synonyms`, `misspellings` (lowercase, max 15 each); `lockedBuckets` (bucket names edited by hand, kept on regenerate); `status` PENDING\|READY\|FAILED, `attempts` (auto retry stops at 5), `lastError`; `sourceHash` (product fields the tags came from: a price change keeps READY, a name change goes PENDING); `provider`, `model`, `generatedAt` |

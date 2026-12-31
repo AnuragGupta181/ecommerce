@@ -5,17 +5,57 @@ import { AuthLayout, finishAuth } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
-import { useRegister } from "@/hooks/use-auth";
+import { useRegister, useSignupCode } from "@/hooks/use-auth";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function SignupScreen() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", referralCode: "" });
+  const [otp, setOtp] = useState("");
+  const [sent, setSent] = useState(false);
+  const code = useSignupCode();
   const register = useRegister();
-  const errors = fieldErrors(register.error);
-  const formError = register.error && Object.keys(errors).length === 0 ? errorMessage(register.error) : null;
+  const error = sent ? (register.error ?? code.error) : code.error;
+  const errors = fieldErrors(error);
+  const formError = error && Object.keys(errors).length === 0 ? errorMessage(error) : null;
   const set = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
   const ready = form.name.trim() && form.email.trim() && form.phone.trim() && form.password.length >= 8;
+  const details = {
+    name: form.name.trim(),
+    email: form.email.trim(),
+    phone: form.phone.trim(),
+    password: form.password,
+    referralCode: form.referralCode.trim() || undefined,
+  };
+  const sendCode = () => {
+    register.reset();
+    code.mutate(details, { onSuccess: () => setSent(true) });
+  };
+
+  if (sent) {
+    return (
+      <AuthLayout title="Verify your email" subtitle={`Enter the 6-digit code we emailed to ${details.email}. It can take a minute; check your spam folder too.`}>
+        <Input label="Code" value={otp} onChangeText={setOtp} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} error={errors.otp} />
+        {formError ? (
+          <Text variant="small" color={colors.danger}>
+            {formError}
+          </Text>
+        ) : null}
+        <Button title="Create account" loading={register.isPending} disabled={otp.length !== 6 || code.isPending} onPress={() => register.mutate({ ...details, otp }, { onSuccess: finishAuth })} />
+        <Button title="Send a new code" variant="ghost" loading={code.isPending} disabled={register.isPending} onPress={sendCode} />
+        <Button
+          title="Change my details"
+          variant="ghost"
+          disabled={register.isPending || code.isPending}
+          onPress={() => {
+            setOtp("");
+            register.reset();
+            setSent(false);
+          }}
+        />
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title="Create account" subtitle="Shop from your neighbourhood store and earn coins on every order.">
@@ -37,21 +77,10 @@ export default function SignupScreen() {
         </Text>
       ) : null}
       <Button
-        title="Create account"
-        loading={register.isPending}
+        title="Continue"
+        loading={code.isPending}
         disabled={!ready}
-        onPress={() =>
-          register.mutate(
-            {
-              name: form.name.trim(),
-              email: form.email.trim(),
-              phone: form.phone.trim(),
-              password: form.password,
-              referralCode: form.referralCode.trim() || undefined,
-            },
-            { onSuccess: finishAuth },
-          )
-        }
+        onPress={sendCode}
       />
       <View style={styles.switch}>
         <Text color={colors.ink500}>Already have an account?</Text>

@@ -69,16 +69,32 @@ export async function login(_previous: FormState, form: FormData): Promise<FormS
   redirect(safeNext(text(form, "next")));
 }
 
+const signupValues = (form: FormData) => ({ name: text(form, "name"), email: text(form, "email"), phone: text(form, "phone"), referralCode: text(form, "referralCode") });
+
+const signupBody = (form: FormData) => {
+  const values = signupValues(form);
+  return { ...values, referralCode: values.referralCode || undefined, password: String(form.get("password") ?? "") };
+};
+
+/** Step 1 of sign-up: the backend checks every field, then emails a code to prove the address. */
+export async function requestSignupCode(form: FormData): Promise<FormState> {
+  const values = signupValues(form);
+  if (!(await passedBotCheck(form, "signup"))) return { ok: false, message: BOT_CHECK_FAILED, values };
+  try {
+    await authPost("/auth/register/code", signupBody(form));
+  } catch (error) {
+    return failed(error, values);
+  }
+  return { ok: true, message: `We emailed a 6-digit code to ${values.email}.`, values };
+}
+
+/** Step 2: with the right code the account is created and signed in. */
 export async function register(_previous: FormState, form: FormData): Promise<FormState> {
-  const values = { name: text(form, "name"), email: text(form, "email"), phone: text(form, "phone"), referralCode: text(form, "referralCode") };
+  const values = signupValues(form);
   if (!(await passedBotCheck(form, "signup"))) return { ok: false, message: BOT_CHECK_FAILED, values };
   let session: Session;
   try {
-    session = await authPost<Session>("/auth/register", {
-      ...values,
-      referralCode: values.referralCode || undefined,
-      password: String(form.get("password") ?? ""),
-    });
+    session = await authPost<Session>("/auth/register", { ...signupBody(form), otp: text(form, "otp") });
   } catch (error) {
     return failed(error, values);
   }

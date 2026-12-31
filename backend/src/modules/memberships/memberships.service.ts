@@ -5,7 +5,8 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { logger } from "../../infra/logging/logger.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { createInAppNotification, inBackground, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendCustomerNotice, sendWhatsAppText } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { isOwner, ownerApproval } from "../vendors/owner-pin.service.js";
@@ -63,7 +64,9 @@ export function openMembership(db: Db, vendorId: string, phone: string) {
 function notifyMember(phone: string, userId: string | null, title: string, text: string) {
   inBackground(async () => {
     await sendWhatsAppText({ recipientType: "CUSTOMER", to: phone, template: "membership_update", text });
-    if (userId) await createInAppNotification(userId, "SYSTEM", title, text);
+    if (!userId) return;
+    await createInAppNotification(userId, "SYSTEM", title, text);
+    await sendCustomerNotice(userId, (name) => emails.memberships.membershipUpdate(name, title, text.replace(/^GroLo: /, "")));
   });
 }
 

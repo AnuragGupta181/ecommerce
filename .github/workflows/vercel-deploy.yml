@@ -109,7 +109,8 @@ jobs:
       - name: Promote to the production domains
         if: steps.token.outputs.ok == 'true'
         run: |
-          npx --yes "$VERCEL_CLI" promote "${{ steps.deploy.outputs.url }}" --yes --token="$VERCEL_TOKEN"
+          # Without --scope, promote asks for the token owner's default team, which this token cannot open (403).
+          npx --yes "$VERCEL_CLI" promote "${{ steps.deploy.outputs.url }}" --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
           echo "### ${{ inputs.app }} deployed: ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Smoke check ${{ inputs.smoke-url }}
@@ -136,5 +137,5 @@ jobs:
       - name: Roll back
         if: failure() && steps.smoke.conclusion == 'failure'
         run: |
-          npx --yes "$VERCEL_CLI" rollback ${{ steps.previous.outputs.url }} --yes --token="$VERCEL_TOKEN"
+          npx --yes "$VERCEL_CLI" rollback ${{ steps.previous.outputs.url }} --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
           echo "### ${{ inputs.app }} rolled back to ${{ steps.previous.outputs.url || 'the previous production deployment' }}" >> "$GITHUB_STEP_SUMMARY"

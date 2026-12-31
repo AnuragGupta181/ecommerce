@@ -106,6 +106,19 @@ model PasswordReset {
   @@index([userId, createdAt])
 }
 
+/// One-time codes that prove a new customer owns the email, before the account exists.
+model EmailVerification {
+  id        String    @id @default(cuid())
+  email     String
+  otpHash   String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+}
+
 enum AddressType {
   HOME
   WORK

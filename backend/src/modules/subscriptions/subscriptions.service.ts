@@ -1,11 +1,11 @@
 import type { Prisma } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { formatINR } from "../../shared/utils/money.js";
 import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, toSkipTake, type PaginationQuery } from "../../shared/utils/pagination.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { addressPoint } from "../geo/customer-point.js";
 import { describeShop } from "../listings/offers.service.js";
 import { addDays, buildSchedule, canChangeDelivery, instalmentPlan, quoteSubscription, todayIST, weekdayNames } from "../pricing/subscription.js";
@@ -135,22 +135,25 @@ async function onSubscribed(subscriptionId: string) {
     sendNotice({
       recipientType: "VENDOR",
       to: subscription.vendor.email,
-      template: "subscription_new_vendor",
-      subject: `New subscriber: ${subscription.plan.name}`,
-      heading: `${subscription.user.name} subscribed to ${subscription.plan.name}`,
-      lines: [line, `Expected total ${formatINR(ledger.expectedTotal)}`, `Assign a delivery partner: ${env.PORTAL_URL}/vendor/subscriptions/${subscription.id}`],
+      email: emails.subscriptions.subscriptionNewVendor(
+        { summary: line, customerName: subscription.user.name, planName: subscription.plan.name, expectedTotal: ledger.expectedTotal },
+        `${env.PORTAL_URL}/vendor/subscriptions/${subscription.id}`,
+      ),
     }),
     sendNotice({
       recipientType: "CUSTOMER",
       to: subscription.user.email,
-      template: "subscription_new_customer",
-      subject: `Subscription ${subscription.number} confirmed`,
-      heading: `${subscription.plan.name} from ${subscription.vendor.shopName}`,
-      lines: [
-        `From ${fromDbDate(subscription.startDate)} to ${fromDbDate(subscription.endDate)}${subscription.slot ? `, ${subscription.slot}` : ""}.`,
-        `Expected total: ${formatINR(ledger.expectedTotal)}`,
-        ...ledger.instalments.map((row) => `Pay ${formatINR(row.amount)} by ${row.dueDate}`),
-      ],
+      email: emails.subscriptions.subscriptionNewCustomer({
+        number: subscription.number,
+        customerName: subscription.user.name,
+        planName: subscription.plan.name,
+        shopName: subscription.vendor.shopName,
+        from: fromDbDate(subscription.startDate),
+        to: fromDbDate(subscription.endDate),
+        slot: subscription.slot,
+        expectedTotal: ledger.expectedTotal,
+        instalments: ledger.instalments,
+      }),
     }),
   ]);
 }
@@ -330,15 +333,12 @@ export async function cancel(userId: string, id: string, reason: string) {
     await tx.subscription.update({ where: { id }, data: { status: "CANCELLED", cancelledAt: new Date(), cancelReason: reason } });
     await recomputeInstalments(tx, id);
   });
+  const cancelled = { number: row.number, customerName: row.user.name, planName: row.plan.name, shopName: row.vendor.shopName, reason };
   inBackground(() =>
-    sendNotice({
-      recipientType: "VENDOR",
-      to: row.vendor.email,
-      template: "subscription_cancelled",
-      subject: `Subscription ${row.number} cancelled`,
-      heading: `${row.user.name} cancelled ${row.plan.name}`,
-      lines: [`Reason: ${reason}`],
-    }),
+    Promise.all([
+      sendNotice({ recipientType: "VENDOR", to: row.vendor.email, email: emails.subscriptions.subscriptionCancelledVendor(cancelled) }),
+      sendNotice({ recipientType: "CUSTOMER", to: row.user.email, email: emails.subscriptions.subscriptionCancelledCustomer(cancelled) }),
+    ]),
   );
   return getMySubscription(userId, id);
 }

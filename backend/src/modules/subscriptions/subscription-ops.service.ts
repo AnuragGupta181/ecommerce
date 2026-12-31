@@ -8,6 +8,7 @@ import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { whatsappLink } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { applyListingStockChange } from "../branch-stock/branch-stock.service.js";
@@ -189,13 +190,23 @@ export async function markDelivered(scope: { vendorId?: string; riderId?: string
 }
 
 export async function markMissed(vendorId: string, id: string, note: string, actor: AuditActor) {
-  const row = await prisma.subscriptionDelivery.findFirst({ where: { id, subscription: { vendorId } }, select: { status: true } });
+  const row = await prisma.subscriptionDelivery.findFirst({ where: { id, subscription: { vendorId } },
+    select: { status: true, date: true, subscription: { select: { user: { select: { name: true, email: true } }, plan: { select: { name: true } }, vendor: { select: { shopName: true } } } } },
+  });
   if (!row) throw AppError.notFound("Delivery");
   if (row.status !== "SCHEDULED") throw AppError.badRequest("Only a scheduled drop can be marked missed");
   await prisma.$transaction(async (tx) => {
     await tx.subscriptionDelivery.update({ where: { id }, data: { status: "MISSED", note, markedById: actor.id } });
     await audit(tx, actor, { action: "subscription.missed", entity: "subscription_delivery", entityId: id, vendorId, data: { note } });
   });
+  const { user, plan, vendor } = row.subscription;
+  inBackground(() =>
+    sendNotice({
+      recipientType: "CUSTOMER",
+      to: user.email,
+      email: emails.subscriptions.subscriptionMissed({ customerName: user.name, planName: plan.name, shopName: vendor.shopName, date: fromDbDate(row.date), note }),
+    }),
+  );
 }
 
 // ───────────────────────── payments ─────────────────────────
@@ -214,14 +225,16 @@ export async function recordPayment(vendorId: string, subscriptionId: string, in
     await sendNotice({
       recipientType: "CUSTOMER",
       to: row.user.email,
-      template: "subscription_payment",
-      subject: `${input.amount > 0 ? "Payment received" : "Refund issued"}: ${payment.receiptNumber}`,
-      heading: `${input.amount > 0 ? "Thanks for your payment" : "Your refund"}, ${row.user.name}`,
-      lines: [
-        `Receipt ${payment.receiptNumber} · ${formatINR(Math.abs(input.amount))} by ${input.method.toLowerCase()}`,
-        `Subscription ${row.number} (${row.plan.name}) at ${row.vendor.shopName}`,
-        ledger.balance > 0 ? `Balance due: ${formatINR(ledger.balance)}` : ledger.balance < 0 ? `In credit: ${formatINR(-ledger.balance)}` : "Fully paid so far.",
-      ],
+      email: emails.subscriptions.subscriptionPayment({
+        receipt: payment.receiptNumber,
+        amount: input.amount,
+        method: input.method,
+        customerName: row.user.name,
+        number: row.number,
+        planName: row.plan.name,
+        shopName: row.vendor.shopName,
+        balance: ledger.balance,
+      }),
     });
   });
   return payment;
@@ -256,10 +269,7 @@ export async function sendRiderScheduleLink(riderId: string) {
   await sendNotice({
     recipientType: "RIDER",
     to: rider.email,
-    template: "rider_schedule_link",
-    subject: `Your delivery schedule for ${rider.vendor?.shopName ?? "your shop"}`,
-    heading: `Hi ${rider.name}, here is your delivery plan`,
-    lines: ["Open this link every morning to see today's drops and the whole month, with each customer's phone and map:", url, "Call the customer to confirm before you go. Keep the link private."],
+    email: emails.subscriptions.riderScheduleLink(rider.name, rider.vendor?.shopName ?? "your shop", url),
   });
   return { url, whatsapp: whatsappLink(rider.whatsapp ?? rider.phone, `Your delivery schedule: ${url}`) };
 }

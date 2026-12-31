@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
-import { formatINR } from "../../shared/utils/money.js";
 import { nextNumber } from "../documents/numbering.js";
 import { pageMeta, paginationQuery, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, sendNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { settle } from "./settlement.js";
@@ -94,14 +94,7 @@ export async function markPayoutPaid(id: string, input: z.infer<typeof markPaidS
     sendNotice({
       recipientType: "VENDOR",
       to: payout.vendor.email,
-      template: "payout_paid",
-      subject: `Settlement ${payout.number} completed`,
-      heading: `Settlement ${payout.number} for ${payout.vendor.shopName}`,
-      lines: [
-        payout.netAmount >= 0 ? `We paid you ${formatINR(payout.netAmount)}.` : `Your payment of ${formatINR(-payout.netAmount)} to the platform is recorded.`,
-        `Reference: ${input.reference}`,
-        `Orders: ${payout.orderCount}, subscription drops: ${payout.deliveryCount}, commission: ${formatINR(payout.commissionAmount)}`,
-      ],
+      email: emails.shops.payoutPaid({ ...payout, shopName: payout.vendor.shopName, reference: input.reference }),
     }),
   );
   return getPayout({}, id);

@@ -2,7 +2,8 @@ import type { CancelCause, PaymentMethod, Prisma } from "../../generated/prisma/
 import { AppError } from "../../shared/errors/app-error.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
-import { createInAppNotification, inBackground } from "../../integrations/notify/index.js";
+import { createInAppNotification, inBackground, sendCustomerNotice } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { codRisk, PAY_LATER_METHODS, payLaterBlock, RISK_RULES, type PayLaterBlock } from "./customer-risk.js";
@@ -36,14 +37,15 @@ export async function refreshCodBlock(db: Db, userId: string, now = new Date()) 
 }
 
 export function notifyCodBlocked(userId: string) {
-  inBackground(() =>
-    createInAppNotification(
+  inBackground(async () => {
+    await createInAppNotification(
       userId,
       "SYSTEM",
       "Cash on delivery is paused",
       `After several cancelled orders, please pay the shop by UPI before delivery for the next ${RISK_RULES.cleanDays} days.`,
-    ),
-  );
+    );
+    await sendCustomerNotice(userId, (name) => emails.account.payLaterPaused(name, RISK_RULES.cleanDays));
+  });
 }
 
 export async function payLaterFor(db: Db, userId: string, vendorId: string | null, now = new Date()): Promise<PayLaterBlock | null> {

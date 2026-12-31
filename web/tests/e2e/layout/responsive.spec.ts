@@ -6,7 +6,7 @@ import { setLocation } from "../support/helpers";
 const PAGES = [
   { path: "/", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
   { path: "/login", ready: (page: Page) => expect(page.getByRole("button", { name: "Sign in" })).toBeVisible() },
-  { path: "/signup", ready: (page: Page) => expect(page.getByRole("button", { name: "Create account" })).toBeVisible() },
+  { path: "/signup", ready: (page: Page) => expect(page.getByRole("button", { name: "Continue" })).toBeVisible() },
   { path: "/forgot-password", ready: (page: Page) => expect(page.getByRole("button", { name: "Send reset code" })).toBeVisible() },
   { path: "/category/grocery", ready: (page: Page) => expect(page.getByTestId("product-crate").first()).toBeVisible() },
   { path: "/product/milk", ready: (page: Page) => expect(page.getByRole("button", { name: "Buy now" })).toBeVisible() },

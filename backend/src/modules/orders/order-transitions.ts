@@ -250,7 +250,7 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   });
 
-  inBackground(() => notifyOrderStatus(orderId, to, reason));
+  inBackground(() => notifyOrderStatus(orderId, to, reason, actor.role === "VENDOR"));
   if (codBlocked) notifyCodBlocked(updated.userId);
   // A cancelled order is no longer a purchase.
   if (to === "CANCELLED" && updated.vendorId) {

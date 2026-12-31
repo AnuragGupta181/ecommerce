@@ -94,7 +94,7 @@ Mobile app ───────────────────────
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 64+ random chars each, different values |
 | `CORS_ORIGINS` | comma list of browser origins, e.g. `https://admin.haat.in`. Native apps send no Origin and need nothing. To run Expo web locally, add `http://localhost:8081` to your local `.env`, and start Metro with `EXPO_PUBLIC_API_URL=http://localhost:4000/api/v1 npx expo start -c` (the URL is inlined at bundle time) |
 | `PUBLIC_URL` | public API base, used for uploaded image URLs |
-| `SMTP_HOST/PORT/USER/PASS`, `MAIL_FROM` | email |
+| `SMTP_HOST/PORT/SECURE/USER/PASS`, `MAIL_FROM` | email. **Required in production: nobody can sign up without the emailed code.** Live: Resend (`smtp.resend.com`, 465, secure, user `resend`, a sending-only key), from `no-reply@mail.groloindia.com`. Templates and events: [EMAILS.md](EMAILS.md) |
 | `WHATSAPP_PROVIDER` | `meta` \| `twilio` \| `log` |
 | `WHATSAPP_META_TOKEN`, `WHATSAPP_META_PHONE_ID` | if `meta` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` | if `twilio` |

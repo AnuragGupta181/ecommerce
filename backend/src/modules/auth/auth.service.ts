@@ -8,17 +8,15 @@ import { hashPassword, verifyPassword } from "../../shared/utils/password.js";
 import { toE164 } from "../../shared/utils/phone.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { ensureUniqueReferralCode } from "../referrals/referral-code.js";
-import { inBackground, sendPasswordResetOtp } from "../../integrations/notify/index.js";
+import { inBackground, sendCustomerNotice, sendPasswordResetOtp, sendWelcome } from "../../integrations/notify/index.js";
+import { emails } from "../../integrations/notify/templates.js";
 import { createReferralRecord, validateReferralAttribution } from "../referrals/referrals.service.js";
 import { toPublicUser } from "../users/user.presenter.js";
-import type { LoginInput, RegisterInput } from "./auth.schema.js";
+import type { LoginInput, RegisterInput, SignupDetails } from "./auth.schema.js";
+import { checkSignupCode, issueSignupCode, spendSignupCode } from "./email-verification.service.js";
 import { assertLoginAllowed, clearLoginFailures, recordLoginFailure } from "./login-lockout.js";
+import { HOUR_MS, OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_RESEND_GAP_MS, OTP_TTL_MS } from "./otp-rules.js";
 
-const OTP_TTL_MS = 10 * 60 * 1000;
-const OTP_MAX_ATTEMPTS = 5;
-/** Each OTP costs an email or WhatsApp message; the first code stays valid meanwhile. */
-const OTP_RESEND_GAP_MS = 60 * 1000;
-const OTP_MAX_PER_HOUR = 5;
 /** Seeded accounts use fake `@haat.local` inboxes, so their reset code is fixed and nothing is emailed. Real accounts are never affected. */
 const TEST_ACCOUNT_DOMAIN = "@haat.local";
 const TEST_ACCOUNT_OTP = "999999";
@@ -48,7 +46,8 @@ async function issueSession(user: User, userAgent?: string) {
   };
 }
 
-export async function register(input: RegisterInput, userAgent?: string) {
+/** Every check that does not need the code: a free email and phone, and a valid referral. */
+async function checkSignup(input: SignupDetails) {
   const phone = toE164(input.phone);
   const existing = await prisma.user.findFirst({
     where: { OR: [{ email: input.email }, { phone }] },
@@ -67,11 +66,25 @@ export async function register(input: RegisterInput, userAgent?: string) {
         refereePhone: phone,
       })
     : null;
+  return { phone, attribution };
+}
+
+/** Step 1 of sign-up: the details are fine, so email a code to prove the address is theirs. */
+export async function requestSignupCode(input: SignupDetails) {
+  await checkSignup(input);
+  await issueSignupCode(input.email);
+}
+
+/** Step 2: the code matches, so the account is created and signed in. */
+export async function register(input: RegisterInput, userAgent?: string) {
+  const { phone, attribution } = await checkSignup(input);
+  const verificationId = await checkSignupCode(input.email, input.otp);
 
   const referralCode = await ensureUniqueReferralCode(prisma);
   const passwordHash = await hashPassword(input.password);
 
   const user = await prisma.$transaction(async (tx) => {
+    await spendSignupCode(tx, verificationId);
     const newUser = await tx.user.create({
       data: {
         name: input.name,
@@ -96,6 +109,7 @@ export async function register(input: RegisterInput, userAgent?: string) {
     return newUser;
   });
 
+  inBackground(() => sendWelcome(user));
   return issueSession(user, userAgent);
 }
 
@@ -164,7 +178,7 @@ export async function me(userId: string) {
 async function otpRecentlySent(userId: string): Promise<boolean> {
   const now = Date.now();
   const recent = await prisma.passwordReset.findMany({
-    where: { userId, createdAt: { gt: new Date(now - 60 * 60 * 1000) } },
+    where: { userId, createdAt: { gt: new Date(now - HOUR_MS) } },
     select: { createdAt: true },
     orderBy: { createdAt: "desc" },
     take: OTP_MAX_PER_HOUR,
@@ -210,6 +224,7 @@ export async function resetPassword(email: string, otp: string, newPassword: str
     prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: new Date() } }),
     prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } }),
   ]);
+  inBackground(() => sendCustomerNotice(user.id, emails.account.passwordChanged));
 }
 
 export async function changePassword(userId: string, currentPassword: string, newPassword: string) {
@@ -218,4 +233,5 @@ export async function changePassword(userId: string, currentPassword: string, ne
     throw AppError.badRequest("Current password is incorrect");
   }
   await prisma.user.update({ where: { id: userId }, data: { passwordHash: await hashPassword(newPassword) } });
+  inBackground(() => sendCustomerNotice(userId, emails.account.passwordChanged));
 }
