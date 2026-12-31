@@ -137,6 +137,7 @@ These come on top of the hosting cost.
 | **Redis** | Upstash | **$0–5** (₹0–₹475) | Free on AWS or an Azure server: it runs in a container |
 | **Search** | Typesense Cloud, 0.5 GB | **about $22** (₹2,090) | Optional. Search falls back to Postgres. Runs in a container on AWS or an Azure server |
 | **Images** | Cloudinary Free | **$0** | 25 credits. Also resizes photos for the web store |
+| **Images, proposed** | Vercel Blob | **about $1–2** at 100 visits a day | Inside the $20 Pro credit. Estimates and limits: [ADR 0014](adr/0014-product-photos-vercel-blob.md) |
 | **Images, if outgrown** | S3 with CloudFront, 10 GB | **about $0.25** (₹24) | Needs resizing at upload first |
 | **Images, if outgrown** | Cloudflare R2 | **$0** for the first 10 GB, then $0.0185 per GB (from 1 Jan 2027 for new subscriptions, 15 Mar 2027 for existing ones; $0.015 before that) | No transfer fees. Works with the same S3 driver |
 | **AI/LLM** | See section 4 | **$0–3** | Search tags and product suggestions |
@@ -252,7 +253,7 @@ credits also pay the GST.
 | AWS credits finish unnoticed | The card is charged | Budget alerts at $25, $50 and $75 |
 | 1-year commitment bought too early | You pay even if you leave | Wait for 2 to 3 stable months |
 | RDS outgrows 1 GB RAM | +$15.33 a month | Alerts in [AWS.md](AWS.md) §8 |
-| Outgrowing Cloudinary free tier | +₹8,455 a month (Plus plan, not re-checked) | Resize at upload, then S3 or R2 |
+| Outgrowing Cloudinary free tier | $99 a month, or $89 billed yearly (Plus plan, checked 31 Dec 2026) | Vercel Blob ([ADR 0014](adr/0014-product-photos-vercel-blob.md)), later S3 or R2 |
 | SMS gateway costs (OTP) | +₹6,100–8,500 a month (not re-checked) | WhatsApp OTP or email verification |
 | Apple Developer fee | ₹9,405 a year | Required to keep the iOS app on the App Store |
 

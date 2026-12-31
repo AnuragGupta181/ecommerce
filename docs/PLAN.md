@@ -1,7 +1,7 @@
 # Haat: Master Build Plan
 
 > Living document. Finished phases are kept as one line each; the detail lives in the linked docs, the ADRs and git history. Only open work keeps its checkboxes.
-> Last updated: 2026-12-31. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
+> Last updated: 2027-01-01. New computer or new chat: read [HANDOFF.md](HANDOFF.md) first. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
 > **Live on Vercel:** API https://haat-api7.vercel.app, admin and shop portal https://haat-admin7.vercel.app, web store https://haat-store-omega.vercel.app, mobile web export https://haat-web.vercel.app.
 
 Legend: `[x]` done, `[~]` in progress, `[ ]` todo.
@@ -43,27 +43,28 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Done so far**
 
-- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live site does not use it yet
+- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live API has used its `launch-test` branch since 2026-12-31
 - [x] Company details, GSTIN, WebP uploads and the bigger logo merged. Web store and API deployed 2026-12-31
 - [x] All four Vercel projects moved to the `khaira-digital` team (Pro trial until 2027-01-14), GitHub `VERCEL_ORG_ID` and `VERCEL_TOKEN` updated, and all four apps live on the current `main` (2026-12-31)
 - [x] Resend account, with `mail.groloindia.com` verified for sending. DNS records are in Cloudflare
 - [x] `admin@groloindia.com` created as an alias of the support mailbox
-- [x] Email code at sign-up (web and app), and one template folder for every email ([EMAILS.md](EMAILS.md)). Live after the next deploy
-- [x] Live API email settings switched to Resend. They apply from the next deploy
+- [x] Email code at sign-up (web and app), and one template folder for every email ([EMAILS.md](EMAILS.md)). Deployed and working live since 2026-12-31
+- [x] Live API email settings switched to Resend. A sign-up code was delivered to Resend's test address on 2026-12-31
 
 **Fix before launch** (found in the live API logs, 2026-12-31)
 
-- [ ] Request logs held credentials: Vercel tokens, the store-to-API secret and rider links. The code now logs only a short list of safe headers. Still to do: push it, then check the live logs
-- [ ] Apply the `EmailVerification` migration to the live database before or with the deploy that needs it: sign-up fails without the table, and deploys do not run migrations
+- [x] Request logs held credentials: Vercel tokens, the store-to-API secret and rider links. Fixed and checked in the live logs on 2026-12-31
+- [x] `EmailVerification` migration applied to the new database, on both branches (2026-12-31). Deploys do not run migrations, so run each new one on both branches first
 - [ ] Update `tests/smoke/run.mjs` for the sign-up code (the folder is outside the agents' write list)
-- [ ] After that deploy, change `WEB_PROXY_SECRET` on `haat-api` and `haat-store` together, because old logs contain it
+- [ ] Change `WEB_PROXY_SECRET` on `haat-api` and `haat-store` together, because old logs contain it
 - [ ] Meta's crawler (Facebook, WhatsApp) opens the store home page about once a minute, and `/home` queries the database each time. That can keep Neon awake all day, about Rs 1,800 a month instead of Rs 1,100. Limit that crawler in the Vercel Firewall without breaking link previews, cache the guest home feed, then compare Neon compute hours
 - [ ] The Redis cache (Upstash) sometimes misses its 300 ms limit, so `/health` shows `degraded` and the API reads Postgres instead. Check again on the new database, then its region and response times, before changing the limit
-- [ ] Confirm that a normal GitHub deploy can go live by itself. On 2026-12-31 `vercel promote` failed with 403 because it asked for the token owner's old default team; the workflow now passes `--scope`
+- [x] GitHub deploys go live by themselves again: `vercel promote` now names the team with `--scope` (2026-12-31)
 
 **Step 1. Accounts and plans**
 
 - [ ] Owner: add a card to the `khaira-digital` Vercel team before the Pro trial ends on 2027-01-14. One developer seat; viewers are free
+- [ ] Owner: in Vercel Billing, turn on Flat Rate CDN ("Included with Pro") and a $20 spending alert. Leave "pause production" off unless the site may go down at the limit
 - [ ] Owner: upgrade the new Neon organization to Launch before real customers
 - [ ] Owner: Razorpay account. Test mode works before KYC
 - [ ] Owner: Meta app and business verification for WhatsApp, with a phone number that is not used on WhatsApp
@@ -72,19 +73,27 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 **Step 2. Finish the new database** ([DEPLOYMENT.md](DEPLOYMENT.md) §0a)
 
 - [ ] Owner: WhatsApp number for order alerts. It can be added later in the admin settings
-- [ ] Dev: bring `db:seed --admin-only` over from `feat/aws-phase-1`, then create the admin and settings
+- [x] `db:seed --admin-only` brought over from `feat/aws-phase-1`; admin and settings created (2026-12-31)
+- [ ] Owner: set the admin password with "Forgot password" on the admin portal
 - [ ] Dev: after the old database's limit resets on 1 January, look there for real products or photos the owner added, and copy only those
-- [ ] Dev: copy the product photos from Pexels to Cloudinary, so they do not depend on another site
+- [x] Launch catalogue checked in both branches: it matches `catalog-grocery.json`, every photo loads, none is from Wikipedia. Three weak photos replaced (2026-12-31)
+- [ ] Owner: say "go" for Vercel Blob as the photo storage ([ADR 0014](adr/0014-product-photos-vercel-blob.md)). Costs are checked, nothing is built yet
+- [ ] Dev, after that: create the Blob store, copy the 26 photos from Pexels, update both branches and the JSON, switch the API's uploads, and resize Blob photos in the web store
+- [ ] Dev: photos for the 20 categories, if the owner wants them
 - [ ] Dev, after the Neon upgrade: 7-day history, daily snapshots, autoscaling capped at 1 CU, spending alert. Also a regular `pg_dump` kept outside Neon
 
 **Step 3. Email**
 
+- [ ] Owner: sign up on the live store with a Gmail address. The API flow is tested, the store page is not: its security check blocks automated browsers
 - [ ] Dev: after the deploy, test the sign-up and reset emails with Gmail and Outlook
 - [ ] Owner: Resend Pro ($20 a month, 50,000 emails) before real customers. The free plan stops at 100 emails a day, and one delivered order sends about 9, so about 10 orders would also block sign-up codes
 
-**Step 4. Payments**
+**Step 4. Payments** (design: [ADR 0013](adr/0013-online-payments-razorpay.md); built in its own chat and branch)
 
-- [ ] Dev: Razorpay in test mode for the API, web store and app, sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI. Decide first how shops are paid, and record it in an ADR
+- [x] Decided 2026-12-31: Razorpay, with both ways of paying shops. Route sends a verified shop its share; otherwise the company collects and settles by hand. The admin has a switch
+- [ ] Owner: ask Razorpay and the CA the open questions in ADR 0013
+
+- [ ] Dev: Razorpay in test mode for the API, web store and app, sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI
 - [ ] Owner: Razorpay KYC, then live keys. The fee is 2% plus GST on the fee
 
 **Step 5. Food licence and tax**
@@ -101,7 +110,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Step 7. Test, then open**
 
-- [ ] Dev: create the `launch-test` Neon branch and point the live API at it
+- [x] `launch-test` Neon branch created and the live API pointed at it (2026-12-31)
 - [ ] Owner: test everything by hand: sign-up, shop approval, listing products, order, payment, delivery, cancel and refund
 - [ ] Dev: fix what fails, switch the API to the clean `production` branch and redeploy
 - [ ] Owner: check that no test shop, user or order is visible, then open to customers

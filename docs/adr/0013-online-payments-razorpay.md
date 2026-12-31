@@ -1,0 +1,78 @@
+# 0013. Online payments with Razorpay: straight to shops, or through the company
+
+- Status: Accepted (direction only; the open points below are decided before or while building)
+- Date: 2026-12-31
+- Deciders: repository owner
+
+## Context
+
+No payment gateway exists. Customers pay by cash or UPI on delivery, at the shop, or to the shop's own UPI, so
+the shop always holds the customer's money and `modules/payouts/settlement.ts` works out what each side owes.
+The owner wants customers to pay online, with the money reaching the shop directly, and without making shop
+owners open Razorpay themselves. The admin must also be able to run without that automatic split.
+
+Razorpay Route splits a payment between the company and "linked accounts", one per shop. The company adds a
+shop with its PAN and bank details; Razorpay checks them. A shop's share settles in about 2 working days.
+
+## Decision
+
+Use **Razorpay**, and support **both ways of paying shops** in one design:
+
+| Case | Where the money goes |
+|---|---|
+| Route on, shop verified | Razorpay sends the shop its earning. The company keeps the commission |
+| Route on, shop not verified yet | To the company. The shop's earning is added to its settlement |
+| Route off (admin switch) | To the company, for every shop. Settlements are paid by hand, as now |
+
+Rules that hold in every case:
+
+1. **The order remembers its way.** How an order pays its shop is fixed when the payment is created. The admin
+   switch changes new orders only.
+2. **Never paid twice.** One formula covers all three cases: `owed to shop = vendorEarning - already received by
+   the shop`. For cash and shop UPI the shop received the payable (today's behaviour), for Route it received the
+   transferred amount, and for company-collected money it received nothing.
+3. **Only Razorpay's word counts.** An order becomes paid from a verified webhook or a server-side check, never
+   from what the browser or app says. Webhooks are verified by signature and are safe to receive twice.
+4. **Amounts come from the server** (`modules/pricing/pricing.ts`), in paise.
+5. **Refunds** of a Route order take the shop's share back. What cannot be taken back goes to its next settlement.
+6. **Bank details:** only the shop owner changes them, after an emailed code. The portal shows the last 4 digits.
+   The number is passed to Razorpay and never logged.
+7. **Cash and UPI to the shop stay** as they are.
+
+The shop owner fills in PAN, business name, account number, IFSC and account holder's name in the shop portal,
+and sees Checking, Verified or Needs a fix.
+
+Build in Razorpay test mode first. Keys live only in Vercel and local `.env` files, never in the repository.
+
+## Open points
+
+| Question | Who answers |
+|---|---|
+| May the company hold shops' money (Route off, or shop not verified)? If not, those shops offer only cash and UPI to the shop | Razorpay and the CA |
+| Which Route fee applies (their page lists 0.25% and 0.1%, plus GST), and which documents small shops need | Razorpay |
+| Who bears the gateway fee (2% plus GST) and the Route fee: the company or the shop | Owner |
+| GST and TCS on sales made through the marketplace | CA |
+| Is online payment offered for subscriptions, memberships and pickup from the first version? | Owner |
+| Is Route on or off at launch? | Owner |
+
+## Consequences
+
+- Good: shops are paid without manual work, a new shop can sell online before Razorpay has checked it, and the
+  existing settlements keep working.
+- Bad or risky: two money paths to test, and refunds after a shop was paid are the hardest case. Commission on
+  cash orders is still collected through settlements. Route needs full company KYC and Razorpay must enable it.
+- Follow-up tasks: step 4 in [PLAN.md](../PLAN.md). The emails `payment_received`, `payment_failed` and
+  `refund_issued` are written ([EMAILS.md](../EMAILS.md)). Update API.md, DATABASE.md and MARKETPLACE.md with the code.
+
+## Alternatives considered
+
+- Company collects everything: simplest code, but someone pays every shop by hand and the company holds their money.
+- Route only: a shop could not sell online until Razorpay has checked it.
+- Each shop opens its own Razorpay account: too much work for small shops, and no way to take the commission.
+
+## Sources (checked 2026-12-31)
+
+[Route](https://razorpay.com/route/),
+[linked accounts](https://razorpay.com/docs/payments/route/linked-account/?preferred-country=IN),
+[transfer fee example](https://razorpay.com/docs/payments/route/transfer-fees-example),
+[test keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys)

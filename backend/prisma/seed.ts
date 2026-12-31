@@ -3,12 +3,14 @@
  * Idempotent: existing records (matched by email / slug / code) are left untouched.
  *
  * Run: pnpm db:seed
+ * Real store: pnpm db:seed --admin-only (admin account and settings, no demo data)
  */
 import { readFile } from "node:fs/promises";
 import bcrypt from "bcryptjs";
 import { pool, prisma } from "../src/infra/db/prisma.js";
 import { seedDemo } from "./seed-demo.js";
 import { seedVendors } from "./seed-vendors.js";
+import { parseStoreSetup } from "./store-setup.js";
 
 
 type SeedVariant = { sku: string; label: string; attributes: Record<string, string>; mrp: number; price: number; stock: number };
@@ -56,6 +58,22 @@ async function seedSettings() {
       adminWhatsapp: "+919800000000",
     },
   });
+  console.log("ok: settings");
+}
+
+/**
+ * First run of a real store. A made-up support number would send customers to a stranger,
+ * so missing required values stop the run.
+ */
+async function seedRealStore() {
+  const setup = parseStoreSetup(process.env);
+  await seedAdmin();
+  // The API creates an empty row on its first settings read, so fill that one in; a row somebody
+  // has already edited keeps its values.
+  const filled = await prisma.settings.updateMany({ where: { id: 1, supportPhone: "", adminEmail: "" }, data: setup });
+  if (filled.count === 0) {
+    await prisma.settings.upsert({ where: { id: 1 }, update: {}, create: { id: 1, storeName: "GroLo", ...setup } });
+  }
   console.log("ok: settings");
 }
 
@@ -373,6 +391,7 @@ async function seedOpeningBatches() {
 }
 
 async function main() {
+  if (process.argv.includes("--admin-only")) return seedRealStore();
   const catalog = JSON.parse(await readFile(new URL("./seed-data/catalog.json", import.meta.url), "utf8")) as {
     categories: SeedCategory[];
     products: SeedProduct[];

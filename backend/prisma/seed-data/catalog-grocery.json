@@ -534,7 +534,7 @@
       "category": "oil-masala",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/12284682/pexels-photo-12284682.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://images.pexels.com/photos/3737656/pexels-photo-3737656.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1200&fit=crop&crop=left"
       ],
       "isFeatured": false,
       "variants": [
@@ -756,7 +756,7 @@
       "category": "daily-essentials",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/2292081/pexels-photo-2292081.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://images.pexels.com/photos/2292081/pexels-photo-2292081.jpeg?auto=compress&cs=tinysrgb&w=1200&h=1200&fit=crop&crop=right"
       ],
       "isFeatured": false,
       "variants": [
@@ -998,7 +998,7 @@
       "category": "winter-accessories",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/5343768/pexels-photo-5343768.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://images.pexels.com/photos/45057/pexels-photo-45057.jpeg?auto=compress&cs=tinysrgb&w=1200"
       ],
       "isFeatured": false,
       "variants": [

@@ -263,6 +263,6 @@ New or changed modules, each following routes → service → Prisma:
 
 ## 16. Out of scope for now
 
-- **Online payments.** No payment gateway (Razorpay or similar) is integrated, so "EMI" means instalments collected as cash or UPI and recorded by the vendor. A gateway can be added later behind the same ledger.
+- **Online payments.** No payment gateway (Razorpay or similar) is integrated, so "EMI" means instalments collected as cash or UPI and recorded by the vendor. The planned gateway is Razorpay ([ADR 0013](adr/0013-online-payments-razorpay.md)).
 - **Rider app.** Riders use their schedule link instead of a separate app.
 - **Live rider tracking on a map.** The customer sees rider details and can call them; positions are not tracked.

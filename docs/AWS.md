@@ -317,7 +317,9 @@ production database**:
 
 If real orders exist in Neon by then, copy them instead: stop writes on every client, `pg_dump` from the direct Neon URL,
 restore into RDS, compare row counts, then switch. Restoring a version 18 dump into version 17 is not
-guaranteed, so use RDS 18 for this path. First confirm that RDS offers it for `db.t4g.micro` in Mumbai.
+guaranteed, so use RDS 18 for this path. AWS lists version 18 for RDS (checked 2026-12-31); first confirm that it is
+offered for `db.t4g.micro` in Mumbai. If photos have moved to Vercel Blob by then, copy them to S3 and rewrite their
+links in the same pause ([ADR 0014](adr/0014-product-photos-vercel-blob.md)).
 
 **Check:** a real order works from the web store and the phone app, and the 18:00 job runs once.
 

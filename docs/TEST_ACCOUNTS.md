@@ -2,6 +2,8 @@
 
 `pnpm db:seed` (in `backend/`) creates these accounts on a **development** database, together with the data listed next to each one. Seeding writes straight to the database and sends no emails.
 
+> These logins do **not** work on the live site since 2026-12-31: it uses a new database without demo data.
+
 **Live:** Admin https://haat-admin7.vercel.app · Web https://haat-web.vercel.app · API https://haat-api7.vercel.app/api/v1
 
 ## Logins

@@ -9,7 +9,7 @@
 | Customer web store | https://haat-store-omega.vercel.app | `haat-store` | `web/` (see [WEB.md](WEB.md) §7) |
 | Customer app, web build | https://haat-web.vercel.app | `haat-web` | `mobile/` (`vercel.json`: Yarn 4 via corepack, `expo export --platform web`, SPA rewrite) |
 
-The live API uses the seeded **development** database, so the logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) work there. Point `DATABASE_URL` at a fresh production database (and do not run the demo seed) before real customers use it.
+Since 2026-12-31 the live API uses the `launch-test` branch of the new database (§0a), which has no demo data. The logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) no longer work there; they are for development databases.
 
 - **Redeploy:** `npx vercel deploy --prod` from each root. Environment variables live in each Vercel project (never in git): the API needs the keys in `backend/.env.example` with `NODE_ENV=production`, `PUBLIC_URL`, `PORTAL_URL` and `CORS_ORIGINS` (the portal and app origins); the portal needs `API_URL`; the app needs `EXPO_PUBLIC_API_URL` and `ENABLE_EXPERIMENTAL_COREPACK=1`.
 - **Redeploy every app without touching code:** run `gh workflow run CI --ref main` (or Actions -> CI -> Run workflow on `main`). Do not add a dummy comment or space to a file to force it. A normal push deploys only the apps whose own folder changed, so a web-only commit leaves the API, the portal and the mobile web export as they were. A manual run tests every app, then deploys all of them. Use it after an environment-variable change, after a push that started no CI run (Dependabot merges made with the Actions token never do), or whenever the live apps look older than `main`. Check the result under Actions, or with `gh run list --workflow ci.yml --branch main`.
@@ -21,11 +21,11 @@ The live API uses the seeded **development** database, so the logins in [TEST_AC
 
 ## 0a. Moving to the production database
 
-> Owner's plan, 31 Dec 2026. **Started:** the new database has its tables, 20 categories and 26 products. The admin
-> account and settings are still missing, and the live site does not use it yet.
+> Owner's plan, 31 Dec 2026. **Steps 2 and 3 are done, and the live API uses `launch-test`** (31 Dec 2026).
+> Both branches have the tables, 20 categories, 26 products, the admin and the settings. Domains are still to connect.
 
 The new Neon project `grolo-india` (Singapore, Postgres 18) replaces the old one. `backend/` is linked to it, and its
-URLs are in `backend/.env.grolo` (gitignored). The live site still uses the old database.
+URLs are in `backend/.env.grolo` (gitignored). The live API uses the `launch-test` branch, not those URLs.
 
 **What goes in**
 
@@ -45,7 +45,7 @@ product is also hidden from the shops, so they could not pick it.
 
 1. Look through the old database for real products or photos added by hand that are not in
    `backend/prisma/seed-data/catalog.json`, and copy only those. Its Free quota resets on 1 January.
-2. Run the migrations on the new database, then add the admin, the settings and the clean catalogue
+2. Run the migrations on the new database, then add the admin, the settings (`pnpm db:seed --admin-only`) and the clean catalogue
    (`backend/prisma/seed-data/catalog-grocery.json`, loaded with `backend/scripts/load-launch-catalog.ts`). Do not run the
    normal `pnpm db:seed`: it adds demo data.
 3. Create a Neon branch called `launch-test` from `production`. From here `production` stays clean.
@@ -53,7 +53,7 @@ product is also hidden from the shops, so they could not pick it.
 5. The owner tests everything by hand: create a shop, approve it, list products, order, deliver and cancel.
 6. Fix what fails. Run every new migration on both branches.
 7. Point the live API at `production` and redeploy. The test shops and orders stay behind on `launch-test`.
-8. Clear the cache and rebuild the search index if they are in use, and delete test photos from Cloudinary.
+8. Clear the cache and rebuild the search index if they are in use, and delete test photos from the photo storage.
 9. Check that no test shop, user or order is visible, then open to customers. Delete `launch-test` when it is no longer needed.
 
 Do not take real orders before step 9, because orders made on `launch-test` are not carried over. Keep the old Neon
@@ -69,7 +69,7 @@ project until the store has run well for a few weeks.
 | Mobile app | **EAS Build** → Play Store / App Store, EAS Update for OTA JS updates | — |
 | Email | Any SMTP (Brevo, SES, Postmark, Gmail app password for very small volume) | — |
 | WhatsApp | Meta WhatsApp Cloud API (approved templates) or Twilio WhatsApp | `log` provider + manual `wa.me` links |
-| Images | **Cloudinary** (also resizes photos for the web store) | S3 / Cloudflare R2 (storage driver interface). No Azure Blob driver |
+| Images | **Cloudinary** (also resizes photos for the web store) | **Vercel Blob** is proposed as the replacement ([ADR 0014](adr/0014-product-photos-vercel-blob.md)). S3 / Cloudflare R2 also have a driver. No Azure Blob driver |
 
 ```
              ┌──────────── Vercel ────────────┐
