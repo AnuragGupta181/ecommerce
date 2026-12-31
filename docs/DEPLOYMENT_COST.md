@@ -136,8 +136,8 @@ These come on top of the hosting cost.
 | **PostgreSQL** | Neon Free | **$0** | 100 CU-hours, 1 GB, 5 GB transfer. **Ran out on 29 Dec 2026 and took the live site down** |
 | **Redis** | Upstash | **$0–5** (₹0–₹475) | Free on AWS or an Azure server: it runs in a container |
 | **Search** | Typesense Cloud, 0.5 GB | **about $22** (₹2,090) | Optional. Search falls back to Postgres. Runs in a container on AWS or an Azure server |
-| **Images** | Cloudinary Free | **$0** | 25 credits. Also resizes photos for the web store |
-| **Images, proposed** | Vercel Blob | **about $1–2** at 100 visits a day | Inside the $20 Pro credit. Estimates and limits: [ADR 0014](adr/0014-product-photos-vercel-blob.md) |
+| **Images, before Blob** | Cloudinary Free | **$0** | 25 credits. Also resizes photos for the web store |
+| **Images** | Vercel Blob | **about $1–2** at 100 visits a day | Inside the $20 Pro credit. Estimates and limits: [ADR 0014](adr/0014-product-photos-vercel-blob.md) |
 | **Images, if outgrown** | S3 with CloudFront, 10 GB | **about $0.25** (₹24) | Needs resizing at upload first |
 | **Images, if outgrown** | Cloudflare R2 | **$0** for the first 10 GB, then $0.0185 per GB (from 1 Jan 2027 for new subscriptions, 15 Mar 2027 for existing ones; $0.015 before that) | No transfer fees. Works with the same S3 driver |
 | **AI/LLM** | See section 4 | **$0–3** | Search tags and product suggestions |

@@ -51,4 +51,45 @@ Email is the main channel until WhatsApp templates are approved. There is no SMS
 
 ## Limits
 
-Resend's free plan sends 3,000 emails a month and at most 100 a day. One delivered order sends about nine, so roughly ten orders a day use it up, and then sign-up codes stop too. Upgrade before real customers.
+**Owner's decision, 2027-01-01: stay on Resend Free for the initial phase.** Move to another provider from the list below when the limit gets close.
+
+Resend's free plan sends 3,000 emails a month and at most 100 a day. One delivered order sends 9 (10 if the rider has an email address), so roughly ten orders a day use it up.
+
+- **It does not expire.** Resend calls it a "free-forever plan", and it never turns into a paid plan by itself.
+- **At the limit, emails are rejected.** Resend does not queue or retry them, and neither do we. Orders still work, but new customers cannot get a sign-up code, and password resets stop. The daily limit resets at midnight UTC (5:30 am in India).
+- **No pay-as-you-go on Free.** It exists only on paid plans, and is off until a team admin turns it on.
+- **Pro is a monthly subscription:** $20 for 50,000 emails with no daily limit. With pay-as-you-go on, extra emails cost $0.90 per 1,000, by default up to 5 times the monthly quota.
+
+**When to move:** 70 emails on a normal day (about 7 orders), or before any promotion that could bring many sign-ups. Watch the usage page in Resend.
+
+## Other providers
+
+Checked 2027-01-01; check again before switching. Prices are before tax. "Orders a day" assumes 9 emails an order and no sign-ups.
+
+| Provider | Free | Orders a day on Free | Paid |
+|---|---|---|---|
+| **Resend** (in use) | 100 a day, 3,000 a month | about 10 | $20 a month for 50,000 |
+| **Amazon SES** (first choice later) | Up to $200 of AWS credit for new accounts | | $0.10 per 1,000, no minimum fee, on à la carte pricing. New accounts start on Essentials at $0.16, so switch |
+| **ZeptoMail** (Zoho) | First 10,000 emails | | Credits of 10,000 emails, valid 6 months. About $2.50 each (third-party sites; Zoho's page did not show the price) |
+| **Brevo** | 300 a day, with Brevo's logo (not confirmed on its pricing page) | about 33 | From $9 a month (not confirmed) |
+| **Mailjet** | 200 a day, 6,000 a month | about 22 | $8.10 a month billed yearly, for 8,000 |
+| **Mailtrap** | 150 a day, 4,000 a month | about 14 | $15 a month for 10,000 |
+| **Cloudflare Email Service** | Not to customers | | Workers Paid plan, then $0.35 per 1,000 after the first 3,000 a month |
+
+| Orders a day | Emails a month | Resend | Amazon SES |
+|---|---|---|---|
+| 10 | 2,700 | Free, very close to the limit | about $0.27 |
+| 50 | 13,500 | $20 | about $1.35 |
+| 100 | 27,000 | $20 | about $2.70 |
+
+**Amazon SES needs lead time.** A new account may send only 200 emails a day, and only to verified addresses, until AWS approves production access. AWS gives a first answer within 96 hours and can refuse.
+
+**To switch provider** (no code change, any SMTP service works):
+
+1. Verify `mail.groloindia.com` with the new provider and add its DNS records in Cloudflare. Keep Resend's records until the switch has worked.
+2. Change `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` and `SMTP_PASS` on `haat-api`, then redeploy.
+3. Test a sign-up code with Gmail and Outlook.
+
+**To send fewer emails instead:** dropping the two admin copies and the "confirmed" and "packed" emails leaves about 5 per order, so Free would last for about 20 orders a day. This needs a small code change.
+
+Sources: [Resend pricing](https://resend.com/pricing), [Resend limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [SES pricing](https://aws.amazon.com/ses/pricing/), [SES production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html), [ZeptoMail](https://www.zoho.com/zeptomail/pricing.html), [Brevo](https://www.brevo.com/pricing/), [Mailjet](https://www.mailjet.com/pricing/), [Mailtrap](https://mailtrap.io/pricing/), [Cloudflare](https://developers.cloudflare.com/email-service/platform/pricing/).

@@ -12,15 +12,15 @@
   delivery, and the admin's "Forgot password".
 - **Products do not show on the store yet.** That is expected: customers see a product only after an approved shop lists it.
 - **Catalogue:** 20 categories and 26 products in both branches, matching `backend/prisma/seed-data/catalog-grocery.json`.
-  All photos come from Pexels, none from Wikipedia. The cooking oil, tissue paper and winter gloves photos were replaced.
+  All photos came from Pexels, none from Wikipedia, and are now in our Vercel Blob store. The cooking oil, tissue paper and winter gloves photos were replaced.
   Categories have no photos, and 7 innerwear sub-categories have no products.
 - **Never run plain `pnpm db:seed` on the new database.** It adds demo users and the old Wikipedia photos. Use `pnpm db:seed --admin-only`.
 
 ## Next steps, in order
 
-1. **Photos to Vercel Blob:** waiting for the owner's "go". Reasons, costs and steps: [ADR 0014](adr/0014-product-photos-vercel-blob.md).
+1. **Photos to Vercel Blob:** done on 2027-01-01. Left: upload a test photo in the admin portal and check it on the store. [ADR 0014](adr/0014-product-photos-vercel-blob.md).
 2. **Owner:** sign up on the live store with a Gmail address, and set the admin password with "Forgot password".
-3. **Owner:** add a card to the Vercel team before 2027-01-14, and turn on Flat Rate CDN with a spending alert.
+3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
 5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.
 6. **Payments** with Razorpay, in their own chat and branch: [ADR 0013](adr/0013-online-payments-razorpay.md).
@@ -29,7 +29,7 @@
 ## Set up the new computer
 
 1. Install Git, Node 24, pnpm, Yarn (through corepack) and, for tests, Docker.
-2. Clone the repository and check out the branch with these docs (`docs/payment-decision` until it is merged).
+2. Clone the repository and check out `main`.
 3. Copy the environment files by USB or a password manager, never by chat, email or Git:
    `backend/.env`, `backend/.env.grolo`, `frontend/.env.local`, `web/.env.local`. Names only are in each `.env.example`.
    `backend/.env` still points at the **old** database. `backend/.env.grolo` holds the new project's `production` URLs, so take care with it.
@@ -61,6 +61,8 @@ On 2027-01-01 all five were waiting for a login. The Vercel and Neon command-lin
 ## Working rules agreed with the owner
 
 - The owner commits and pushes. Agents do not, unless asked.
+- No pull requests for our own work: test locally, merge into `main` locally, push `main` once ([TESTING.md](TESTING.md) §2a).
+- Look prices, limits and dashboard steps up online every time, on the official page. Never answer them from memory.
 - Reply to the owner in Hinglish (Hindi in Roman letters), short and clear.
 - Check costs and limits on official pages before stating them, and say what was not checked.
 - A push to `main` deploys the apps whose folders changed, but it never runs migrations. Run each new migration on both Neon branches first.

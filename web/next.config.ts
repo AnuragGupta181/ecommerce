@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { BLOB_HOST } from "./lib/image-loader";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -11,19 +12,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Our own loader: Cloudinary resizes its photos, everything else is served as is. Vercel's
-    // optimizer is off because the Hobby plan's 5,000 monthly transformations ran out.
-    loader: "custom",
+    // Our own loader picks who resizes each photo. `loader` stays "default" because any other
+    // value switches off /_next/image, which the loader uses for photos in our Blob store.
+    loader: "default",
     loaderFile: "./lib/image-loader.ts",
-    // Product photos come from whichever storage driver the backend uses (Cloudinary, Blob, S3,
-    // or the local driver in dev), so allow any https host plus the local API.
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "localhost" },
-      { protocol: "http", hostname: "127.0.0.1" },
-    ],
-    // Local-driver images are served from localhost, which the optimizer refuses by default.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    // Only our own store: every resize is billed, so the optimizer must not work for other sites.
+    remotePatterns: [{ protocol: "https", hostname: BLOB_HOST, search: "" }],
+    localPatterns: [],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

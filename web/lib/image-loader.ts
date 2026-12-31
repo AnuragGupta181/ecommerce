@@ -1,14 +1,20 @@
 /**
- * next/image loader. Vercel's Hobby plan allows 5,000 image optimizations a month and the store
- * used them up, so Vercel's optimizer is not used at all:
+ * next/image loader. Each photo is resized by whoever stores it:
  *
- * - Cloudinary photos (the production storage driver) are resized and compressed by Cloudinary
- *   itself, through URL transformations, which the Cloudinary plan already covers.
+ * - Photos in our Vercel Blob store (the production storage driver) go through Vercel's optimizer.
+ *   `next.config.ts` lets it touch this store only, so nobody can spend our quota on other images.
+ * - Cloudinary photos (uploads from before the move) are resized by Cloudinary, through the URL.
  * - Everything else (bundled logos and art, local-driver photos in dev, other storage hosts) is
  *   served as is. The width only goes into the query string so each srcset entry stays distinct.
  */
 
 type LoaderProps = { src: string; width: number; quality?: number };
+
+/** Public host of the `grolo-photos` Blob store. A new store needs its host here. */
+export const BLOB_HOST = "l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com";
+
+/** Next only accepts qualities listed in `images.qualities`, which is [75] by default. */
+const BLOB_QUALITY = 75;
 
 const CLOUDINARY_UPLOAD = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/;
 
@@ -22,6 +28,7 @@ export function cloudinaryUrl({ src, width, quality }: LoaderProps): string | nu
 }
 
 export default function imageLoader({ src, width, quality }: LoaderProps): string {
+  if (src.startsWith(`https://${BLOB_HOST}/`)) return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${BLOB_QUALITY}`;
   const cloudinary = cloudinaryUrl({ src, width, quality });
   if (cloudinary) return cloudinary;
   const separator = src.includes("?") ? "&" : "?";

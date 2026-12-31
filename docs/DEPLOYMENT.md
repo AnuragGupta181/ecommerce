@@ -59,6 +59,36 @@ product is also hidden from the shops, so they could not pick it.
 Do not take real orders before step 9, because orders made on `launch-test` are not carried over. Keep the old Neon
 project until the store has run well for a few weeks.
 
+## 0b. Vercel billing: Flat Rate CDN and spending alert
+
+Steps from Vercel's own pages, checked 2027-01-01. The account needs the **Owner** or **Billing** role for the budget.
+
+**Flat Rate CDN**
+
+1. Open vercel.com and choose the `khaira-digital` team, not a personal account.
+2. Open **Billing** in the team's navigation and find **Flat Rate CDN**.
+3. If it is already on with the tier **Included with Pro**, stop here. Vercel turns it on by default for new Pro teams (since September 2026).
+4. Otherwise turn on the toggle and choose **Included with Pro** (1 million CDN requests and 1 TB a month, no extra cost). Do not choose the $20, $100 or $300 tier.
+5. Check that the review shows no extra charge, then apply. The button is **Continue** in the docs and **Enable** in the announcement.
+
+If use stays above the tier, Vercel moves the team to the next one ($20 a month) at the start of the next billing cycle. Occasional
+spikes do not trigger this. **The Pro trial does not offer the toggle**
+(owner's dashboard, 2027-01-01), so do this once paid Pro starts, about 2027-01-14.
+
+**Which plan:** plain **Pro, $20 a month**. The card is on file, so the trial becomes Pro by itself. The Holiday Bundle ($10 for the
+first month, then $25) ends on 2027-01-03 at 11:59 pm PST, starts billing at once, gives up the rest of the free trial and adds Token
+Pass, an AI subscription this project does not use. Its free domain is not needed either: we own `groloindia.com`
+([bundle terms](https://vercel.com/docs/plans/pro-plan/holiday-bundle), checked 2027-01-01).
+
+**Spending alert of $20**
+
+1. In the team, open **Settings**, then **Billing**, then **Spend Management**.
+2. Choose **Add Budget**, then **Team**, and enter `20`.
+3. Leave **Pause production deployments** off and the webhook empty. If pausing is on, the live site shows a 503 error at the limit.
+4. Save. Emails and web alerts come at 50%, 75% and 100%. A team budget counts only what goes beyond the monthly Pro credit.
+
+Sources: [Flat Rate CDN](https://vercel.com/docs/pricing/flat-rate-cdn), [announcement](https://vercel.com/changelog/flat-rate-cdn-is-now-ga-for-pro-teams), [Spend Management](https://vercel.com/docs/spend-management).
+
 ## 1. Topology
 
 | Component | Recommended host | Alternative |
@@ -67,9 +97,9 @@ project until the store has run well for a few weeks.
 | Backend API | **Vercel** (Pro plan) now, EC2 + Docker later ([AWS.md](AWS.md)) | Render / Railway / Fly.io, ECS Fargate |
 | Admin dashboard and web store | **Vercel** | Docker on the same host as the API |
 | Mobile app | **EAS Build** → Play Store / App Store, EAS Update for OTA JS updates | — |
-| Email | Any SMTP (Brevo, SES, Postmark, Gmail app password for very small volume) | — |
+| Email | **Resend Free** for the initial phase | Any SMTP service, Amazon SES first ([EMAILS.md](EMAILS.md#other-providers)) |
 | WhatsApp | Meta WhatsApp Cloud API (approved templates) or Twilio WhatsApp | `log` provider + manual `wa.me` links |
-| Images | **Cloudinary** (also resizes photos for the web store) | **Vercel Blob** is proposed as the replacement ([ADR 0014](adr/0014-product-photos-vercel-blob.md)). S3 / Cloudflare R2 also have a driver. No Azure Blob driver |
+| Images | **Vercel Blob**, store `grolo-photos` in Mumbai ([ADR 0014](adr/0014-product-photos-vercel-blob.md)). Vercel's optimizer resizes photos for the web store | Cloudinary, S3 or Cloudflare R2 (each has a driver). No Azure Blob driver |
 
 ```
              ┌──────────── Vercel ────────────┐

@@ -95,7 +95,9 @@ jobs, so PR code never sees `VERCEL_TOKEN`; Vercel still makes the previews
 (`git.deploymentEnabled` is off for `main` only). They need the `VERCEL_TOKEN` secret and
 the `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID_*` repository variables; without the token they skip with
 a notice. `ignoreCommand` in each `vercel.json` still skips preview builds of unchanged folders; a
-redeploy of the same commit always builds, so an environment-variable change is applied by redeploying.
+redeploy of the same commit builds again only for such Git builds. Production deployments are prebuilt, so `vercel redeploy` reuses
+the old output **and its old environment variables** (seen 2027-01-01): apply a variable change with a CI run, as below.
+Our own work does not use pull requests: test and merge locally, then push `main` once (docs/TESTING.md §2a).
 To redeploy without a code change, run CI by hand on `main` (Actions -> CI -> Run workflow, or
 `gh workflow run CI --ref main`): every test job runs, then every app deploys. Deploy jobs start
 with `!cancelled()` because `CI result` depends on test jobs that skip when their app is unchanged.

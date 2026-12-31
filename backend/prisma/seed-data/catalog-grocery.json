@@ -129,7 +129,7 @@
       "category": "vegetables",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/7223322/pexels-photo-7223322.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/cucumber-0cb2b9c1a5.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -166,7 +166,7 @@
       "category": "vegetables",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/1434254/pexels-photo-1434254.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/green-bell-pepper-91d7552628.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -203,7 +203,7 @@
       "category": "vegetables",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/4347039/pexels-photo-4347039.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/green-chili-pepper-ce28f69df2.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -240,7 +240,7 @@
       "category": "fruits",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/7333124/pexels-photo-7333124.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/apple-edd8d1f198.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -276,7 +276,7 @@
       "category": "fruits",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/3904800/pexels-photo-3904800.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/kiwi-74301cbb8a.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -313,7 +313,7 @@
       "category": "fruits",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/1343537/pexels-photo-1343537.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/lemon-0d6b36464c.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -349,7 +349,7 @@
       "category": "fruits",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/4038780/pexels-photo-4038780.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/strawberry-3896c63fa0.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -386,7 +386,7 @@
       "category": "dairy-bakery",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/36183642/pexels-photo-36183642.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/milk-3723c2bf6c.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -423,7 +423,7 @@
       "category": "dairy-bakery",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/40852753/pexels-photo-40852753.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/eggs-99febe4eb7.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -460,7 +460,7 @@
       "category": "dairy-bakery",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/16015237/pexels-photo-16015237.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/ice-cream-0cf1f2bf9c.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -497,7 +497,7 @@
       "category": "atta-rice-dal",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/31555433/pexels-photo-31555433.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/rice-917e217758.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -534,7 +534,7 @@
       "category": "oil-masala",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/3737656/pexels-photo-3737656.jpeg?auto=compress&cs=tinysrgb&w=1000&h=1200&fit=crop&crop=left"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/cooking-oil-851cd759cb.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -571,7 +571,7 @@
       "category": "oil-masala",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/5634207/pexels-photo-5634207.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/honey-jar-9efe3d7ec6.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -608,7 +608,7 @@
       "category": "snacks-beverages",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/6781594/pexels-photo-6781594.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/nescafe-coffee-0b7dbf9b70.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -645,7 +645,7 @@
       "category": "snacks-beverages",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/8679340/pexels-photo-8679340.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/juice-099be9f93f.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -682,7 +682,7 @@
       "category": "snacks-beverages",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/8879617/pexels-photo-8879617.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/soft-drinks-77f1d60cbf.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -719,7 +719,7 @@
       "category": "snacks-beverages",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/11860559/pexels-photo-11860559.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/water-58768c2b03.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -756,7 +756,7 @@
       "category": "daily-essentials",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/2292081/pexels-photo-2292081.jpeg?auto=compress&cs=tinysrgb&w=1200&h=1200&fit=crop&crop=right"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/tissue-paper-box-7427845ca1.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -793,7 +793,7 @@
       "category": "daily-essentials",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/12928244/pexels-photo-12928244.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/dog-food-2edec941e2.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -830,7 +830,7 @@
       "category": "daily-essentials",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/16618557/pexels-photo-16618557.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/cat-food-764cdbb9c1.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -863,7 +863,7 @@
       "category": "socks",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/9594142/pexels-photo-9594142.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/everyday-socks-pack-of-3-39f829f237.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -897,7 +897,7 @@
       "category": "socks",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/1287513/pexels-photo-1287513.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/woollen-socks-fe500d41b4.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -931,7 +931,7 @@
       "category": "winter-accessories",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/37484033/pexels-photo-37484033.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/woollen-cap-096e544db5.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -965,7 +965,7 @@
       "category": "winter-accessories",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/11770736/pexels-photo-11770736.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/winter-shawl-e80e2be55d.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -998,7 +998,7 @@
       "category": "winter-accessories",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/45057/pexels-photo-45057.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/winter-gloves-1369ba5762.webp"
       ],
       "isFeatured": false,
       "variants": [
@@ -1031,7 +1031,7 @@
       "category": "sweaters",
       "brand": null,
       "images": [
-        "https://images.pexels.com/photos/5704187/pexels-photo-5704187.jpeg?auto=compress&cs=tinysrgb&w=1200"
+        "https://l6ecjhrwtg1k5d2k.public.blob.vercel-storage.com/products/launch/knitted-sweater-66a33446ee.webp"
       ],
       "isFeatured": false,
       "variants": [

@@ -63,8 +63,8 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Step 1. Accounts and plans**
 
-- [ ] Owner: add a card to the `khaira-digital` Vercel team before the Pro trial ends on 2027-01-14. One developer seat; viewers are free
-- [ ] Owner: in Vercel Billing, turn on Flat Rate CDN ("Included with Pro") and a $20 spending alert. Leave "pause production" off unless the site may go down at the limit
+- [x] Card added to the `khaira-digital` Vercel team (seen 2027-01-01). The Pro trial ends on 2027-01-14 and then becomes paid Pro, $20 a month, by itself. One developer seat; viewers are free
+- [ ] Owner, **pending until paid Pro starts (about 2027-01-14)**, because the trial does not offer it: in Vercel Billing, turn on Flat Rate CDN ("Included with Pro") and a $20 spending alert. Leave "Pause production deployments" off unless the site may go down at the limit. Steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b
 - [ ] Owner: upgrade the new Neon organization to Launch before real customers
 - [ ] Owner: Razorpay account. Test mode works before KYC
 - [ ] Owner: Meta app and business verification for WhatsApp, with a phone number that is not used on WhatsApp
@@ -77,8 +77,8 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 - [ ] Owner: set the admin password with "Forgot password" on the admin portal
 - [ ] Dev: after the old database's limit resets on 1 January, look there for real products or photos the owner added, and copy only those
 - [x] Launch catalogue checked in both branches: it matches `catalog-grocery.json`, every photo loads, none is from Wikipedia. Three weak photos replaced (2026-12-31)
-- [ ] Owner: say "go" for Vercel Blob as the photo storage ([ADR 0014](adr/0014-product-photos-vercel-blob.md)). Costs are checked, nothing is built yet
-- [ ] Dev, after that: create the Blob store, copy the 26 photos from Pexels, update both branches and the JSON, switch the API's uploads, and resize Blob photos in the web store
+- [x] Vercel Blob for photos ([ADR 0014](adr/0014-product-photos-vercel-blob.md), 2027-01-01): store created, 26 photos copied, links updated on both branches and in the JSON, web store resizes Blob photos
+- [ ] Owner, after that: upload one photo in the admin portal and check it on the store
 - [ ] Dev: photos for the 20 categories, if the owner wants them
 - [ ] Dev, after the Neon upgrade: 7-day history, daily snapshots, autoscaling capped at 1 CU, spending alert. Also a regular `pg_dump` kept outside Neon
 
@@ -86,7 +86,8 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 - [ ] Owner: sign up on the live store with a Gmail address. The API flow is tested, the store page is not: its security check blocks automated browsers
 - [ ] Dev: after the deploy, test the sign-up and reset emails with Gmail and Outlook
-- [ ] Owner: Resend Pro ($20 a month, 50,000 emails) before real customers. The free plan stops at 100 emails a day, and one delivered order sends about 9, so about 10 orders would also block sign-up codes
+- [x] Decided 2027-01-01: stay on Resend Free for the initial phase. It stops at 100 emails a day, about 10 orders, and then sign-up codes stop too
+- [ ] Owner: watch Resend's daily usage. At about 70 emails a day, move to Amazon SES (about $0.10 per 1,000) or Resend Pro ($20 a month). Apply for SES early, because AWS must approve it. Comparison and steps: [EMAILS.md](EMAILS.md#other-providers)
 
 **Step 4. Payments** (design: [ADR 0013](adr/0013-online-payments-razorpay.md); built in its own chat and branch)
 
@@ -187,7 +188,7 @@ Decided against: sharding Playwright across runners. Each shard repeats about 1.
 
 Still open, in a suggested order (5, 6, 9, then the rest as needed):
 
-- [ ] 5. **Protect `main`.** Require PRs and the `CI result` check, block force pushes (GitHub reports `main` as not protected)
+- [ ] 5. **Protect `main`.** Block force pushes and deletion only. Do not require PRs: our own work is merged locally ([TESTING.md](TESTING.md) §2a). GitHub reports `main` as not protected
 - [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
 - [ ] 9. **Split the web job**: fast checks (typecheck, lint, unit) and e2e as two parallel jobs, so lint errors show in about 2 minutes, not 10
 - [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service

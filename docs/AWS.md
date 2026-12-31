@@ -95,8 +95,9 @@ Shoppers, shops, admins, mobile app
   most 10 connections per process (the `pg` pool default).
 - **PostgreSQL 17:** CI already tests on 17, and AWS documents it for `db.t4g`. Neon runs 18. That only
   matters if data is copied across; see phase 3.
-- **Images stay on Cloudinary:** the web store relies on Cloudinary to resize photos
-  (`web/lib/image-loader.ts`). S3 would serve full-size files. See §8.
+- **Images need a new plan before the move:** since 2027-01-01 photos are on Vercel Blob and Vercel resizes them
+  ([ADR 0014](adr/0014-product-photos-vercel-blob.md)). Both end with Vercel. Where this page says Cloudinary, choose
+  between Cloudinary and S3 with resizing first. See §8.
 
 ### Known limits
 

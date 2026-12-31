@@ -1,6 +1,6 @@
 # 0014. Product photos on Vercel Blob instead of Cloudinary
 
-- Status: Proposed (the owner is fine with Blob once costs are checked, and they now are; waiting for the final "go")
+- Status: Accepted (owner's "go" on 2027-01-01)
 - Date: 2027-01-01
 - Deciders: repository owner
 
@@ -12,8 +12,7 @@ which storage to use, whether it fits in the $20 Pro credit, and whether everyth
 
 ## Decision
 
-Use **Vercel Blob** in the `khaira-digital` team, with the store in Mumbai (`bom1`) or next to the API in Singapore
-(compare the rates when creating it; the costs below use Mumbai). Move now, while there are only 26 photos.
+Use **Vercel Blob** in the `khaira-digital` team, with the store `grolo-photos` in Mumbai (`bom1`). Move now, while there are only 26 photos.
 
 | | Vercel Blob | Cloudinary |
 |---|---|---|
@@ -42,17 +41,22 @@ Estimate for photos only (our assumption: 40 photos a visit, 40 KB each):
 | 100 | 120,000 | $1 to $2 | under $1 | Free |
 | 1,000 | 1.2 million | $12 to $14 | $1 to $2, plus $20 if use stays above the 1 million tier | Over the free plan |
 
-## To do after the owner says go
+## Progress
 
-1. Create a public Blob store and connect it to `haat-api`.
-2. Copy the 26 photos to Blob. Update the links on both Neon branches (`production`, `launch-test`) and in
-   `backend/prisma/seed-data/catalog-grocery.json`.
-3. Set `STORAGE_DRIVER=vercel-blob` and `BLOB_READ_WRITE_TOKEN` on `haat-api`, then redeploy. The driver exists
-   (`backend/src/integrations/storage/vercel-blob.driver.ts`).
-4. Resize Blob photos through Vercel's optimizer: `web/lib/image-loader.ts`, `web/next.config.ts` and
-   `web/tests/unit/image-loader.test.ts`. Until this is deployed, photos show but load at full size. Check the mobile app too.
-5. Owner: turn on Flat Rate CDN ("Included with Pro") and a $20 spending alert.
-6. Upload one test photo from the admin portal, check it on the store, then update DEPLOYMENT.md, WEB.md and AWS.md.
+Done on 2027-01-01:
+
+1. Public store `grolo-photos` created and connected to `haat-api` (Production and Development).
+2. The 26 photos copied as WebP under `products/launch/`. Links updated on both Neon branches (`production`,
+   `launch-test`) and in `backend/prisma/seed-data/catalog-grocery.json`.
+3. `STORAGE_DRIVER=vercel-blob` and `BLOB_READ_WRITE_TOKEN` set on `haat-api`. **This starts with the next CI deploy of the
+   API.** `vercel redeploy` reuses the old build and its old variables, so it does not apply the change.
+4. The web store resizes Blob photos through Vercel's optimizer (`web/lib/image-loader.ts`). The optimizer accepts this
+   store only, because every resize is billed. A new store needs its host in `BLOB_HOST` there.
+
+Still to do:
+
+5. Owner: turn on Flat Rate CDN ("Included with Pro") and a $20 spending alert ([DEPLOYMENT.md](../DEPLOYMENT.md) §0b).
+6. Upload one test photo from the admin portal and check it on the store. The mobile app loads full-size photos, as before; check it on a phone.
 
 Keep the Cloudinary account until no database row links to it.
 
