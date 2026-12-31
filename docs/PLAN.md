@@ -1,7 +1,7 @@
 # Haat: Master Build Plan
 
 > Living document. Finished phases are kept as one line each; the detail lives in the linked docs, the ADRs and git history. Only open work keeps its checkboxes.
-> Last updated: 2026-12-03. Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
+> Last updated: 2026-12-31. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
 > **Live on Vercel:** API https://haat-api7.vercel.app, admin and shop portal https://haat-admin7.vercel.app, web store https://haat-store-omega.vercel.app, mobile web export https://haat-web.vercel.app.
 
 Legend: `[x]` done, `[~]` in progress, `[ ]` todo.
@@ -36,6 +36,78 @@ The old single-branch plan (`branch_management_plan.md`) was replaced by the mar
 
 ## Open work
 
+### Launch checklist (work through it in order)
+
+Added 2026-12-31. **Owner** means only the owner can do it: accounts, cards, documents. **Dev** means code or setup.
+Never put passwords, API keys, PAN or TAN in this file: the repository is public.
+
+**Done so far**
+
+- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live site does not use it yet
+- [x] Company details, GSTIN, WebP uploads and the bigger logo merged. Web store and API deployed 2026-12-31
+- [x] All four Vercel projects moved to the `khaira-digital` team (Pro trial until 2027-01-14), GitHub `VERCEL_ORG_ID` and `VERCEL_TOKEN` updated, and all four apps live on the current `main` (2026-12-31)
+- [x] Resend account, with `mail.groloindia.com` verified for sending. DNS records are in Cloudflare
+- [x] `admin@groloindia.com` created as an alias of the support mailbox
+
+**Fix before launch** (found in the live API logs, 2026-12-31)
+
+- [ ] Request logs held credentials: Vercel tokens, the store-to-API secret and rider links. The code now logs only a short list of safe headers. Still to do: push it, then check the live logs
+- [ ] After that deploy, change `WEB_PROXY_SECRET` on `haat-api` and `haat-store` together, because old logs contain it
+- [ ] Meta's crawler (Facebook, WhatsApp) opens the store home page about once a minute, and `/home` queries the database each time. That can keep Neon awake all day, about Rs 1,800 a month instead of Rs 1,100. Limit that crawler in the Vercel Firewall without breaking link previews, cache the guest home feed, then compare Neon compute hours
+- [ ] The Redis cache (Upstash) sometimes misses its 300 ms limit, so `/health` shows `degraded` and the API reads Postgres instead. Check again on the new database, then its region and response times, before changing the limit
+- [ ] Confirm that a normal GitHub deploy can go live by itself. On 2026-12-31 `vercel promote` failed with 403 on the old team, and the four apps were promoted by hand
+
+**Step 1. Accounts and plans**
+
+- [ ] Owner: add a card to the `khaira-digital` Vercel team before the Pro trial ends on 2027-01-14. One developer seat; viewers are free
+- [ ] Owner: upgrade the new Neon organization to Launch before real customers
+- [ ] Owner: Razorpay account. Test mode works before KYC
+- [ ] Owner: Meta app and business verification for WhatsApp, with a phone number that is not used on WhatsApp
+- [ ] Owner: two-step login on GoDaddy, Cloudflare, Neon, Vercel and GitHub
+
+**Step 2. Finish the new database** ([DEPLOYMENT.md](DEPLOYMENT.md) §0a)
+
+- [ ] Owner: WhatsApp number for order alerts. It can be added later in the admin settings
+- [ ] Dev: bring `db:seed --admin-only` over from `feat/aws-phase-1`, then create the admin and settings
+- [ ] Dev: after the old database's limit resets on 1 January, look there for real products or photos the owner added, and copy only those
+- [ ] Dev: copy the product photos from Pexels to Cloudinary, so they do not depend on another site
+- [ ] Dev, after the Neon upgrade: 7-day history, daily snapshots, autoscaling capped at 1 CU, spending alert. Also a regular `pg_dump` kept outside Neon
+
+**Step 3. Email**
+
+- [ ] Dev: set the SMTP variables and `MAIL_FROM` (an `@mail.groloindia.com` address) on the API, then test with Gmail and Outlook. Resend's free plan sends 3,000 emails a month but only 100 a day
+- [ ] Dev: email OTP at sign-up. Today only "forgot password" sends a code, and new accounts are not verified
+
+**Step 4. Payments**
+
+- [ ] Dev: Razorpay in test mode for the API, web store and app. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI. Decide first how shops are paid, and record it in an ADR
+- [ ] Owner: Razorpay KYC, then live keys. The fee is 2% plus GST on the fee
+
+**Step 5. Food licence and tax**
+
+- [ ] Owner: get the FSSAI number, and confirm with FSSAI or a CA whether the platform needs a Central licence
+- [ ] Dev: FSSAI number at shop sign-up, on shop and product pages, on bills, and the platform's own in the footer. Food shops cannot be approved without one
+- [ ] Owner: confirm GST rates with a CA. Dev: set them on the catalogue, where every product is 0% today
+
+**Step 6. Hosting and domain**
+
+- [ ] Dev: connect `groloindia.com` and its subdomains, set `SITE_URL`, `PORTAL_URL`, `PUBLIC_URL` and `CORS_ORIGINS`, then Search Console and Bing ([SEO-PLAN.md](SEO-PLAN.md) §4)
+- [ ] Dev: run the pickup sweep (`/api/v1/cron/pickups`) every 10 to 15 minutes. Vercel Pro allows it; Hobby runs jobs once a day. Check its effect on Neon cost, because it keeps the database awake
+- [ ] Dev: lower the Vercel on-demand budget to about $10
+
+**Step 7. Test, then open**
+
+- [ ] Dev: create the `launch-test` Neon branch and point the live API at it
+- [ ] Owner: test everything by hand: sign-up, shop approval, listing products, order, payment, delivery, cancel and refund
+- [ ] Dev: fix what fails, switch the API to the clean `production` branch and redeploy
+- [ ] Owner: check that no test shop, user or order is visible, then open to customers
+
+**After launch**
+
+- [ ] WhatsApp alerts through approved message templates. The code sends plain text only, which Meta allows only within 24 hours of the customer's last message
+- [ ] Mobile OTP by SMS or WhatsApp
+- [ ] Android and iOS store releases
+
 ### Security: full-page Cloudflare challenge (TOP PRIORITY, domain ready)
 
 Owner decision 2026-12-14: the admin portal (`frontend/`) and the Expo web export (`mobile/`,
@@ -62,16 +134,12 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 
 ### Deployment
 
-- [ ] **Live site down since 29 Dec 2026:** the Neon Free quota ran out (about 110 of 100 CU-hours). Upgrade to Launch or wait for the reset on 1 Jan, then find what keeps the database awake
 - [ ] `/api/v1/health` checks the database (it said `ok` during that outage)
 - [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
 - [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
 - [ ] Mobile: use `https://api.groloindia.com` from the first store release and add a minimum-version check
 - [x] Hosting decided (2026-12-31): Vercel Pro and Neon Launch now, AWS later ([DEPLOYMENT_COST.md](DEPLOYMENT_COST.md) §2, [ADR 0012](adr/0012-aws-hosting-terraform.md))
-- [ ] Upgrade Neon to Launch: scale-to-zero on, autoscaling capped at 1 CU, spending alert
-- [ ] Upgrade Vercel to Pro: one seat, on-demand budget about $10. Hobby is already over its CPU limit and does not allow business use
 - [ ] **Later:** AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`). Phase 1 is written on the branch `feat/aws-phase-1`, not merged. The Docker, Terraform, `infra/**`, health check, seed mode, version check and `CF-Connecting-IP` items in this list are done there
-- [ ] App email from `@groloindia.com`: add the provider's DKIM records first, because the domain's DMARC policy is `reject` ([AWS.md](AWS.md) §3)
 - [ ] Dockerfiles for backend, web and frontend, and a production compose file (AWS phase 1)
 - [ ] Web: read the shopper's IP from `CF-Connecting-IP` before moving behind Cloudflare (AWS phase 1)
 - [ ] EAS build profiles for mobile
@@ -79,9 +147,6 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 - [ ] Terraform for staging and production, with sizes as variables ([AWS.md](AWS.md) §5)
 - [ ] GitHub Actions: Terraform `fmt`, `validate` and `plan` on pull requests, and an AWS deploy workflow to replace `vercel-deploy.yml`
 - [ ] Expo web build: move it to the AWS server or retire it
-- [ ] Switch the live API to the new `grolo-india` Neon database: only the admin, settings and a clean catalogue, then a full test on the `launch-test` branch, then `production` ([DEPLOYMENT.md](DEPLOYMENT.md) §0a)
-- [ ] Clean the catalogue before that: real photos, better descriptions, Hindi and Hinglish tags, and no wrong details such as a warranty on rice
-- [ ] Pickup sweep: on Vercel Hobby it runs once a day with the daily cron. Point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10 to 15 minutes, with the `CRON_SECRET` bearer
 - [ ] Live API: `GET /` alone returns 500 `FUNCTION_INVOCATION_FAILED` (every other unknown path is a JSON 404, and `/` is a 404 locally). Likely Vercel's Express preset picking `src/app.ts`, which exports a factory, as an entry for `/`. Harmless (nothing calls the bare root); check on a preview before changing the `haat-api` framework setting
 - [x] Real support address (`support@groloindia.com`), company details in the web footer and both About pages
 - [ ] Typesense key mismatch locally (HTTP 401): recreate the container with `docker compose --env-file backend/.env up -d --force-recreate typesense`, then `pnpm search:reindex`. Search falls back to Postgres meanwhile
@@ -99,7 +164,6 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 
 ### SEO (web)
 
-- [ ] Custom GroLo domain: set `SITE_URL`, Search Console, Bing (steps in SEO-PLAN.md §4)
 - [ ] Google Business Profile, directory listings, reviews (SEO-PLAN.md §5)
 
 ## Phase 22: CI/CD, run and deploy only what changed

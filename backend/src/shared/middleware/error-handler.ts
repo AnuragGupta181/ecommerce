@@ -3,6 +3,7 @@ import multer from "multer";
 import { ZodError } from "zod";
 import { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../errors/app-error.js";
+import { hideUrlSecrets } from "../../infra/logging/http-serializers.js";
 import { logger } from "../../infra/logging/logger.js";
 
 export const notFoundHandler: RequestHandler = (req) => {
@@ -43,7 +44,7 @@ function normalize(error: unknown): AppError {
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   const appError = normalize(error);
   if (appError.status >= 500) {
-    logger.error({ err: error, path: req.path }, "Unhandled error");
+    logger.error({ err: error, path: hideUrlSecrets(req.path) }, "Unhandled error");
   }
   res.status(appError.status).json({
     error: { code: appError.code, message: appError.message, details: appError.details },
