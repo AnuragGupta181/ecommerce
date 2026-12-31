@@ -1,11 +1,12 @@
 /**
- * Cloudflare Turnstile check for the auth forms (login, signup, password reset). It runs in the
- * Server Action before the backend is called, so the mobile app, which talks to the API directly,
- * is not affected. Not `server-only`, so the unit tests can import it; only Server Actions call it.
+ * Cloudflare Turnstile check for the auth forms (login, signup, password reset) and for placing an
+ * order. It runs in the Server Action or the /api pass-through before the backend is called, so the mobile app, which talks to the API directly,
+ * is not affected. Not `server-only`, so the unit tests can import it; only server code calls it.
  */
 
 export const TURNSTILE_FIELD = "cf-turnstile-response";
-export type TurnstileAction = "login" | "signup" | "reset_request" | "reset_confirm";
+export const BOT_CHECK_FAILED = "Please complete the security check and try again.";
+export type TurnstileAction = "login" | "signup" | "reset_request" | "reset_confirm" | "checkout";
 
 export type TurnstileConfig = { secret?: string; hostnames: Set<string> };
 

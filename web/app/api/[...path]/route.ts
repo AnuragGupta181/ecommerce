@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, isShopperToken, profileFromUpdate, refreshSession, writeProfile, writeSession } from "@/lib/auth/session";
 import { LOCATION_COOKIE, locationHeaderFromCookie } from "@/lib/location";
 import { buildUrl, contextHeaders, shopperIp } from "@/lib/server/backend";
-import { FORWARDED_REQUEST_HEADERS, FORWARDED_RESPONSE_HEADERS, forwardablePath, isTrustedWrite } from "@/lib/server/forward-rules";
+import { BOT_CHECK_HEADER, FORWARDED_REQUEST_HEADERS, FORWARDED_RESPONSE_HEADERS, forwardablePath, isTrustedWrite, needsBotCheck } from "@/lib/server/forward-rules";
+import { BOT_CHECK_FAILED, verifyTurnstile } from "@/lib/server/turnstile";
 import type { Session } from "@/lib/types";
 
 /**
@@ -32,6 +33,9 @@ async function handle(request: NextRequest, ctx: RouteContext<"/api/[...path]">)
   const target = forwardablePath(path);
   if (!target) return failure(404, "NOT_FOUND", "Not found");
   if (!isTrustedWrite(request.method, request.headers, request.nextUrl.origin)) return failure(403, "FORBIDDEN", "Request blocked");
+  if (needsBotCheck(request.method, target) && !(await verifyTurnstile(request.headers.get(BOT_CHECK_HEADER), "checkout", shopperIp(request.headers)))) {
+    return failure(403, "BOT_CHECK_FAILED", BOT_CHECK_FAILED);
+  }
 
   let state = await currentToken(request);
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer();

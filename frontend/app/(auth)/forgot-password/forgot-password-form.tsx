@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { TurnstileWidget, useBotCheck } from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -18,9 +19,11 @@ export function ForgotPasswordForm() {
   const [confirm, setConfirm] = useState("");
   const [mismatch, setMismatch] = useState(false);
   const { pending, fieldErrors, run } = useAction();
+  const botCheck = useBotCheck();
 
   function sendCode() {
-    run(() => requestResetCode(email.trim()), {
+    const botToken = botCheck.take();
+    run(() => requestResetCode(email.trim(), botToken), {
       success: "If this email is registered, a code is on its way",
       onSuccess: () => setStep("code"),
     });
@@ -49,6 +52,7 @@ export function ForgotPasswordForm() {
         <Field label="Account email" htmlFor="email" error={fieldErrors.email} hint="The email you signed up with. Shop owners: use the owner email.">
           <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoFocus />
         </Field>
+        <TurnstileWidget action="reset" {...botCheck.widget} />
         <Button type="submit" pending={pending} className="mt-2 w-full">
           Send code
         </Button>
@@ -63,7 +67,8 @@ export function ForgotPasswordForm() {
         event.preventDefault();
         if (password !== confirm) return setMismatch(true);
         setMismatch(false);
-        run(() => resetPassword({ email: email.trim(), otp: otp.trim(), password }), { onSuccess: () => setStep("done") });
+        const botToken = botCheck.take();
+        run(() => resetPassword({ email: email.trim(), otp: otp.trim(), password }, botToken), { onSuccess: () => setStep("done") });
       }}
     >
       <p className="text-ink-700">
@@ -83,6 +88,7 @@ export function ForgotPasswordForm() {
       <Field label="Confirm new password" htmlFor="confirm" error={mismatch ? "The two passwords do not match" : undefined}>
         <PasswordInput id="confirm" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} required />
       </Field>
+      <TurnstileWidget action="reset" {...botCheck.widget} />
       <Button type="submit" pending={pending} className="mt-2 w-full">
         Change password
       </Button>

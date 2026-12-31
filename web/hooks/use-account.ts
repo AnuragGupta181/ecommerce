@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
-import type { DocumentKind } from "@/lib/document-link";
+import { reachableDocumentUrl, type DocumentKind } from "@/lib/document-link";
 import type { Address, AddressInput, AppNotification, Coins, ProductCard, ReferralSummary, StoreSettings, User } from "@/lib/types";
 
 export function useMe() {
@@ -88,7 +88,8 @@ export function useOpenDocument() {
   return useMutation({
     mutationFn: async ({ kind, id }: { kind: DocumentKind; id: string }) => {
       const { url } = await api.post<{ url: string; expiresInSeconds: number }>(`/documents/${kind}/${id}/link`);
-      return url;
+      // Through our own pass-through: the signed link names the API host, which stays private.
+      return reachableDocumentUrl(url, "/api");
     },
   });
 }

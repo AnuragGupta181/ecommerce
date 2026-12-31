@@ -38,6 +38,7 @@ Rules that hold in every case:
 6. **Bank details:** only the shop owner changes them, after an emailed code. The portal shows the last 4 digits.
    The number is passed to Razorpay and never logged.
 7. **Cash and UPI to the shop stay** as they are.
+8. **Bot check.** Starting a payment in the web store needs a solved Turnstile check, like placing an order. The webhook does not: Razorpay's signature proves it.
 
 The shop owner fills in PAN, business name, account number, IFSC and account holder's name in the shop portal,
 and sees Checking, Verified or Needs a fix.

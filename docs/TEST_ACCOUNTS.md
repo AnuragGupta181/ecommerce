@@ -7,7 +7,7 @@
 > `launch-test` also has one sign-up test customer, which stays behind when the site moves to `production`.
 > The accounts stay in this file and in the seed because the local automated tests log in with them.
 
-**Live:** Admin https://haat-admin7.vercel.app · Web https://haat-web.vercel.app · API https://haat-api7.vercel.app/api/v1
+**Live:** Admin https://admin.groloindia.com · Web https://app.groloindia.com · API https://api.groloindia.com/api/v1
 
 ## Logins
 

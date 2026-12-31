@@ -4,17 +4,19 @@
 
 | What | URL | Vercel project | Root |
 |---|---|---|---|
-| API | https://haat-api7.vercel.app/api/v1 (health: `/api/v1/health`) | `haat-api` | `backend/` (`api/index.ts`, `vercel.json` with the daily cron) |
-| Admin and shop portal | https://haat-admin7.vercel.app (shops: `/vendor`, sign-up: `/vendor/signup`) | `haat-admin` | `frontend/` |
-| Customer web store | https://haat-store-omega.vercel.app | `haat-store` | `web/` (see [WEB.md](WEB.md) §7) |
-| Customer app, web build | https://haat-web.vercel.app | `haat-web` | `mobile/` (`vercel.json`: Yarn 4 via corepack, `expo export --platform web`, SPA rewrite) |
+| API | https://api.groloindia.com/api/v1, also https://haat-api7.vercel.app/api/v1 (health: `/api/v1/health`) | `haat-api` | `backend/` (`api/index.ts`, `vercel.json` with the daily cron) |
+| Admin and shop portal | https://admin.groloindia.com, also https://haat-admin7.vercel.app (shops: `/vendor`, sign-up: `/vendor/signup`) | `haat-admin` | `frontend/` |
+| Customer web store | https://groloindia.com (`www.` redirects to it), also https://haat-store-omega.vercel.app | `haat-store` | `web/` (see [WEB.md](WEB.md) §7) |
+| Customer app, web build (testing only) | https://app.groloindia.com | `haat-web` | `mobile/` (`vercel.json`: Yarn 4 via corepack, `expo export --platform web`, SPA rewrite) |
+
+DNS for `groloindia.com` is in Cloudflare: all web records point to Vercel. The store, `www.` and `api.` are **DNS only** (grey cloud); `admin.` and `app.` are **proxied** (orange cloud) for the human check ([RATE_LIMITING.md](RATE_LIMITING.md) §1c). Leave the mail records (MX, SPF, DKIM, DMARC) alone.
 
 Since 2026-12-31 the live API uses the `launch-test` branch of the new database (§0a), which has no demo data. The logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) no longer work there; they are for development databases.
 
 - **Redeploy:** `npx vercel deploy --prod` from each root. Environment variables live in each Vercel project (never in git): the API needs the keys in `backend/.env.example` with `NODE_ENV=production`, `PUBLIC_URL`, `PORTAL_URL` and `CORS_ORIGINS` (the portal and app origins); the portal needs `API_URL`; the app needs `EXPO_PUBLIC_API_URL` and `ENABLE_EXPERIMENTAL_COREPACK=1`.
 - **Redeploy every app without touching code:** run `gh workflow run CI --ref main` (or Actions -> CI -> Run workflow on `main`). Do not add a dummy comment or space to a file to force it. A normal push deploys only the apps whose own folder changed, so a web-only commit leaves the API, the portal and the mobile web export as they were. A manual run tests every app, then deploys all of them. Use it after an environment-variable change, after a push that started no CI run (Dependabot merges made with the Actions token never do), or whenever the live apps look older than `main`. Check the result under Actions, or with `gh run list --workflow ci.yml --branch main`.
 - **Region:** the API and the portal run in `sin1` (Singapore, `regions` in each `vercel.json`), next to the Neon database in `ap-southeast-1`. Every query is a network round trip, so a function in another region (Vercel's default is `iad1`, Washington) adds roughly 200 ms per query. Keep the functions in the database's region if either moves.
-- **Same-origin API for the web app:** `mobile/vercel.json` rewrites `/api/*` to the API, and the app's `EXPO_PUBLIC_API_URL` is `https://haat-web.vercel.app/api/v1`. Browser calls are then same-origin and need no CORS preflight. Other origins still get CORS, with preflights cached for 2 hours.
+- **Same-origin API for the web app:** `mobile/vercel.json` rewrites `/api/*` to the API, and the app's `EXPO_PUBLIC_API_URL` is `https://app.groloindia.com/api/v1`, so the API address is not in the bundle. Browser calls are then same-origin and need no CORS preflight. Other origins still get CORS, with preflights cached for 2 hours.
 - **Edge caching:** `/categories` and `/settings` are identical for everyone and send `s-maxage=300`, so the CDN answers them. Admin changes to categories or settings can take up to 5 minutes to show in the apps.
 - **Web build of the app:** sessions use `localStorage` on web (the keychain on phones, `src/lib/secure-storage.ts`); voice search is phone-only.
 - **Later on Render / AWS:** the same API runs as a long-lived server (`pnpm build && node dist/server.js`); set `ENABLE_SCHEDULER=true` or call `/api/v1/cron/daily` from a cron, and choose `STORAGE_DRIVER=s3` if wanted (docs/MARKETPLACE.md §14). The AWS design and step-by-step move are in [AWS.md](AWS.md), and the Terraform is ready on the branch `feat/aws-phase-1`.
@@ -22,7 +24,7 @@ Since 2026-12-31 the live API uses the `launch-test` branch of the new database 
 ## 0a. Moving to the production database
 
 > Owner's plan, 31 Dec 2026. **Steps 2 and 3 are done, and the live API uses `launch-test`** (31 Dec 2026).
-> Both branches have the tables, 20 categories, 26 products, the admin and the settings. Domains are still to connect.
+> Both branches have the tables, 20 categories, 26 products, the admin and the settings. Domains were connected on 1 Jan 2027.
 
 The new Neon project `grolo-india` (Singapore, Postgres 18) replaces the old one. `backend/` is linked to it, and its
 URLs are in `backend/.env.grolo` (gitignored). The live API uses the `launch-test` branch, not those URLs.
@@ -123,7 +125,7 @@ Mobile app ───────────────────────
 | `DIRECT_URL` | Neon **direct** URL. Used by `prisma migrate deploy` |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 64+ random chars each, different values |
 | `CORS_ORIGINS` | comma list of browser origins, e.g. `https://admin.haat.in`. Native apps send no Origin and need nothing. To run Expo web locally, add `http://localhost:8081` to your local `.env`, and start Metro with `EXPO_PUBLIC_API_URL=http://localhost:4000/api/v1 npx expo start -c` (the URL is inlined at bundle time) |
-| `PUBLIC_URL` | public API base, used for uploaded image URLs |
+| `PUBLIC_URL` | public base for invoice links and locally stored images. Live: `https://app.groloindia.com`, whose `/api` leads to the API, so responses do not name the API host |
 | `SMTP_HOST/PORT/SECURE/USER/PASS`, `MAIL_FROM` | email. **Required in production: nobody can sign up without the emailed code.** Live: Resend (`smtp.resend.com`, 465, secure, user `resend`, a sending-only key), from `no-reply@mail.groloindia.com`. Templates and events: [EMAILS.md](EMAILS.md) |
 | `WHATSAPP_PROVIDER` | `meta` \| `twilio` \| `log` |
 | `WHATSAPP_META_TOKEN`, `WHATSAPP_META_PHONE_ID` | if `meta` |
@@ -140,6 +142,7 @@ Mobile app ───────────────────────
 | Variable | Notes |
 |---|---|
 | `API_URL` | server-side base URL of the API, e.g. `https://api.haat.in/api/v1` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES` | bot check on the public forms ([RATE_LIMITING.md](RATE_LIMITING.md) §1b). Empty turns it off |
 | `NEXT_PUBLIC_API_ORIGIN` | used only for `next/image` remote patterns |
 
 ### Mobile (`mobile/.env`)

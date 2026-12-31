@@ -1,9 +1,17 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type RenderOptions = { sitekey: string; action: string; theme: "light"; size: "flexible"; "response-field-name": string };
+type RenderOptions = {
+  sitekey: string;
+  action: string;
+  theme: "light";
+  size: "flexible";
+  "response-field-name": string;
+  callback?: (token: string) => void;
+  "expired-callback"?: () => void;
+};
 type TurnstileApi = { render: (el: HTMLElement, options: RenderOptions) => string; reset: (id: string) => void; remove: (id: string) => void };
 
 declare global {
@@ -20,7 +28,7 @@ const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render
  * the Server Action verifies. Tokens are single use, so a new `resetKey` (the form's last result)
  * asks for a fresh one before the shopper retries. Renders nothing when no site key is set.
  */
-export function TurnstileWidget({ action, resetKey }: { action: string; resetKey?: unknown }) {
+export function TurnstileWidget({ action, resetKey, onToken }: { action: string; resetKey?: unknown; onToken?: (token: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const [ready, setReady] = useState(() => typeof window !== "undefined" && Boolean(window.turnstile));
@@ -34,12 +42,14 @@ export function TurnstileWidget({ action, resetKey }: { action: string; resetKey
       theme: "light",
       size: "flexible",
       "response-field-name": "cf-turnstile-response",
+      callback: onToken,
+      "expired-callback": onToken ? () => onToken("") : undefined,
     });
     return () => {
       if (widgetId.current) api.remove(widgetId.current);
       widgetId.current = null;
     };
-  }, [ready, action]);
+  }, [ready, action, onToken]);
 
   useEffect(() => {
     if (resetKey === undefined || !widgetId.current) return;
@@ -53,4 +63,19 @@ export function TurnstileWidget({ action, resetKey }: { action: string; resetKey
       <div ref={box} className="min-h-[65px]" />
     </>
   );
+}
+
+/**
+ * For screens that send JSON instead of a form. Spread `widget` on `TurnstileWidget` and send
+ * `take()` with the request: it hands over the token and asks for a fresh one, as each works once.
+ */
+export function useBotCheck() {
+  const [token, setToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const take = useCallback(() => {
+    setToken("");
+    setAttempt((n) => n + 1);
+    return token;
+  }, [token]);
+  return { take, widget: { resetKey: attempt, onToken: setToken } };
 }

@@ -9,7 +9,7 @@
   new Neon project `grolo-india`, branch `launch-test`. The `production` branch stays clean until launch.
 - **Tested on the live API (2026-12-31):** sign-up code by email, registration, login, home and product pages.
 - **Not tested:** sign-up in the store's own page (the security check blocks automated browsers), Gmail and Outlook
-  delivery, and the admin's "Forgot password".
+  delivery.
 - **Products do not show on the store yet.** That is expected: customers see a product only after an approved shop lists it.
 - **Catalogue:** 20 categories and 26 products in both branches, matching `backend/prisma/seed-data/catalog-grocery.json`.
   All photos came from Pexels, none from Wikipedia, and are now in our Vercel Blob store. The cooking oil, tissue paper and winter gloves photos were replaced.
@@ -19,7 +19,7 @@
 ## Next steps, in order
 
 1. **Photos to Vercel Blob:** done on 2027-01-01. Left: upload a test photo in the admin portal and check it on the store. [ADR 0014](adr/0014-product-photos-vercel-blob.md).
-2. **Owner:** sign up on the live store with a Gmail address, and set the admin password with "Forgot password".
+2. **Owner:** sign up on https://groloindia.com with a Gmail address. The admin password is set, and the domains were connected on 2027-01-01.
 3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
 5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.

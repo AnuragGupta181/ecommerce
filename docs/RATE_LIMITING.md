@@ -54,8 +54,8 @@ investigate, and check **Firewall, Traffic** for the top IPs, user agents and pa
 
 ## 1b. Cloudflare Turnstile (web store auth forms)
 
-Added on 2026-12-13. The store has no custom domain (`haat-store-omega.vercel.app`), so Cloudflare
-cannot sit in front of the whole site. Turnstile guards the forms bots care about instead.
+Added on 2026-12-13. The store is on `groloindia.com` with DNS only, so Cloudflare does not sit in
+front of the whole site. Turnstile guards the forms bots care about instead.
 
 | Form | Action name |
 |---|---|
@@ -63,9 +63,10 @@ cannot sit in front of the whole site. Turnstile guards the forms bots care abou
 | Signup | `signup` |
 | Forgot password, send code | `reset_request` |
 | Forgot password, set new password | `reset_confirm` |
+| Checkout, place order (`POST /api/orders`, token in `x-haat-bot-check`) | `checkout` |
 
-- **Widget:** "Haat store auth" in the Cloudflare account, mode **managed**, domains
-  `haat-store-omega.vercel.app`, `localhost`, `127.0.0.1`. Most visitors see a short spinner; doubtful
+- **Widget:** `grolo-store-auth` in the GroLo Cloudflare account (since 2027-01-01), mode **managed**,
+  domains `groloindia.com`, `haat-store-omega.vercel.app`. Local keys in `web/.env.local` belong to the older widget. Most visitors see a short spinner; doubtful
   traffic gets a checkbox.
 - **Browser:** `web/components/auth/turnstile-widget.tsx` renders it above the submit button and resets
   it after every failed submit, because a token works only once.
@@ -76,6 +77,9 @@ cannot sit in front of the whole site. Turnstile guards the forms bots care abou
 - **Not covered:** the mobile app and the backend API, which the app calls directly. They keep the
   backend limiters below. The homepage and product pages stay open so Google can crawl them; page
   scraping is the Vercel Firewall's job.
+- **Admin and shop portal** (since 2027-01-01): sign in (`login`), shop sign-up (`signup`) and forgot password (`reset`) have the same check, from `frontend/lib/server/turnstile.ts`,
+  with their own widget `grolo-portal-auth` (domain `admin.groloindia.com`) and the same three variables on `haat-admin`.
+- **Online payments:** when Razorpay is added, add its "create payment" endpoint to `needsBotCheck()` in `web/lib/server/forward-rules.ts`. Never put the check on Razorpay's webhook.
 - **Off switch:** with no `TURNSTILE_SECRET_KEY` the widget is hidden and the check is skipped. That is
   the case in local dev without keys, in preview deployments and in the Playwright e2e run.
 
@@ -83,15 +87,23 @@ cannot sit in front of the whole site. Turnstile guards the forms bots care abou
 |---|---|
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Vercel Production, public |
 | `TURNSTILE_SECRET_KEY` | Vercel Production, Sensitive |
-| `TURNSTILE_HOSTNAMES` | Vercel Production: `haat-store-omega.vercel.app`. Locally `localhost,127.0.0.1`. Never put `localhost` in production. |
+| `TURNSTILE_HOSTNAMES` | Vercel Production: `groloindia.com,haat-store-omega.vercel.app`. Locally `localhost,127.0.0.1`. Never put `localhost` in production. |
 
 `NEXT_PUBLIC_*` values are baked in at build time, so a changed site key needs a redeploy. Rotate the
 secret in the Cloudflare dashboard (Turnstile, the widget, Rotate secret), then update the Vercel value.
 
-## 1c. Full-page Cloudflare challenge (admin and Expo web, planned)
+## 1c. Full-page Cloudflare challenge (admin and Expo web)
 
-**Status:** decided 2026-12-14, not built. Top priority security task in [PLAN.md](PLAN.md); it starts
-as soon as the owner buys a domain.
+**Status:** live since 2027-01-01 on `admin.groloindia.com` (haat-admin) and `app.groloindia.com` (haat-web), both
+proxied through Cloudflare with SSL/TLS **Full (strict)**. What is set in the `groloindia.com` zone:
+
+- **Custom rule:** Managed Challenge on both hosts, except `/api/*` and `/.well-known/acme-challenge/*` (Vercel renews its certificates there).
+- **Rate limiting rule:** 100 requests per 10 s per IP, then block for 10 s. **Challenge Passage:** 24 hours.
+- **Old links:** `haat-admin7.vercel.app` and `haat-web.vercel.app` redirect to the new hosts, so they do not skip the check.
+- **Deploy check:** the Expo web smoke check calls `https://app.groloindia.com/api/v1/health`, which needs no bypass.
+- **Not done:** the secret header in step 7. Someone who knows Vercel's address could still reach it directly and skip the challenge; Vercel's own DDoS protection covers that path.
+
+The rest of this section is the original design.
 
 **Goal:** anyone opening the admin portal (`frontend/`, `haat-admin`) or the Expo web export
 (`mobile/`, `haat-web`) first sees Cloudflare's own full-page "Verify you are human" screen. The app

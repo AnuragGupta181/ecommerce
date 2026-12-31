@@ -36,10 +36,12 @@ const SHOPPER_ROOTS = new Set([
   "documents",
 ]);
 
-/** Auth endpoints that return no tokens. login/register/refresh/logout run in Server Actions. */
-const AUTH_PASSTHROUGH = new Set(["me", "password/forgot", "password/reset", "password/change"]);
+/** Login, register, refresh, logout and the password reset run in Server Actions, behind Turnstile. */
+const AUTH_PASSTHROUGH = new Set(["me", "password/change"]);
 
 export const CSRF_HEADER = "x-haat-web";
+/** Carries the Turnstile token of a request that needs one (see `needsBotCheck`). */
+export const BOT_CHECK_HEADER = "x-haat-bot-check";
 
 const SEGMENT = /^[A-Za-z0-9._~-]+$/;
 
@@ -65,6 +67,11 @@ export function isTrustedWrite(method: string, headers: Headers, ownOrigin: stri
   if (site && site !== "same-origin") return false;
   const origin = headers.get("origin");
   return !origin || origin === ownOrigin;
+}
+
+/** Placing an order costs a shop real work, so it needs a solved Turnstile check. A new online payment endpoint belongs here too. */
+export function needsBotCheck(method: string, path: string): boolean {
+  return method === "POST" && path === "/orders";
 }
 
 /** Request headers the backend needs from the browser; everything else is dropped. */

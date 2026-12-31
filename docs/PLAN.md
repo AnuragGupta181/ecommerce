@@ -2,7 +2,7 @@
 
 > Living document. Finished phases are kept as one line each; the detail lives in the linked docs, the ADRs and git history. Only open work keeps its checkboxes.
 > Last updated: 2027-01-01. New computer or new chat: read [HANDOFF.md](HANDOFF.md) first. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
-> **Live on Vercel:** API https://haat-api7.vercel.app, admin and shop portal https://haat-admin7.vercel.app, web store https://haat-store-omega.vercel.app, mobile web export https://haat-web.vercel.app.
+> **Live on Vercel:** web store https://groloindia.com, admin and shop portal https://admin.groloindia.com, API https://api.groloindia.com (the old `.vercel.app` links still work), mobile web export https://app.groloindia.com.
 
 Legend: `[x]` done, `[~]` in progress, `[ ]` todo.
 
@@ -56,7 +56,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 - [x] Request logs held credentials: Vercel tokens, the store-to-API secret and rider links. Fixed and checked in the live logs on 2026-12-31
 - [x] `EmailVerification` migration applied to the new database, on both branches (2026-12-31). Deploys do not run migrations, so run each new one on both branches first
 - [ ] Update `tests/smoke/run.mjs` for the sign-up code (the folder is outside the agents' write list)
-- [ ] Change `WEB_PROXY_SECRET` on `haat-api` and `haat-store` together, because old logs contain it
+- [x] `WEB_PROXY_SECRET` changed on `haat-api` and `haat-store` together, because old logs contained it (2027-01-01)
 - [ ] Meta's crawler (Facebook, WhatsApp) opens the store home page about once a minute, and `/home` queries the database each time. That can keep Neon awake all day, about Rs 1,800 a month instead of Rs 1,100. Limit that crawler in the Vercel Firewall without breaking link previews, cache the guest home feed, then compare Neon compute hours
 - [ ] The Redis cache (Upstash) sometimes misses its 300 ms limit, so `/health` shows `degraded` and the API reads Postgres instead. Check again on the new database, then its region and response times, before changing the limit
 - [x] GitHub deploys go live by themselves again: `vercel promote` now names the team with `--scope` (2026-12-31)
@@ -74,7 +74,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 - [ ] Owner: WhatsApp number for order alerts. It can be added later in the admin settings
 - [x] `db:seed --admin-only` brought over from `feat/aws-phase-1`; admin and settings created (2026-12-31)
-- [ ] Owner: set the admin password with "Forgot password" on the admin portal
+- [x] Owner: admin password set with "Forgot password" on the admin portal (2027-01-01)
 - [ ] Dev: after the old database's limit resets on 1 January, look there for real products or photos the owner added, and copy only those
 - [x] Launch catalogue checked in both branches: it matches `catalog-grocery.json`, every photo loads, none is from Wikipedia. Three weak photos replaced (2026-12-31)
 - [x] Vercel Blob for photos ([ADR 0014](adr/0014-product-photos-vercel-blob.md), 2027-01-01): store created, 26 photos copied, links updated on both branches and in the JSON, web store resizes Blob photos
@@ -94,7 +94,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 - [x] Decided 2026-12-31: Razorpay, with both ways of paying shops. Route sends a verified shop its share; otherwise the company collects and settles by hand. The admin has a switch
 - [ ] Owner: ask Razorpay and the CA the open questions in ADR 0013
 
-- [ ] Dev: Razorpay in test mode for the API, web store and app, sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI
+- [ ] Dev: Razorpay in test mode for the API, web store and app, with a Turnstile check on starting a payment ([RATE_LIMITING.md](RATE_LIMITING.md) §1b), sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI
 - [ ] Owner: Razorpay KYC, then live keys. The fee is 2% plus GST on the fee
 
 **Step 5. Food licence and tax**
@@ -105,7 +105,8 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Step 6. Hosting and domain**
 
-- [ ] Dev: connect `groloindia.com` and its subdomains, set `SITE_URL`, `PORTAL_URL`, `PUBLIC_URL` and `CORS_ORIGINS`, then Search Console and Bing ([SEO-PLAN.md](SEO-PLAN.md) §4)
+- [x] `groloindia.com` (store), `admin.` and `api.` connected; `SITE_URL`, `PORTAL_URL`, `PUBLIC_URL`, `CORS_ORIGINS` and Turnstile set (2027-01-01)
+- [ ] Dev: Search Console and Bing, and redirect the old store link to the new domain ([SEO-PLAN.md](SEO-PLAN.md) §4)
 - [ ] Dev: run the pickup sweep (`/api/v1/cron/pickups`) every 10 to 15 minutes. Vercel Pro allows it; Hobby runs jobs once a day. Check its effect on Neon cost, because it keeps the database awake
 - [ ] Dev: lower the Vercel on-demand budget to about $10
 
@@ -132,12 +133,34 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 [RATE_LIMITING.md §1c](RATE_LIMITING.md#1c-full-page-cloudflare-challenge-admin-and-expo-web-planned).
 
 - [x] Domain bought and added to Cloudflare: `groloindia.com` (nameservers checked 2026-12-31)
-- [ ] Custom subdomains on Vercel for `haat-admin` and `haat-web`, DNS records proxied (orange cloud) in Cloudflare
-- [ ] Cloudflare WAF custom rule: Managed Challenge on those two hostnames, skipping `/api/*`; Challenge Passage 24 hours
-- [ ] Cloudflare rate limiting rule on the same hostnames: 100 requests per 10 s per IP, then block
-- [ ] Lock the old `*.vercel.app` links so the challenge cannot be bypassed
-- [ ] Smoke check bypass for the deploy workflow, update `ci.yml` smoke URLs
-- [ ] Verify in a browser and with curl, then update RATE_LIMITING.md, DEPLOYMENT.md and the live links above
+- [x] `admin.groloindia.com` (haat-admin) and `app.groloindia.com` (haat-web), proxied, SSL/TLS Full (strict) (2027-01-01)
+- [x] Managed Challenge on both hosts except `/api/*`, Challenge Passage 24 hours, 100 requests per 10 s per IP
+- [x] Turnstile on the portal's sign in, shop sign-up and forgot password, and on placing an order in the store
+- [x] API address kept out of the browser: Expo web calls its own `/api`, invoice links open through the store
+- [x] Old `.vercel.app` links of both apps redirect to the new hosts; Expo web smoke URL updated
+- [ ] Optional: secret header from Cloudflare checked by the Vercel Firewall, so nobody can go around Cloudflare
+- [ ] Owner: check by hand in a browser: admin sign in, Expo web, an order in the store, an invoice
+
+### Location: detect it and show nearby shops (check before launch, in a new chat)
+
+Asked by the owner on 2027-01-01. Goal: the store finds the customer's location by itself and shows only shops nearby, and shop
+owners can detect their shop's location too. Design: [MARKETPLACE.md](MARKETPLACE.md) §4.
+
+How it works today (read from the code, not tested on a device):
+
+- **Customer, web and app:** location is read only after the customer taps the detect button in the location picker. It is not automatic.
+- **Nearby shops:** the API lists active branches of approved shops, open ones first and then by distance, and leaves out those beyond the branch's `deliveryRadiusKm` (5 km by default). Distance is a straight line times 1.3.
+- **Shop owner:** a "Use my location" button in the shop form fills latitude and longitude, or they are typed in. If detection fails, the form shows no message.
+- **Areas to pick by hand:** only 8 areas, all in Bengaluru (`PRESET_AREAS` in `web/lib/geo.ts` and `mobile/src/lib/geo.ts`). On the web, a detected place more than 4 km from them gets no area name.
+
+To do:
+
+- [ ] Owner: name the launch city and areas, so the list can be replaced
+- [ ] Test detection on a real phone and a laptop: permission allowed, denied and switched off, and GPS off. Compare the point with a map
+- [ ] Test nearby shops with two test shops on `launch-test`, one inside and one outside the delivery range: home, search, product page, cart and checkout
+- [ ] Before any location is set, the API shows shops from everywhere, with only their minimum delivery fee. Decide if that is right, and check the screen when no shop is nearby
+- [ ] Decide: ask for location by itself on the first visit, or keep the button. Browsers and phones always ask the customer for permission first
+- [ ] Shop form: test "Use my location" on a phone at the shop, show a message when it fails, and consider a map pin to correct the point
 
 ### Quality (manual checks)
 

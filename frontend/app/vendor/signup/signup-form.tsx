@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { TurnstileWidget, useBotCheck } from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/field";
@@ -18,6 +19,7 @@ export function SignupForm() {
   const [branch, setBranch] = useState(branchDraft(null));
   const [done, setDone] = useState(false);
   const { pending, fieldErrors, run } = useAction();
+  const botCheck = useBotCheck();
 
   // The API reports nested paths ("owner.email"); each section reads its own.
   const error = (path: string) => fieldErrors[path];
@@ -59,6 +61,7 @@ export function SignupForm() {
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
+        const botToken = botCheck.take();
         run(
           () =>
             signupVendor({
@@ -70,7 +73,7 @@ export function SignupForm() {
                 idProofNumber: blankToNull(shop.idProofNumber),
               },
               branch: branchInput(branch),
-            }),
+            }, botToken),
           { onSuccess: () => setDone(true) },
         );
       }}
@@ -128,6 +131,7 @@ export function SignupForm() {
           <BranchFields draft={branch} onChange={setBranch} errors={branchErrors} prefix="signup-branch" />
         </div>
       </Card>
+      <TurnstileWidget action="signup" {...botCheck.widget} />
       <div className="flex items-center justify-between gap-3">
         <Link href="/login" className="font-semibold text-ink-500 hover:text-ink-900">
           Already selling? Sign in

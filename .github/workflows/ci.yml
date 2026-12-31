@@ -337,7 +337,8 @@ jobs:
     with:
       app: mobile
       project-id: ${{ vars.VERCEL_PROJECT_ID_MOBILE }}
-      smoke-url: https://haat-web.vercel.app/
+      # The pages answer with a Cloudflare challenge; /api is exempt and shows the new build is serving.
+      smoke-url: https://app.groloindia.com/api/v1/health
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 

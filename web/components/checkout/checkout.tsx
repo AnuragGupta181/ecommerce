@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { TurnstileWidget, useBotCheck } from "@/components/auth/turnstile-widget";
 import { PayBar, payButtonClass } from "@/components/cart/pay-bar";
 import { PriceDetails } from "@/components/cart/price-details";
 import { SavingsOptions } from "@/components/cart/savings-options";
@@ -85,6 +86,7 @@ export function Checkout() {
   const quote = useQuote({ ...input, addressId: pickup ? undefined : address?.id }, !addresses.isPending);
   const settings = useSettings();
   const place = usePlaceOrder();
+  const botCheck = useBotCheck();
 
   if (addresses.isPending || quote.isPending) return <div role="status" aria-busy="true" aria-label="Preparing checkout" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (quote.isError) return <ErrorBoard title="We couldn't price your order" message={errorMessage(quote.error)} action={{ href: "/cart", label: "Back to basket" }} />;
@@ -118,6 +120,7 @@ export function Checkout() {
         note: note.trim() || undefined,
         // The server refuses the order if its total is not the one on screen.
         expectedPayable: shown,
+        botToken: botCheck.take(),
       },
       {
         onSuccess: (order) => router.replace(orderSuccessHref(order, method)),
@@ -276,6 +279,7 @@ export function Checkout() {
             )}
           </div>
         )}
+        <TurnstileWidget action="checkout" {...botCheck.widget} />
         <PayBar payable={toPay} savings={data.summary.totalSavings}>
           <button type="button" onClick={submit} disabled={!ready || place.isPending} aria-busy={place.isPending || repricing} className={payButtonClass}>
             {place.isPending ? "Placing…" : repricing ? "Updating price…" : "Place order"}

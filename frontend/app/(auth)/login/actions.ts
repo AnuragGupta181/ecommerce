@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { API_URL, REFRESH_COOKIE, clearSession, homeFor, isPortalRole, pathAllowed, revokeRefreshToken, writeSession, type PortalRole } from "@/lib/auth/session-cookies";
+import { BOT_CHECK_FAILED, TURNSTILE_FIELD, verifyTurnstile } from "@/lib/server/turnstile";
 import type { Session } from "@/lib/types";
 
 export type LoginState = { error?: string; identifier?: string };
@@ -18,6 +19,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const identifier = String(formData.get("identifier") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!identifier || !password) return { error: "Enter your email and password", identifier };
+  if (!(await verifyTurnstile(formData.get(TURNSTILE_FIELD), "login"))) return { error: BOT_CHECK_FAILED, identifier };
 
   let session: Session;
   try {

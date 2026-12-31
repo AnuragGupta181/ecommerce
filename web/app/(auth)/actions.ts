@@ -6,7 +6,7 @@ import { ApiError, fieldErrors, toApiError } from "@/lib/api-error";
 import { safeNext } from "@/lib/auth/routes";
 import { API_URL, REFRESH_COOKIE, clearSession, revokeRefreshToken, writeSession } from "@/lib/auth/session";
 import { contextHeaders, shopperIp } from "@/lib/server/backend";
-import { TURNSTILE_FIELD, verifyTurnstile, type TurnstileAction } from "@/lib/server/turnstile";
+import { BOT_CHECK_FAILED, TURNSTILE_FIELD, verifyTurnstile, type TurnstileAction } from "@/lib/server/turnstile";
 import type { Session } from "@/lib/types";
 
 export type FormState = { ok: boolean; message?: string; fieldErrors?: Record<string, string>; values?: Record<string, string> };
@@ -31,8 +31,6 @@ async function authPost<T>(path: string, body: unknown): Promise<T> {
   if (!res.ok) throw toApiError(res.status, json);
   return (json as { data: T }).data;
 }
-
-const BOT_CHECK_FAILED = "Please complete the security check and try again.";
 
 /** Cloudflare Turnstile gate: bots are turned away here, before they reach the backend. */
 async function passedBotCheck(form: FormData, action: TurnstileAction): Promise<boolean> {

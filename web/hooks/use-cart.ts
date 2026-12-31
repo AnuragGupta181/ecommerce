@@ -7,6 +7,7 @@ import { api } from "@/lib/client/api";
 import { checkoutAttempt, type CheckoutAttempt } from "@/lib/idempotency";
 import type { Cart, CartCoupon, CartLine, CartShopOption, OrderMembership, PayLaterBlock, PaymentMethod, PlacedOrder, PriceSummary, Shop } from "@/lib/types";
 import { useLiveInterval } from "./use-live-interval";
+import { BOT_CHECK_HEADER } from "@/lib/server/forward-rules";
 
 /** Basket badge count. Guests have no basket, so nothing is fetched for them. */
 export function useCartCount() {
@@ -111,9 +112,9 @@ export function usePlaceOrder() {
   const attempt = useRef<CheckoutAttempt | null>(null);
   return useMutation({
     // expectedPayable is part of the body, so a new total also gets a new Idempotency-Key.
-    mutationFn: (input: CheckoutInput & { paymentMethod: PaymentMethod; note?: string; expectedPayable: number }) => {
+    mutationFn: ({ botToken, ...input }: CheckoutInput & { paymentMethod: PaymentMethod; note?: string; expectedPayable: number; botToken: string }) => {
       attempt.current = checkoutAttempt(attempt.current, input);
-      return api.post<PlacedOrder>("/orders", input, { "Idempotency-Key": attempt.current.key });
+      return api.post<PlacedOrder>("/orders", input, { "Idempotency-Key": attempt.current.key, [BOT_CHECK_HEADER]: botToken });
     },
     onSuccess: () => {
       attempt.current = null;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useActionState } from "react";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -30,6 +31,7 @@ export function LoginForm() {
       <Link href="/forgot-password" className="-mt-1 w-fit font-semibold text-ink-700 underline decoration-brand-500 decoration-2 underline-offset-2 hover:text-ink-900">
         Forgot password?
       </Link>
+      <TurnstileWidget action="login" resetKey={state} />
       <Button type="submit" pending={pending} className="mt-2 w-full">
         Sign in
       </Button>
