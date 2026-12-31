@@ -35,8 +35,13 @@ test("phone header returns on a short upward scroll with the saved area and sear
   const area = header.getByRole("button", { name: /Delivering to/ });
   await expect(area).toBeVisible();
   await expect(header.getByText("Your neighbourhood store")).toBeHidden();
-  await page.evaluate(() => window.scrollTo(0, 550));
-  await expect.poll(() => header.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(1);
+  // The header listens for scrolling only once React has hydrated, so repeat the scroll until it does.
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.evaluate(() => window.scrollTo(0, 550));
+    await expect.poll(() => header.evaluate(el => el.getBoundingClientRect().bottom), { timeout: 1_000 }).toBeLessThan(1);
+  }).toPass({ timeout: 15_000 });
   await page.evaluate(() => window.scrollBy(0, -12));
   await expect.poll(() => header.evaluate(el => el.getBoundingClientRect().top)).toBe(0);
   await header.getByRole("searchbox").focus();

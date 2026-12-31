@@ -1,6 +1,11 @@
 # AWS infrastructure and migration plan
 
-> **Status: planned, nothing is built yet.** The live apps still run on Vercel and Neon
+> **Status: for later (owner decision, 31 Dec 2026).** The apps stay on Vercel Pro and Neon Launch for now. The
+> reasons and the signs that it is time to move are in [DEPLOYMENT_COST.md](DEPLOYMENT_COST.md) §2. Nothing exists on AWS yet.
+>
+> **The Terraform is ready on the branch
+> [`feat/aws-phase-1`](https://github.com/AnuragGupta181/ecommerce/tree/feat/aws-phase-1)** (commit `b431b9b`, no pull
+> request yet). See "The saved branch" below. The live apps still run on Vercel and Neon
 > ([DEPLOYMENT.md](DEPLOYMENT.md) §0). Prices were read from the AWS price list for Mumbai
 > (`ap-south-1`) on 31 Dec 2026. Costs and the Azure comparison are in
 > [DEPLOYMENT_COST.md](DEPLOYMENT_COST.md).
@@ -13,14 +18,36 @@
 - **Cloudflare Free in front** for DNS, HTTPS, CDN, DDoS protection and basic firewall rules.
 - **No Typesense at launch** (owner decision, 31 Dec 2026). Search uses the built-in Postgres fallback. It
   misses spelling mistakes and many Hindi and Hinglish words. Add Typesense if customers complain.
-- **Everything runs on AWS** (owner decision, 31 Dec 2026): API, customer store, admin portal, Redis and
+- **After the move, everything runs on AWS:** API, customer store, admin portal, Redis and
   database. Vercel is removed after the move. Cloudinary stays for images and Cloudflare stays in front.
 - **Terraform defines the setup**, and sizes can be changed later (§5).
 - **Domain:** `groloindia.com`, owned by the company and already on Cloudflare (§3).
 - Decision record: [ADR 0012](adr/0012-aws-hosting-terraform.md).
 
 The $100 AWS sign-up credit expires 12 months after the account is opened, so open the account only
-when phase 1 below is finished.
+when the move is about to start.
+
+### The saved branch
+
+`feat/aws-phase-1` holds phase 1 (§7). It is written but has never been applied to an AWS account.
+
+| Part | Where on the branch |
+|---|---|
+| Terraform: network, server, database, roles, registry, alarms, budget | `infra/terraform/` |
+| Production Compose file and deploy script | `infra/compose/` |
+| Step-by-step setup | `infra/README.md` |
+| Dockerfiles | `backend/`, `web/`, `frontend/` |
+| Workflows: Terraform checks, and an AWS deploy started by hand | `.github/workflows/terraform.yml`, `aws-deploy.yml` |
+| App changes: database health check, `db:seed --admin-only`, app version check, Cloudflare client IP | `backend/`, `mobile/`, `web/` |
+
+To use it later:
+
+1. Merge the latest `main` into the branch and fix conflicts. This file, `PLAN.md` and ADR 0012 changed after it
+   was made, so expect conflicts there.
+2. Update the Terraform and AWS provider versions, check the prices again, and run all tests.
+3. Open a pull request, then follow `infra/README.md` and continue from phase 2 in §7.
+
+Do not delete the branch. Until it is merged, §5 and §6 below describe `main`, where these files do not exist.
 
 ## 2. Target setup
 

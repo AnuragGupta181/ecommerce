@@ -8,9 +8,10 @@
 
 **In short**
 
-- **Chosen (owner decision, 31 Dec 2026): everything on AWS**, one 4 GB server and RDS, about **$43 a month**
-  or ₹4,819 with GST. Built with Terraform, so sizes can change later.
-- **Cheaper but not chosen:** Vercel Pro and Neon Launch, about $32 a month at December 2026 usage.
+- **Now (owner decision, 31 Dec 2026): Vercel Pro and Neon Launch**, about **$32 a month** or ₹3,587 with GST
+  at December 2026 usage. The apps already run there, so there is nothing to move.
+- **Later: AWS**, one 4 GB server and RDS, about $43 a month or ₹4,819 with GST. The Terraform is already
+  written on the branch `feat/aws-phase-1` ([AWS.md](AWS.md)). When to move: "Vercel and Neon now" in section 2.
 - **AWS beats Azure** for this app: $43 against $47 for the same setup, and the code already supports S3.
 
 **What the November version got wrong**
@@ -95,10 +96,33 @@ subscription, or a card or phone number already used for one.
 | **Google Cloud Run** | 2 services and Neon | $5–10 (~₹475–₹950) | Slow first request after idle time |
 | **DigitalOcean** | 2 containers and managed database | $22–35 (~₹2,090–₹3,325) | Fewer regions |
 
-### Staying on Vercel
+### Vercel and Neon now
 
-Vercel's free Hobby plan does not allow commercial use, so a real store needs **Pro at $20 a month**. That
-includes one deploying seat and $20 of usage. More usage is billed on top.
+Vercel's free Hobby plan does not allow commercial use ([terms](https://vercel.com/legal/terms), section 4), so a
+real store needs **Pro at $20 a month**. That includes one deploying seat and $20 of usage. More usage is billed
+on top.
+
+**Usage on 31 Dec 2026** (Vercel dashboard, every project in the account): 12 h 7 min of active CPU against a
+normal Hobby limit of 4 h, 22.76 GB of origin transfer against 10 GB, and 4.4K of 5K image transformations. At
+Singapore rates the CPU is about $1.94 and the origin transfer about $6.15, which fits in the $20 credit. Memory,
+builds and other usage come on top and were not measured.
+
+| | Vercel Pro | Neon Launch |
+|---|---|---|
+| Price | $20 a month | No minimum. $0.106 per CU-hour, $0.35 per GB a month |
+| Included | $20 usage credit, 1 seat, 1 TB transfer and 1M CDN requests | 500 GB transfer, 10 branches |
+| Security | 40 custom firewall rules and 40 IP blocks per project (Hobby: 3 and 10) | Protected branches. IP allow list needs Scale |
+| Recovery | Instant rollback (also on Hobby) | Restore to any point in up to 7 days, $0.20 per GB a month (Free: 6 hours) |
+| Uptime guarantee | **None.** 99.99% is Enterprise only | **None.** Only Scale has an SLA, with credits below 99.95% |
+
+**Settings to use**
+
+- Neon: Launch, scale-to-zero on, autoscaling capped at 1 CU, and a spending alert.
+- Vercel: one seat, monthly. Lower the default $200 on-demand budget to about $10. An alert does not stop
+  charges. The optional automatic pause does, but it also takes the site offline.
+
+**Move to AWS when** the Vercel and Neon bill stays above about $45 for two months, an always-on server is
+needed, or the data must be stored in India.
 
 ---
 
@@ -245,5 +269,9 @@ credits also pay the GST.
 [Neon plans](https://neon.com/docs/introduction/plans.md) ·
 [Vercel pricing](https://vercel.com/pricing) ·
 [Vercel fair use](https://vercel.com/docs/limits/fair-use-guidelines) ·
+[Vercel terms](https://vercel.com/legal/terms) ·
+[Vercel SLA](https://vercel.com/legal/sla) ·
+[Vercel firewall limits](https://vercel.com/docs/vercel-firewall/vercel-waf/usage-and-pricing) ·
+[Neon SLA](https://neon.com/sla) ·
 [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) ·
 [Typesense price (third party)](https://aiproductivity.ai/pricing/typesense/)

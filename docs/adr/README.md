@@ -64,4 +64,4 @@ What we will do. One short paragraph.
 | [0009](0009-icons-lucide-no-emoji.md) | Icons: Lucide, Icons8 as a fallback, no emoji in code | Accepted |
 | [0010](0010-grolo-brand.md) | Customer-facing brand: GroLo India, staged rollout | Accepted |
 | [0011](0011-blue-theme.md) | Blue theme for web and mobile | Accepted |
-| [0012](0012-aws-hosting-terraform.md) | Host everything on AWS, managed with Terraform | Proposed |
+| [0012](0012-aws-hosting-terraform.md) | Host everything on AWS, managed with Terraform | Proposed (deferred) |

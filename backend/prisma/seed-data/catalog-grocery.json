@@ -1,0 +1,1072 @@
+{
+  "categories": [
+    {
+      "name": "Grocery & Fresh",
+      "slug": "grocery",
+      "children": [
+        {
+          "name": "Vegetables",
+          "slug": "vegetables",
+          "imageUrl": null
+        },
+        {
+          "name": "Fruits",
+          "slug": "fruits",
+          "imageUrl": null
+        },
+        {
+          "name": "Dairy & Bakery",
+          "slug": "dairy-bakery",
+          "imageUrl": null
+        },
+        {
+          "name": "Atta, Rice & Dal",
+          "slug": "atta-rice-dal",
+          "imageUrl": null
+        },
+        {
+          "name": "Oil & Masala",
+          "slug": "oil-masala",
+          "imageUrl": null
+        },
+        {
+          "name": "Snacks & Beverages",
+          "slug": "snacks-beverages",
+          "imageUrl": null
+        },
+        {
+          "name": "Daily Essentials",
+          "slug": "daily-essentials",
+          "imageUrl": null
+        }
+      ],
+      "imageUrl": null
+    },
+    {
+      "name": "Innerwear & Nightwear",
+      "slug": "innerwear",
+      "imageUrl": null,
+      "children": [
+        {
+          "name": "Men's Briefs & Trunks",
+          "slug": "mens-innerwear",
+          "imageUrl": null
+        },
+        {
+          "name": "Men's Vests",
+          "slug": "mens-vests",
+          "imageUrl": null
+        },
+        {
+          "name": "Women's Bras",
+          "slug": "womens-bras",
+          "imageUrl": null
+        },
+        {
+          "name": "Women's Panties",
+          "slug": "womens-panties",
+          "imageUrl": null
+        },
+        {
+          "name": "Thermals",
+          "slug": "thermals",
+          "imageUrl": null
+        },
+        {
+          "name": "Socks",
+          "slug": "socks",
+          "imageUrl": null
+        },
+        {
+          "name": "Kids Innerwear",
+          "slug": "kids-innerwear",
+          "imageUrl": null
+        },
+        {
+          "name": "Nightwear & Loungewear",
+          "slug": "nightwear",
+          "imageUrl": null
+        }
+      ]
+    },
+    {
+      "name": "Winter Wear",
+      "slug": "winter-wear",
+      "imageUrl": null,
+      "children": [
+        {
+          "name": "Caps, Mufflers & Gloves",
+          "slug": "winter-accessories",
+          "imageUrl": null
+        },
+        {
+          "name": "Sweaters",
+          "slug": "sweaters",
+          "imageUrl": null
+        }
+      ]
+    }
+  ],
+  "products": [
+    {
+      "name": "Cucumber",
+      "slug": "cucumber",
+      "description": "Crisp cucumbers for salads, raita and snacking.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "cucumber",
+        "kheera",
+        "khira",
+        "kakdi",
+        "salad"
+      ],
+      "category": "vegetables",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/7223322/pexels-photo-7223322.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0021",
+          "label": "500 g",
+          "attributes": {
+            "Weight": "500 g"
+          },
+          "mrp": 3000,
+          "price": 2500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Capsicum (Green Bell Pepper)",
+      "slug": "green-bell-pepper",
+      "description": "Crunchy green capsicum for stir-fries, noodles and stuffed dishes.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "capsicum",
+        "shimla mirch",
+        "simla mirch",
+        "sabzi"
+      ],
+      "category": "vegetables",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/1434254/pexels-photo-1434254.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0025",
+          "label": "250 g",
+          "attributes": {
+            "Weight": "250 g"
+          },
+          "mrp": 3000,
+          "price": 2500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Green Chilli",
+      "slug": "green-chili-pepper",
+      "description": "Hot green chillies for tadka, chutneys and pickles.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "green chilli",
+        "hari mirch",
+        "mirchi",
+        "chilli"
+      ],
+      "category": "vegetables",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/4347039/pexels-photo-4347039.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0026",
+          "label": "100 g",
+          "attributes": {
+            "Weight": "100 g"
+          },
+          "mrp": 1500,
+          "price": 1200,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Apple",
+      "slug": "apple",
+      "description": "Crisp, sweet apples for snacking, juice and fruit chaat.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "apple",
+        "seb",
+        "sev",
+        "saib"
+      ],
+      "category": "fruits",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/7333124/pexels-photo-7333124.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0016",
+          "label": "1 kg",
+          "attributes": {
+            "Weight": "1 kg"
+          },
+          "mrp": 20000,
+          "price": 18000,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Kiwi",
+      "slug": "kiwi",
+      "description": "Tangy green kiwi for snacking, smoothies and fruit bowls.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "kiwi",
+        "kiwi fruit",
+        "kivi"
+      ],
+      "category": "fruits",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/3904800/pexels-photo-3904800.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0030",
+          "label": "3 pieces",
+          "attributes": {
+            "Unit": "3 pieces"
+          },
+          "mrp": 12000,
+          "price": 9900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Lemon",
+      "slug": "lemon",
+      "description": "Lemons for nimbu pani, salads and everyday cooking.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "lemon",
+        "nimbu",
+        "neembu",
+        "nimboo"
+      ],
+      "category": "fruits",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/1343537/pexels-photo-1343537.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0031",
+          "label": "250 g",
+          "attributes": {
+            "Weight": "250 g"
+          },
+          "mrp": 4000,
+          "price": 3200,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Strawberry",
+      "slug": "strawberry",
+      "description": "Strawberries for desserts, shakes and snacking. Seasonal.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "strawberry",
+        "strawberries",
+        "seasonal"
+      ],
+      "category": "fruits",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/4038780/pexels-photo-4038780.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0040",
+          "label": "200 g",
+          "attributes": {
+            "Weight": "200 g"
+          },
+          "mrp": 12000,
+          "price": 9900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Milk",
+      "slug": "milk",
+      "description": "Milk for chai, coffee, breakfast and cooking.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "milk",
+        "doodh",
+        "dudh",
+        "dairy"
+      ],
+      "category": "dairy-bakery",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/36183642/pexels-photo-36183642.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0032",
+          "label": "500 ml",
+          "attributes": {
+            "Volume": "500 ml"
+          },
+          "mrp": 3500,
+          "price": 3400,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Eggs",
+      "slug": "eggs",
+      "description": "Eggs for breakfast, baking and curries.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep refrigerated"
+        }
+      ],
+      "tags": [
+        "eggs",
+        "anda",
+        "ande",
+        "egg"
+      ],
+      "category": "dairy-bakery",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/40852753/pexels-photo-40852753.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0023",
+          "label": "6 pieces",
+          "attributes": {
+            "Unit": "6 pieces"
+          },
+          "mrp": 5400,
+          "price": 4800,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Ice Cream",
+      "slug": "ice-cream",
+      "description": "Ice cream tub for dessert. Check the flavour with the shop.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Keep frozen"
+        }
+      ],
+      "tags": [
+        "ice cream",
+        "icecream",
+        "dessert",
+        "kulfi"
+      ],
+      "category": "dairy-bakery",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/16015237/pexels-photo-16015237.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0028",
+          "label": "500 ml",
+          "attributes": {
+            "Volume": "500 ml"
+          },
+          "mrp": 18000,
+          "price": 16000,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Regular Rice",
+      "slug": "rice",
+      "description": "Everyday rice for daily meals, khichdi and pulao.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Airtight container"
+        }
+      ],
+      "tags": [
+        "regular rice",
+        "chawal",
+        "chaawal",
+        "staples"
+      ],
+      "category": "atta-rice-dal",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/31555433/pexels-photo-31555433.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0038",
+          "label": "5 kg",
+          "attributes": {
+            "Weight": "5 kg"
+          },
+          "mrp": 32500,
+          "price": 29000,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Refined Cooking Oil",
+      "slug": "cooking-oil",
+      "description": "Refined oil for frying, sauteing and everyday cooking.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Cool, dark place"
+        }
+      ],
+      "tags": [
+        "refined cooking oil",
+        "tel",
+        "refined oil",
+        "khane ka tel"
+      ],
+      "category": "oil-masala",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/12284682/pexels-photo-12284682.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0020",
+          "label": "1 L",
+          "attributes": {
+            "Volume": "1 L"
+          },
+          "mrp": 17000,
+          "price": 15500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Honey",
+      "slug": "honey-jar",
+      "description": "Honey for warm water, breakfast and desserts.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Cool, dry place"
+        }
+      ],
+      "tags": [
+        "honey",
+        "shahad",
+        "shehad",
+        "madhu"
+      ],
+      "category": "oil-masala",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/5634207/pexels-photo-5634207.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0027",
+          "label": "250 g",
+          "attributes": {
+            "Weight": "250 g"
+          },
+          "mrp": 13000,
+          "price": 11500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Instant Coffee",
+      "slug": "nescafe-coffee",
+      "description": "Instant coffee for hot and cold coffee at home.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Airtight container"
+        }
+      ],
+      "tags": [
+        "instant coffee",
+        "coffee",
+        "kaafi",
+        "cold coffee"
+      ],
+      "category": "snacks-beverages",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/6781594/pexels-photo-6781594.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0034",
+          "label": "50 g",
+          "attributes": {
+            "Weight": "50 g"
+          },
+          "mrp": 19000,
+          "price": 17500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Mixed Fruit Juice",
+      "slug": "juice",
+      "description": "Packaged mixed fruit juice. Serve chilled.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Cool, dry place"
+        }
+      ],
+      "tags": [
+        "mixed fruit juice",
+        "juice",
+        "fruit juice",
+        "ras"
+      ],
+      "category": "snacks-beverages",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/8679340/pexels-photo-8679340.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0029",
+          "label": "1 L",
+          "attributes": {
+            "Volume": "1 L"
+          },
+          "mrp": 12000,
+          "price": 10500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Soft Drink",
+      "slug": "soft-drinks",
+      "description": "Fizzy soft drink. Serve chilled.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Cool, dry place"
+        }
+      ],
+      "tags": [
+        "soft drink",
+        "cold drink",
+        "thanda",
+        "soda"
+      ],
+      "category": "snacks-beverages",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/8879617/pexels-photo-8879617.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0039",
+          "label": "750 ml",
+          "attributes": {
+            "Volume": "750 ml"
+          },
+          "mrp": 4000,
+          "price": 3800,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Packaged Drinking Water",
+      "slug": "water",
+      "description": "Sealed bottle of drinking water.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Cool, dry place"
+        }
+      ],
+      "tags": [
+        "packaged drinking water",
+        "pani",
+        "paani",
+        "water bottle"
+      ],
+      "category": "snacks-beverages",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/11860559/pexels-photo-11860559.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0042",
+          "label": "1 L",
+          "attributes": {
+            "Volume": "1 L"
+          },
+          "mrp": 2000,
+          "price": 2000,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Tissue Paper Box",
+      "slug": "tissue-paper-box",
+      "description": "Soft facial tissues for home, car and office.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Cool, dry place"
+        }
+      ],
+      "tags": [
+        "tissue paper box",
+        "tissue",
+        "napkin",
+        "household"
+      ],
+      "category": "daily-essentials",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/2292081/pexels-photo-2292081.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0041",
+          "label": "100 pulls",
+          "attributes": {
+            "Unit": "100 pulls"
+          },
+          "mrp": 8000,
+          "price": 6900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Dog Food",
+      "slug": "dog-food",
+      "description": "Dry food for adult dogs. Check the pack for the feeding guide.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Airtight container"
+        }
+      ],
+      "tags": [
+        "dog food",
+        "kutte ka khana",
+        "pet food",
+        "pets"
+      ],
+      "category": "daily-essentials",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/12928244/pexels-photo-12928244.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0022",
+          "label": "1 kg",
+          "attributes": {
+            "Weight": "1 kg"
+          },
+          "mrp": 30000,
+          "price": 27500,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Cat Food",
+      "slug": "cat-food",
+      "description": "Dry food for adult cats. Check the pack for the feeding guide.",
+      "highlights": [],
+      "specs": [
+        {
+          "label": "Storage",
+          "value": "Airtight container"
+        }
+      ],
+      "tags": [
+        "cat food",
+        "billi ka khana",
+        "pet food",
+        "pets"
+      ],
+      "category": "daily-essentials",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/16618557/pexels-photo-16618557.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "HT-0018",
+          "label": "1 kg",
+          "attributes": {
+            "Weight": "1 kg"
+          },
+          "mrp": 40000,
+          "price": 36900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Everyday Socks Pack of 3",
+      "slug": "everyday-socks-pack-of-3",
+      "description": "Plain everyday socks for office, school and home. Pack of three pairs.",
+      "highlights": [],
+      "specs": [],
+      "tags": [
+        "socks",
+        "moze",
+        "moje",
+        "mauje",
+        "jurab"
+      ],
+      "category": "socks",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/9594142/pexels-photo-9594142.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "GL-WNT-001-FREESIZE",
+          "label": "Free Size",
+          "attributes": {
+            "Size": "Free Size"
+          },
+          "mrp": 29900,
+          "price": 19900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Woollen Socks",
+      "slug": "woollen-socks",
+      "description": "Warm knitted socks for cold days. One pair.",
+      "highlights": [],
+      "specs": [],
+      "tags": [
+        "socks",
+        "woolen socks",
+        "garam moze",
+        "moje",
+        "winter",
+        "sardi"
+      ],
+      "category": "socks",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/1287513/pexels-photo-1287513.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "GL-WNT-002-FREESIZE",
+          "label": "Free Size",
+          "attributes": {
+            "Size": "Free Size"
+          },
+          "mrp": 24900,
+          "price": 17900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Woollen Cap",
+      "slug": "woollen-cap",
+      "description": "Knitted winter cap that covers the ears.",
+      "highlights": [],
+      "specs": [],
+      "tags": [
+        "topa",
+        "topi",
+        "beanie",
+        "woolen cap",
+        "winter",
+        "sardi"
+      ],
+      "category": "winter-accessories",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/37484033/pexels-photo-37484033.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "GL-WNT-003-FREESIZE",
+          "label": "Free Size",
+          "attributes": {
+            "Size": "Free Size"
+          },
+          "mrp": 34900,
+          "price": 22900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Winter Shawl",
+      "slug": "winter-shawl",
+      "description": "Soft fringed shawl to wrap or wear as a muffler.",
+      "highlights": [],
+      "specs": [],
+      "tags": [
+        "shawl",
+        "muffler",
+        "stole",
+        "gulband",
+        "winter",
+        "sardi"
+      ],
+      "category": "winter-accessories",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/11770736/pexels-photo-11770736.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "GL-WNT-004-FREESIZE",
+          "label": "Free Size",
+          "attributes": {
+            "Size": "Free Size"
+          },
+          "mrp": 79900,
+          "price": 54900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Winter Gloves",
+      "slug": "winter-gloves",
+      "description": "Leather-look gloves for riding and cold mornings. One pair.",
+      "highlights": [],
+      "specs": [],
+      "tags": [
+        "gloves",
+        "dastane",
+        "hand gloves",
+        "winter",
+        "sardi"
+      ],
+      "category": "winter-accessories",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/5343768/pexels-photo-5343768.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "GL-WNT-005-FREESIZE",
+          "label": "Free Size",
+          "attributes": {
+            "Size": "Free Size"
+          },
+          "mrp": 59900,
+          "price": 39900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    },
+    {
+      "name": "Knitted Sweater",
+      "slug": "knitted-sweater",
+      "description": "Cable-knit sweater for winter days.",
+      "highlights": [],
+      "specs": [],
+      "tags": [
+        "sweater",
+        "swetar",
+        "woolen",
+        "winter",
+        "sardi"
+      ],
+      "category": "sweaters",
+      "brand": null,
+      "images": [
+        "https://images.pexels.com/photos/5704187/pexels-photo-5704187.jpeg?auto=compress&cs=tinysrgb&w=1200"
+      ],
+      "isFeatured": false,
+      "variants": [
+        {
+          "sku": "GL-WNT-006-M",
+          "label": "M",
+          "attributes": {
+            "Size": "M"
+          },
+          "mrp": 129900,
+          "price": 89900,
+          "stock": 0
+        },
+        {
+          "sku": "GL-WNT-006-L",
+          "label": "L",
+          "attributes": {
+            "Size": "L"
+          },
+          "mrp": 129900,
+          "price": 89900,
+          "stock": 0
+        },
+        {
+          "sku": "GL-WNT-006-XL",
+          "label": "XL",
+          "attributes": {
+            "Size": "XL"
+          },
+          "mrp": 129900,
+          "price": 89900,
+          "stock": 0
+        }
+      ],
+      "reviews": []
+    }
+  ]
+}

@@ -67,8 +67,10 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 - [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
 - [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
 - [ ] Mobile: use `https://api.groloindia.com` from the first store release and add a minimum-version check
-- [x] Hosting decided (2026-12-31): everything on AWS, 4 GB `t4g.medium` and `db.t4g.micro`, no Typesense, Vercel removed after the move ([ADR 0012](adr/0012-aws-hosting-terraform.md))
-- [ ] AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`)
+- [x] Hosting decided (2026-12-31): Vercel Pro and Neon Launch now, AWS later ([DEPLOYMENT_COST.md](DEPLOYMENT_COST.md) §2, [ADR 0012](adr/0012-aws-hosting-terraform.md))
+- [ ] Upgrade Neon to Launch: scale-to-zero on, autoscaling capped at 1 CU, spending alert
+- [ ] Upgrade Vercel to Pro: one seat, on-demand budget about $10. Hobby is already over its CPU limit and does not allow business use
+- [ ] **Later:** AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`). Phase 1 is written on the branch `feat/aws-phase-1`, not merged. The Docker, Terraform, `infra/**`, health check, seed mode, version check and `CF-Connecting-IP` items in this list are done there
 - [ ] App email from `@groloindia.com`: add the provider's DKIM records first, because the domain's DMARC policy is `reject` ([AWS.md](AWS.md) §3)
 - [ ] Dockerfiles for backend, web and frontend, and a production compose file (AWS phase 1)
 - [ ] Web: read the shopper's IP from `CF-Connecting-IP` before moving behind Cloudflare (AWS phase 1)
@@ -77,7 +79,8 @@ two apps. The domain now exists: `groloindia.com`, on Cloudflare since 2026-12-3
 - [ ] Terraform for staging and production, with sizes as variables ([AWS.md](AWS.md) §5)
 - [ ] GitHub Actions: Terraform `fmt`, `validate` and `plan` on pull requests, and an AWS deploy workflow to replace `vercel-deploy.yml`
 - [ ] Expo web build: move it to the AWS server or retire it
-- [ ] Switch the live API to a fresh production database before real use (the live site uses the dev database and public test accounts)
+- [ ] Switch the live API to the new `grolo-india` Neon database: only the admin, settings and a clean catalogue, then a full test on the `launch-test` branch, then `production` ([DEPLOYMENT.md](DEPLOYMENT.md) §0a)
+- [ ] Clean the catalogue before that: real photos, better descriptions, Hindi and Hinglish tags, and no wrong details such as a warranty on rice
 - [ ] Pickup sweep: on Vercel Hobby it runs once a day with the daily cron. Point an external cron (or Vercel Pro) at `/api/v1/cron/pickups` every 10 to 15 minutes, with the `CRON_SECRET` bearer
 - [ ] Live API: `GET /` alone returns 500 `FUNCTION_INVOCATION_FAILED` (every other unknown path is a JSON 404, and `/` is a 404 locally). Likely Vercel's Express preset picking `src/app.ts`, which exports a factory, as an entry for `/`. Harmless (nothing calls the bare root); check on a preview before changing the `haat-api` framework setting
 - [x] Real support address (`support@groloindia.com`), company details in the web footer and both About pages

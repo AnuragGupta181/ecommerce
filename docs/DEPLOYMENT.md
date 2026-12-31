@@ -17,14 +17,54 @@ The live API uses the seeded **development** database, so the logins in [TEST_AC
 - **Same-origin API for the web app:** `mobile/vercel.json` rewrites `/api/*` to the API, and the app's `EXPO_PUBLIC_API_URL` is `https://haat-web.vercel.app/api/v1`. Browser calls are then same-origin and need no CORS preflight. Other origins still get CORS, with preflights cached for 2 hours.
 - **Edge caching:** `/categories` and `/settings` are identical for everyone and send `s-maxage=300`, so the CDN answers them. Admin changes to categories or settings can take up to 5 minutes to show in the apps.
 - **Web build of the app:** sessions use `localStorage` on web (the keychain on phones, `src/lib/secure-storage.ts`); voice search is phone-only.
-- **Later on Render / AWS:** the same API runs as a long-lived server (`pnpm build && node dist/server.js`); set `ENABLE_SCHEDULER=true` or call `/api/v1/cron/daily` from a cron, and choose `STORAGE_DRIVER=s3` if wanted (docs/MARKETPLACE.md §14). The AWS design and step-by-step move are in [AWS.md](AWS.md).
+- **Later on Render / AWS:** the same API runs as a long-lived server (`pnpm build && node dist/server.js`); set `ENABLE_SCHEDULER=true` or call `/api/v1/cron/daily` from a cron, and choose `STORAGE_DRIVER=s3` if wanted (docs/MARKETPLACE.md §14). The AWS design and step-by-step move are in [AWS.md](AWS.md), and the Terraform is ready on the branch `feat/aws-phase-1`.
+
+## 0a. Moving to the production database
+
+> Owner's plan, 31 Dec 2026. **Started:** the new database has its tables, 20 categories and 26 products. The admin
+> account and settings are still missing, and the live site does not use it yet.
+
+The new Neon project `grolo-india` (Singapore, Postgres 18) replaces the old one. `backend/` is linked to it, and its
+URLs are in `backend/.env.grolo` (gitignored). The live site still uses the old database.
+
+**What goes in**
+
+| Data | New database |
+|---|---|
+| Admin account and store settings | Yes, with a real email and phone number |
+| Categories and products | Yes: 3 main categories, 17 sub-categories and 26 products (owner decision, 31 Dec 2026). No brands |
+| Other users, riders, shops and locations | No |
+| Orders, reviews, coupons, banners, sold counts | No |
+| Stock, batches and expiry dates | No. Each shop enters its own |
+| Prices | As a reference only. Each shop sets its own price on its listing |
+
+Keep catalogue products **active**. Customers see a product only when an approved shop lists it, but an inactive
+product is also hidden from the shops, so they could not pick it.
+
+**Steps**
+
+1. Look through the old database for real products or photos added by hand that are not in
+   `backend/prisma/seed-data/catalog.json`, and copy only those. Its Free quota resets on 1 January.
+2. Run the migrations on the new database, then add the admin, the settings and the clean catalogue
+   (`backend/prisma/seed-data/catalog-grocery.json`, loaded with `backend/scripts/load-launch-catalog.ts`). Do not run the
+   normal `pnpm db:seed`: it adds demo data.
+3. Create a Neon branch called `launch-test` from `production`. From here `production` stays clean.
+4. Point the live API at `launch-test`, connect the domains and deploy.
+5. The owner tests everything by hand: create a shop, approve it, list products, order, deliver and cancel.
+6. Fix what fails. Run every new migration on both branches.
+7. Point the live API at `production` and redeploy. The test shops and orders stay behind on `launch-test`.
+8. Clear the cache and rebuild the search index if they are in use, and delete test photos from Cloudinary.
+9. Check that no test shop, user or order is visible, then open to customers. Delete `launch-test` when it is no longer needed.
+
+Do not take real orders before step 9, because orders made on `launch-test` are not carried over. Keep the old Neon
+project until the store has run well for a few weeks.
 
 ## 1. Topology
 
 | Component | Recommended host | Alternative |
 |---|---|---|
 | PostgreSQL | **Neon** (serverless Postgres, branching for test/preview). Use the Launch plan for real traffic: the Free quota ran out on 29 Dec 2026 and took the site down | RDS ([AWS.md](AWS.md)), Supabase |
-| Backend API | **Vercel** today, EC2 + Docker next ([AWS.md](AWS.md)) | Render / Railway / Fly.io, ECS Fargate |
+| Backend API | **Vercel** (Pro plan) now, EC2 + Docker later ([AWS.md](AWS.md)) | Render / Railway / Fly.io, ECS Fargate |
 | Admin dashboard and web store | **Vercel** | Docker on the same host as the API |
 | Mobile app | **EAS Build** → Play Store / App Store, EAS Update for OTA JS updates | — |
 | Email | Any SMTP (Brevo, SES, Postmark, Gmail app password for very small volume) | — |

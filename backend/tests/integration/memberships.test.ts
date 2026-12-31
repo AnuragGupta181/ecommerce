@@ -134,6 +134,8 @@ describe("the end of a membership", () => {
     const res = await api().get(`/api/v1/admin/memberships?vendorId=${vendor.vendorId}`).set(admin.auth).expect(200);
     expect(res.body.meta.held.members).toBe(2);
     expect(res.body.meta.held.deposits).toBeGreaterThan(0);
+    // The sale above adds the customer to the shop's list in the background.
+    await flushNotifications();
     const list = await api().get("/api/v1/vendor/customers").set(vendor.auth).expect(200);
     expect(list.body.data.some((row: { member: boolean }) => row.member)).toBe(true);
   });

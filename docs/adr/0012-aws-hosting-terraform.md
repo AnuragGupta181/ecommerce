@@ -1,6 +1,6 @@
 # 0012. Host everything on AWS, managed with Terraform
 
-- Status: Proposed
+- Status: Proposed (deferred on 2026-12-31: Vercel Pro and Neon Launch now, AWS later)
 - Date: 2026-12-31
 - Deciders: repository owner
 
@@ -18,6 +18,11 @@ with RDS PostgreSQL `db.t4g.micro`. Cloudflare Free sits in front, and images st
 defines every AWS resource, and sizes are variables. Typesense is not used at launch. Vercel is removed after
 the move. Details: [AWS.md](../AWS.md).
 
+**Deferred by the owner on 2026-12-31.** The apps stay on Vercel Pro and Neon Launch, which cost about $32 a month
+against $43 and need no migration or server work. This decision is the plan for when we move. The Terraform and
+the other phase 1 files are kept on the branch `feat/aws-phase-1`, not merged and not applied. When to move:
+[DEPLOYMENT_COST.md](../DEPLOYMENT_COST.md) section 2.
+
 ## Consequences
 
 - Good: one bill of about $43 a month before GST, a scheduler that runs all day, data in India, and a setup
@@ -30,7 +35,7 @@ the move. Details: [AWS.md](../AWS.md).
 
 ## Alternatives considered
 
-- Vercel Pro and Neon Launch: cheapest and least work, but not in India for the database.
+- Vercel Pro and Neon Launch: cheapest and least work, but not in India for the database. **In use for now.**
 - Admin portal on Vercel, the rest on AWS: $20 a month more for one low-traffic app.
 - Azure: slightly dearer for the same setup, and the code has no Azure Blob driver.
 - ECS Fargate with a load balancer: about twice the total cost. Worth it when two servers are needed.
