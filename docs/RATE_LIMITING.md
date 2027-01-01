@@ -26,6 +26,7 @@ real shoppers arrive through `bom1`).
 | Bot Protection (managed) | **challenge** | Unverified bots must pass a browser check. Verified crawlers such as Googlebot still pass. |
 | AI Bots (managed) | **deny** | AI scrapers get no pages. |
 | `Rate limit per IP` (custom) | path starts with `/`, fixed window, **300 per 60 s per IP**, then **deny** | One page load is about 50 requests (HTML, JS, images, `/api/*`), so real shoppers never reach it. |
+| `Limit SE Ranking crawler` (custom) | user agent contains `SERankingBacklinksBot`, **2 per 10 min per IP**, then **deny for 1 h** | Added 2027-01-01. This SEO backlink crawler is a verified bot, so Bot Protection lets it through. It sent about 13,700 requests a day to `/products` filter pages, and each one queried the database. |
 | OWASP core rules | Vercel defaults (log only) | Unchanged. |
 | `CI smoke check bypass` (custom, first) | header `x-haat-smoke` equals the `SMOKE_BYPASS_TOKEN` GitHub secret, then **bypass** | Bot Protection answers curl with a 429 challenge, which made every deploy's smoke check fail and roll back. The deploy workflow sends this header. |
 
