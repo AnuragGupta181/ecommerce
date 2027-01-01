@@ -50,6 +50,8 @@ multilingual results. Old products have no useful tags.
   provider today, so an OpenRouter outage leaves keyword search only.
 - Update, 2027-01-01: the launch products use hand-written, locked tags loaded from a file, because the generated ones had
   wrong words. Generation stays on for products added later.
+- Update, 2027-01-01: the Typesense Cloud cluster is gone, so Postgres is the live search for now. It reads the same tags, matches
+  half-typed words and ranks names above tags above misspellings. It has no vectors and no guessing of unlisted typos.
 - Follow-up tasks: Phase 20 in [PLAN.md](../PLAN.md).
 
 ## Alternatives considered

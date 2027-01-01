@@ -163,7 +163,68 @@ To do:
 - [ ] Test nearby shops with two test shops on `launch-test`, one inside and one outside the delivery range: home, search, product page, cart and checkout
 - [ ] Before any location is set, the API shows shops from everywhere, with only their minimum delivery fee. Decide if that is right, and check the screen when no shop is nearby
 - [x] Decided 2027-01-01: keep the button, no prompt on page load. [web.dev](https://web.dev/articles/permissions-best-practices) reports 12% of unprompted requests allowed on desktop, against 30% after a tap
-- [ ] Shop form: test "Use my location" on a phone at the shop, and consider a map pin to correct the point (the failure message is done)
+- [ ] Shop form: test "Use my location" on a phone at the shop (the map pin is planned in the next section)
+
+### Next chat: database search with tags, and maps for shops and addresses
+
+Asked by the owner on 2027-01-01. Part 1 is built on the branch `feat/database-search-tags`, not merged or deployed yet. Parts 2 to 4 are not started. Each can ship alone.
+
+**1. Database search reads the search tags**
+
+Why: the live Typesense Cloud cluster is gone (its host name no longer resolves, probably expired credits), so "Reindex all" fails
+and every search uses Postgres. Before part 1 that search read only the name, category, brand and the short `Product.tags`, not the 26 sets of
+hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found nothing.
+
+- [x] Fallback also matches the six tag groups in all places that search products: the store list (`buildWhere`) and suggestions in `products.service.ts`, `products.admin.service.ts`, `listings.service.ts`, `branch-stock.service.ts`. Written once in `modules/search/search-postgres.service.ts`
+- [x] Match half-typed words ("nimb"), ignore case, and rank a name match above a tag match, misspellings last. Speed: 0.11 to 0.17 s with 5,000 fully tagged products on a laptop
+- [x] Integration tests: Hindi, Hinglish, local word, listed misspelling, half word, no match
+- [ ] Owner, after it is live: remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand so the change applies. The admin Search page should then say the index is off, not "Down"
+
+**2. Addresses: fix what is there** (found by reading the code)
+
+- [ ] **New delivery address, web and app:** the pin silently starts at the area picked in the header, so a shopper who picks "Rath" and types an address gets the town centre as the delivery point, and the distance and fee follow it. Start with no pin, or show it clearly as approximate and ask for confirmation
+- [ ] "Update pin to my current location" keeps the old city and pincode when they are already filled. Offer to replace them
+- [ ] The web address form does not fill the state: `/geo/place` returns no state. Add it
+- [ ] Say when an address is outside the served areas, as the location picker does. Saving may stay allowed; checkout has the final say
+- [ ] Warn when the typed pincode and the pin are far apart (`GET /geo/pincodes/:pincode` gives the pincode's point)
+- [ ] **Shop branch form** (signup and portal): "Use my location" fills only latitude and longitude. Also fill city, state and pincode when they are empty
+- [ ] **Shop branch form:** an empty latitude or longitude is sent as 0. Refuse it, and refuse points outside India, in the form and in the API schema
+- [ ] Existing app code to reuse: the app already has the new areas, pincode and "we do not deliver" message (`mobile/src/hooks/use-location.ts`, `location-sheet.tsx`). Owner checks it on `app.groloindia.com`; a phone app needs a new build
+
+**3. Show the shop on a map**
+
+`GET /vendors/:slug` already returns each branch's `address`, `lat` and `lng`, so this needs no API or database change.
+
+- [ ] Shop page, web and app, for each branch: show the address and a **Directions** button. Link: `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`. It opens the Google Maps app on a phone and needs no key or billing
+- [ ] Add `geo` to the shop's schema.org data, so search engines know the place
+- [ ] Web: a small map that loads only after a tap ("Show map"), so the page stays fast. Google Maps Embed API
+- [ ] Admin vendor page: the same map, so the admin can check the place before approving a shop
+- [ ] Same Directions link for pickup orders
+
+**4. Choose the exact spot on a map** (shop owner and delivery address)
+
+- [ ] Pattern: a pin fixed in the centre, the map moves under it, a "Use my location" button and a "Confirm this spot" button. Typing the address must keep working when the map fails, and keyboard users need a way without dragging
+- [ ] One shared design for the portal branch form, the web address form and the app address form
+- [ ] Ask the shop owner to stand at the shop door, and show the accuracy before they confirm
+- [ ] App: a native map needs a new library (`npx expo install`) and a new build, not just an update. Do it last
+
+**Which map service** (checked online 2027-01-01)
+
+| Need | Google Maps | Free alternative |
+|---|---|---|
+| Directions link | free, [no key or billing account](https://developers.google.com/maps/architecture/maps-url) | not needed |
+| Map on the shop page | Embed API, [unlimited free in India](https://developers.google.com/maps/billing-and-pricing/pricing-india), needs a key | MapLibre with OpenFreeMap |
+| Moving map to choose a spot | Dynamic Maps, 70,000 loads a month free, then $2.10 per 1,000 | MapLibre with [OpenFreeMap](https://openfreemap.org): no key, commercial use allowed, no uptime promise |
+| Point to address | Geocoding, 70,000 a month free, then $1.50 per 1,000 | what we use now: Nominatim, 1 request a second |
+
+Suggested: Google Maps, because shop owners and customers know it and the India free limits are far above launch traffic. India prices
+need a billing address in India and most usage there.
+
+- [ ] Owner decides: Google Maps (needs a Google Cloud account of the business with a payment card) or the free alternative. Parts 1, 2 and the Directions button do not wait for this
+- [ ] Compare both maps around Rath, Gohand and Sarila first: small-town roads and shops may be missing in either
+- [ ] Before using a Google key: allow only our domains, allow only the APIs in use, set a daily quota and a budget alert. A browser key is visible to everyone, so these limits are its protection
+- [ ] Read Google's terms on storing geocoding results and on showing them beside other maps before replacing Nominatim
+- [ ] Record the choice as an ADR
 
 ### Quality (manual checks)
 

@@ -29,7 +29,7 @@ beforeAll(async () => {
   variantId = res.body.data.variants[0].id;
   await listAtShop(vendor, variantId, { price: 27_000, mrp: 30_000, stock: 5 });
   await flushNotifications();
-  // Tags as the model would write them; the Postgres fallback cannot see these.
+  // Tags as the model would write them. Written straight to the table, so the index has not seen them.
   await prisma.productSearchProfile.update({ where: { productId }, data: { status: "READY", tagsHinglish: [`aata${marker}`] } });
 });
 
@@ -47,8 +47,8 @@ describe("search index", () => {
     expect(index.docs.get(productId)).toMatchObject({ name: `Whole Wheat Flour ${marker}`, isActive: true, skus: [sku] });
   });
 
-  it("finds products by generated tags after a reindex, with live prices from Postgres", async () => {
-    expect(ids(await search(`aata${marker}`))).toEqual([]);
+  it("finds products by generated tags, before a reindex through Postgres and after it through the index", async () => {
+    expect(ids(await search(`aata${marker}`))).toEqual([productId]);
     expect((await reindexAll()).count).toBeGreaterThan(0);
     const res = await search(`aata${marker}`);
     expect(ids(res)).toEqual([productId]);
@@ -71,11 +71,11 @@ describe("search index", () => {
     await flushNotifications();
   });
 
-  it("falls back to the Postgres name search when the index fails", async () => {
+  it("falls back to the Postgres search, tags included, when the index fails", async () => {
     const broken: SearchIndex = { ...index, driver: "memory", search: async () => Promise.reject(new Error("down")), upsert: index.upsert.bind(index), patch: index.patch.bind(index), remove: index.remove.bind(index), rebuild: index.rebuild.bind(index), ping: index.ping.bind(index) };
     setSearchIndex(broken);
     expect(ids(await search(`flour ${marker}`))).toEqual([productId]);
-    expect(ids(await search(`aata${marker}`))).toEqual([]);
+    expect(ids(await search(`aata${marker}`))).toEqual([productId]);
     setSearchIndex(index);
   });
 
@@ -83,7 +83,7 @@ describe("search index", () => {
     await reindexAll();
     const res = await api().get("/api/v1/products/suggestions").query({ q: `aata${marker}` });
     expect(res.body.data.products).toEqual([expect.objectContaining({ id: productId, price: 27_000, inStock: true })]);
-    // Without the index the Postgres name match still answers.
+    // Without the index Postgres still answers.
     setSearchIndex(null);
     const fallback = await api().get("/api/v1/products/suggestions").query({ q: `flour ${marker}` });
     expect(fallback.body.data.products.map((p: { id: string }) => p.id)).toEqual([productId]);

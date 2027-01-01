@@ -10,10 +10,13 @@ import { requireSearchIndex, searchIndexEnabled, trySearchIndex } from "../../in
 import type { ProductDoc } from "../../integrations/search/search-index.port.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { romanVariants } from "./roman-variants.js";
+import { searchProductIdsInPostgres } from "./search-postgres.service.js";
 import { sha256 } from "../../shared/utils/crypto.js";
 
 /** How many ranked ids a search asks for; Postgres then filters (location, stock) and pages them. */
 export const SEARCH_ID_LIMIT = 250;
+/** Without the index a broad word ("oil") must still reach products far down the list. */
+const POSTGRES_ID_LIMIT = 2_000;
 /** Shorter queries are still being typed: keyword + typo search only, no embedding call. */
 const SEMANTIC_MIN_CHARS = 4;
 const QUERY_EMBED_TIMEOUT_MS = 1_500;
@@ -129,8 +132,8 @@ export async function indexProduct(productId: string, options: { embed?: boolean
 
 /** After commit, off the response path. */
 export function queueIndexProduct(productId: string, options: { embed?: boolean } = {}) {
-  if (!searchIndexEnabled()) return;
-  inBackground(() => indexProduct(productId, options));
+  // Without an index Postgres is searched live; only the cached suggestions have to be dropped.
+  inBackground(() => (searchIndexEnabled() ? indexProduct(productId, options) : indexChanged()));
 }
 
 async function* reindexBatches(): AsyncGenerator<ProductDoc[]> {
@@ -180,14 +183,31 @@ async function queryVector(q: string): Promise<number[] | undefined> {
   }
 }
 
+interface SearchOptions {
+  semantic?: boolean;
+  /** Also match SKU and barcode, and include archived products. */
+  admin?: boolean;
+  createdByVendorId?: string;
+}
+
 /**
- * Ranked product ids for `q`, or null when the index is off or failing, in which case the caller
- * runs its Postgres search. `semantic` (results page, voice) retries a thin keyword result with the
- * query vector; typeahead never pays for it.
+ * Ranked product ids for `q`; empty when nothing matches. Every product search goes through here:
+ * the index answers first, and Postgres takes over when it is off, failing or finds nothing (not
+ * indexed yet). Callers only filter and page the ids.
  */
-export async function searchProductIds(q: string, options: { semantic?: boolean; admin?: boolean; createdByVendorId?: string; limit?: number } = {}): Promise<string[] | null> {
+export async function searchProductIds(q: string, options: SearchOptions = {}): Promise<string[]> {
+  const indexed = await searchIndexedIds(q, options);
+  if (indexed?.length) return indexed;
+  return searchProductIdsInPostgres(q, { admin: options.admin, createdByVendorId: options.createdByVendorId, limit: POSTGRES_ID_LIMIT });
+}
+
+/**
+ * Null when the index is off or failing. `semantic` (results page, voice) retries a thin keyword
+ * result with the query vector; typeahead never pays for it.
+ */
+async function searchIndexedIds(q: string, options: SearchOptions): Promise<string[] | null> {
   if (!searchIndexEnabled()) return null;
-  const base = { q, admin: options.admin, createdByVendorId: options.createdByVendorId, limit: options.limit ?? SEARCH_ID_LIMIT };
+  const base = { q, admin: options.admin, createdByVendorId: options.createdByVendorId, limit: SEARCH_ID_LIMIT };
   const keyword = await trySearchIndex("search", (index) => index.search(base), null);
   if (!keyword || !options.semantic || keyword.length >= SEMANTIC_BELOW_HITS) return keyword;
   const vector = await queryVector(q);

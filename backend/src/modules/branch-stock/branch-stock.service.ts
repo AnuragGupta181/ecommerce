@@ -624,14 +624,14 @@ export async function listListings(scope: { vendorId?: string }, query: ListingS
   if (query.vendorId) and.push({ branch: { vendorId: query.vendorId } });
   if (query.branchId) and.push({ branchId: query.branchId });
   if (query.q) {
-    // The index adds Hindi, Hinglish and misspelt names; exact SKU, label and name still match without it.
-    const indexed = await searchProductIds(query.q, { admin: true });
+    // Product words in any language, SKU and barcode; the pack label belongs to the variant, not the product.
+    const productIds = await searchProductIds(query.q, { admin: true });
     and.push({
       OR: [
         { variant: { sku: { contains: query.q, mode: "insensitive" } } },
         { variant: { label: { contains: query.q, mode: "insensitive" } } },
         { variant: { product: { name: { contains: query.q, mode: "insensitive" } } } },
-        ...(indexed?.length ? [{ variant: { productId: { in: indexed } } }] : []),
+        { variant: { productId: { in: productIds } } },
       ],
     });
   }
