@@ -1,13 +1,13 @@
 "use server";
 
-import type { BranchInput } from "@/lib/marketplace-types";
+import type { BranchInput, GstScheme } from "@/lib/marketplace-types";
 import { runAction } from "@/lib/server/action";
 import { publicApi } from "@/lib/server/api";
 import { BOT_CHECK_FAILED, verifyTurnstile } from "@/lib/server/turnstile";
 
 export type SignupInput = {
   owner: { name: string; email: string; phone: string; password: string };
-  shop: { shopName: string; phone: string; email: string; address: string; description: string; gstin: string | null; idProofType: string | null; idProofNumber: string | null };
+  shop: { shopName: string; phone: string; email: string; address: string; description: string; gstScheme: GstScheme; gstin: string | null; pan: string | null; gstEnrolmentNo: string | null; idProofType: string | null; idProofNumber: string | null };
   branch: BranchInput;
 };
 

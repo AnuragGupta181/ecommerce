@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { VendorProductForm } from "@/components/vendor/vendor-product-form";
+import { gstDefaultOf, type GstDefault } from "@/lib/category-gst";
 import type { Branch } from "@/lib/marketplace-types";
 import { api } from "@/lib/server/api";
 
 export const metadata: Metadata = { title: "New product" };
 
-type CategoryNode = { id: string; name: string; children?: CategoryNode[] };
+type CategoryNode = { id: string; name: string; children?: CategoryNode[] } & GstDefault;
 
 export default function NewVendorProductPage() {
   return (
@@ -35,7 +36,7 @@ async function FormLoader() {
   ]);
   // Products belong in leaf categories ("Grocery › Vegetables").
   const categories = tree.flatMap((parent) =>
-    parent.children?.length ? parent.children.map((child) => ({ id: child.id, name: `${parent.name} › ${child.name}` })) : [{ id: parent.id, name: parent.name }],
+    parent.children?.length ? parent.children.map((child) => ({ id: child.id, name: `${parent.name} › ${child.name}`, ...gstDefaultOf(child, parent) })) : [{ id: parent.id, name: parent.name, ...gstDefaultOf(parent, undefined) }],
   );
   return (
     <VendorProductForm

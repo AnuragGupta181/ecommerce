@@ -41,7 +41,7 @@ export default function ProductsPage({ searchParams }: PageProps<"/products">) {
 
 async function ProductsTable({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const filters = { q: param(params, "q"), categoryId: param(params, "categoryId"), brandId: param(params, "brandId"), status: param(params, "status"), tagStatus: param(params, "tagStatus") };
+  const filters = { q: param(params, "q"), categoryId: param(params, "categoryId"), brandId: param(params, "brandId"), status: param(params, "status"), tagStatus: param(params, "tagStatus"), gstStatus: param(params, "gstStatus") };
   const [{ items, meta }, categories, brands] = await Promise.all([
     api.list<ProductRow>("/admin/products", { ...filters, page: pageParam(params), limit: 20 }),
     api.get<Category[]>("/admin/categories"),
@@ -82,6 +82,13 @@ async function ProductsTable({ searchParams }: { searchParams: Promise<SearchPar
           <option value="failed">Tags failed</option>
           <option value="ready">Tags ready</option>
         </FilterSelect>
+        <FilterSelect name="gstStatus" defaultValue={filters.gstStatus ?? ""}>
+          <option value="">Any GST</option>
+          <option value="todo">GST to check</option>
+          <option value="unset">GST not set</option>
+          <option value="needs_review">GST chosen by a shop</option>
+          <option value="confirmed">GST confirmed</option>
+        </FilterSelect>
       </FilterBar>
       {items.length === 0 ? (
         <EmptyState icon={Package} title="No products found" description="Try different filters, or add your first product." action={<ButtonLink href="/products/new">Add product</ButtonLink>} />
@@ -94,6 +101,7 @@ async function ProductsTable({ searchParams }: { searchParams: Promise<SearchPar
               <Th align="right">Price</Th>
               <Th align="right">Stock</Th>
               <Th align="right">Sold</Th>
+              <Th align="right">GST</Th>
               <Th>Status</Th>
             </THead>
             <tbody>
@@ -123,10 +131,15 @@ async function ProductsTable({ searchParams }: { searchParams: Promise<SearchPar
                     <span className={product.totalStock === 0 ? "font-semibold text-danger" : ""}>{formatCount(product.totalStock)}</span>
                   </Td>
                   <Td numeric>{formatCount(product.soldCount)}</Td>
+                  <Td numeric>
+                    {product.gstStatus === "UNSET" ? "—" : `${product.gstRateBps / 100}%`}
+                    {product.hsnCode ? <span className="block text-xs text-ink-500">HSN {product.hsnCode}</span> : null}
+                  </Td>
                   <Td>
                     <div className="flex flex-wrap gap-1">
                       <Badge tone={product.isActive ? "success" : "neutral"}>{product.isActive ? "Active" : "Inactive"}</Badge>
                       {product.isFeatured ? <Badge tone="brand">Featured</Badge> : null}
+                      {product.gstStatus !== "CONFIRMED" ? <Badge tone="warning">{product.gstStatus === "UNSET" ? "GST not set" : "Check GST"}</Badge> : null}
                       {product.tagStatus !== "READY" ? <Badge tone={searchTagStatus[product.tagStatus].tone}>{searchTagStatus[product.tagStatus].label}</Badge> : null}
                     </div>
                   </Td>

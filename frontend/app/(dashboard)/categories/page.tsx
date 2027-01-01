@@ -20,5 +20,6 @@ export default function CategoriesPage() {
 }
 
 async function Categories() {
-  return <CategoryManager categories={await api.get<Category[]>("/admin/categories")} />;
+  const [categories, settings] = await Promise.all([api.get<Category[]>("/admin/categories"), api.get<{ gstRatesBps: number[] }>("/settings")]);
+  return <CategoryManager categories={categories} gstRates={settings.gstRatesBps} />;
 }

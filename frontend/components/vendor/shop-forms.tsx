@@ -11,7 +11,8 @@ import { ImagePicker } from "@/components/ui/image-picker";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
-import type { Branch, BranchInput, GstScheme, Vendor, VendorExtra, VendorProfileInput } from "@/lib/marketplace-types";
+import type { Branch, BranchInput, Vendor, VendorExtra, VendorProfileInput } from "@/lib/marketplace-types";
+import { GstIdentityFields, gstIdentityInput, type GstIdentity } from "./gst-identity-fields";
 import { shopPosition } from "@/lib/shop-position";
 import { useAction } from "@/lib/use-action";
 
@@ -25,7 +26,6 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     phone: vendor.phone,
     email: vendor.email,
     address: vendor.address,
-    gstin: vendor.gstin ?? "",
     payoutUpi: vendor.payoutUpi ?? "",
     payoutDetails: vendor.payoutDetails ?? "",
     subscriptionsEnabled: vendor.subscriptionsEnabled,
@@ -35,7 +35,7 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     staffMaxDiscount: String(vendor.staffMaxDiscountBps / 100),
     counterReturnDays: String(vendor.counterReturnDays),
   });
-  const [gstScheme, setGstScheme] = useState<GstScheme>(vendor.gstScheme);
+  const [gst, setGst] = useState<GstIdentity>({ gstScheme: vendor.gstScheme, gstin: vendor.gstin ?? "", pan: vendor.pan ?? "", gstEnrolmentNo: vendor.gstEnrolmentNo ?? "" });
   const { pending, fieldErrors, run } = useAction();
   const text = (key: Exclude<keyof typeof input, "subscriptionsEnabled">) => ({
     id: `shop-${key}`,
@@ -48,11 +48,10 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
     const payload: VendorProfileInput = {
       ...input,
       logoUrl: blankToNull(input.logoUrl),
-      gstin: blankToNull(input.gstin),
+      ...gstIdentityInput(gst),
       payoutUpi: blankToNull(input.payoutUpi),
       payoutDetails: blankToNull(input.payoutDetails),
       expiryAlertDays: Number(input.expiryAlertDays) || 7,
-      gstScheme,
       billPrefix: blankToNull(input.billPrefix),
       counterUpi: blankToNull(input.counterUpi),
       staffMaxDiscountBps: Math.round((Number(input.staffMaxDiscount) || 0) * 100),
@@ -66,9 +65,6 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
       <div className="grid gap-4 p-5 sm:grid-cols-2">
         <Field label="Shop name" htmlFor="shop-shopName" error={fieldErrors.shopName}>
           <Input {...text("shopName")} />
-        </Field>
-        <Field label="GSTIN (optional)" htmlFor="shop-gstin" error={fieldErrors.gstin}>
-          <Input {...text("gstin")} />
         </Field>
         <Field label="Phone" htmlFor="shop-phone" error={fieldErrors.phone}>
           <Input {...text("phone")} inputMode="tel" />
@@ -95,13 +91,7 @@ export function ShopProfileForm({ vendor, canEdit }: { vendor: Vendor; canEdit: 
         <Field label="Bank details (optional)" htmlFor="shop-payoutDetails">
           <Input {...text("payoutDetails")} placeholder="A/c, IFSC" />
         </Field>
-        <Field label="GST" htmlFor="shop-gstScheme" error={fieldErrors.gstScheme} hint={gstScheme === "REGULAR" ? "Bills are tax invoices with GST shown" : gstScheme === "COMPOSITION" ? "Bills are bills of supply, GST not shown" : "Plain bills"}>
-          <Select id="shop-gstScheme" value={gstScheme} disabled={!canEdit} onChange={(event) => setGstScheme(event.target.value as GstScheme)}>
-            <option value="REGULAR">Registered (regular GST)</option>
-            <option value="COMPOSITION">Composition scheme</option>
-            <option value="UNREGISTERED">Not registered</option>
-          </Select>
-        </Field>
+        <GstIdentityFields value={gst} onChange={(change) => setGst((current) => ({ ...current, ...change }))} errors={fieldErrors} disabled={!canEdit} />
         <Field label="Bill number prefix" htmlFor="shop-billPrefix" error={fieldErrors.billPrefix} hint={`Bills look like ${(input.billPrefix || vendor.slug.replace(/[^a-z0-9]/gi, "").slice(0, 10)).toUpperCase()}/2026-27/000123`}>
           <Input {...text("billPrefix")} placeholder="SHARMA" />
         </Field>

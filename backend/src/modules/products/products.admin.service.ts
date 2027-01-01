@@ -1,4 +1,4 @@
-import type { Prisma } from "../../generated/prisma/client.js";
+import type { GstStatus, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { discountPercent } from "../../shared/utils/money.js";
 import { pageMeta, toSkipTake } from "../../shared/utils/pagination.js";
@@ -7,7 +7,7 @@ import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import { applyStockChange } from "../inventory/inventory.service.js";
 import { queueIndexProduct, searchProductIds } from "../search/search-index.service.js";
 import { queueSearchTags, syncSearchProfile } from "../search/search-profile.service.js";
-import { getSettings } from "../settings/settings.service.js";
+import { assertGstRate, gstForNewProduct, gstStatusAfterEdit } from "../gst/gst.service.js";
 import { rankedPage } from "./ranked-page.js";
 import type { AdminProductListQuery, ProductInput, ProductUpdate, VariantInput } from "./products.schema.js";
 
@@ -38,10 +38,7 @@ async function assertReferences(db: Db, categoryId?: string, brandId?: string | 
   if (brandId && !(await db.brand.count({ where: { id: brandId } }))) {
     throw AppError.badRequest("Brand not found");
   }
-  if (gstRateBps !== undefined) {
-    const { gstRatesBps } = await getSettings(db);
-    if (!gstRatesBps.includes(gstRateBps)) throw new AppError("VALIDATION_ERROR", "Choose one of the GST rates in settings", [{ path: "gstRateBps", message: `Allowed: ${gstRatesBps.map((rate) => `${rate / 100}%`).join(", ")}` }]);
-  }
+  await assertGstRate(db, gstRateBps);
 }
 
 /** Grams and pieces cannot be swapped under stock that is already counted in the other unit. */
@@ -114,7 +111,7 @@ function afterProductSave(id: string, tagsDue: boolean) {
   if (tagsDue) queueSearchTags(id);
 }
 
-/** `extend` runs inside the same transaction (vendors attach their listings there). */
+/** `extend` runs inside the same transaction (vendors attach their listings there); with it, a shop chose the GST. */
 export async function createProduct(input: ProductInput, actorId: string, extend?: (tx: Db, productId: string) => Promise<void>) {
   const slug = await uniqueSlug(input.slug ?? input.name, slugTaken());
   const { images, variants, ...fields } = input;
@@ -124,6 +121,7 @@ export async function createProduct(input: ProductInput, actorId: string, extend
     const product = await tx.product.create({
       data: {
         ...fields,
+        ...(await gstForNewProduct(tx, fields.categoryId, fields, extend !== undefined)),
         slug,
         images: { create: images.map((image, index) => ({ url: image.url, alt: image.alt, sortOrder: index })) },
       },
@@ -139,8 +137,8 @@ export async function createProduct(input: ProductInput, actorId: string, extend
   return getProductAdmin(id);
 }
 
-export async function updateProduct(id: string, input: ProductUpdate, actorId: string) {
-  const current = await prisma.product.findUnique({ where: { id }, select: { id: true } });
+export async function updateProduct(id: string, input: ProductUpdate, actorId: string, { byVendor = false } = {}) {
+  const current = await prisma.product.findUnique({ where: { id }, select: { gstRateBps: true, hsnCode: true, gstStatus: true } });
   if (!current) throw AppError.notFound("Product");
 
   const { images, variants, slug: requestedSlug, ...fields } = input;
@@ -148,7 +146,7 @@ export async function updateProduct(id: string, input: ProductUpdate, actorId: s
 
   const tagsDue = await prisma.$transaction(async (tx) => {
     await assertReferences(tx, fields.categoryId, fields.brandId, fields.gstRateBps);
-    await tx.product.update({ where: { id }, data: { ...fields, slug } });
+    await tx.product.update({ where: { id }, data: { ...fields, slug, gstStatus: gstStatusAfterEdit(current, fields, byVendor) } });
 
     if (images) {
       await tx.productImage.deleteMany({ where: { productId: id } });
@@ -219,6 +217,9 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
   if (query.tagStatus === "ready") and.push({ searchProfile: { is: { status: "READY" } } });
   if (query.tagStatus === "failed") and.push({ searchProfile: { is: { status: "FAILED" } } });
 
+  if (query.gstStatus === "todo") and.push({ gstStatus: { not: "CONFIRMED" } });
+  else if (query.gstStatus) and.push({ gstStatus: query.gstStatus.toUpperCase() as GstStatus });
+
   const where: Prisma.ProductWhereInput = { AND: and };
   const byRank = rank?.length ? await rankedPage(where, rank, query) : null;
   const [rows, total] = await Promise.all([
@@ -236,6 +237,9 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
         minMrp: true,
         discountPercent: true,
         soldCount: true,
+        gstRateBps: true,
+        hsnCode: true,
+        gstStatus: true,
         ratingAvg: true,
         updatedAt: true,
         category: { select: { name: true } },

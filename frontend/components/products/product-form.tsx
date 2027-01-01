@@ -14,6 +14,7 @@ import { PhotoManager } from "@/components/products/photo-manager";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { Brand, Category, ProductDetail, ProductInput, SellUnit } from "@/lib/types";
+import { gstDefaultOf } from "@/lib/category-gst";
 import { useAction } from "@/lib/use-action";
 
 type VariantDraft = {
@@ -61,7 +62,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
   const [tracksExpiry, setTracksExpiry] = useState(product?.tracksExpiry ?? false);
-  const [gstRateBps, setGstRateBps] = useState(product?.gstRateBps ?? gstRates[0] ?? 0);
+  const [gstRateBps, setGstRateBps] = useState<number | null>(product && product.gstStatus !== "UNSET" ? product.gstRateBps : null);
   const [hsnCode, setHsnCode] = useState(product?.hsnCode ?? "");
   const [highlights, setHighlights] = useState((product?.highlights ?? []).join("\n"));
   const [tags, setTags] = useState((product?.tags ?? []).join(", "));
@@ -88,12 +89,17 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
 
   const [drafting, setDrafting] = useState(false);
 
+  const gstOfCategory = (id: string) => {
+    const category = categories.find((row) => row.id === id);
+    return gstDefaultOf(category, categories.find((row) => row.id === category?.parentId));
+  };
+
   /** Fills only fields that are still empty, so nothing the editor typed is overwritten. */
   function applyDraft(draft: ProductSuggestion) {
     if (draft.description && !description.trim()) setDescription(draft.description);
     if (draft.highlights.length && !highlights.trim()) setHighlights(draft.highlights.join("\n"));
     if (draft.tags.length && !tags.trim()) setTags(draft.tags.join(", "));
-    if (draft.categoryId && !categoryId && categories.some((category) => category.id === draft.categoryId)) setCategoryId(draft.categoryId);
+    if (draft.categoryId && !categoryId && categories.some((category) => category.id === draft.categoryId)) chooseCategory(draft.categoryId);
     if (draft.perishable && !product) setTracksExpiry(true);
   }
 
@@ -110,6 +116,17 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
     }
   }
 
+  /** The category fills GST in until someone types their own. */
+  function chooseCategory(id: string) {
+    const before = gstOfCategory(categoryId);
+    const next = gstOfCategory(id);
+    setCategoryId(id);
+    if (gstRateBps === null || (!product && gstRateBps === before.gstRateBps && (hsnCode || null) === before.hsnCode)) {
+      setGstRateBps(next.gstRateBps);
+      if (next.hsnCode || !product) setHsnCode(next.hsnCode ?? "");
+    }
+  }
+
   const updateVariant = (index: number, patch: Partial<VariantDraft>) =>
     setVariants((current) => current.map((variant, i) => (i === index ? { ...variant, ...patch } : variant)));
 
@@ -122,7 +139,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
       isActive,
       isFeatured,
       tracksExpiry,
-      gstRateBps,
+      gstRateBps: gstRateBps ?? undefined,
       hsnCode: hsnCode || null,
       highlights: lines(highlights),
       tags: tags
@@ -253,7 +270,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
         <Card title="Organisation">
           <div className="grid gap-4 p-5">
             <Field label="Category" htmlFor="category" error={fieldErrors.categoryId}>
-              <Select id="category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)} required>
+              <Select id="category" value={categoryId} onChange={(event) => chooseCategory(event.target.value)} required>
                 <option value="">Select a category</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -281,6 +298,8 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
               rateBps={gstRateBps}
               hsnCode={hsnCode}
               errors={fieldErrors}
+              required={!product}
+              rateHint={product && product.gstStatus !== "CONFIRMED" ? (product.gstStatus === "UNSET" ? "Not set yet. Choosing a rate and saving confirms it" : "Chosen by a shop. Saving confirms it") : "Prices include GST"}
               onChange={(change) => {
                 if (change.rateBps !== undefined) setGstRateBps(change.rateBps);
                 if (change.hsnCode !== undefined) setHsnCode(change.hsnCode);

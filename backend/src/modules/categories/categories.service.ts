@@ -1,11 +1,12 @@
 import { AppError } from "../../shared/errors/app-error.js";
 import { cacheKeys } from "../../infra/cache/cache-keys.js";
 import { bumpVersion, cached } from "../../infra/cache/cached.js";
+import { assertGstRate } from "../gst/gst.service.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { uniqueSlug } from "../../shared/utils/unique-slug.js";
 import type { CategoryInput, CategoryUpdate } from "./categories.schema.js";
 
-const publicSelect = { id: true, name: true, slug: true, imageUrl: true, parentId: true } as const;
+const publicSelect = { id: true, name: true, slug: true, imageUrl: true, parentId: true, gstRateBps: true, hsnCode: true } as const;
 
 /** Catalog reads are shared through Redis; admin edits bump `catalog`. TTL = worst-case staleness. */
 const CATALOG_CACHE = { ttlSeconds: 600, l1Seconds: 30, versions: ["catalog" as const] };
@@ -81,6 +82,7 @@ const slugTaken = (excludeId?: string) => async (slug: string) =>
 
 export async function createCategory(input: CategoryInput) {
   await assertValidParent(input.parentId);
+  await assertGstRate(prisma, input.gstRateBps);
   const slug = await uniqueSlug(input.slug ?? input.name, slugTaken());
   const category = await prisma.category.create({ data: { ...input, slug } });
   await bumpVersion("catalog");
@@ -91,6 +93,7 @@ export async function updateCategory(id: string, input: CategoryUpdate) {
   const existing = await prisma.category.findUnique({ where: { id }, include: { _count: { select: { children: true } } } });
   if (!existing) throw AppError.notFound("Category");
   await assertValidParent(input.parentId, id);
+  await assertGstRate(prisma, input.gstRateBps);
   if (input.parentId && existing._count.children > 0) {
     throw AppError.badRequest("A category with sub-categories cannot become a sub-category");
   }

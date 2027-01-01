@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { BranchFields, branchDraft, branchInput } from "@/components/vendor/shop-forms";
+import { GstIdentityFields, gstIdentityInput, type GstIdentity } from "@/components/vendor/gst-identity-fields";
 import { useAction } from "@/lib/use-action";
 import { signupVendor } from "./actions";
 
@@ -15,7 +16,8 @@ const blankToNull = (value: string) => (value.trim() ? value.trim() : null);
 
 export function SignupForm() {
   const [owner, setOwner] = useState({ name: "", email: "", phone: "", password: "" });
-  const [shop, setShop] = useState({ shopName: "", phone: "", email: "", address: "", description: "", gstin: "", idProofType: "", idProofNumber: "" });
+  const [shop, setShop] = useState({ shopName: "", phone: "", email: "", address: "", description: "", idProofType: "", idProofNumber: "" });
+  const [gst, setGst] = useState<GstIdentity>({ gstScheme: "UNREGISTERED", gstin: "", pan: "", gstEnrolmentNo: "" });
   const [branch, setBranch] = useState(branchDraft(null));
   const [done, setDone] = useState(false);
   const { pending, fieldErrors, run } = useAction();
@@ -50,11 +52,8 @@ export function SignupForm() {
     );
   }
 
-  const branchErrors = Object.fromEntries(
-    Object.entries(fieldErrors)
-      .filter(([key]) => key.startsWith("branch."))
-      .map(([key, value]) => [key.slice("branch.".length), value]),
-  );
+  const errorsUnder = (prefix: string) => Object.fromEntries(Object.entries(fieldErrors).filter(([key]) => key.startsWith(prefix)).map(([key, value]) => [key.slice(prefix.length), value]));
+  const branchErrors = errorsUnder("branch.");
 
   return (
     <form
@@ -68,7 +67,7 @@ export function SignupForm() {
               owner,
               shop: {
                 ...shop,
-                gstin: blankToNull(shop.gstin),
+                ...gstIdentityInput(gst),
                 idProofType: blankToNull(shop.idProofType),
                 idProofNumber: blankToNull(shop.idProofNumber),
               },
@@ -105,9 +104,6 @@ export function SignupForm() {
           <Field label="Shop email" htmlFor="shop-email" error={error("shop.email")}>
             <Input {...shopText("email")} type="email" />
           </Field>
-          <Field label="GSTIN (optional)" htmlFor="shop-gstin" error={error("shop.gstin")}>
-            <Input {...shopText("gstin")} />
-          </Field>
           <div className="sm:col-span-2">
             <Field label="Registered address" htmlFor="shop-address" error={error("shop.address")}>
               <Input {...shopText("address")} />
@@ -118,6 +114,7 @@ export function SignupForm() {
               <Textarea {...shopText("description")} rows={2} />
             </Field>
           </div>
+          <GstIdentityFields value={gst} onChange={(change) => setGst((current) => ({ ...current, ...change }))} errors={errorsUnder("shop.")} />
           <Field label="ID proof type (optional)" htmlFor="shop-idProofType" hint="Aadhaar, PAN, shop licence">
             <Input {...shopText("idProofType")} />
           </Field>

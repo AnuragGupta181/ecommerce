@@ -101,7 +101,10 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 - [ ] Owner: get the FSSAI number, and confirm with FSSAI or a CA whether the platform needs a Central licence
 - [ ] Dev: FSSAI number at shop sign-up, on shop and product pages, on bills, and the platform's own in the footer. Food shops cannot be approved without one
-- [ ] Owner: confirm GST rates with a CA. Dev: set them on the catalogue, where every product is 0% today
+- [x] GST on online orders (2027-01-01): a default rate and HSN per category, a "GST to check" list for products, GST saved on every order line, and a tax invoice, bill of supply or bill by the shop's GST type
+- [x] Shops without a GSTIN: GST enrolment number asked at sign-up and needed for approval; they and composition shops deliver only inside their own state
+- [ ] Owner: confirm GST rates with a CA. Dev: set them on categories, then on the catalogue, where every product is unset today. Until then a registered shop's online invoice stays a plain one
+- [ ] Owner, ask the CA: GST on the delivery fee and who pays it; GST on our commission; TCS once we collect payments; whether shops selling only GST-free goods need an enrolment number; whether orders need one invoice series per shop, and the 16-character limit on bill numbers (counter numbers such as `SHARMA/2026-27/000123` are longer)
 
 **Step 6. Hosting and domain**
 

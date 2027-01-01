@@ -16,6 +16,7 @@ import { audit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { createBranchFor } from "../branches/branch.service.js";
 import type { Point } from "../geo/geo.types.js";
+import { assertGstReady } from "../gst/gst.service.js";
 import { describeShop, offerBranchSelect } from "../listings/offers.service.js";
 import { getSettings } from "../settings/settings.service.js";
 import type { AdminCreateVendorInput, AdminVendorUpdate, StaffInput, VendorListQuery, VendorProfileUpdate, VendorSignupInput, VendorStatusAction } from "./vendors.schema.js";
@@ -74,6 +75,7 @@ export async function signupVendor(input: VendorSignupInput) {
 }
 
 export async function adminCreateVendor(input: AdminCreateVendorInput, actor: AuditActor) {
+  assertGstReady({ gstScheme: input.shop.gstScheme ?? "UNREGISTERED", gstin: input.shop.gstin ?? null, gstEnrolmentNo: input.shop.gstEnrolmentNo ?? null });
   const vendor = await createVendorWithOwner({ ...input, status: "APPROVED" }, actor);
   inBackground(() => sendNotice({ recipientType: "VENDOR", to: input.owner.email, email: emails.shops.vendorStatus("approve", vendor.shopName, null, env.PORTAL_URL) }));
   return getVendorAdmin(vendor.id);
@@ -243,11 +245,13 @@ const nextStatus: Record<VendorStatusAction["action"], { from: VendorStatus[]; t
 };
 
 export async function setVendorStatus(id: string, { action, reason }: VendorStatusAction, actor: AuditActor) {
-  const vendor = await prisma.vendor.findUnique({ where: { id }, select: { status: true, shopName: true, email: true } });
+  const vendor = await prisma.vendor.findUnique({ where: { id }, select: { status: true, shopName: true, email: true, gstScheme: true, gstin: true, gstEnrolmentNo: true } });
   if (!vendor) throw AppError.notFound("Vendor");
   const rule = nextStatus[action];
   if (!rule.from.includes(vendor.status)) throw new AppError("INVALID_TRANSITION", `A ${vendor.status.toLowerCase()} shop cannot be ${action}d`);
   if ((action === "reject" || action === "suspend") && !reason) throw AppError.badRequest("Give a reason; the vendor will see it");
+
+  if (action === "approve") assertGstReady(vendor);
 
   await prisma.$transaction(async (tx) => {
     await tx.vendor.update({

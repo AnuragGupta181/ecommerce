@@ -9,7 +9,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { VendorStatusButtons, VendorTermsCard } from "@/components/vendors/vendor-controls";
 import { formatCount, formatDate, formatINR, titleCase } from "@/lib/format";
-import type { AdminVendorDetail, PosSummary } from "@/lib/marketplace-types";
+import { GST_SCHEME_LABEL, type AdminVendorDetail, type PosSummary } from "@/lib/marketplace-types";
 import { todayIST } from "@/lib/batch-dates";
 import { ApiError, api } from "@/lib/server/api";
 import { vendorStatusTone } from "@/lib/status-tones";
@@ -126,8 +126,12 @@ async function VendorContent({ params }: { params: Promise<{ id: string }> }) {
                 <dd>{vendor.address}</dd>
               </div>
               <div>
-                <dt className="text-xs text-ink-500">GSTIN</dt>
-                <dd>{vendor.gstin ?? "—"}</dd>
+                <dt className="text-xs text-ink-500">GST</dt>
+                <dd>
+                  {GST_SCHEME_LABEL[vendor.gstScheme]}
+                  {vendor.gstin ? ` · ${vendor.gstin}` : ""}
+                  {vendor.gstScheme === "UNREGISTERED" ? <span className="block text-xs text-ink-500">PAN {vendor.pan ?? "not given"} · enrolment number {vendor.gstEnrolmentNo ?? "not given (needed to approve)"}</span> : null}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-ink-500">ID proof</dt>

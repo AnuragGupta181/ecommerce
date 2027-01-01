@@ -13,16 +13,18 @@ import { Switch } from "@/components/ui/switch";
 import { GstFields } from "@/components/products/gst-fields";
 import type { SellUnit } from "@/lib/types";
 import { rupeesToPaise } from "@/lib/format";
+import type { GstDefault } from "@/lib/category-gst";
 import { useAction } from "@/lib/use-action";
 
 type Option = { id: string; name: string };
+type CategoryOption = Option & GstDefault;
 type VariantDraft = { key: number; label: string; sku: string; barcode: string; unit: SellUnit; mrp: string; price: string; costPrice: string; stock: string };
 
 let nextKey = 1;
 const blankVariant = (): VariantDraft => ({ key: nextKey++, label: "", sku: "", barcode: "", unit: "PIECE", mrp: "", price: "", costPrice: "", stock: "0" });
 
 /** A product that is not in the GroLo catalog yet, listed at one of the shop's branches in the same step. */
-export function VendorProductForm({ branches, categories, brands, gstRates }: { branches: Option[]; categories: Option[]; brands: Option[]; gstRates: number[] }) {
+export function VendorProductForm({ branches, categories, brands, gstRates }: { branches: Option[]; categories: CategoryOption[]; brands: Option[]; gstRates: number[] }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const [name, setName] = useState("");
@@ -33,7 +35,7 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
   const [brandId, setBrandId] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [tracksExpiry, setTracksExpiry] = useState(false);
-  const [gstRateBps, setGstRateBps] = useState(gstRates[0] ?? 0);
+  const [gstRateBps, setGstRateBps] = useState<number | null>(null);
   const [hsnCode, setHsnCode] = useState("");
   const [variants, setVariants] = useState<VariantDraft[]>([blankVariant()]);
   const { pending, fieldErrors, run } = useAction();
@@ -45,13 +47,22 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
 
   const edited = (field: string) => touched.current.add(field);
 
+  /** The category fills GST in until the owner types their own. */
+  function chooseCategory(id: string) {
+    setCategoryId(id);
+    const gst = categories.find((category) => category.id === id);
+    if (touched.current.has("gst") || !gst) return;
+    setGstRateBps(gst.gstRateBps);
+    setHsnCode(gst.hsnCode ?? "");
+  }
+
   function applyDraft(draft: ProductSuggestion, force: boolean) {
     const free = (field: string) => force || !touched.current.has(field);
     if (draft.description && free("description")) setDescription(draft.description);
     if (draft.highlights.length && free("highlights")) setHighlights(draft.highlights.join("\n"));
     if (draft.tags.length && free("tags")) setTags(draft.tags.join(", "));
     // A category the owner already picked is never replaced, even on a manual redraft.
-    if (draft.categoryId && !touched.current.has("category") && categories.some((category) => category.id === draft.categoryId)) setCategoryId(draft.categoryId);
+    if (draft.categoryId && !touched.current.has("category") && categories.some((category) => category.id === draft.categoryId)) chooseCategory(draft.categoryId);
     if (!touched.current.has("perishable")) setTracksExpiry(draft.perishable);
     setDrafted(true);
   }
@@ -74,6 +85,10 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
   const patchVariant = (key: number, change: Partial<VariantDraft>) => setVariants((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
 
   function submit() {
+    if (gstRateBps === null) {
+      toast.error("Choose a GST rate. Pick 0% only if the item has no GST.");
+      return;
+    }
     run(
       () =>
         createVendorProduct({
@@ -131,7 +146,7 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
               value={categoryId}
               onChange={(event) => {
                 edited("category");
-                setCategoryId(event.target.value);
+                chooseCategory(event.target.value);
               }}
             >
               <option value="">Choose a category</option>
@@ -214,7 +229,9 @@ export function VendorProductForm({ branches, categories, brands, gstRates }: { 
             rateBps={gstRateBps}
             hsnCode={hsnCode}
             errors={fieldErrors}
+            rateHint="Prices include GST. We check it if you change the suggested rate"
             onChange={(change) => {
+              edited("gst");
               if (change.rateBps !== undefined) setGstRateBps(change.rateBps);
               if (change.hsnCode !== undefined) setHsnCode(change.hsnCode);
             }}

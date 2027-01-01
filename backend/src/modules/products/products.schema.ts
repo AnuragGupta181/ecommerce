@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { gstRateSchema, hsnSchema } from "../gst/gst.schema.js";
 import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 
@@ -75,9 +76,9 @@ export const productInputSchema = z.object({
   isFeatured: z.boolean().default(false),
   /** Perishable: every batch must carry an expiry date. */
   tracksExpiry: z.boolean().default(false),
-  /** Basis points (500 = 5%), one of Settings.gstRatesBps. Prices include it. */
-  gstRateBps: z.number().int().min(0).max(10_000).default(0),
-  hsnCode: z.string().trim().regex(/^\d{4,8}$/, "HSN is 4 to 8 digits").nullish(),
+  /** One of Settings.gstRatesBps; prices include it. Left out, the category's default applies. */
+  gstRateBps: gstRateSchema.optional(),
+  hsnCode: hsnSchema.nullish(),
   images: z
     .array(z.object({ url: z.string().trim().min(1), alt: z.string().trim().max(160).nullish() }))
     .max(10)
@@ -100,6 +101,8 @@ export const adminProductListQuery = paginationQuery.extend({
   status: z.enum(["active", "inactive", "low_stock", "out_of_stock"]).optional(),
   /** Search tag state, to find products whose tags still need work. */
   tagStatus: z.enum(["pending", "ready", "failed"]).optional(),
+  /** `todo` is everything an admin has not confirmed. */
+  gstStatus: z.enum(["todo", "unset", "needs_review", "confirmed"]).optional(),
 });
 
 export type ProductInput = z.infer<typeof productInputSchema>;

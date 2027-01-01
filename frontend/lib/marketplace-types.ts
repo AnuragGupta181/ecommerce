@@ -21,6 +21,9 @@ export type Vendor = {
   email: string;
   address: string;
   gstin: string | null;
+  pan: string | null;
+  /** GST portal enrolment number, for a shop without a GSTIN. */
+  gstEnrolmentNo: string | null;
   idProofType: string | null;
   idProofNumber: string | null;
   idProofUrl: string | null;
@@ -119,6 +122,8 @@ export type VendorProfileInput = {
   email: string;
   address: string;
   gstin: string | null;
+  pan?: string | null;
+  gstEnrolmentNo?: string | null;
   payoutUpi: string | null;
   payoutDetails: string | null;
   subscriptionsEnabled?: boolean;
@@ -132,6 +137,7 @@ export type VendorProfileInput = {
 
 /** REGULAR: tax invoice with GST; COMPOSITION: bill of supply; UNREGISTERED: plain bill. */
 export type GstScheme = "REGULAR" | "COMPOSITION" | "UNREGISTERED";
+export const GST_SCHEME_LABEL: Record<GstScheme, string> = { REGULAR: "Registered (regular GST)", COMPOSITION: "Composition scheme", UNREGISTERED: "Not registered" };
 
 export type VendorExtra = { id: string; name: string; price: number; gstRateBps: number; hsnCode: string | null; isActive: boolean; sortOrder: number };
 
