@@ -167,7 +167,7 @@ To do:
 
 ### Next chat: database search with tags, and maps for shops and addresses
 
-Asked by the owner on 2027-01-01. Parts 1, 2 and 3 are built on the branch `feat/database-search-tags`, not merged or deployed yet. Part 4 is not started. Each can ship alone.
+Asked by the owner on 2027-01-01. Parts 1, 2 and 3 are built on the branch `feat/database-search-tags`, not merged or deployed yet. Part 4 is built for the web store and the portal, not for the app. Each can ship alone.
 
 **1. Database search reads the search tags**
 
@@ -205,9 +205,8 @@ hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found no
 
 **4. Choose the exact spot on a map** (shop owner and delivery address)
 
-- [ ] Pattern: a pin fixed in the centre, the map moves under it, a "Use my location" button and a "Confirm this spot" button. Typing the address must keep working when the map fails, and keyboard users need a way without dragging
-- [ ] One shared design for the portal branch form, the web address form and the app address form
-- [ ] Ask the shop owner to stand at the shop door, and show the accuracy before they confirm
+- [x] Web address form and portal branch form (also shop signup): "Choose on map" opens a map that moves under a fixed pin, then "Confirm this spot". Arrow keys work too. Typing the address and "Use my location" keep working when the map fails (`components/map/spot-picker.tsx` in both apps)
+- [x] The branch form asks the owner to stand at the shop door, shows the accuracy of the location and opens the map there to check the pin
 - [ ] App: a native map needs a new library (`npx expo install`) and a new build, not just an update. Do it last
 
 **Which map service** (checked online 2027-01-01)

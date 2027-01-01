@@ -151,6 +151,22 @@ test("address pin: GPS replaces the approximate one and far places get a warning
   await expect(page.getByText(/km from pincode 210431/)).toBeVisible();
 });
 
+test("address pin: chosen on a map, by keyboard too", async ({ page }) => {
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] } }));
+  await freshShopper(page);
+  await page.goto("/account/addresses/new");
+  await page.getByRole("button", { name: "Choose on map" }).click();
+  const confirm = page.getByRole("button", { name: "Confirm this spot" });
+  await expect(confirm).toBeEnabled();
+  await page.locator(".maplibregl-canvas").press("ArrowRight");
+  await page.waitForTimeout(600); // the map glides to its new place
+  await confirm.click();
+  // Hebbal is 77.5970 east: one step to the right is a little more.
+  await expect(page.getByText(/Delivery pin: 13\.035\d, 77\.(59[89]|6)\d+/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Use this approximate pin" })).toHaveCount(0);
+  await expect(confirm).toHaveCount(0);
+});
+
 test("wishlist: hearts from the market show up and can be removed", async ({ page }) => {
   await freshShopper(page);
   await page.goto("/products?q=milk&title=milk");

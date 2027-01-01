@@ -7,6 +7,9 @@ const LIMITS = {
   lng: { min: 68, max: 98, label: "longitude" },
 } as const;
 
+/** Rath: where the map opens for a shop without a location yet. */
+export const MAP_START = { lat: 25.5937, lng: 79.5665 };
+
 /** False for a shop saved without a location (0, 0) or with one outside India. */
 export function isInIndia({ lat, lng }: { lat: number; lng: number }): boolean {
   return lat >= LIMITS.lat.min && lat <= LIMITS.lat.max && lng >= LIMITS.lng.min && lng <= LIMITS.lng.max;

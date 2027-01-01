@@ -1,15 +1,16 @@
 "use client";
 
-import { LocateFixed } from "lucide-react";
+import { LocateFixed, Map as MapIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { SpotPicker } from "@/components/map/spot-picker";
 import { Field, FormMessage } from "@/components/ui/form";
 import { usePincodePoint, useSaveAddress } from "@/hooks/use-account";
 import { errorMessage, fieldErrors } from "@/lib/api-error";
 import { safeNext } from "@/lib/auth/routes";
 import { currentPosition, MAX_ACCURACY_M, placeAt } from "@/lib/client/location";
-import { addressOutsideMessage, areaLabel, mergePlace, pincodeMismatchMessage, type PlaceParts } from "@/lib/geo";
+import { addressOutsideMessage, areaLabel, mergePlace, pincodeMismatchMessage, PRESET_AREAS, type PlaceParts, type Point } from "@/lib/geo";
 import type { DeliveryLocation } from "@/lib/location";
 import type { Address, AddressInput } from "@/lib/types";
 
@@ -29,6 +30,7 @@ export function AddressForm({
   const router = useRouter();
   const save = useSaveAddress();
   const [locating, setLocating] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   /** The pin is only the area picked in the header, often a town centre, until GPS or the shopper confirms it. */
   const [approximate, setApproximate] = useState(existing?.lat == null && defaults.area !== null);
@@ -58,17 +60,28 @@ export function AddressForm({
   const pincodePoint = usePincodePoint(form.pincode.trim()).data ?? null;
   const warnings = [addressOutsideMessage(pin ?? pincodePoint), pincodeMismatchMessage(pin, form.pincode.trim(), pincodePoint)].filter((text) => text !== null);
 
+  const mapStart = pin ?? pincodePoint ?? PRESET_AREAS[0];
+
+  /** Moves the pin to a spot the shopper vouched for, and names the place without overwriting typed text. */
+  const placePin = async (point: Point) => {
+    setForm((current) => ({ ...current, ...point }));
+    setApproximate(false);
+    setDetected(null);
+    setPinError(null);
+    const place = await placeAt(point);
+    const found = { city: place?.name, state: place?.state, pincode: place?.pincode };
+    setForm((current) => ({ ...current, ...mergePlace(current, found).filled, line2: current.line2 || areaLabel(point) || "" }));
+    setDetected(mergePlace(form, found).replacement);
+  };
+
   const locate = async () => {
     setLocating(true);
     setPinError(null);
     try {
       const { accuracy, ...point } = await currentPosition();
       if (accuracy > MAX_ACCURACY_M) throw new Error("This device only gave a rough location. Try again on a phone, or fill in the address yourself.");
-      const place = await placeAt(point);
-      const found = { city: place?.name, state: place?.state, pincode: place?.pincode };
-      setForm((current) => ({ ...current, ...point, ...mergePlace(current, found).filled, line2: current.line2 || areaLabel(point) || "" }));
-      setDetected(mergePlace(form, found).replacement);
-      setApproximate(false);
+      setPicking(false);
+      await placePin(point);
     } catch (error) {
       setPinError(errorMessage(error));
     } finally {
@@ -79,7 +92,7 @@ export function AddressForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (approximate && !confirmed) {
-      setPinError("Use your current location, or confirm the approximate pin.");
+      setPinError("Use your current location, choose the spot on the map, or confirm the approximate pin.");
       confirmRef.current?.focus();
       return;
     }
@@ -98,10 +111,33 @@ export function AddressForm({
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div className="rounded-xl border border-line bg-surface p-4">
-        <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className="flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60">
-          <LocateFixed aria-hidden className="size-5" />
-          {locating ? "Finding you…" : form.lat != null ? "Update pin to my current location" : "Use my current location"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={locate} disabled={locating} aria-busy={locating} className="flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream disabled:opacity-60">
+            <LocateFixed aria-hidden className="size-5" />
+            {locating ? "Finding you…" : form.lat != null ? "Update pin to my current location" : "Use my current location"}
+          </button>
+          {!picking && (
+            <button type="button" onClick={() => setPicking(true)} className="flex min-h-11 items-center gap-2 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream">
+              <MapIcon aria-hidden className="size-5" />
+              Choose on map
+            </button>
+          )}
+        </div>
+        {picking && (
+          <div className="mt-3">
+            <SpotPicker
+              start={{ lat: mapStart.lat, lng: mapStart.lng }}
+              rough={approximate || !pin}
+              target="your door"
+              failedText="The map could not load. Use your current location, or fill in the address below."
+              onConfirm={(point) => {
+                setPicking(false);
+                void placePin(point);
+              }}
+              onCancel={() => setPicking(false)}
+            />
+          </div>
+        )}
         <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
           {approximate
             ? `Approximate pin: ${defaults.area?.label}. This is the area you picked, not your door. Distance and delivery charge are worked out from it.`
