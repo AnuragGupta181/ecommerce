@@ -115,6 +115,12 @@ export function mergePlace(typed: PlaceParts, found: { [Key in keyof PlaceParts]
   return { filled, replacement: differs ? replacement : null };
 }
 
+/** Google Maps directions, which open the Maps app on a phone and need no key. Null when the shop has no real point. */
+export function directionsUrl(point: { lat?: number | null; lng?: number | null } | null | undefined): string | null {
+  if (typeof point?.lat !== "number" || typeof point.lng !== "number" || !isValidPoint({ lat: point.lat, lng: point.lng }) || (point.lat === 0 && point.lng === 0)) return null;
+  return `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}`;
+}
+
 function haversineKm(a: Point, b: Point): number {
   const rad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);

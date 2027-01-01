@@ -281,7 +281,7 @@ export async function getShop(slug: string, point: Point | null) {
       phone: true,
       address: true,
       subscriptionsEnabled: true,
-      branches: { where: { isActive: true }, select: offerBranchSelect },
+      branches: { where: { isActive: true }, select: { ...offerBranchSelect, address: true, city: true, state: true, pincode: true } },
       _count: { select: { plans: { where: { isActive: true } } } },
     },
   });
@@ -295,7 +295,10 @@ export async function getShop(slug: string, point: Point | null) {
   ]);
   return {
     ...shop,
-    branches: branches.map((branch) => describeShop(branch, point)).sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0)),
+    // Where to go: for the address, the map and directions on the shop page.
+    branches: branches
+      .map((branch) => ({ ...describeShop(branch, point), address: branch.address, city: branch.city, state: branch.state, pincode: branch.pincode, lat: branch.lat, lng: branch.lng }))
+      .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0)),
     listingCount,
     deliveredOrders: ratings,
     planCount: _count.plans,

@@ -67,3 +67,4 @@ What we will do. One short paragraph.
 | [0012](0012-aws-hosting-terraform.md) | Host everything on AWS, managed with Terraform | Proposed (deferred) |
 | [0013](0013-online-payments-razorpay.md) | Online payments with Razorpay: straight to shops, or through the company | Accepted (direction) |
 | [0014](0014-product-photos-vercel-blob.md) | Product photos on Vercel Blob instead of Cloudinary | Accepted |
+| [0015](0015-maps-openfreemap.md) | Shop maps with OpenFreeMap and MapLibre, not Google Maps | Accepted |

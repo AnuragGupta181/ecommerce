@@ -7,6 +7,11 @@ const LIMITS = {
   lng: { min: 68, max: 98, label: "longitude" },
 } as const;
 
+/** False for a shop saved without a location (0, 0) or with one outside India. */
+export function isInIndia({ lat, lng }: { lat: number; lng: number }): boolean {
+  return lat >= LIMITS.lat.min && lat <= LIMITS.lat.max && lng >= LIMITS.lng.min && lng <= LIMITS.lng.max;
+}
+
 /**
  * Errors for a typed shop point, or null when it can be sent. An empty field would otherwise become
  * 0, which puts the shop in the sea and every customer out of range.

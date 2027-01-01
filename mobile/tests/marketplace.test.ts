@@ -5,7 +5,7 @@ import { conflictMessage, isPrepaidOnly, isShopUnavailable, priceChange, shopCon
 import { checkoutMethods, dueNote, payLaterNote } from "@/lib/payment-methods";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
-import { addressOutsideMessage, areaLabel, areasByDistance, formatDistance, mergePlace, notServedMessage, pincodeMismatchMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
+import { addressOutsideMessage, directionsUrl, areaLabel, areasByDistance, formatDistance, mergePlace, notServedMessage, pincodeMismatchMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
 import type { ChatMessage, Shop } from "@/lib/types";
 import { addDays, calendarMonths, describeWeekdays, EVERY_DAY, hasWeekday, maskFromNames, namesFromMask, toggleWeekday, weekdayIndex } from "@/lib/weekdays";
 
@@ -119,6 +119,11 @@ describe("location", () => {
     const { filled, replacement } = mergePlace(form, { city: "Gohand", state: "Uttar Pradesh", pincode: "210430" });
     expect(Object.keys(filled)).toEqual(["city", "state", "pincode"]);
     expect(Object.keys(replacement ?? {})).toEqual(["city", "state", "pincode"]);
+  });
+
+  it("links to directions only for a real point", () => {
+    expect(directionsUrl({ lat: 25.5937, lng: 79.5665 })).toBe("https://www.google.com/maps/dir/?api=1&destination=25.5937,79.5665");
+    for (const point of [null, undefined, {}, { lat: 25.5, lng: null }, { lat: 0, lng: 0 }, { lat: 95, lng: 79 }]) expect(directionsUrl(point)).toBeNull();
   });
 
   it("formats distances for people", () => {

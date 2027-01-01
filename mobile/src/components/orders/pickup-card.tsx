@@ -1,4 +1,5 @@
 import { Alert, Linking, StyleSheet, View } from "react-native";
+import { DirectionsButton } from "@/components/shop/directions-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
@@ -58,6 +59,7 @@ export function PickupCard({ order }: { order: OrderDetail }) {
           {shopName}, {pickup.shopAddress}
         </Text>
       ) : null}
+      <DirectionsButton point={pickup.shopPoint} name={shopName} />
       <Text variant="small" color={pickup.paid ? colors.success : colors.ink500}>
         {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop${pickup.shopUpi ? ", or by UPI now" : ""}.`}
       </Text>

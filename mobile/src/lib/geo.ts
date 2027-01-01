@@ -27,6 +27,12 @@ export function parseLatLng(text: string): Point | null {
   return isValidPoint(point) ? point : null;
 }
 
+/** Google Maps directions, which open the Maps app on a phone and need no key. Null when the shop has no real point. */
+export function directionsUrl(point: { lat?: number | null; lng?: number | null } | null | undefined): string | null {
+  if (typeof point?.lat !== "number" || typeof point.lng !== "number" || !isValidPoint({ lat: point.lat, lng: point.lng }) || (point.lat === 0 && point.lng === 0)) return null;
+  return `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}`;
+}
+
 export function formatDistance(km: number | null | undefined): string | null {
   if (km === null || km === undefined) return null;
   if (km < 1) return `${Math.max(100, Math.round((km * 1000) / 100) * 100)} m`;

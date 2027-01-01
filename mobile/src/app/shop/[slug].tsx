@@ -4,6 +4,7 @@ import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { LineArt } from "@/components/decor/line-art";
 import { DailyEssentials } from "@/components/home/daily-essentials";
 import { ProductRail } from "@/components/product/product-rail";
+import { DirectionsButton } from "@/components/shop/directions-button";
 import { MembershipPlans } from "@/components/shop/membership-plans";
 import { OfferBadge, shopLabel, shopMeta } from "@/components/shop/shop-status";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,8 @@ export default function ShopScreen() {
                     {branch.statusMessage}
                   </Text>
                 ) : null}
+                {branch.address ? <Text variant="small">{[branch.address, branch.city, branch.pincode].filter(Boolean).join(", ")}</Text> : null}
+                <DirectionsButton point={branch} name={branch.branchName} />
               </View>
               <OfferBadge label={shopLabel(branch)} />
             </View>
@@ -133,5 +136,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
   card: { marginHorizontal: spacing.lg },
   branch: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  flex: { flex: 1 },
+  flex: { flex: 1, gap: spacing.xs },
 });

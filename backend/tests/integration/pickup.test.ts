@@ -107,6 +107,7 @@ describe("paying the shop's UPI first", () => {
     const view = await api().get(`/api/v1/orders/${placed.body.data.id}`).set(customer.auth).expect(200);
     expect(view.body.data.pickup).toMatchObject({ shopUpi: "shop@okicici", paid: false });
     expect(view.body.data.pickup.code).toMatch(/^\d{4}$/);
+    expect(view.body.data.pickup.shopPoint).toEqual(TEST_POINT);
     expect(view.body.data.timeline.map((step: { status: string }) => step.status)).toContain("READY_FOR_PICKUP");
 
     const claimed = await api().post(`/api/v1/orders/${placed.body.data.id}/upi-paid`).set(customer.auth).send({ reference: "UTR123" }).expect(200);
@@ -130,6 +131,12 @@ describe("pickups that are not collected", () => {
     await sweepPickups(new Date(), { vendorId: vendor.vendorId });
     expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe("CANCELLED");
     expect(await stockOf()).toBe(afterOrder + 1);
+  });
+
+  it("says on the public shop page where each branch is", async () => {
+    const { slug } = await prisma.vendor.findUniqueOrThrow({ where: { id: vendor.vendorId }, select: { slug: true } });
+    const res = await api().get(`/api/v1/vendors/${slug}`).expect(200);
+    expect(res.body.data.branches[0]).toMatchObject({ ...TEST_POINT, address: "1 Test Market", city: "New Delhi", state: "Delhi", pincode: "110001" });
   });
 
   it("asks the shop to deliver a paid pickup left too long", async () => {

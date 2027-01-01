@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
+import { ShopMap } from "@/components/vendors/shop-map";
 import { VendorStatusButtons, VendorTermsCard } from "@/components/vendors/vendor-controls";
+import { isInIndia } from "@/lib/branch-point";
 import { formatCount, formatDate, formatINR, titleCase } from "@/lib/format";
 import type { AdminVendorDetail, PosSummary } from "@/lib/marketplace-types";
 import { todayIST } from "@/lib/batch-dates";
@@ -87,7 +89,19 @@ async function VendorContent({ params }: { params: Promise<{ id: string }> }) {
                     <Link href={`/orders?vendorId=${vendor.id}`} className="text-xs font-semibold hover:underline">
                       Orders
                     </Link>
+                    {isInIndia(branch) ? (
+                      <a href={`https://www.google.com/maps/dir/?api=1&destination=${branch.lat},${branch.lng}`} target="_blank" rel="noreferrer" aria-label={`Directions to ${branch.branchName} (opens Google Maps)`} className="text-xs font-semibold hover:underline">
+                        Directions
+                      </a>
+                    ) : null}
                   </span>
+                  <div className="w-full">
+                    {isInIndia(branch) ? (
+                      <ShopMap lat={branch.lat} lng={branch.lng} label={`${vendor.shopName}, ${branch.branchName}`} />
+                    ) : (
+                      <p className="text-sm font-semibold text-danger">Location missing or outside India</p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

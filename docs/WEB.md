@@ -127,7 +127,7 @@ Every app screen, the web page that matches it, and the e2e spec covering it.
 | `products` (listing + filters) | `/products` | Done: same sorts and filters as the app as real links, pagination, brand facets (`flows/catalog`) |
 | — | `/category/[slug]` | A category's landing page: name, breadcrumb and sub-category links from `GET /categories/:slug`, same shelf and filters. Old `/products?category=x[&title=]` URLs answer 308 here (`proxy.ts`) |
 | `product/[slug]` | `/product/[slug]` | Done: gallery (hover zoom with a mouse, swipe on touch, full-screen viewer with click-to-zoom), options, shop picker (polls every 25 s), add / buy now, wishlist, share, offers, specs, reviews with sort, similar (`flows/catalog`) |
-| `shop/[slug]` | `/shop/[slug]` | Done: shop, branches, delivery fees, shelf. Message shop, daily plans and membership buying are on the page (see the rows below) |
+| `shop/[slug]` | `/shop/[slug]` | Done: shop, branches with address, Directions and a map that loads on tap (OpenFreeMap, [ADR 0015](adr/0015-maps-openfreemap.md)), delivery fees, shelf. Message shop, daily plans and membership buying are on the page (see the rows below) |
 | `(tabs)/categories` | `/categories` | Done: every aisle with jump links (`flows/catalog`) |
 | `(tabs)/cart` | `/cart` | Done: shop header with switch shop, quantity, save for later, remove, coupons, coins, server price details (`flows/checkout`) |
 | `checkout`, `order-success` | `/checkout`, `/order-success` | Done: delivery or pickup, address, items, membership balance, payment methods (pay-later rules), note, idempotent order, price-changed / shop-unavailable / prepaid-only handling; quote total equals order total (`flows/checkout`) |

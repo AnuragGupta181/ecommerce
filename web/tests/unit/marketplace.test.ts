@@ -5,7 +5,7 @@ import { conflictMessage, isPrepaidOnly, isShopUnavailable, priceChange, shopCon
 import { checkoutMethods, dueNote, payLaterNote } from "@/lib/payment-methods";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
-import { addressOutsideMessage, areaLabel, areasByDistance, formatDistance, mergePlace, notServedMessage, pincodeMismatchMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
+import { addressOutsideMessage, areaLabel, areasByDistance, directionsUrl, formatDistance, mergePlace, notServedMessage, pincodeMismatchMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
 import type { ChatMessage, Shop } from "@/lib/types";
 import { addDays, calendarMonths, describeWeekdays, EVERY_DAY, hasWeekday, maskFromNames, namesFromMask, toggleWeekday, weekdayIndex } from "@/lib/weekdays";
 
@@ -108,6 +108,11 @@ describe("location", () => {
       replacement: found,
     });
     expect(mergePlace({ city: "Rath", state: "", pincode: "" }, { city: null, pincode: "210431" })).toEqual({ filled: { city: "Rath", state: "", pincode: "210431" }, replacement: null });
+  });
+
+  it("links to directions only when the shop has a real point", () => {
+    expect(directionsUrl({ lat: 25.5937, lng: 79.5665 })).toBe("https://www.google.com/maps/dir/?api=1&destination=25.5937,79.5665");
+    for (const point of [null, undefined, {}, { lat: 0, lng: 0 }, { lat: 95, lng: 79 }, { lat: 25, lng: null }]) expect(directionsUrl(point)).toBeNull();
   });
 
   it("never hands back other form fields, such as the old pin", () => {

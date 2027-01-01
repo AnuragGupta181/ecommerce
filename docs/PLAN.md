@@ -167,7 +167,7 @@ To do:
 
 ### Next chat: database search with tags, and maps for shops and addresses
 
-Asked by the owner on 2027-01-01. Parts 1 and 2 are built on the branch `feat/database-search-tags`, not merged or deployed yet. Parts 3 and 4 are not started. Each can ship alone.
+Asked by the owner on 2027-01-01. Parts 1, 2 and 3 are built on the branch `feat/database-search-tags`, not merged or deployed yet. Part 4 is not started. Each can ship alone.
 
 **1. Database search reads the search tags**
 
@@ -194,13 +194,14 @@ hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found no
 
 **3. Show the shop on a map**
 
-`GET /vendors/:slug` already returns each branch's `address`, `lat` and `lng`, so this needs no API or database change.
+`GET /vendors/:slug` now also returns each branch's address and point, and a pickup order its `shopPoint`. No database change.
 
-- [ ] Shop page, web and app, for each branch: show the address and a **Directions** button. Link: `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`. It opens the Google Maps app on a phone and needs no key or billing
-- [ ] Add `geo` to the shop's schema.org data, so search engines know the place
-- [ ] Web: a small map that loads only after a tap ("Show map"), so the page stays fast. Google Maps Embed API
-- [ ] Admin vendor page: the same map, so the admin can check the place before approving a shop
-- [ ] Same Directions link for pickup orders
+- [x] Shop page, web and app, for each branch: show the address and a **Directions** button. Link: `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`. It opens the Google Maps app on a phone and needs no key or billing
+- [x] Add `geo` to the shop's schema.org data, so search engines know the place (only for a shop with one branch)
+- [x] Web: a small map that loads only after a tap ("Show map"), so the page stays fast. OpenFreeMap ([ADR 0015](adr/0015-maps-openfreemap.md))
+- [x] Admin vendor page: the same map, so the admin can check the place before approving a shop. It also warns when the location is missing or outside India
+- [x] Same Directions link for pickup orders
+- [ ] Try the Directions button on a phone, in the app and on the web store
 
 **4. Choose the exact spot on a map** (shop owner and delivery address)
 
@@ -218,14 +219,8 @@ hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found no
 | Moving map to choose a spot | Dynamic Maps, 70,000 loads a month free, then $2.10 per 1,000 | MapLibre with [OpenFreeMap](https://openfreemap.org): no key, commercial use allowed, no uptime promise |
 | Point to address | Geocoding, 70,000 a month free, then $1.50 per 1,000 | what we use now: Nominatim, 1 request a second |
 
-Suggested: Google Maps, because shop owners and customers know it and the India free limits are far above launch traffic. India prices
-need a billing address in India and most usage there.
-
-- [ ] Owner decides: Google Maps (needs a Google Cloud account of the business with a payment card) or the free alternative. Parts 1, 2 and the Directions button do not wait for this
-- [ ] Compare both maps around Rath, Gohand and Sarila first: small-town roads and shops may be missing in either
-- [ ] Before using a Google key: allow only our domains, allow only the APIs in use, set a daily quota and a budget alert. A browser key is visible to everyone, so these limits are its protection
-- [ ] Read Google's terms on storing geocoding results and on showing them beside other maps before replacing Nominatim
-- [ ] Record the choice as an ADR
+- [x] Owner chose OpenFreeMap on 2027-01-01: no Google account, card or key ([ADR 0015](adr/0015-maps-openfreemap.md))
+- [ ] Check the map around Rath, Gohand and Sarila: small-town roads and shops may be missing
 
 ### Help: an "i" button that explains hard terms
 
