@@ -192,19 +192,9 @@ export async function getProductAdmin(id: string) {
 
 export async function listProductsAdmin(query: AdminProductListQuery) {
   const and: Prisma.ProductWhereInput[] = [];
-  // The index also matches SKU and barcode and includes archived products; Postgres is the fallback.
+  // `admin` also matches SKU and barcode and includes archived products.
   const rank = query.q ? await searchProductIds(query.q, { admin: true }) : null;
-  if (rank?.length) {
-    and.push({ id: { in: rank } });
-  } else if (query.q) {
-    and.push({
-      OR: [
-        { name: { contains: query.q, mode: "insensitive" } },
-        { slug: { contains: query.q, mode: "insensitive" } },
-        { variants: { some: { sku: { contains: query.q, mode: "insensitive" } } } },
-      ],
-    });
-  }
+  if (rank) and.push({ id: { in: rank } });
   if (query.categoryId) and.push({ categoryId: query.categoryId });
   if (query.brandId) and.push({ brandId: query.brandId });
   if (query.status === "active") and.push({ isActive: true });
@@ -221,7 +211,7 @@ export async function listProductsAdmin(query: AdminProductListQuery) {
   else if (query.gstStatus) and.push({ gstStatus: query.gstStatus.toUpperCase() as GstStatus });
 
   const where: Prisma.ProductWhereInput = { AND: and };
-  const byRank = rank?.length ? await rankedPage(where, rank, query) : null;
+  const byRank = rank ? await rankedPage(where, rank, query) : null;
   const [rows, total] = await Promise.all([
     prisma.product.findMany({
       where: byRank ? { id: { in: byRank.pageIds } } : where,

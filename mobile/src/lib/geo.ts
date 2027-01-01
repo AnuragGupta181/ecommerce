@@ -27,6 +27,12 @@ export function parseLatLng(text: string): Point | null {
   return isValidPoint(point) ? point : null;
 }
 
+/** Google Maps directions, which open the Maps app on a phone and need no key. Null when the shop has no real point. */
+export function directionsUrl(point: { lat?: number | null; lng?: number | null } | null | undefined): string | null {
+  if (typeof point?.lat !== "number" || typeof point.lng !== "number" || !isValidPoint({ lat: point.lat, lng: point.lng }) || (point.lat === 0 && point.lng === 0)) return null;
+  return `https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}`;
+}
+
 export function formatDistance(km: number | null | undefined): string | null {
   if (km === null || km === undefined) return null;
   if (km < 1) return `${Math.max(100, Math.round((km * 1000) / 100) * 100)} m`;
@@ -75,6 +81,44 @@ export function withPincode(name: string, pincode: string | null | undefined): s
 export function notServedMessage(place: { name: string | null; pincode: string | null } | null): string {
   const where = [place?.name, place?.pincode].filter(Boolean).join(" ");
   return `We do not deliver to your location${where ? ` (${where})` : ""} yet. You can pick the nearest area we serve below.`;
+}
+
+/** Pincode areas are wide, so only a pin well outside one is worth a question. */
+const PINCODE_FAR_KM = 20;
+
+/** Shown while typing an address. Saving stays allowed: checkout decides, because each shop has its own range. */
+export function addressOutsideMessage(point: Point | null): string | null {
+  if (!point || areaLabel(point)) return null;
+  return "This address is outside the areas we deliver to. You can save it, but shops may not deliver there yet.";
+}
+
+/** A question when the typed pincode and the pin are in different places; null when they agree or one is unknown. */
+export function pincodeMismatchMessage(pin: Point | null, pincode: string, pincodePoint: Point | null | undefined): string | null {
+  if (!pin || !pincodePoint) return null;
+  const km = haversineKm(pin, pincodePoint);
+  return km > PINCODE_FAR_KM ? `The delivery pin is about ${Math.round(km)} km from pincode ${pincode}. Check both: the delivery charge follows the pin.` : null;
+}
+
+export type PlaceParts = { city: string; state: string; pincode: string };
+
+/**
+ * Fills the empty address fields from a detected place. When a filled one says something else,
+ * `replacement` holds the detected values, so the form can offer to swap them instead of guessing.
+ */
+export function mergePlace(typed: PlaceParts, found: { [Key in keyof PlaceParts]?: string | null }): { filled: PlaceParts; replacement: PlaceParts | null } {
+  const keys = ["city", "state", "pincode"] as const;
+  // Only these three: callers pass the whole form, and its old pin must not come back with them.
+  const filled: PlaceParts = { city: typed.city, state: typed.state, pincode: typed.pincode };
+  const replacement: PlaceParts = { ...filled };
+  let differs = false;
+  for (const key of keys) {
+    const value = found[key];
+    if (!value) continue;
+    filled[key] = typed[key].trim() || value;
+    replacement[key] = value;
+    if (filled[key].trim().toLowerCase() !== value.toLowerCase()) differs = true;
+  }
+  return { filled, replacement: differs ? replacement : null };
 }
 
 function haversineKm(a: Point, b: Point): number {

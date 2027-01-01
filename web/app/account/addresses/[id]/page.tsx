@@ -17,13 +17,13 @@ async function AddressBody({ params, searchParams }: PageProps<"/account/address
   const [me, addresses] = await Promise.all([backend.get<User>("/auth/me"), backend.get<Address[]>("/addresses")]);
   const existing = id === "new" ? undefined : addresses.find((address) => address.id === id);
   if (id !== "new" && !existing) notFound();
-  // A new address starts at the shopper's chosen delivery point; GPS can refine it.
+  // Only the area the shopper picked: the form shows it as approximate until they confirm it or use GPS.
   const point = parseLocation(jar.get(LOCATION_COOKIE)?.value);
 
   return (
     <>
       <h1 className="font-display text-xl font-bold text-ink">{existing ? "Edit address" : "Add an address"}</h1>
-      <AddressForm existing={existing} next={next} defaults={{ name: me.name, phone: me.phone ?? "", lat: point?.lat ?? null, lng: point?.lng ?? null }} />
+      <AddressForm existing={existing} next={next} defaults={{ name: me.name, phone: me.phone ?? "", area: point }} />
     </>
   );
 }

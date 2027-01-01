@@ -9,6 +9,7 @@ import { UpiPay } from "@/components/payments/upi-pay";
 import { MessageShopButton, ReportProblemLink } from "@/components/support/support-actions";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { Modal } from "@/components/ui/modal";
+import { DirectionsLink } from "@/components/store/directions-link";
 import { useAddresses, useOpenDocument } from "@/hooks/use-account";
 import { useCancelOrder, useClaimUpiPayment, useDeliverInstead, useOrder, useRequestReturn } from "@/hooks/use-orders";
 import { errorMessage } from "@/lib/api-error";
@@ -58,6 +59,9 @@ function PickupCard({ order }: { order: Order }) {
           {shopName}, {pickup.shopAddress}
         </p>
       )}
+      <div className="my-2 empty:hidden">
+        <DirectionsLink point={pickup.shopPoint} to={shopName} />
+      </div>
       <p className={`mt-1 font-semibold ${pickup.paid ? "text-leaf" : "text-ink-soft"}`}>
         {pickup.paid ? "Paid" : pickup.paymentClaimed ? "You said you paid by UPI. The shop will confirm." : `Pay ${formatINR(amountDue(order))} at the shop${pickup.shopUpi ? ", or by UPI now" : ""}.`}
       </p>

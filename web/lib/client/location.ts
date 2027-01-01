@@ -7,7 +7,7 @@ export function writeLocationCookie(location: DeliveryLocation) {
   document.cookie = `${LOCATION_COOKIE}=${serializeLocation(location)}; Path=/; Max-Age=${LOCATION_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
-export type GeocodedPlace = Point & { name: string | null; pincode: string | null };
+export type GeocodedPlace = Point & { name: string | null; state?: string | null; pincode: string | null };
 
 /** The town and pincode at a point. Null when unknown or unreachable: it never blocks the choice. */
 export function placeAt(point: Point): Promise<GeocodedPlace | null> {

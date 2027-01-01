@@ -166,7 +166,89 @@ To do:
 - [ ] Test nearby shops with two test shops on `launch-test`, one inside and one outside the delivery range: home, search, product page, cart and checkout
 - [ ] Before any location is set, the API shows shops from everywhere, with only their minimum delivery fee. Decide if that is right, and check the screen when no shop is nearby
 - [x] Decided 2027-01-01: keep the button, no prompt on page load. [web.dev](https://web.dev/articles/permissions-best-practices) reports 12% of unprompted requests allowed on desktop, against 30% after a tap
-- [ ] Shop form: test "Use my location" on a phone at the shop, and consider a map pin to correct the point (the failure message is done)
+- [ ] Shop form: test "Use my location" on a phone at the shop (the map pin is planned in the next section)
+
+### Next chat: database search with tags, and maps for shops and addresses
+
+Asked by the owner on 2027-01-01. Parts 1, 2 and 3 are built on the branch `feat/database-search-tags`, not merged or deployed yet. Part 4 is built for the web store and the portal, not for the app. Each can ship alone.
+
+**1. Database search reads the search tags**
+
+Why: the live Typesense Cloud cluster is gone (its host name no longer resolves, probably expired credits), so "Reindex all" fails
+and every search uses Postgres. Before part 1 that search read only the name, category, brand and the short `Product.tags`, not the 26 sets of
+hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found nothing.
+
+- [x] Fallback also matches the six tag groups in all places that search products: the store list (`buildWhere`) and suggestions in `products.service.ts`, `products.admin.service.ts`, `listings.service.ts`, `branch-stock.service.ts`. Written once in `modules/search/search-postgres.service.ts`
+- [x] Match half-typed words ("nimb"), ignore case, and rank a name match above a tag match, misspellings last. Speed: 0.11 to 0.17 s with 5,000 fully tagged products on a laptop
+- [x] Integration tests: Hindi, Hinglish, local word, listed misspelling, half word, no match
+- [ ] Owner, after it is live: remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand so the change applies. The admin Search page should then say the index is off, not "Down"
+
+**2. Addresses: fix what is there** (found by reading the code)
+
+- [x] **New delivery address, web and app:** the pin silently started at the area picked in the header, so the distance and fee followed the town centre. Now it is shown as approximate, and saving needs GPS or a tick on "Use this approximate pin". Starting with no pin would not help: checkout then uses the same picked area
+- [x] "Update pin to my current location" offers to replace a city, state or pincode that differs from the pin
+- [x] `/geo/place` returns the state, and the web address form fills it
+- [x] Say when an address is outside the served areas, as the location picker does. Saving may stay allowed; checkout has the final say
+- [x] Warn when the typed pincode and the pin are more than 20 km apart (`GET /geo/pincodes/:pincode` gives the pincode's point)
+- [x] **Shop branch form** (signup and portal): "Use my location" also fills city, state and pincode when they are empty
+- [x] **Shop branch form:** an empty latitude or longitude, and points outside India, are refused in the form and in the API schema
+- [ ] Old addresses saved without any pin: checkout silently uses the picked area or another address's pin. Ask for a pin there. Also check whether any live branch has latitude and longitude 0
+- [ ] Existing app code to reuse: the app already has the new areas, pincode and "we do not deliver" message (`mobile/src/hooks/use-location.ts`, `location-sheet.tsx`). Owner checks it on `app.groloindia.com`; a phone app needs a new build
+
+**3. Show the shop on a map**
+
+`GET /vendors/:slug` now also returns each branch's address and point, and a pickup order its `shopPoint`. No database change.
+
+- [x] Shop page, web and app, for each branch: show the address and a **Directions** button. Link: `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`. It opens the Google Maps app on a phone and needs no key or billing
+- [x] Add `geo` to the shop's schema.org data, so search engines know the place (only for a shop with one branch)
+- [x] Web: a small map that loads only after a tap ("Show map"), so the page stays fast. OpenFreeMap ([ADR 0015](adr/0015-maps-openfreemap.md))
+- [x] Admin vendor page: the same map, so the admin can check the place before approving a shop. It also warns when the location is missing or outside India
+- [x] Same Directions link for pickup orders
+- [ ] Try the Directions button on a phone, in the app and on the web store
+
+**4. Choose the exact spot on a map** (shop owner and delivery address)
+
+- [x] Web address form and portal branch form (also shop signup): "Choose on map" opens a map that moves under a fixed pin, then "Confirm this spot". Arrow keys work too. Typing the address and "Use my location" keep working when the map fails (`components/map/spot-picker.tsx` in both apps)
+- [x] The branch form asks the owner to stand at the shop door, shows the accuracy of the location and opens the map there to check the pin
+- [ ] App: a native map needs a new library (`npx expo install`) and a new build, not just an update. Do it last
+
+**Which map service** (checked online 2027-01-01)
+
+| Need | Google Maps | Free alternative |
+|---|---|---|
+| Directions link | free, [no key or billing account](https://developers.google.com/maps/architecture/maps-url) | not needed |
+| Map on the shop page | Embed API, [unlimited free in India](https://developers.google.com/maps/billing-and-pricing/pricing-india), needs a key | MapLibre with OpenFreeMap |
+| Moving map to choose a spot | Dynamic Maps, 70,000 loads a month free, then $2.10 per 1,000 | MapLibre with [OpenFreeMap](https://openfreemap.org): no key, commercial use allowed, no uptime promise |
+| Point to address | Geocoding, 70,000 a month free, then $1.50 per 1,000 | what we use now: Nominatim, 1 request a second |
+
+- [x] Owner chose OpenFreeMap on 2027-01-01: no Google account, card or key ([ADR 0015](adr/0015-maps-openfreemap.md))
+- [ ] Check the map around Rath, Gohand and Sarila: small-town roads and shops may be missing
+
+### Help: an "i" button that explains hard terms
+
+Asked by the owner on 2027-01-01. Goal: a new admin, shop owner or customer understands every term and setting without asking
+anyone. Nothing is built yet: no app has a shared help button or tooltip today.
+
+How it should work:
+
+- A small `Info` icon (Lucide) beside the term. Click or tap opens a short box. Not hover only, because phones have no hover. It opens and closes by keyboard, and screen readers get a name such as "What is commission?"
+- Each text says what it is, an example in rupees where money is involved, and, for a setting, what changes when it is turned on or off. Two or three short sentences, simple words
+- Only on terms a new person may not know. An icon on every label would be noise
+- A warning that matters before acting (a refund, an irreversible step) stays visible on the page, never only behind the icon
+- Examples are fixed sample numbers. Real amounts still come only from the server
+
+To do:
+
+- [ ] Owner decides the language of the texts: simple English, Hindi, or both
+- [ ] One `InfoTip` component each in `frontend/`, `web/` and `mobile/` (a bottom sheet on phones), in that app's own theme, added to [DESIGN.md](DESIGN.md)
+- [ ] All texts of an app in one file, so wording is easy to review and the same term reads the same everywhere
+- [ ] Admin portal: commission, payouts and settlement, COD risk and "COD off", coins and their limit, memberships, delivery radius and fees, stock batches, search tags and "Reindex all", and each switch in the settings
+- [ ] Shop portal and shop sign-up: commission, what the shop receives, payout dates, batch and expiry, counter bills, delivery radius, GSTIN, FSSAI
+- [ ] Web store and app: delivery fee, coins, coupons, membership, pickup, and paying on delivery or to the shop's UPI
+- [ ] With Razorpay (Step 4): the Route switch, who receives the money, the shop's share and commission, the gateway fee, "shop not verified yet", settlement time and refunds. Show one worked example of a split. Write it after the open questions in [ADR 0013](adr/0013-online-payments-razorpay.md) are answered
+- [ ] GST texts after the GST work is finished, checked by the CA
+- [ ] Tests: opens by tap and by keyboard, closes with Escape, fits a 375 px screen
+- [ ] Owner: ask one person who has never seen the portal to use it, and add help where they get stuck
 
 ### Quality (manual checks)
 

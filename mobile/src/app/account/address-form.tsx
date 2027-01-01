@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Check } from "lucide-react-native";
+import { useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -9,12 +10,13 @@ import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useAddresses, useSaveAddress } from "@/hooks/use-account";
-import { detectCurrentPlace } from "@/hooks/use-location";
+import { detectCurrentPlace, usePincodePlace } from "@/hooks/use-location";
+import { addressOutsideMessage, mergePlace, pincodeMismatchMessage, type PlaceParts } from "@/lib/geo";
 import { goBack } from "@/lib/navigation";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
 import { useLocationStore } from "@/lib/location-store";
-import { colors, spacing } from "@/lib/theme";
+import { colors, radius, spacing } from "@/lib/theme";
 import type { AddressInput } from "@/lib/types";
 
 const TYPES: AddressInput["type"][] = ["HOME", "WORK", "OTHER"];
@@ -24,9 +26,16 @@ export default function AddressFormScreen() {
   const user = useAuthStore((state) => state.user);
   const existing = useAddresses().data?.find((address) => address.id === id);
   const save = useSaveAddress();
-  // A new address starts at the shopper's chosen delivery point; GPS can refine it.
+  // With no pin of its own, an address starts at the area the shopper picked: near, but not their door.
   const deliveryPoint = useLocationStore((state) => state.location);
+  const scroll = useRef<ScrollView>(null);
   const [locating, setLocating] = useState(false);
+  /** The pin is only the picked area's centre, so the shopper must replace or confirm it. */
+  const [approximate, setApproximate] = useState(existing?.lat == null && deliveryPoint !== null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [pinError, setPinError] = useState<string>();
+  /** What GPS found where the typed city, state or pincode says something else. */
+  const [replacement, setReplacement] = useState<PlaceParts | null>(null);
   const [form, setForm] = useState<AddressInput>(() => ({
     name: existing?.name ?? user?.name ?? "",
     phone: existing?.phone ?? user?.phone ?? "",
@@ -47,16 +56,17 @@ export default function AddressFormScreen() {
     setLocating(true);
     try {
       const place = await detectCurrentPlace();
+      setReplacement(mergePlace(form, place).replacement);
       setForm((current) => ({
         ...current,
+        ...mergePlace(current, place).filled,
         lat: place.lat,
         lng: place.lng,
         line1: current.line1 || place.street || "",
         line2: current.line2 || place.area || "",
-        city: current.city || place.city || "",
-        state: current.state || place.state || "",
-        pincode: current.pincode || place.pincode || "",
       }));
+      setApproximate(false);
+      setPinError(undefined);
     } catch (error) {
       Alert.alert("Couldn't get your location", errorMessage(error));
     } finally {
@@ -66,7 +76,16 @@ export default function AddressFormScreen() {
   const errors = fieldErrors(save.error);
   const set = <K extends keyof AddressInput>(key: K) => (value: AddressInput[K]) => setForm((current) => ({ ...current, [key]: value }));
 
+  const pin = form.lat != null && form.lng != null ? { lat: form.lat, lng: form.lng } : null;
+  const pincodePlace = usePincodePlace(form.pincode.trim()).data;
+  const warnings = [addressOutsideMessage(pin ?? pincodePlace ?? null), pincodeMismatchMessage(pin, form.pincode.trim(), pincodePlace)].filter((message) => message !== null);
+
   const submit = () => {
+    if (approximate && !confirmed) {
+      setPinError("Use your current location, or confirm the approximate pin.");
+      scroll.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
     const input = { ...form, line2: form.line2?.trim() || null, landmark: form.landmark?.trim() || null };
     save.mutate(
       { id, input },
@@ -78,11 +97,56 @@ export default function AddressFormScreen() {
     <Screen backdrop="account">
       <StackHeader title={id ? "Edit address" : "Add address"} />
       <KeyboardAvoider>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Button title={form.lat != null ? "Update pin to my current location" : "Use my current location"} variant="outline" loading={locating} onPress={useCurrentLocation} />
           <Text variant="small" color={colors.ink500}>
-            {form.lat != null && form.lng != null ? `Delivery pin: ${form.lat.toFixed(4)}, ${form.lng.toFixed(4)}` : "No delivery pin yet. Shops use it to work out distance and delivery charge."}
+            {!pin
+              ? "No delivery pin yet. Shops use it to work out distance and delivery charge."
+              : approximate
+                ? `Approximate pin: ${deliveryPoint?.label ?? "your area"}. This is the area you picked, not your door. Distance and delivery charge are worked out from it.`
+                : `Delivery pin: ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}`}
           </Text>
+          {approximate ? (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: confirmed }}
+              onPress={() => {
+                setConfirmed(!confirmed);
+                setPinError(undefined);
+              }}
+              style={styles.confirm}
+            >
+              <View style={[styles.box, confirmed && styles.boxOn]}>{confirmed ? <Check size={16} color={colors.onBrand} /> : null}</View>
+              <Text variant="h3" style={styles.flex}>
+                Use this approximate pin
+              </Text>
+            </Pressable>
+          ) : null}
+          {pinError ? (
+            <Text variant="small" color={colors.danger} accessibilityRole="alert">
+              {pinError}
+            </Text>
+          ) : null}
+          {replacement ? (
+            <View style={styles.note}>
+              <Text variant="small">{`The pin is in ${[replacement.city, replacement.state, replacement.pincode].filter(Boolean).join(", ")}.`}</Text>
+              <Button
+                title="Use this in the address"
+                variant="outline"
+                onPress={() => {
+                  setForm((current) => ({ ...current, ...replacement }));
+                  setReplacement(null);
+                }}
+              />
+            </View>
+          ) : null}
+          {warnings.map((message) => (
+            <View key={message} style={styles.note}>
+              <Text variant="small" color={colors.warning}>
+                {message}
+              </Text>
+            </View>
+          ))}
           <Input label="Full name" value={form.name} onChangeText={set("name")} error={errors.name} />
           <Input label="Phone" value={form.phone} onChangeText={set("phone")} keyboardType="phone-pad" error={errors.phone} />
           <Input label="House no., building, street" value={form.line1} onChangeText={set("line1")} error={errors.line1} />
@@ -121,5 +185,9 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   row: { flexDirection: "row", gap: spacing.md },
   chips: { flexDirection: "row", gap: spacing.sm },
+  confirm: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48, padding: spacing.md, borderRadius: radius.control, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.ink500, alignItems: "center", justifyContent: "center" },
+  boxOn: { borderColor: colors.brand500, backgroundColor: colors.brand500 },
+  note: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.control, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: spacing.sm },
 });

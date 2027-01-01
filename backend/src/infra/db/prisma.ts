@@ -2,7 +2,7 @@ import dns from "node:dns";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { env } from "../../config/env.js";
 import { RetryingPool } from "./db-pool.js";
-import { PrismaClient, type Prisma } from "../../generated/prisma/client.js";
+import { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 
 // Neon resolves to IPv6 and IPv4, and some networks silently drop one family (IPv4 on one dev
 // machine, IPv6 on another). pg connects to the first address only, so the order is a setting.
@@ -28,6 +28,9 @@ export const prisma = new PrismaClient({
   // Serverless Postgres adds network latency per query; give multi-step transactions headroom.
   transactionOptions: { maxWait: 10_000, timeout: 20_000 },
 });
+
+/** A table for raw SQL, with its schema: only Prisma's own queries apply `?schema=` by themselves. */
+export const sqlTable = (model: Prisma.ModelName) => Prisma.raw(`"${schema ?? "public"}"."${model}"`);
 
 /** Accepts both the root client and an interactive-transaction client. */
 export type Db = Prisma.TransactionClient;

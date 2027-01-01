@@ -20,6 +20,8 @@ const DISABLED = { bg: colors.brand100, fg: colors.ink500, border: colors.line }
 
 type ButtonProps = {
   title: string;
+  /** For screen readers, when the title alone does not say enough. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   variant?: Variant;
   loading?: boolean;
@@ -29,7 +31,7 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, onPress, variant = "primary", loading, disabled, icon, small, style }: ButtonProps) {
+export function Button({ title, accessibilityLabel, onPress, variant = "primary", loading, disabled, icon, small, style }: ButtonProps) {
   const [pressed, setPressed] = useState(false);
   const fill = fills[variant];
   // A disabled button turns pale with readable text; a loading one keeps its colour.
@@ -40,6 +42,7 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
   return (
     <PressScale
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       onPress={onPress}
       onPressIn={() => setPressed(true)}

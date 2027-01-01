@@ -3,6 +3,12 @@ import { patchOf } from "../../shared/utils/patch-schema.js";
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use 24-hour HH:MM");
 
+/** India with its islands. Also catches an empty field sent as 0 and a swapped latitude and longitude. */
+const indiaDegrees = (name: string, min: number, max: number) => {
+  const message = `Enter the shop's ${name}. In India it is between ${min} and ${max}`;
+  return z.number(message).min(min, message).max(max, message);
+};
+
 /** A shop location and how it delivers. Money is paise. */
 export const branchInputSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -10,8 +16,8 @@ export const branchInputSchema = z.object({
   city: z.string().trim().min(1).max(100),
   state: z.string().trim().min(1).max(100),
   pincode: z.string().regex(/^\d{6}$/, "Pincode must be 6 digits"),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
+  lat: indiaDegrees("latitude", 6, 38),
+  lng: indiaDegrees("longitude", 68, 98),
   phone: z.string().trim().max(20).nullish(),
   email: z.email().nullish(),
   deliveryRadiusKm: z.number().positive().max(100).default(5),

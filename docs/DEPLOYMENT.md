@@ -170,6 +170,10 @@ node dist/server.js
 
 Search works without any of this (Postgres fallback); each step turns on a layer.
 
+> **1 Jan 2027: the live Typesense Cloud cluster no longer exists** (its host name does not resolve), so search runs on Postgres and
+> "Reindex all" fails. The Postgres search now reads the tags too. Once that is live, remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api`
+> and run CI by hand ([PLAN.md](PLAN.md)).
+
 1. **Typesense Cloud:** create a cluster near the API (Singapore or Mumbai). Use the **Admin** API key
    in `TYPESENSE_API_KEY` and the node URL (`https://<id>.a1.typesense.net`) in `TYPESENSE_URL`.
    The search-only key is not needed: clients never call Typesense.

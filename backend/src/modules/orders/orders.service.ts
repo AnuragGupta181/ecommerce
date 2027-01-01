@@ -388,6 +388,8 @@ export async function getOrder(userId: string, orderId: string) {
           paid: order.paymentStatus === "PAID",
           paymentClaimed: order.paymentClaimedAt !== null,
           shopAddress: order.branch ? [order.branch.address, order.branch.city, order.branch.pincode].filter(Boolean).join(", ") : null,
+          /** For directions to the counter. */
+          shopPoint: order.branch ? addressPoint(order.branch) : null,
         }
       : null,
     /** Delivery paid by UPI to the shop before it is sent. */

@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
+import { placeOfPincode } from "@/lib/client/location";
 import { reachableDocumentUrl, type DocumentKind } from "@/lib/document-link";
+import { presetByPincode, type Point } from "@/lib/geo";
 import type { Address, AddressInput, AppNotification, Coins, ProductCard, ReferralSummary, StoreSettings, User } from "@/lib/types";
 
 export function useMe() {
@@ -27,6 +29,16 @@ export function useSaveAddress() {
       // The delivery fee depends on the address pin.
       queryClient.invalidateQueries({ queryKey: ["quote"] });
     },
+  });
+}
+
+/** Where a fully typed pincode is, to compare with the pin. Null when unknown: it never blocks the form. */
+export function usePincodePoint(pincode: string) {
+  return useQuery<Point | null>({
+    queryKey: ["geo", "pincode", pincode],
+    queryFn: () => presetByPincode(pincode) ?? placeOfPincode(pincode),
+    enabled: /^[1-9]\d{5}$/.test(pincode),
+    staleTime: Infinity,
   });
 }
 

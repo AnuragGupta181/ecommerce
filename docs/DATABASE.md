@@ -128,7 +128,7 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 
 Listing and sorting are covered by `Product(isActive, minPrice | soldCount | createdAt | isFeatured)` and `Product(categoryId, isActive)`. Orders are indexed by `(userId, createdAt)`, `(status, createdAt)` and `riderId`.
 
-**Scaling search:** add a `pg_trgm` GIN index on `Product.name` and switch `q` to trigram similarity once the catalog grows past a few thousand items.
+**Scaling search:** without the search index, `q` reads every product with its tags (`search-postgres.service.ts`). Measured on a laptop on 2027-01-01 with 5,000 fully tagged products: 0.11 to 0.17 s a search. Past a few thousand products, store the cleaned search text in its own column with a `pg_trgm` GIN index, or bring the search index back.
 
 ## Migrations
 

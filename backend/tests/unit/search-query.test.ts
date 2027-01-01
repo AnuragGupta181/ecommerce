@@ -7,6 +7,10 @@ import { MemorySearchIndex } from "../../src/integrations/search/memory.driver.j
 import type { IndexQuery } from "../../src/integrations/search/search-index.port.js";
 import { setSearchIndex } from "../../src/integrations/search/search-index.js";
 import { searchProductIds } from "../../src/modules/search/search-index.service.js";
+import { searchProductIdsInPostgres } from "../../src/modules/search/search-postgres.service.js";
+
+// Unit tests have no database; tests/integration/search-postgres.test.ts covers the real query.
+vi.mock("../../src/modules/search/search-postgres.service.js", () => ({ searchProductIdsInPostgres: vi.fn(async () => ["pg"]) }));
 
 let queries: IndexQuery[];
 let embedCalls: number;
@@ -42,8 +46,18 @@ afterEach(() => {
 });
 
 describe("searchProductIds", () => {
-  it("is null when no index is configured, so callers use Postgres", async () => {
-    expect(await searchProductIds("atta", { semantic: true })).toBeNull();
+  it("asks Postgres when no index is configured, or when the index finds nothing", async () => {
+    expect(await searchProductIds("atta", { admin: true })).toEqual(["pg"]);
+    expect(searchProductIdsInPostgres).toHaveBeenLastCalledWith("atta", expect.objectContaining({ admin: true }));
+    indexReturning({ keyword: [] });
+    expect(await searchProductIds("atta")).toEqual(["pg"]);
+  });
+
+  it("leaves Postgres alone when the index answers", async () => {
+    vi.mocked(searchProductIdsInPostgres).mockClear();
+    indexReturning({ keyword: ["a", "b", "c"] });
+    expect(await searchProductIds("atta")).toEqual(["a", "b", "c"]);
+    expect(searchProductIdsInPostgres).not.toHaveBeenCalled();
   });
 
   it("never embeds while typing or when keywords already found enough", async () => {

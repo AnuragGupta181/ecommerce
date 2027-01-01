@@ -130,6 +130,36 @@ test("shop page shows the shop, its branches and its shelf", async ({ page }) =>
   await expect(page.getByTestId("product-crate").first()).toBeVisible();
 });
 
+test("shop page: address, directions, and a map that loads only when asked", async ({ page }) => {
+  const mapRequests: string[] = [];
+  // An empty style stands in for the tile server, so the test does not depend on it being up.
+  await page.route("https://tiles.openfreemap.org/**", (route) => {
+    mapRequests.push(route.request().url());
+    return route.fulfill({ json: { version: 8, sources: {}, layers: [] } });
+  });
+  await page.goto("/shop/sharma-dairy");
+  const directions = page.getByRole("link", { name: /^Directions to Sharma Dairy/ }).first();
+  await expect(directions).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=13\.\d+,77\.\d+$/);
+
+  const show = page.getByRole("button", { name: /^Show map of Sharma Dairy/ }).first();
+  await expect(show).toBeVisible();
+  expect(mapRequests).toEqual([]);
+  await show.click();
+  const map = page.getByRole("region", { name: /^Map of Sharma Dairy/ });
+  await expect(map).toHaveAttribute("aria-busy", "false");
+  await expect(map.locator(".maplibregl-marker")).toBeVisible();
+  await page.getByRole("button", { name: /^Hide map of Sharma Dairy/ }).click();
+  await expect(map).toHaveCount(0);
+});
+
+test("a map that cannot load says so and leaves directions working", async ({ page }) => {
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.abort());
+  await page.goto("/shop/sharma-dairy");
+  await page.getByRole("button", { name: /^Show map of/ }).first().click();
+  await expect(page.getByText("The map could not load. Use the address or Directions instead.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Directions to/ }).first()).toBeVisible();
+});
+
 test("categories list every aisle and lead to its listing", async ({ page }) => {
   await page.goto("/categories");
   await expect(page.getByRole("heading", { level: 1, name: "All aisles" })).toBeVisible();

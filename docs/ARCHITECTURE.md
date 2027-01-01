@@ -112,7 +112,7 @@ in-memory driver with read-through off unless a test turns it on.
 | `orders` | checkout, customer orders, admin fulfilment, status machine |
 | `riders` | rider registry, assignment |
 | `reviews` | customer reviews, moderation, rating aggregates |
-| `search` | generated search tags per product (`ProductSearchProfile`): prompt, Zod clean-up, tag on save, daily retry, `pnpm search:backfill`; Typesense documents, sync, `pnpm search:reindex`, ranked ids with Postgres fallback (`integrations/search/`, ADR 0007); trending terms; `GET /search/landing` |
+| `search` | generated search tags per product (`ProductSearchProfile`): prompt, Zod clean-up, tag on save, daily retry, `pnpm search:backfill`; Typesense documents, sync, `pnpm search:reindex`, ranked ids from `searchProductIds`, the one entry point for every product search, with a Postgres fallback that reads the same tags (`search-postgres.service.ts`, `integrations/search/`, ADR 0007); trending terms; `GET /search/landing` |
 | `banners` | home merchandising |
 | `notifications` | in-app notifications and the delivery log |
 | `settings` | store-level configuration (single row) |

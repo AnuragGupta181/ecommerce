@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { EmptyShelf, ListingSkeleton, ProductGrid } from "@/components/listing/product-grid";
 import { PageLineArt } from "@/components/decor/line-art";
+import { DirectionsLink } from "@/components/store/directions-link";
+import { ShopMap } from "@/components/store/shop-map";
 import { SectionTitle } from "@/components/store/sections";
 import { MembershipPlans } from "@/components/memberships/membership-plans";
 import { ShopDailyEssentials } from "@/components/subscriptions/shop-daily-essentials";
@@ -14,11 +16,12 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ErrorBoard } from "@/components/ui/error-board";
 import { ApiError } from "@/lib/api-error";
 import { formatINR } from "@/lib/format";
+import { directionsUrl } from "@/lib/geo";
 import { listingHref } from "@/lib/listing";
 import { OFFER_LABEL, shopLabel, shopMeta } from "@/lib/product";
 import { backend } from "@/lib/server/backend";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
-import type { ProductCard, VendorPage } from "@/lib/types";
+import type { ProductCard, ShopBranch, VendorPage } from "@/lib/types";
 
 async function loadShop(slug: string): Promise<VendorPage | null> {
   try {
@@ -48,8 +51,18 @@ export async function generateMetadata({ params }: PageProps<"/shop/[slug]">): P
   };
 }
 
+/** Where a branch is, or null while it has no real location. */
+function branchPoint(branch: ShopBranch) {
+  return directionsUrl(branch) && branch.lat !== undefined && branch.lng !== undefined ? { lat: branch.lat, lng: branch.lng } : null;
+}
+
+const branchAddress = (branch: ShopBranch) => [branch.address, branch.city, branch.pincode].filter(Boolean).join(", ");
+
 /** schema.org GroceryStore, so the shop can appear as a local business in search. */
 function shopSchema(shop: VendorPage) {
+  // One shop, one place: with several branches a single point would be wrong for the others.
+  const [only] = shop.branches.length === 1 ? shop.branches : [];
+  const point = only && branchPoint(only);
   return {
     "@context": "https://schema.org",
     "@type": "GroceryStore",
@@ -59,6 +72,7 @@ function shopSchema(shop: VendorPage) {
     ...(shop.logoUrl ? { image: shop.logoUrl, logo: shop.logoUrl } : {}),
     ...(shop.phone ? { telephone: shop.phone } : {}),
     ...(shop.address ? { address: { "@type": "PostalAddress", streetAddress: shop.address, addressCountry: "IN" } } : {}),
+    ...(point ? { geo: { "@type": "GeoCoordinates", latitude: point.lat, longitude: point.lng } } : {}),
     paymentAccepted: "Cash, UPI",
     currenciesAccepted: "INR",
   };
@@ -111,6 +125,9 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
         <ul className="grid grid-cards gap-2 sm:gap-3">
           {shop.branches.map((branch) => {
             const label = shopLabel(branch);
+            const point = branchPoint(branch);
+            const address = branchAddress(branch);
+            const place = `${shop.shopName}, ${branch.branchName}`;
             return (
               <li key={branch.branchId} className="rounded-xl border border-line bg-surface p-3">
                 <div className="flex items-start justify-between gap-3">
@@ -122,6 +139,13 @@ async function ShopBody({ params }: { params: PageProps<"/shop/[slug]">["params"
                   {branch.freeDeliveryAbove ? ` · free above ${formatINR(branch.freeDeliveryAbove)}` : ""}
                 </p>
                 {!branch.isOpen && branch.statusMessage && <p className="mt-1 text-sm text-ink-soft">{branch.statusMessage}</p>}
+                {address && <p className="mt-1 text-sm text-ink">{address}</p>}
+                {point && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <DirectionsLink point={point} to={place} />
+                    <ShopMap point={point} name={place} />
+                  </div>
+                )}
               </li>
             );
           })}

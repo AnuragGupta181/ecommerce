@@ -114,6 +114,10 @@ test("addresses: add, edit and delete", async ({ page }) => {
   await field(page, "City").fill("Bengaluru");
   await field(page, "State").fill("Karnataka");
   await field(page, "Pincode").fill("12");
+  // The pin is only the area picked in the header, so it has to be confirmed before anything is saved.
+  await page.getByRole("button", { name: "Save address" }).click();
+  await expect(page.locator("#pin-error")).toContainText("confirm the approximate pin");
+  await page.getByRole("checkbox", { name: "Use this approximate pin" }).check();
   await page.getByRole("button", { name: "Save address" }).click();
   await expect(page.locator("#pincode-error")).toHaveText("Enter a valid 6-digit pincode");
   await field(page, "Pincode").fill("560038");
@@ -129,6 +133,38 @@ test("addresses: add, edit and delete", async ({ page }) => {
   await page.getByRole("button", { name: "Delete 7 Market Lane" }).click();
   await page.getByRole("dialog", { name: "Delete this address?" }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("No saved addresses")).toBeVisible();
+});
+
+test("address pin: GPS replaces the approximate one and far places get a warning", async ({ page, context }) => {
+  await freshShopper(page);
+  await page.goto("/account/addresses/new");
+  await expect(page.getByText("Approximate pin: Hebbal")).toBeVisible();
+  await context.grantPermissions(["geolocation"]);
+  // Kanpur: one fix only, because browsers reuse a recent position for a minute.
+  await context.setGeolocation({ latitude: 26.45, longitude: 80.33, accuracy: 20 });
+  await page.getByRole("button", { name: "Update pin to my current location" }).click();
+  await expect(page.getByText("Delivery pin: 26.4500, 80.3300")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Use this approximate pin" })).toHaveCount(0);
+  await expect(page.getByText("outside the areas we deliver to")).toBeVisible();
+  // Rath's pincode is known without asking the geocoder.
+  await field(page, "Pincode").fill("210431");
+  await expect(page.getByText(/km from pincode 210431/)).toBeVisible();
+});
+
+test("address pin: chosen on a map, by keyboard too", async ({ page }) => {
+  await page.route("https://tiles.openfreemap.org/**", (route) => route.fulfill({ json: { version: 8, sources: {}, layers: [] } }));
+  await freshShopper(page);
+  await page.goto("/account/addresses/new");
+  await page.getByRole("button", { name: "Choose on map" }).click();
+  const confirm = page.getByRole("button", { name: "Confirm this spot" });
+  await expect(confirm).toBeEnabled();
+  await page.locator(".maplibregl-canvas").press("ArrowRight");
+  await page.waitForTimeout(600); // the map glides to its new place
+  await confirm.click();
+  // Hebbal is 77.5970 east: one step to the right is a little more.
+  await expect(page.getByText(/Delivery pin: 13\.035\d, 77\.(59[89]|6)\d+/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Use this approximate pin" })).toHaveCount(0);
+  await expect(confirm).toHaveCount(0);
 });
 
 test("wishlist: hearts from the market show up and can be removed", async ({ page }) => {

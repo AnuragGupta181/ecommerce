@@ -18,7 +18,7 @@ import type { ProductListQuery } from "./products.schema.js";
 
 const sellable: Prisma.ProductWhereInput = { variants: { some: { isActive: true, branchStock: { some: visibleListingWhere } } } };
 
-/** `searchIds`: the index already matched `q`, so Postgres only applies the other filters. */
+/** `searchIds`: the products that matched `q`; the query here only applies the other filters. */
 async function buildWhere(query: ProductListQuery, searchIds?: string[]): Promise<Prisma.ProductWhereInput> {
   // Only items some approved shop actually lists are browsable.
   const and: Prisma.ProductWhereInput[] = [{ isActive: true }, sellable];
@@ -34,19 +34,7 @@ async function buildWhere(query: ProductListQuery, searchIds?: string[]): Promis
   if (query.ids?.length) and.push({ id: { in: query.ids } });
   if (query.vendor) and.push({ variants: { some: { isActive: true, branchStock: { some: { ...visibleListingWhere, branch: { isActive: true, vendor: { slug: query.vendor, status: "APPROVED" } } } } } } });
 
-  if (searchIds) {
-    and.push({ id: { in: searchIds } });
-  } else if (query.q) {
-    const q = query.q;
-    and.push({
-      OR: [
-        { name: { contains: q, mode: "insensitive" } },
-        { tags: { has: q.toLowerCase() } },
-        { brand: { name: { contains: q, mode: "insensitive" } } },
-        { category: { name: { contains: q, mode: "insensitive" } } },
-      ],
-    });
-  }
+  if (searchIds) and.push({ id: { in: searchIds } });
   return { AND: and };
 }
 
@@ -70,16 +58,10 @@ function buildOrderBy(query: ProductListQuery): Prisma.ProductOrderByWithRelatio
   }
 }
 
-/**
- * Typesense ranks `q` (typos, Hindi, Hinglish, local names); Postgres keeps every other filter.
- * The old Postgres match runs when the index is off, failing, or finds nothing (not indexed yet).
- */
+/** `searchProductIds` matches and ranks `q` (Hindi, Hinglish, local names); every other filter is applied here. */
 async function resolveQuery(query: ProductListQuery, semantic: boolean): Promise<{ where: Prisma.ProductWhereInput; rank: string[] | null }> {
-  if (query.q) {
-    const ids = await searchProductIds(query.q, { semantic });
-    if (ids?.length) return { where: await buildWhere(query, ids), rank: ids };
-  }
-  return { where: await buildWhere(query), rank: null };
+  const rank = query.q ? await searchProductIds(query.q, { semantic }) : null;
+  return { where: await buildWhere(query, rank ?? undefined), rank };
 }
 
 export async function listProducts(query: ProductListQuery, userId?: string, point: Point | null = null) {
@@ -228,16 +210,15 @@ function suggestionIds(q: string) {
   const key = q.trim().toLowerCase();
   return cached(cacheKeys.data("suggest", sha256(key).slice(0, 24)), { ttlSeconds: 300, l1Seconds: 30, versions: ["search", "catalog"] }, async () => {
     const contains = { contains: key, mode: "insensitive" as const };
-    // More ids than shown: some are not sold near the shopper and drop out below.
     const [ranked, categories, brands] = await Promise.all([
-      searchProductIds(key, { limit: SUGGESTED_PRODUCTS * 3 }),
+      searchProductIds(key),
       prisma.category.findMany({ where: { isActive: true, name: contains }, take: 3, select: { id: true, name: true, slug: true } }),
       prisma.brand.findMany({ where: { isActive: true, name: contains }, take: 3, select: { id: true, name: true, slug: true } }),
     ]);
-    const productIds = ranked?.length
-      ? ranked
-      : (await prisma.product.findMany({ where: { isActive: true, ...sellable, name: contains }, orderBy: { soldCount: "desc" }, take: SUGGESTED_PRODUCTS, select: { id: true } })).map((row) => row.id);
-    return { productIds, categories, brands };
+    // Keep products some shop sells before cutting the list, or unlisted ones could fill it. More
+    // than shown, because a listing can end while this is cached.
+    const { pageIds } = await rankedPage({ isActive: true, ...sellable, id: { in: ranked } }, ranked, { page: 1, limit: SUGGESTED_PRODUCTS * 3 });
+    return { productIds: pageIds, categories, brands };
   });
 }
 

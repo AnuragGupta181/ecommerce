@@ -1,8 +1,10 @@
 "use client";
 
 import { Pencil, Plus, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import { placeAt } from "@/app/vendor/place-actions";
 import { addStaff, deleteExtra, saveBranch, saveExtra, saveOwnerPin, saveShopProfile, setBranchOnline } from "@/app/vendor/(portal)/shop/actions";
+import { SpotPicker } from "@/components/map/spot-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -10,6 +12,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { ImagePicker } from "@/components/ui/image-picker";
 import { Modal } from "@/components/ui/modal";
 import { Switch } from "@/components/ui/switch";
+import { BRANCH_POINT_MESSAGE, branchPointErrors, MAP_START, type DetectedPlace } from "@/lib/branch-point";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
 import type { Branch, BranchInput, Vendor, VendorExtra, VendorProfileInput } from "@/lib/marketplace-types";
 import { GstIdentityFields, gstIdentityInput, type GstIdentity } from "./gst-identity-fields";
@@ -167,16 +170,49 @@ function branchInput(draft: BranchDraft): BranchInput {
 }
 
 /** Branch location, hours and delivery charges. Also used as-is by the public signup page. */
-export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { draft: BranchDraft; onChange: (draft: BranchDraft) => void; errors: Record<string, string>; prefix?: string }) {
+export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { draft: BranchDraft; onChange: Dispatch<SetStateAction<BranchDraft>>; errors: Record<string, string>; prefix?: string }) {
   const [locating, setLocating] = useState(false);
   const [located, setLocated] = useState<{ ok: boolean; message: string } | null>(null);
+  const [place, setPlace] = useState<DetectedPlace | null>(null);
+  /** Where the map opened. Kept apart from the draft, so typing a coordinate does not rebuild the map. */
+  const [mapStart, setMapStart] = useState<{ lat: number; lng: number; rough: boolean } | null>(null);
+  const detected = { city: place?.name, state: place?.state, pincode: place?.pincode };
+  const differing = (["city", "state", "pincode"] as const).filter((key) => {
+    const value = detected[key];
+    return value && draft[key].trim() && draft[key].trim().toLowerCase() !== value.toLowerCase();
+  });
+  const fillPlace = async (lat: number, lng: number) => {
+    const found = await placeAt(lat, lng).catch(() => null);
+    if (!found) return;
+    setPlace(found);
+    onChange((current) => ({
+      ...current,
+      city: current.city.trim() || found.name || "",
+      state: current.state.trim() || found.state || "",
+      pincode: current.pincode.trim() || found.pincode || "",
+    }));
+  };
+  const openMap = () => {
+    const known = branchPointErrors(draft) === null;
+    setMapStart(known ? { lat: Number(draft.lat), lng: Number(draft.lng), rough: false } : { ...MAP_START, rough: true });
+  };
+  const confirmSpot = ({ lat, lng }: { lat: number; lng: number }) => {
+    setMapStart(null);
+    setPlace(null);
+    onChange((current) => ({ ...current, lat: lat.toFixed(6), lng: lng.toFixed(6) }));
+    setLocated({ ok: true, message: "Location set from the map." });
+    void fillPlace(lat, lng);
+  };
   const locate = async () => {
     setLocating(true);
     setLocated(null);
+    setPlace(null);
     try {
       const { lat, lng, accuracy } = await shopPosition();
-      onChange({ ...draft, lat: lat.toFixed(6), lng: lng.toFixed(6) });
-      setLocated({ ok: true, message: `Location filled in, correct to about ${Math.max(1, Math.round(accuracy))} m. Check it on a map before you save.` });
+      onChange((current) => ({ ...current, lat: lat.toFixed(6), lng: lng.toFixed(6) }));
+      setLocated({ ok: true, message: `Location filled in, correct to about ${Math.max(1, Math.round(accuracy))} m. Check the pin on the map, and move it if it is not on the shop door.` });
+      setMapStart({ lat, lng, rough: false });
+      await fillPlace(lat, lng);
     } catch (cause) {
       setLocated({ ok: false, message: cause instanceof Error ? cause.message : "We couldn't find your location." });
     } finally {
@@ -186,7 +222,7 @@ export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { d
   const text = (key: keyof BranchDraft) => ({
     id: `${prefix}-${key}`,
     value: draft[key],
-    onChange: (event: { target: { value: string } }) => onChange({ ...draft, [key]: event.target.value }),
+    onChange: (event: { target: { value: string } }) => onChange((current) => ({ ...current, [key]: event.target.value })),
   });
   const error = (key: string) => errors[key] ?? errors[`branch.${key}`];
   return (
@@ -230,9 +266,31 @@ export function BranchFields({ draft, onChange, errors, prefix = "branch" }: { d
             Use my location
           </Button>
         </div>
+        <div className="col-span-full flex flex-wrap items-center gap-3">
+          {!mapStart && (
+            <Button variant="outline" onClick={openMap}>
+              Choose on map
+            </Button>
+          )}
+          <p className="text-xs text-ink-500">Stand at the shop door when you use your location. Delivery distance is measured from this point.</p>
+        </div>
         {located && (
           <p role={located.ok ? "status" : "alert"} className={`col-span-full text-sm ${located.ok ? "text-ink-500" : "text-danger"}`}>
             {located.message}
+            {differing.length > 0 && ` The map says ${differing.map((key) => `${key} ${detected[key]}`).join(", ")}. Correct the address above if that is right.`}
+          </p>
+        )}
+        {mapStart && (
+          <div className="col-span-full">
+            <SpotPicker start={mapStart} rough={mapStart.rough} target="the shop door" failedText="The map could not load. Use your location, or type the latitude and longitude." onConfirm={confirmSpot} onCancel={() => setMapStart(null)} />
+          </div>
+        )}
+        {place && (
+          <p className="col-span-full text-xs text-ink-500">
+            Place names from{" "}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+              © OpenStreetMap contributors
+            </a>
           </p>
         )}
       </div>
@@ -266,6 +324,13 @@ export function BranchFormButton({ branch }: { branch: Branch | null }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(branchDraft(branch));
   const { pending, fieldErrors, setFieldErrors, run } = useAction();
+  const save = () => {
+    const pointErrors = branchPointErrors(draft);
+    run(async () => (pointErrors ? { ok: false as const, message: BRANCH_POINT_MESSAGE, fieldErrors: pointErrors } : saveBranch(branch?.id ?? null, branchInput(draft))), {
+      success: "Branch saved",
+      onSuccess: () => setOpen(false),
+    });
+  };
   return (
     <>
       <Button
@@ -289,7 +354,7 @@ export function BranchFormButton({ branch }: { branch: Branch | null }) {
             <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button pending={pending} onClick={() => run(() => saveBranch(branch?.id ?? null, branchInput(draft)), { success: "Branch saved", onSuccess: () => setOpen(false) })}>
+            <Button pending={pending} onClick={save}>
               Save
             </Button>
           </>

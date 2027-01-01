@@ -241,7 +241,7 @@ export type OrderDetail = {
   paymentStatus: "PENDING" | "PAID" | "REFUNDED";
   /** PICKUP: the customer collects at the shop with `pickup.code`. */
   fulfilment: "DELIVERY" | "PICKUP";
-  pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null } | null;
+  pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null; shopPoint?: { lat: number; lng: number } | null } | null;
   /** A delivery paid by UPI to the shop before it is sent. */
   upiToShop?: { shopUpi: string | null; paid: boolean; paymentClaimed: boolean } | null;
   /** Paid from the shop membership; the rest is due by `paymentMethod`. */
@@ -368,7 +368,8 @@ export type VendorPage = {
   phone: string | null;
   address: string | null;
   subscriptionsEnabled: boolean;
-  branches: Shop[];
+  /** Address and point are absent from an API that predates directions. */
+  branches: (Shop & { address?: string; city?: string; state?: string; pincode?: string; lat?: number; lng?: number })[];
   listingCount: number;
   deliveredOrders: number;
   planCount: number;

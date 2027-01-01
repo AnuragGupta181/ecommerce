@@ -60,6 +60,9 @@ export type Shop = {
   deliverable: boolean;
 };
 
+/** A branch on the shop page. The location is absent from an API that predates it. */
+export type ShopBranch = Shop & { address?: string; city?: string; state?: string; pincode?: string; lat?: number; lng?: number };
+
 /** One shop selling a variant; `offers[]` arrive ranked, the first is the default. */
 export type ShopOffer = {
   listingId: string;
@@ -244,7 +247,7 @@ export type OrderDetail = {
   paymentStatus: "PENDING" | "PAID" | "REFUNDED";
   /** PICKUP: the customer collects at the shop with `pickup.code`. */
   fulfilment: "DELIVERY" | "PICKUP";
-  pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null } | null;
+  pickup: { code: string | null; shopUpi: string | null; paid: boolean; paymentClaimed: boolean; shopAddress: string | null; shopPoint?: { lat: number; lng: number } | null } | null;
   /** A delivery paid by UPI to the shop before it is sent. */
   upiToShop?: { shopUpi: string | null; paid: boolean; paymentClaimed: boolean } | null;
   /** Paid from the shop membership; the rest is due by `paymentMethod`. */
@@ -371,7 +374,7 @@ export type VendorPage = {
   phone: string | null;
   address: string | null;
   subscriptionsEnabled: boolean;
-  branches: Shop[];
+  branches: ShopBranch[];
   listingCount: number;
   deliveredOrders: number;
   planCount: number;

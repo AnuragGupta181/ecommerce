@@ -42,6 +42,7 @@ export function toPlace(place: NominatimPlace): GeocodedPlace | null {
     lat,
     lng,
     name: address.city ?? address.town ?? address.village ?? address.suburb ?? address.municipality ?? address.county ?? address.state_district ?? null,
+    state: address.state ?? null,
     pincode: /^\d{6}$/.test(pincode) ? pincode : null,
   };
 }
