@@ -2,14 +2,15 @@
 
 import { LocateFixed } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Field, FormMessage } from "@/components/ui/form";
-import { useSaveAddress } from "@/hooks/use-account";
+import { usePincodePoint, useSaveAddress } from "@/hooks/use-account";
 import { errorMessage, fieldErrors } from "@/lib/api-error";
 import { safeNext } from "@/lib/auth/routes";
 import { currentPosition, MAX_ACCURACY_M, placeAt } from "@/lib/client/location";
-import { areaLabel } from "@/lib/geo";
+import { addressOutsideMessage, areaLabel, mergePlace, pincodeMismatchMessage, type PlaceParts } from "@/lib/geo";
+import type { DeliveryLocation } from "@/lib/location";
 import type { Address, AddressInput } from "@/lib/types";
 
 const TYPES: AddressInput["type"][] = ["HOME", "WORK", "OTHER"];
@@ -22,13 +23,19 @@ export function AddressForm({
   next,
 }: {
   existing?: Address;
-  defaults: { name: string; phone: string; lat: number | null; lng: number | null };
+  defaults: { name: string; phone: string; area: DeliveryLocation | null };
   next: string;
 }) {
   const router = useRouter();
   const save = useSaveAddress();
   const [locating, setLocating] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
+  /** The pin is only the area picked in the header, often a town centre, until GPS or the shopper confirms it. */
+  const [approximate, setApproximate] = useState(existing?.lat == null && defaults.area !== null);
+  const [confirmed, setConfirmed] = useState(false);
+  /** What the pin's place is called, when the typed city, state or pincode says something else. */
+  const [detected, setDetected] = useState<PlaceParts | null>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<AddressInput>(() => ({
     name: existing?.name ?? defaults.name,
     phone: existing?.phone ?? defaults.phone,
@@ -40,12 +47,16 @@ export function AddressForm({
     pincode: existing?.pincode ?? "",
     type: existing?.type ?? "HOME",
     isDefault: existing?.isDefault ?? false,
-    lat: existing?.lat ?? defaults.lat,
-    lng: existing?.lng ?? defaults.lng,
+    lat: existing?.lat ?? defaults.area?.lat ?? null,
+    lng: existing?.lng ?? defaults.area?.lng ?? null,
   }));
   const errors = fieldErrors(save.error);
   const generalError = save.error && Object.keys(errors).length === 0 ? errorMessage(save.error) : undefined;
   const set = <K extends keyof AddressInput>(key: K, value: AddressInput[K]) => setForm((current) => ({ ...current, [key]: value }));
+
+  const pin = form.lat != null && form.lng != null ? { lat: form.lat, lng: form.lng } : null;
+  const pincodePoint = usePincodePoint(form.pincode.trim()).data ?? null;
+  const warnings = [addressOutsideMessage(pin ?? pincodePoint), pincodeMismatchMessage(pin, form.pincode.trim(), pincodePoint)].filter((text) => text !== null);
 
   const locate = async () => {
     setLocating(true);
@@ -54,13 +65,10 @@ export function AddressForm({
       const { accuracy, ...point } = await currentPosition();
       if (accuracy > MAX_ACCURACY_M) throw new Error("This device only gave a rough location. Try again on a phone, or fill in the address yourself.");
       const place = await placeAt(point);
-      setForm((current) => ({
-        ...current,
-        ...point,
-        line2: current.line2 || areaLabel(point) || "",
-        city: current.city || place?.name || "",
-        pincode: current.pincode || place?.pincode || "",
-      }));
+      const found = { city: place?.name, state: place?.state, pincode: place?.pincode };
+      setForm((current) => ({ ...current, ...point, ...mergePlace(current, found).filled, line2: current.line2 || areaLabel(point) || "" }));
+      setDetected(mergePlace(form, found).replacement);
+      setApproximate(false);
     } catch (error) {
       setPinError(errorMessage(error));
     } finally {
@@ -70,6 +78,11 @@ export function AddressForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (approximate && !confirmed) {
+      setPinError("Use your current location, or confirm the approximate pin.");
+      confirmRef.current?.focus();
+      return;
+    }
     const input = { ...form, line2: form.line2?.trim() || null, landmark: form.landmark?.trim() || null };
     save.mutate(
       { id: existing?.id, input },
@@ -90,12 +103,50 @@ export function AddressForm({
           {locating ? "Finding you…" : form.lat != null ? "Update pin to my current location" : "Use my current location"}
         </button>
         <p className="mt-2 text-sm text-ink-soft" aria-live="polite">
-          {form.lat != null && form.lng != null
-            ? `Delivery pin: ${form.lat.toFixed(4)}, ${form.lng.toFixed(4)}`
-            : "No delivery pin yet. Shops use it to work out distance and delivery charge."}
+          {approximate
+            ? `Approximate pin: ${defaults.area?.label}. This is the area you picked, not your door. Distance and delivery charge are worked out from it.`
+            : pin
+              ? `Delivery pin: ${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}`
+              : "No delivery pin yet. Shops use it to work out distance and delivery charge."}
         </p>
+        {approximate && (
+          <label className="mt-1 flex min-h-11 items-center gap-3 font-semibold">
+            <input
+              ref={confirmRef}
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => {
+                setConfirmed(e.target.checked);
+                setPinError(null);
+              }}
+              aria-describedby={pinError ? "pin-error" : undefined}
+              className="size-6 accent-awning-deep"
+            />
+            Use this approximate pin
+          </label>
+        )}
+        {detected && (
+          <div role="status" className="mt-2 text-sm text-ink">
+            <p>The pin is in {[detected.city, detected.state, detected.pincode].filter(Boolean).join(", ")}.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setForm((current) => ({ ...current, ...detected }));
+                setDetected(null);
+              }}
+              className="mt-1 min-h-11 rounded-xl border border-awning px-4 font-semibold text-awning-deep hover:bg-cream"
+            >
+              Use this in the address
+            </button>
+          </div>
+        )}
+        {warnings.map((text) => (
+          <p key={text} role="status" className="mt-2 text-sm font-semibold text-ink">
+            {text}
+          </p>
+        ))}
         {pinError && (
-          <p role="alert" className="mt-1 text-sm text-danger">
+          <p id="pin-error" role="alert" className="mt-1 text-sm text-danger">
             {pinError}
           </p>
         )}

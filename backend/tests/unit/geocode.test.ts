@@ -4,7 +4,7 @@ import { setCacheStore } from "../../src/infra/cache/cache.js";
 import { placeAt, placeOfPincode, setGeocoder } from "../../src/integrations/geocode/geocode.js";
 import { toPlace } from "../../src/integrations/geocode/nominatim.driver.js";
 
-const rath = { lat: 25.594, lng: 79.567, name: "Rath", pincode: "210431" };
+const rath = { lat: 25.594, lng: 79.567, name: "Rath", state: "Uttar Pradesh", pincode: "210431" };
 
 afterEach(() => {
   setGeocoder(null);
@@ -13,8 +13,8 @@ afterEach(() => {
 
 describe("geocoding", () => {
   it("reads the town and pincode from an OpenStreetMap answer", () => {
-    expect(toPlace({ lat: "25.594", lon: "79.567", address: { town: "Rath", county: "Hamirpur", postcode: "210 431" } })).toEqual(rath);
-    expect(toPlace({ lat: "25.594", lon: "79.567", address: { village: "Aunta" } })).toMatchObject({ name: "Aunta", pincode: null });
+    expect(toPlace({ lat: "25.594", lon: "79.567", address: { town: "Rath", county: "Hamirpur", state: "Uttar Pradesh", postcode: "210 431" } })).toEqual(rath);
+    expect(toPlace({ lat: "25.594", lon: "79.567", address: { village: "Aunta" } })).toMatchObject({ name: "Aunta", state: null, pincode: null });
     expect(toPlace({})).toBeNull();
   });
 

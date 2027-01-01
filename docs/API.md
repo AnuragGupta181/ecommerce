@@ -94,7 +94,7 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 
 | Method | Path | Auth | Returns |
 |---|---|---|---|
-| GET | `/geo/place?lat=&lng=` | 🌐 | town and pincode at a point, rounded to about 100 m before it leaves the API |
+| GET | `/geo/place?lat=&lng=` | 🌐 | town, state and pincode at a point (`{ lat, lng, name, state, pincode }`, or null), rounded to about 100 m before it leaves the API |
 | GET | `/geo/pincodes/:pincode` | 🌐 | where a pincode is, to find the nearest served area |
 
 ### Listing query (`GET /products`)

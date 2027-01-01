@@ -5,7 +5,7 @@ import { conflictMessage, isPrepaidOnly, isShopUnavailable, priceChange, shopCon
 import { checkoutMethods, dueNote, payLaterNote } from "@/lib/payment-methods";
 import { lastMessageAt, mergeMessages } from "@/lib/chat-thread";
 import { reachableDocumentUrl } from "@/lib/document-link";
-import { areaLabel, areasByDistance, formatDistance, notServedMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
+import { addressOutsideMessage, areaLabel, areasByDistance, formatDistance, mergePlace, notServedMessage, pincodeMismatchMessage, withPincode, locationHeader, parseLatLng, presetByPincode } from "@/lib/geo";
 import type { ChatMessage, Shop } from "@/lib/types";
 import { addDays, calendarMonths, describeWeekdays, EVERY_DAY, hasWeekday, maskFromNames, namesFromMask, toggleWeekday, weekdayIndex } from "@/lib/weekdays";
 
@@ -84,6 +84,41 @@ describe("location", () => {
     expect(areasByDistance({ lat: 26.45, lng: 80.33 }).map((area) => area.name)[0]).toBe("Hamirpur");
     expect(notServedMessage({ name: "Kanpur", pincode: "208001" })).toContain("(Kanpur 208001)");
     expect(notServedMessage(null)).toContain("to your location yet");
+  });
+
+  it("warns about an address outside the served areas, without blocking", () => {
+    expect(addressOutsideMessage({ lat: 12.97, lng: 77.59 })).toContain("outside the areas");
+    expect(addressOutsideMessage({ lat: 25.6, lng: 79.57 })).toBeNull();
+    expect(addressOutsideMessage(null)).toBeNull();
+  });
+
+  it("questions a pin far from the typed pincode", () => {
+    const rath = { lat: 25.5937, lng: 79.5665 };
+    expect(pincodeMismatchMessage(rath, "210301", { lat: 25.9516, lng: 80.1511 })).toContain("km from pincode 210301");
+    expect(pincodeMismatchMessage(rath, "210430", { lat: 25.6986, lng: 79.5447 })).toBeNull();
+    expect(pincodeMismatchMessage(rath, "210431", null)).toBeNull();
+    expect(pincodeMismatchMessage(null, "210431", rath)).toBeNull();
+  });
+
+  it("fills empty address fields from a detected place and offers to replace different ones", () => {
+    const found = { city: "Gohand", state: "Uttar Pradesh", pincode: "210430" };
+    expect(mergePlace({ city: "", state: "", pincode: "" }, found)).toEqual({ filled: found, replacement: null });
+    expect(mergePlace({ city: "gohand", state: "", pincode: "210430" }, found).replacement).toBeNull();
+    expect(mergePlace({ city: "Rath", state: "", pincode: "210431" }, found)).toEqual({
+      filled: { city: "Rath", state: "Uttar Pradesh", pincode: "210431" },
+      replacement: found,
+    });
+    expect(mergePlace({ city: "Rath", state: "", pincode: "" }, { city: null, state: null, pincode: null })).toEqual({
+      filled: { city: "Rath", state: "", pincode: "" },
+      replacement: null,
+    });
+  });
+
+  it("never hands back other form fields, such as the old pin", () => {
+    const form = { city: "Rath", state: "", pincode: "", lat: 13.035, lng: 77.597 };
+    const { filled, replacement } = mergePlace(form, { city: "Gohand", state: "Uttar Pradesh", pincode: "210430" });
+    expect(Object.keys(filled)).toEqual(["city", "state", "pincode"]);
+    expect(Object.keys(replacement ?? {})).toEqual(["city", "state", "pincode"]);
   });
 
   it("formats distances for people", () => {

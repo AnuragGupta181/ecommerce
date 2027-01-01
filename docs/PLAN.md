@@ -167,7 +167,7 @@ To do:
 
 ### Next chat: database search with tags, and maps for shops and addresses
 
-Asked by the owner on 2027-01-01. Part 1 is built on the branch `feat/database-search-tags`, not merged or deployed yet. Parts 2 to 4 are not started. Each can ship alone.
+Asked by the owner on 2027-01-01. Parts 1 and 2 are built on the branch `feat/database-search-tags`, not merged or deployed yet. Parts 3 and 4 are not started. Each can ship alone.
 
 **1. Database search reads the search tags**
 
@@ -182,13 +182,14 @@ hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found no
 
 **2. Addresses: fix what is there** (found by reading the code)
 
-- [ ] **New delivery address, web and app:** the pin silently starts at the area picked in the header, so a shopper who picks "Rath" and types an address gets the town centre as the delivery point, and the distance and fee follow it. Start with no pin, or show it clearly as approximate and ask for confirmation
-- [ ] "Update pin to my current location" keeps the old city and pincode when they are already filled. Offer to replace them
-- [ ] The web address form does not fill the state: `/geo/place` returns no state. Add it
-- [ ] Say when an address is outside the served areas, as the location picker does. Saving may stay allowed; checkout has the final say
-- [ ] Warn when the typed pincode and the pin are far apart (`GET /geo/pincodes/:pincode` gives the pincode's point)
-- [ ] **Shop branch form** (signup and portal): "Use my location" fills only latitude and longitude. Also fill city, state and pincode when they are empty
-- [ ] **Shop branch form:** an empty latitude or longitude is sent as 0. Refuse it, and refuse points outside India, in the form and in the API schema
+- [x] **New delivery address, web and app:** the pin silently started at the area picked in the header, so the distance and fee followed the town centre. Now it is shown as approximate, and saving needs GPS or a tick on "Use this approximate pin". Starting with no pin would not help: checkout then uses the same picked area
+- [x] "Update pin to my current location" offers to replace a city, state or pincode that differs from the pin
+- [x] `/geo/place` returns the state, and the web address form fills it
+- [x] Say when an address is outside the served areas, as the location picker does. Saving may stay allowed; checkout has the final say
+- [x] Warn when the typed pincode and the pin are more than 20 km apart (`GET /geo/pincodes/:pincode` gives the pincode's point)
+- [x] **Shop branch form** (signup and portal): "Use my location" also fills city, state and pincode when they are empty
+- [x] **Shop branch form:** an empty latitude or longitude, and points outside India, are refused in the form and in the API schema
+- [ ] Old addresses saved without any pin: checkout silently uses the picked area or another address's pin. Ask for a pin there. Also check whether any live branch has latitude and longitude 0
 - [ ] Existing app code to reuse: the app already has the new areas, pincode and "we do not deliver" message (`mobile/src/hooks/use-location.ts`, `location-sheet.tsx`). Owner checks it on `app.groloindia.com`; a phone app needs a new build
 
 **3. Show the shop on a map**
@@ -225,6 +226,32 @@ need a billing address in India and most usage there.
 - [ ] Before using a Google key: allow only our domains, allow only the APIs in use, set a daily quota and a budget alert. A browser key is visible to everyone, so these limits are its protection
 - [ ] Read Google's terms on storing geocoding results and on showing them beside other maps before replacing Nominatim
 - [ ] Record the choice as an ADR
+
+### Help: an "i" button that explains hard terms
+
+Asked by the owner on 2027-01-01. Goal: a new admin, shop owner or customer understands every term and setting without asking
+anyone. Nothing is built yet: no app has a shared help button or tooltip today.
+
+How it should work:
+
+- A small `Info` icon (Lucide) beside the term. Click or tap opens a short box. Not hover only, because phones have no hover. It opens and closes by keyboard, and screen readers get a name such as "What is commission?"
+- Each text says what it is, an example in rupees where money is involved, and, for a setting, what changes when it is turned on or off. Two or three short sentences, simple words
+- Only on terms a new person may not know. An icon on every label would be noise
+- A warning that matters before acting (a refund, an irreversible step) stays visible on the page, never only behind the icon
+- Examples are fixed sample numbers. Real amounts still come only from the server
+
+To do:
+
+- [ ] Owner decides the language of the texts: simple English, Hindi, or both
+- [ ] One `InfoTip` component each in `frontend/`, `web/` and `mobile/` (a bottom sheet on phones), in that app's own theme, added to [DESIGN.md](DESIGN.md)
+- [ ] All texts of an app in one file, so wording is easy to review and the same term reads the same everywhere
+- [ ] Admin portal: commission, payouts and settlement, COD risk and "COD off", coins and their limit, memberships, delivery radius and fees, stock batches, search tags and "Reindex all", and each switch in the settings
+- [ ] Shop portal and shop sign-up: commission, what the shop receives, payout dates, batch and expiry, counter bills, delivery radius, GSTIN, FSSAI
+- [ ] Web store and app: delivery fee, coins, coupons, membership, pickup, and paying on delivery or to the shop's UPI
+- [ ] With Razorpay (Step 4): the Route switch, who receives the money, the shop's share and commission, the gateway fee, "shop not verified yet", settlement time and refunds. Show one worked example of a split. Write it after the open questions in [ADR 0013](adr/0013-online-payments-razorpay.md) are answered
+- [ ] GST texts after the GST work is finished, checked by the CA
+- [ ] Tests: opens by tap and by keyboard, closes with Escape, fits a 375 px screen
+- [ ] Owner: ask one person who has never seen the portal to use it, and add help where they get stuck
 
 ### Quality (manual checks)
 

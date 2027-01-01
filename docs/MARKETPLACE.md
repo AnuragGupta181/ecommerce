@@ -68,7 +68,7 @@ Every change writes a `BranchStockMovement` row recording who made it, why, and 
   - **Detected:** GPS through `expo-location`, then reverse-geocoded on the device (free, no API key).
   - **Manual:** a typed address, geocoded on the device.
   - Addresses now store `lat` / `lng`. The app sends the current point as the `X-Location: <lat>,<lng>` header for browsing.
-- **Vendor location:** the vendor sets the shop's point in the portal, by browser geolocation or by typing coordinates.
+- **Vendor location:** the vendor sets the shop's point in the portal, by browser geolocation (which also fills an empty city, state and pincode) or by typing coordinates. Only points in India are accepted (latitude 6 to 38, longitude 68 to 98).
 - **Distance:** `DistanceProvider` interface.
   - **Default:** haversine × `ROAD_FACTOR` (1.3), which approximates road distance and needs no key.
   - **Road distance:** set `ORS_API_KEY` to use OpenRouteService's free tier; results are cached per branch and address pair.

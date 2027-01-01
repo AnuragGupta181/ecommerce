@@ -17,7 +17,8 @@ export const cacheKeys = {
   loginFailures: (accountHash: string) => `${PREFIX}:login-fail:${accountHash}`,
   revokedUser: (userId: string) => `${PREFIX}:revoked:${userId}`,
   roadKm: (route: string) => `${PREFIX}:road-km:${route}`,
-  geocode: (query: string) => `${PREFIX}:geocode:${query}`,
+  // v2: places gained a state; older entries live for a month without one.
+  geocode: (query: string) => `${PREFIX}:geocode:v2:${query}`,
   geocodeTurn: () => `${PREFIX}:geocode-turn`,
   aiKeyHealth: (provider: string, keyHash: string) => `${PREFIX}:ai:key:${provider}:${keyHash}`,
   searchTagLock: (productId: string) => `${PREFIX}:search:lock:${productId}`,

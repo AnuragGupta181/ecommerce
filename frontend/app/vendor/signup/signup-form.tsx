@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { BranchFields, branchDraft, branchInput } from "@/components/vendor/shop-forms";
+import { BRANCH_POINT_MESSAGE, branchPointErrors } from "@/lib/branch-point";
 import { useAction } from "@/lib/use-action";
 import { signupVendor } from "./actions";
 
@@ -61,6 +62,12 @@ export function SignupForm() {
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
+        const pointErrors = branchPointErrors(branch, "branch.");
+        if (pointErrors) {
+          // Before the bot check: its token works once, and nothing is being sent yet.
+          run(async () => ({ ok: false as const, message: BRANCH_POINT_MESSAGE, fieldErrors: pointErrors }));
+          return;
+        }
         const botToken = botCheck.take();
         run(
           () =>

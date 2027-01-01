@@ -20,6 +20,7 @@ async function addAddress(page: Page) {
   await field(page, "City").fill("Bengaluru");
   await field(page, "State").fill("Karnataka");
   await field(page, "Pincode").fill("560024");
+  await page.getByRole("checkbox", { name: "Use this approximate pin" }).check();
   await page.getByRole("button", { name: "Save address" }).click();
 }
 

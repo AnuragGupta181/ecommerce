@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Location from "expo-location";
 import { useCallback } from "react";
 import { api } from "@/lib/api";
-import { areaLabel, notServedMessage, withPincode, type Point } from "@/lib/geo";
+import { areaLabel, notServedMessage, presetByPincode, withPincode, type Point } from "@/lib/geo";
 import { useLocationStore, type DeliveryLocation } from "@/lib/location-store";
 
 export type DetectedPlace = {
@@ -16,6 +16,9 @@ export type DetectedPlace = {
   state: string | null;
   pincode: string | null;
 };
+
+/** What our API knows about a point or a pincode. */
+type GeocodedPlace = Point & { name: string | null; pincode: string | null; state?: string | null };
 
 /** Without a limit a phone indoors, or a browser, can search for a fix forever. */
 const FIX_TIMEOUT_MS = 20_000;
@@ -47,8 +50,8 @@ export async function detectCurrentPlace(): Promise<DetectedPlace> {
 
   // Naming the spot is nice to have; a failed lookup still leaves a usable point.
   const [place] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).catch(() => []);
-  // Browsers have no geocoder of their own, so the web build asks our API for the pincode.
-  const named = place?.postalCode ? null : await api.get<{ name: string | null; pincode: string | null } | null>("/geo/place", { lat, lng }).catch(() => null);
+  // Browsers have no geocoder of their own, so the web build asks our API for the pincode and state.
+  const named = place?.postalCode && place.region ? null : await api.get<GeocodedPlace | null>("/geo/place", { lat, lng }).catch(() => null);
   const area = place?.district ?? place?.subregion ?? null;
   const city = place?.city ?? named?.name ?? null;
   return {
@@ -58,9 +61,20 @@ export async function detectCurrentPlace(): Promise<DetectedPlace> {
     street: [place?.streetNumber, place?.street].filter(Boolean).join(" ") || place?.name || null,
     area,
     city,
-    state: place?.region ?? null,
+    state: place?.region ?? named?.state ?? null,
     pincode: place?.postalCode ?? named?.pincode ?? null,
   };
+}
+
+/** Where a typed pincode is, to compare it with the pin. Null when unknown: it only adds a hint. */
+export function usePincodePlace(pincode: string) {
+  return useQuery({
+    queryKey: ["geo", "pincode", pincode],
+    queryFn: async (): Promise<Point | null> => presetByPincode(pincode) ?? (await api.get<GeocodedPlace | null>(`/geo/pincodes/${pincode}`).catch(() => null)),
+    enabled: /^[1-9]\d{5}$/.test(pincode),
+    staleTime: Infinity,
+    retry: false,
+  });
 }
 
 /** Changing location re-prices everything, so every cached query is refetched. */
