@@ -9,7 +9,7 @@
 |---|---|---|
 | Search by tags, address pins, shop maps, GST on orders | `main` | Live. The GST migration has run on both Neon branches |
 | Maps in the phone app | `main` | Live in the browser version. Phones need an Android build: an Expo account of the business, or the Android SDK |
-| Return policy by category | Branch `feat/return-policy`: [ADR 0016](adr/0016-return-policy-by-category.md) | Built and tested on 2027-01-02, not deployed. Run its migration on both Neon branches **before** the API is deployed; it also sets the starting rules of the categories. The phone app needs a new build |
+| Return policy by category | `main`: [ADR 0016](adr/0016-return-policy-by-category.md) | Built and tested on 2027-01-02, pushed to `main` for deploy. The migration has run on both Neon branches and set the categories' starting rules. The phone app needs a new Android build |
 | Online payments (Razorpay), backend for orders | `feat/razorpay-payments` | Pushed, **not merged or deployed**. The code is older than the final rules and needs correcting: [RAZORPAY.md](RAZORPAY.md), "Code to correct". It conflicts with `main` in `schema.prisma` and `orders.service.ts` |
 | AWS hosting, phase 1 | `feat/aws-phase-1` | Deferred ([ADR 0012](adr/0012-aws-hosting-terraform.md)) |
 
@@ -38,7 +38,7 @@ settled at the shop counter with a new item, cash or an online refund. Returns a
 3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
 5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.
-6. **Return policy by category:** migration, deploy and the remaining open tasks in [PLAN.md](PLAN.md#backend-and-product-follow-ups).
+6. **Return policy by category:** the remaining open tasks in [PLAN.md](PLAN.md#backend-and-product-follow-ups).
 7. **Payments** with Razorpay, after the returns, in their own chat and branch: first correct the code ([RAZORPAY.md](RAZORPAY.md)).
 8. The rest of the [launch checklist](PLAN.md#launch-checklist-work-through-it-in-order).
 

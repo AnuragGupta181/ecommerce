@@ -291,7 +291,7 @@ To do:
 - [ ] Web: a guest who taps a membership plan signs in and comes back to the shop page, but has to tap the plan again (needs a `membership` pending intent)
 - [ ] Web: the customer ticket detail has `orderId` but no order number, so the ticket links "View the order" rather than "Order #..."
 
-### Return policy by category, with replacement (built 2027-01-02, not deployed)
+### Return policy by category, with replacement (built 2027-01-02)
 
 Final rules, limits and money, and how it was built: [ADR 0016](adr/0016-return-policy-by-category.md). Steps of a return: [FLOWS.md](FLOWS.md) §6.
 
@@ -303,8 +303,8 @@ Final rules, limits and money, and how it was built: [ADR 0016](adr/0016-return-
 - [x] Admin: rules on the category, product and settings forms; see, change and remove shops' rules; decide a waiting return
 - [x] Web store and app: the rule on the product page and at checkout, the return form, the shop's address with directions, the outcome, and a public "Returns and refunds" page
 - [x] Emails and in-app messages, tests and docs
-- [ ] **Before the deploy, with the owner's OK:** run the migration `20270102000000_return_policies` on both Neon branches (`launch-test` and `production`), then push `main`. The new API fails without it
-- [ ] After the deploy: check the rules in admin, Categories. The migration sets the starting rules of ADR 0016 for Grocery & Fresh, Daily Essentials, Innerwear, Nightwear and Winter Wear
+- [x] Migration `20270102000000_return_policies` run on both Neon branches (`launch-test` and `production`) on 2027-01-02, before the deploy
+- [x] Starting rules checked in both databases: the migration set the starting rules of ADR 0016 for Grocery & Fresh, Daily Essentials, Innerwear, Nightwear and Winter Wear
 - [ ] Owner: try it by hand on `launch-test`: one exchange, one cash refund, one UPI refund, one refusal
 - [ ] App: a new Android build. Photos need two new native modules (`expo-image-picker`, `expo-file-system`), so an older build cannot run this version. Not tried on a phone yet
 - [ ] `tests/smoke/run.mjs` still sends the old whole-order return and fails at "request return". The file is outside the write allow list, so the owner has to allow the change
