@@ -1,7 +1,7 @@
 # 0016. Return policy by category, settled at the shop counter
 
 - Status: Accepted (planned, not built)
-- Date: 2027-01-01, rules made final by the owner on 2027-01-02
+- Date: 2027-01-01, rules made final by the owner on 2027-01-02 (cash or online refund, and final rejections, added the same day)
 - Deciders: repository owner
 
 > **This is the final version.** It replaces the first version of 2027-01-01 (only the admin sets policies, refunds of online orders through
@@ -29,11 +29,11 @@ GroLo serves nearby villages. Customers live close to the shop, so they can brin
 
 | Policy | Customer changed their mind | Damaged, expired or wrong item |
 |---|---|---|
-| `NONE` | Nothing | New item or cash, the customer chooses |
-| `REPLACE` | Exchange only | New item or cash, the customer chooses |
-| `REFUND` | Cash or exchange | New item or cash, the customer chooses |
+| `NONE` | Nothing | New item or money back, the customer chooses |
+| `REPLACE` | Exchange only | New item or money back, the customer chooses |
+| `REFUND` | Money back or exchange | New item or money back, the customer chooses |
 
-With no stock left for a replacement, the shop pays cash.
+With no stock left for a replacement, the customer gets the money back. Whether it is paid **in cash or online** is chosen at the counter, see below.
 
 ### Time limits
 
@@ -42,10 +42,13 @@ With no stock left for a replacement, the shop pays cash.
 
 | Goods | Starting policy | Limit |
 |---|---|---|
-| Milk, vegetables, fruit, bakery, packed food and drinks | `NONE` | 24 hours |
-| Medicine, personal care, innerwear | `NONE` | 2 days |
-| Electronics, appliances | `NONE` | 2 days |
-| Clothes, footwear | `REFUND` | 2 days |
+| Grocery & Fresh: vegetables, fruit, dairy, bakery, atta, rice, dal, oil, masala, snacks, drinks | `NONE` | 24 hours |
+| Daily Essentials (inside Grocery & Fresh, so it needs its own setting) | `NONE` | 2 days |
+| Innerwear, socks, thermals, kids innerwear | `NONE` | 2 days |
+| Nightwear & Loungewear (inside Innerwear & Nightwear, so it needs its own setting) | `REFUND` | 2 days |
+| Winter Wear: sweaters, caps, mufflers, gloves | `REFUND` | 2 days |
+| Later, when sold: medicine, personal care, electronics, appliances | `NONE` | 2 days |
+| Later, when sold: other clothes, footwear | `REFUND` | 2 days |
 | Everything else (store default) | `REFUND` | 2 days |
 
 `NONE` is shown to customers as "Return only if damaged, expired or wrong", never as "No returns".
@@ -53,13 +56,20 @@ With no stock left for a replacement, the shop pays cash.
 ### How a return works
 
 1. The customer opens the order, picks **items and quantities**, and gives a reason. A damaged or wrong item needs a photo.
-2. The app answers: "Money is not sent online. Bring the item to the shop within 2 days", with the address, directions and a **return code**.
-3. **Everything happens at the shop's counter.** No rider collects goods and nothing is returned online.
+2. The app answers: "Bring the item to the shop within 2 days. The shop checks it first", with the address, directions and a **return code**.
+3. **Everything happens at the shop's counter.** No rider collects goods, and no money moves before the item was checked.
 4. Staff open the return in the shop portal with the code, check the item, and accept or reject it. A rejection needs a reason.
-5. Staff hand over a new item, or pay cash. The server works out the amount; staff never type it.
-6. Staff press "Cash paid" and the **owner's PIN** confirms it. The customer sees it in the app, the admin sees who paid, how much and when.
+5. After accepting, staff hand over a new item or pay the money back, and choose **one of two ways**: **Cash** or **Online**. The server works out the amount; staff never type it.
+   The shop normally chooses. The company's admin can also open a waiting return in the admin portal, and accept it and choose the way, or reject it.
+6. The shop **owner's PIN** confirms a refund made by the shop; an admin's own login is enough. Both are recorded. The customer sees it in the app, the admin sees who paid, how much, which way and when.
    Those units can never be refunded again.
-7. The admin can overturn a wrong rejection.
+7. **A rejection is final.** The return is cancelled, the order stays delivered and nobody pays anything: not the shop, not the company. The customer sees the reason.
+   The same item cannot be requested again, and the app offers no appeal or complaint button for it (owner, 2027-01-02: strict rules).
+
+### Distance
+
+- A return has **no distance limit of its own**, and the customer comes to the shop, so nobody pays for a trip. The app shows how far the shop is.
+- The limit that exists is for delivery: each branch sets "Delivers up to (km)", 5 km unless the shop changes it (the owner kept 5 km on 2027-01-02). Pickup orders have no limit.
 
 ### "It is expired"
 
@@ -79,24 +89,30 @@ type a wrong date or pack from another batch, and an honest customer must not be
 | Question | Decision |
 |---|---|
 | How much | Only the returned items' share of what the customer paid after coupon and coins. The last return takes the exact remainder |
-| How it is paid | Cash at the counter, **also when the order was paid online** |
+| How it is paid | **Cash or online, chosen at the counter for each return**, whichever way the order was paid |
+| Online, order paid online | Razorpay sends it back to the account or card that paid, in 5 to 7 working days |
+| Online, order paid by cash or UPI to the shop | There is no Razorpay payment to send back. The shop pays from its own UPI app and staff enter the reference number. No Razorpay fee |
 | Coins and membership money | Go back to the customer's account by themselves, in the same share, never as cash |
 | Delivery fee | Returned only when the whole order is returned |
 | Commission | None on returned items |
 | Order paid by cash or UPI to the shop | The shop already holds the money and pays from it |
-| Order paid online | The company holds the money, so the shop's **next payout gives the cash back**. Razorpay's fee on the returned share is the shop's |
+| Order paid online, refunded in cash | The company holds the money, so the shop's **next payout gives the cash back**. Razorpay's fee on the returned share is the shop's |
+| Order paid online, refunded online | The company's Razorpay balance pays. The shop's next payout leaves the returned items out, less Razorpay's fee on them |
 | Cash drawer | A cash refund counts in the shift, so the closing cash still matches |
 
 Examples, an online order of Rs 1,000, commission 10%, Razorpay fee Rs 23.60:
 
-| Returned | Cash paid by the shop | Payout to the shop |
+| Returned | Payout after a cash refund | Payout after an online refund |
 |---|---|---|
-| Nothing | Rs 0 | Rs 900.00 |
-| Goods of Rs 200 | Rs 200 | Rs 720 + Rs 200 - Rs 4.72 = **Rs 915.28** |
-| Everything | Rs 1,000 | Rs 1,000 - Rs 23.60 = **Rs 976.40** |
+| Nothing | Rs 900.00 | Rs 900.00 |
+| Goods of Rs 200 | Rs 720 + Rs 200 - Rs 4.72 = **Rs 915.28** | Rs 720 - Rs 4.72 = **Rs 715.28** |
+| Everything | Rs 1,000 - Rs 23.60 = **Rs 976.40** | **Rs -23.60**, taken from the next payout |
+
+The shop ends with the same money either way: in the cash column it already paid Rs 200 or Rs 1,000 from its drawer. Razorpay keeps its
+fee on the original payment in both cases and adds none for a normal refund, so refunding in cash does not save the fee.
 
 **Razorpay sends money back in four cases only:** the order is cancelled before delivery, it was paid twice, it was paid too late, or the
-admin overturns a shop's wrong refusal. In the last case only the returned items are refunded and the shop's next payout pays for it.
+counter accepted a return and chose "Online" for an order paid online. In the last case only the returned items are refunded.
 
 ### Order status and stock
 
@@ -112,9 +128,9 @@ shop's policy is set per category, not per product; the customer's choice of new
 
 | Question | Who answers |
 |---|---|
-| **May an online payment be refunded in cash?** Razorpay or the card networks may require the original way. Not checked. Ask before going live | Razorpay |
+| **May an online payment be refunded in cash?** [Razorpay's terms](https://razorpay.com/terms/) (read 2027-01-02) send every refund started there to the original payment method, and forbid processing transactions "in order to give customers cash". They do not name a cash refund at a shop. The owner keeps both ways; get a written answer before going live, above all for credit cards | Razorpay |
 | Legal wording for faulty goods and medicine, and whether 24 hours and "bring it to the shop" are enough | Lawyer or CA |
-| A cash order whose shop wrongly refuses: there is no Razorpay payment to send back. Who pays the customer, and how? | Owner |
+| A final rejection when the goods really were faulty: consumer rules for e-commerce are reported to forbid sellers from refusing faulty goods. The owner knows this and accepts the risk for now | Lawyer or CA, later |
 
 ## Consequences
 
@@ -128,6 +144,7 @@ shop's policy is set per category, not per product; the customer's choice of new
 ## Alternatives considered
 
 - Only the admin sets policies (first version): shops know their goods, so the owner gave them the last word.
-- Refund online orders through Razorpay: takes 5 to 7 working days while the customer is standing at the counter.
+- Refund online orders only through Razorpay: the owner wants the choice at the counter, and it takes 5 to 7 working days while the customer is standing at the counter.
+- The admin overturns a shop's rejection (earlier on 2027-01-02): the owner made the shop's check final.
 - Whole-order returns: a basket with milk would block the return of a shirt.
 - A new `REPLACED` order status: every client, report and payout query would need it, and the order is still a completed sale.

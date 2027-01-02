@@ -14,7 +14,7 @@
 | AWS hosting, phase 1 | `feat/aws-phase-1` | Deferred ([ADR 0012](adr/0012-aws-hosting-terraform.md)) |
 
 **The documents are final, the Razorpay code is not** (owner, 2027-01-02). Returns: the admin sets rules by category, a shop's own rule wins, and everything is
-settled in cash or with a new item at the shop counter. Correct the code on the branch before merging it.
+settled at the shop counter with a new item, cash or an online refund. **Build returns first, Razorpay last.** Correct the code on the branch before merging it.
 
 **Owner:** remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand on `main`.
 
@@ -38,8 +38,9 @@ settled in cash or with a new item at the shop counter. Correct the code on the 
 3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
 5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.
-6. **Payments** with Razorpay, in their own chat and branch: first correct the code ([RAZORPAY.md](RAZORPAY.md)).
-7. The rest of the [launch checklist](PLAN.md#launch-checklist-work-through-it-in-order).
+6. **Return policy by category:** the code, one task at a time ([PLAN.md](PLAN.md), rules in [ADR 0016](adr/0016-return-policy-by-category.md)).
+7. **Payments** with Razorpay, after the returns, in their own chat and branch: first correct the code ([RAZORPAY.md](RAZORPAY.md)).
+8. The rest of the [launch checklist](PLAN.md#launch-checklist-work-through-it-in-order).
 
 ## Set up the new computer
 

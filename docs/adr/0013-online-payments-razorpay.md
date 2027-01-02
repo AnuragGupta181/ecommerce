@@ -11,8 +11,8 @@ This replaces the parts of the decision below that differ. Details, research and
 - **Route is not built now.** Razorpay asks for more than Rs 40 lakh domestic turnover. The company collects every online payment and pays shops by payout.
 - **Fee:** the company bears it on delivered orders and when the customer cancels before delivery; the shop bears it on returned goods and its own cancels.
 - **Hold:** online money enters a payout 7 days after delivery.
-- **Returns** (changed 2027-01-02, [ADR 0016](0016-return-policy-by-category.md)): only at the shop's counter, refunded in cash, for the returned items only. The shop's next payout gives the
-  cash back. Razorpay refunds only a cancel before delivery, a double or late payment, and a shop's wrong refusal overturned by the admin.
+- **Returns** (changed 2027-01-02, [ADR 0016](0016-return-policy-by-category.md)): only at the shop's counter, for the returned items only, refunded in cash or online as chosen there. The shop's next payout gives
+  cash back. Razorpay refunds only a cancel before delivery, a double or late payment, and an accepted return refunded online. A shop's refusal is final.
 - **The code on `feat/razorpay-payments` is older than these rules** and must be corrected first: "Code to correct" in [RAZORPAY.md](../RAZORPAY.md).
 - **First version:** orders, then memberships and subscriptions.
 - **Still open, and blocking going live:** may the company hold shops' money until the payout (Razorpay and the CA), and may an online payment be refunded in cash (Razorpay)?

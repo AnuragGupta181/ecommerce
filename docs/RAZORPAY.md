@@ -4,7 +4,7 @@ Start here in a new chat. Decision record: [ADR 0013](adr/0013-online-payments-r
 
 > **This document is final (owner, 2027-01-02). The code is not.** The backend on the branch `feat/razorpay-payments` was written before the
 > return rules changed, so parts of it are wrong. Recheck it against this page and correct it: see [Code to correct](#code-to-correct).
-> Do not merge the branch before that. Return rules: [ADR 0016](adr/0016-return-policy-by-category.md).
+> **This work comes last:** the return policy is built first (owner, 2027-01-02). Do not merge the branch before that. Return rules: [ADR 0016](adr/0016-return-policy-by-category.md).
 
 **State on 2027-01-02:** this page is on `main`; the code is only on the branch, **not merged or deployed**. It was tested with a stand-in
 gateway, **not yet against Razorpay**. No migration has run on Neon. `API.md` and `DATABASE.md` describe the new endpoints and tables only on the branch.
@@ -26,9 +26,9 @@ tests pass; the double-submitted checkout test failed once (409 instead of 201) 
 | Hold before a payout | 7 days after delivery (`onlineHoldDays` in settings) |
 | Return rules | The admin sets them by category; a shop's own rule wins; the admin can change or remove it ([ADR 0016](adr/0016-return-policy-by-category.md)) |
 | Where goods are returned | Only at the shop's counter. No online return |
-| Refund of returned goods | Cash at the counter, also for an online order, and only for the returned items. The shop's next payout gives the cash back, without commission on those items, less Razorpay's fee on them |
-| Refund through Razorpay | Only for a cancel before delivery, a double payment, a late payment, or when the admin overturns a shop's wrong refusal |
-| A shop wrongly refuses | The admin refunds the returned items through Razorpay; the shop's next payout pays for it |
+| Refund of returned goods | **Cash or online, chosen at the counter** after the item is checked, and only for the returned items. After cash, the shop's next payout gives it back; after an online refund, the payout leaves those items out. No commission on them, and Razorpay's fee on them is the shop's |
+| Refund through Razorpay | Only for a cancel before delivery, a double payment, a late payment, or an accepted return of an online order for which the counter chose "Online" |
+| A shop refuses a return | Final. The return is cancelled and nobody pays |
 | Scope | Orders first (delivery and pickup), then memberships, then subscriptions |
 | Account | Test mode for now |
 
@@ -49,10 +49,12 @@ complete: **recheck all payment, refund and payout code against this page and AD
 - [ ] **Return switches.** Remove `onlineReturn`, `replaceAtShop` and `refundAtShop` from `Vendor` and `Order`, the migration, the shop profile, listings and order
       answers. ADR 0016's policies replace them. The migration has not run on Neon, so it can still be rewritten
 - [ ] **Online return.** `requestReturn` and `canReturn` follow the shop's switch and `returnWindowDays`. They must follow the item's policy, and lead to the counter
-- [ ] **Refund on a return.** `RETURNED` always books a Razorpay refund (`bookOrderRefund` in `order-transitions.ts`). A counter return is paid in cash and must not
+- [ ] **Refund on a return.** `RETURNED` always books a Razorpay refund (`bookOrderRefund` in `order-transitions.ts`). It may do so only when the counter chose
+      "Online", and never for a cash refund
+- [ ] **Returned goods go back on sale.** `RETURNED` restocks every item unless the admin says otherwise. ADR 0016: returned units do not go back on sale by themselves
 - [ ] **Whole order only.** `bookOrderRefund` and `refundOnlineOrder` refund everything. They need items and quantities. `OnlineRefund.gatewayPaymentId` is unique, which
       allows one refund per payment
-- [ ] **Shop's account after a return.** `chargeShop` and `settlement.ts` must give back the cash the shop paid, drop the commission on returned items and charge the fee by share. The worked examples are in ADR 0016
+- [ ] **Shop's account after a return.** `chargeShop` and `settlement.ts` must give back the cash the shop paid (only after a cash refund), drop the commission on returned items and charge the fee by share. The worked examples are in ADR 0016
 - [ ] **Hold.** Money must also wait for an open return, and for a category with a longer limit than the hold
 - [ ] **Tests and docs.** Update the tests that fix the old rules, and `API.md` and `DATABASE.md` on the branch
 
@@ -137,7 +139,7 @@ Schemas named `rzp_*` on this PC hold an older copy of the migration; do not reu
 
 Before going live:
 
-- [ ] Owner: ask Razorpay whether an online payment may be refunded in **cash** at the shop. Not checked; the return plan depends on it
+- [ ] Owner: ask Razorpay whether an online payment may be refunded in **cash** at the shop, and keep the written answer. Their terms send refunds to the original method and forbid processing transactions to give customers cash ([ADR 0016](adr/0016-return-policy-by-category.md), open points)
 - [ ] Owner: ask the CA and Razorpay whether the company may hold shops' money until the payout. **If not, online payment cannot go live without Route**
 - [ ] Owner: ask Razorpay support about the Rs 40 lakh rule, and whose turnover counts: all sales, or only the company's commission
 - [ ] Owner: ask the CA about GST and TCS on these sales, and the questions in ADR 0016

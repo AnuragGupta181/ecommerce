@@ -93,7 +93,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 - [x] Decided 2026-12-31: Razorpay. Changed 2027-01-01: the company collects everything and pays shops by payout; Route comes last, because Razorpay asks for Rs 40 lakh turnover
 - [x] First version of the backend for orders, on the branch `feat/razorpay-payments` (pushed, not merged, not tried against Razorpay)
-- [ ] **Dev: correct that code.** It is older than the final return rules of 2027-01-02. The list is "Code to correct" in [RAZORPAY.md](RAZORPAY.md), which also has all decisions and next steps
+- [ ] **Dev: correct that code, after the return policy is built** (owner, 2027-01-02). It is older than the final return rules of 2027-01-02. The list is "Code to correct" in [RAZORPAY.md](RAZORPAY.md), which also has all decisions and next steps
 - [ ] Owner: ask Razorpay and the CA the questions under "Before going live" in [RAZORPAY.md](RAZORPAY.md)
 
 - [ ] Dev: Razorpay in test mode for the API, web store and app, with a Turnstile check on starting a payment ([RATE_LIMITING.md](RATE_LIMITING.md) §1b), sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI
@@ -290,7 +290,7 @@ To do:
 - [ ] Web: a guest who taps a membership plan signs in and comes back to the shop page, but has to tap the plan again (needs a `membership` pending intent)
 - [ ] Web: the customer ticket detail has `orderId` but no order number, so the ticket links "View the order" rather than "Order #..."
 
-### Return policy by category, with replacement (planned 2027-01-01, not started)
+### Return policy by category, with replacement (rules written 2027-01-02, no code yet; built before Razorpay)
 
 Today every product has the same return window (Settings, default 7 days), only the whole order can be returned,
 there is no replacement online, and the customer sees no policy before buying.
@@ -298,19 +298,19 @@ Final rules, limits and money: [ADR 0016](adr/0016-return-policy-by-category.md)
 
 Owner decisions (final, 2027-01-02): the admin sets policies by category and a shop's own rule wins; damaged, expired or wrong goods can
 always be returned; ask within 24 hours for food and 2 days for the rest, then 2 days to come; everything happens **at the shop counter**,
-with a new item or **cash**, for the returned items only.
+with a new item or the money back, **in cash or online as chosen there**, for the returned items only. A rejection is final and nobody pays. Work on one task at a time.
 
 - [x] **Owner:** policies, who sets them, limits, photo, where returns happen, how money is paid back
-- [ ] **Owner:** a legal check of the wording, and the open points in ADR 0016
+- [ ] **Owner:** a legal check of the wording, and the open points in ADR 0016 (none of them blocks building the returns)
 - [ ] Database: policy and limit on `Category` and `Product`, a shop's own policy per category, a copy on `OrderItem`, and return request tables (items, quantity, type, outcome, how the money was paid back). Run the migration on both Neon branches before deploying
 - [ ] Backend: work out the policy (shop, product, sub-category, parent, store default) and the refund share as pure, unit-tested functions
 - [ ] Backend: the customer requests a return or replacement for chosen items, with a photo when damaged, and gets a return code. Requests close after 2 days
 - [ ] Backend: "expired" is rejected automatically when the sold batch had a later expiry date, except with a photo of another printed date
-- [ ] POS: open the return by its code, or an online order by number or phone, check the item, then replace, pay cash (owner PIN) or reject with a reason. Walk-ins without a request too; refund instead when a replacement is out of stock
+- [ ] POS: open the return by its code, or an online order by number or phone, check the item, then replace, refund (**Cash** or **Online**, owner PIN) or reject with a reason, which is final. For a cash or shop-UPI order, "Online" is the shop's own UPI with a reference number; the Razorpay way is added with the Razorpay work. Walk-ins without a request too; refund instead when a replacement is out of stock
 - [ ] POS: a cash refund of an online order counts in the shift's expected cash
 - [ ] Backend: stock, coins, membership, commission, GST reports and dashboards follow a part refund
-- [ ] Backend: the next payout follows each return, also when the order was already settled (missing today for full returns too). For an online order it gives the shop its cash back
-- [ ] Admin: policy fields on the category and product forms; see, change and remove shops' policies; overturn a wrong rejection; the return request shown on the order page for admins and shops
+- [ ] Backend: the next payout follows each return, also when the order was already settled (missing today for full returns too). For an online order refunded in cash it gives the shop its cash back (with the Razorpay work)
+- [ ] Admin: policy fields on the category and product forms; see, change and remove shops' policies; accept or reject a waiting return and choose cash or online, like the shop; the return request shown on the order page for admins and shops
 - [ ] Shop portal: the shop's own policy per category
 - [ ] Web and app: policy on the product page and at checkout; choose items, then replacement or refund, on the order page; then the shop's address and directions; outcome in the order timeline
 - [ ] Notifications and emails for a replacement and for a part refund
