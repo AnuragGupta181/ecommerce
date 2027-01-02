@@ -7,6 +7,9 @@
     ],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    // Vercel compiles api/ with a tsconfig in a temp folder that extends this one; without a fixed
+    // root, TypeScript 7 looks for @types there and the deploy fails.
+    "typeRoots": ["./node_modules/@types"],
     "types": [
       "node"
     ],
