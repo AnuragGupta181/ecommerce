@@ -205,8 +205,9 @@ skips a preview build when `web/` is unchanged. To redeploy without a code chang
 
 The backend needs no CORS change: browsers only talk to the web origin.
 
-Both variables are set on `haat-store` (production and preview) and `WEB_PROXY_SECRET` on
-`haat-api`, as `sensitive` (write-only) values. To rotate the secret, set a new value on both
+`haat-store` holds `API_URL` and `WEB_PROXY_SECRET` twice: one pair for production, and one for staging
+and previews, which use the staging API and its database (since 2027-01-02). `haat-api` has the matching
+`WEB_PROXY_SECRET` for each. The secrets are `sensitive` (write-only) values. To rotate the secret, set a new value on both
 projects, then redeploy both from the dashboard (or the Vercel MCP `create_deployment` with the
 current production `deploymentId`). A redeploy rebuilds the same commit, and the `ignoreCommand`
 lets that through; it skips only a new commit that leaves the app's folder unchanged.
