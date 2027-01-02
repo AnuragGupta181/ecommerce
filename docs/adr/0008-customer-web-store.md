@@ -35,6 +35,7 @@ release needs.
    or glass; every text colour pair checked for WCAG AA.
 6. **TypeScript 7 for type checking** (`typescript7` alias, as in the backend) with TypeScript 6 as
    `typescript` for Next's build and ESLint, which still need the JavaScript compiler API.
+   Superseded by [ADR 0018](0018-typescript-7-oxlint.md): TypeScript 7 only, with Oxlint.
 
 ## Consequences
 

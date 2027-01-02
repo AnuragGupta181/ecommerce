@@ -25,9 +25,9 @@ updates:
     assignees: [AnuragGupta181]
     commit-message: { prefix: "deps(frontend)" }
     groups:
-      # Next and its ESLint config ship together; React follows Next.
+      # React follows Next.
       next-react:
-        patterns: ["next", "eslint-config-next", "@next/*", "react", "react-dom", "@types/react", "@types/react-dom"]
+        patterns: ["next", "@next/*", "react", "react-dom", "@types/react", "@types/react-dom"]
       minor-and-patch:
         update-types: [minor, patch]
 
@@ -39,7 +39,7 @@ updates:
     commit-message: { prefix: "deps(web)" }
     groups:
       next-react:
-        patterns: ["next", "eslint-config-next", "@next/*", "react", "react-dom", "@types/react", "@types/react-dom"]
+        patterns: ["next", "@next/*", "react", "react-dom", "@types/react", "@types/react-dom"]
       playwright:
         patterns: ["playwright", "@playwright/*"]
       minor-and-patch:
@@ -70,7 +70,6 @@ updates:
       - dependency-name: "@types/jest"
       - dependency-name: "@babel/*"
       - dependency-name: "babel-*"
-      - dependency-name: "eslint-config-expo"
       - dependency-name: "@types/react"
       - dependency-name: "@types/react-dom"
       - dependency-name: "typescript"

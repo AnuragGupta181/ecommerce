@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
         const hit = await cache.match(request);
         if (hit) return hit;
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok) void cache.put(request, response.clone());
         return response;
       }),
     );
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) caches.open(CACHE).then((cache) => cache.put("/vendor/pos", response.clone()));
+          if (response.ok) void caches.open(CACHE).then((cache) => cache.put("/vendor/pos", response.clone()));
           return response;
         })
         .catch(() => caches.match("/vendor/pos").then((hit) => hit ?? Response.error())),
