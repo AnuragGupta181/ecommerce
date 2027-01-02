@@ -1,8 +1,8 @@
 # Haat: Master Build Plan
 
 > Living document. Finished phases are kept as one line each; the detail lives in the linked docs, the ADRs and git history. Only open work keeps its checkboxes.
-> Last updated: 2027-01-01. New computer or new chat: read [HANDOFF.md](HANDOFF.md) first. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
-> **Live on Vercel:** web store https://groloindia.com, admin and shop portal https://admin.groloindia.com, API https://api.groloindia.com (the old `.vercel.app` links still work), mobile web export https://app.groloindia.com.
+> Last updated: 2027-01-02. New computer or new chat: read [HANDOFF.md](HANDOFF.md) first. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
+> **Live on Vercel:** web store https://groloindia.com, admin and shop portal https://admin.groloindia.com, API https://api.groloindia.com (the old `.vercel.app` links still work), mobile web export https://app.groloindia.com. Staging, for checking new work first: [DEPLOYMENT.md](DEPLOYMENT.md) §0c.
 
 Legend: `[x]` done, `[~]` in progress, `[ ]` todo.
 
@@ -43,7 +43,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Done so far**
 
-- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live API has used its `launch-test` branch since 2026-12-31
+- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live API used its `launch-test` branch from 2026-12-31 and uses `production` since 2027-01-02
 - [x] Company details, GSTIN, WebP uploads and the bigger logo merged. Web store and API deployed 2026-12-31
 - [x] All four Vercel projects moved to the `khaira-digital` team (Pro trial until 2027-01-14), GitHub `VERCEL_ORG_ID` and `VERCEL_TOKEN` updated, and all four apps live on the current `main` (2026-12-31)
 - [x] Resend account, with `mail.groloindia.com` verified for sending. DNS records are in Cloudflare
@@ -119,7 +119,11 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 - [x] `launch-test` Neon branch created and the live API pointed at it (2026-12-31)
 - [ ] Owner: test everything by hand: sign-up, shop approval, listing products, order, payment, delivery, cancel and refund
-- [ ] Dev: fix what fails, switch the API to the clean `production` branch and redeploy
+- [x] The live API switched to the clean `production` branch (2027-01-02), earlier than planned because shops enter real products now
+- [x] Staging sites on `launch-test`, and a "Release to production" button ([DEPLOYMENT.md](DEPLOYMENT.md) §0c)
+- [x] First release with the button: this line itself went to `main` that way (2027-01-02, documents only, so no deploy)
+- [ ] Owner: open the staging store in a browser after the Vercel login; its bot check stops automated tests there
+- [ ] Dev: fix what fails on staging, then release
 - [ ] Owner: check that no test shop, user or order is visible, then open to customers
 
 **After launch**
@@ -165,7 +169,7 @@ To do:
 
 - [x] Launch areas named by the owner, and the Bengaluru list replaced (2027-01-01)
 - [ ] Test detection on a real phone and a laptop: permission allowed, denied and switched off, and GPS off. Compare the point with a map
-- [ ] Test nearby shops with two test shops on `launch-test`, one inside and one outside the delivery range: home, search, product page, cart and checkout
+- [ ] Test nearby shops with two test shops on staging, one inside and one outside the delivery range: home, search, product page, cart and checkout
 - [ ] Before any location is set, the API shows shops from everywhere, with only their minimum delivery fee. Decide if that is right, and check the screen when no shop is nearby
 - [x] Decided 2027-01-01: keep the button, no prompt on page load. [web.dev](https://web.dev/articles/permissions-best-practices) reports 12% of unprompted requests allowed on desktop, against 30% after a tap
 - [ ] Shop form: test "Use my location" on a phone at the shop (the map pin is planned in the next section)
@@ -265,7 +269,7 @@ To do:
 
 - [ ] `/api/v1/health` checks the database (it said `ok` during that outage)
 - [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
-- [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
+- [x] Separate production, staging and local databases, login keys and test data (2027-01-02, [DEPLOYMENT.md](DEPLOYMENT.md) §0c). Email and the photo store are still shared by staging and production
 - [ ] Mobile: use `https://api.groloindia.com` from the first store release and add a minimum-version check
 - [x] Hosting decided (2026-12-31): Vercel Pro and Neon Launch now, AWS later ([DEPLOYMENT_COST.md](DEPLOYMENT_COST.md) §2, [ADR 0012](adr/0012-aws-hosting-terraform.md))
 - [ ] **Later:** AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`). Phase 1 is written on the branch `feat/aws-phase-1`, not merged. The Docker, Terraform, `infra/**`, health check, seed mode, version check and `CF-Connecting-IP` items in this list are done there
@@ -305,7 +309,7 @@ Final rules, limits and money, and how it was built: [ADR 0016](adr/0016-return-
 - [x] Emails and in-app messages, tests and docs
 - [x] Migration `20270102000000_return_policies` run on both Neon branches (`launch-test` and `production`) on 2027-01-02, before the deploy
 - [x] Starting rules checked in both databases: the migration set the starting rules of ADR 0016 for Grocery & Fresh, Daily Essentials, Innerwear, Nightwear and Winter Wear
-- [ ] Owner: try it by hand on `launch-test`: one exchange, one cash refund, one UPI refund, one refusal
+- [ ] Owner: try it by hand on the staging sites: one exchange, one cash refund, one UPI refund, one refusal
 - [ ] App: a new Android build. Photos need two new native modules (`expo-image-picker`, `expo-file-system`), so an older build cannot run this version. Not tried on a phone yet
 - [ ] `tests/smoke/run.mjs` still sends the old whole-order return and fails at "request return". The file is outside the write allow list, so the owner has to allow the change
 - [ ] With Razorpay: "Online" for an order paid online, and the shop's cash given back in its next payout
@@ -328,8 +332,40 @@ Changed 2027-01-02: the web e2e tests run as parallel jobs, one per Playwright p
 Still open, in a suggested order (5, 6, then the rest as needed):
 
 - [ ] 5. **Protect `main`.** Block force pushes and deletion only. Do not require PRs: our own work is merged locally ([TESTING.md](TESTING.md) §2a). GitHub reports `main` as not protected
+- [x] 6. **Migrations as their own step** (2027-01-02): the `migrate` job in `ci.yml` runs before every API deploy, and a failed migration stops the release
+- [x] 9. **Split the web job** (2027-01-02): fast checks (typecheck, lint, unit) in their own job, and e2e in parallel jobs
+- [x] 10. **Split backend unit and integration** (2027-01-02, Phase 23 item 2)
+- [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
+- [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile
+- [ ] 15. **Secret scanning on push**: turn on GitHub push protection alongside GitGuardian on PRs
+- [ ] 16. **Reports as artifacts**: backend coverage (Playwright traces on failure already exist)
+- [ ] 17. **One PR comment with preview links** per app, or "skipped" when the folder did not change
+
+## Phase 23: Testing, wider and faster
+
+Agreed 2027-01-02. One item at a time: write its plan, build it, measure it, update CI and the docs, then tick it.
+
+Where we are: the web store has unit, flow and layout tests, and the backend has unit and integration tests. The app has Jest
+unit tests only, and the admin and vendor portal has no tests beyond typecheck and lint.
+
+Rules for every item, so runs stay fast:
+
+- A new suite is its own CI job, in parallel with the others, and runs only when its app or `backend/` changed.
+- No job slower than the slowest one today (web flows, 3 min 14 s on 2027-01-02). Split a suite that grows past that.
+- Each job has its own database, so suites never wait for or disturb each other.
+- Locally, run the suite of the app you changed. An 8 GB computer uses 2 workers and runs one e2e suite at a time.
+- Sign in once per worker ([WEB.md](WEB.md) §4).
+
+In this order:
+
+- [x] 1. **Sign in once per worker** in the web e2e tests (2027-01-02). Sign-ups in a quick run fell from 62 to 32. On a busy 8 GB laptop the signed-in pages at phone size went from 246 s to 83 s of test time, and the whole run from 9.9 to 9.3 min
+- [x] 2. **Split the slow CI jobs** (2027-01-02). Backend integration tests and web flows each run in two shards with a database of their own; every shard passes alone. After the first CI run, compare with the old job times (backend 137 s, flows 194 s)
+- [x] 2a. **TypeScript 7 and Oxlint in all four apps** (2027-01-02, [ADR 0018](adr/0018-typescript-7-oxlint.md)). Left over: the four unused `eslint.config.*` files, to be deleted once the owner agrees
+- [ ] 3. **App e2e in the browser** (Playwright on the Expo web export, phone-sized): sign-up and login, search, basket, checkout, cancel, return, subscription, chat, ticket. 12 to 15 tests
+- [ ] 4. **Portal e2e** (Playwright): admin login, a vendor taking an order from confirmed to delivered, stock change, return counter, payout
+- [ ] 5. **Phone smoke tests** (Maestro, 5 or 6 flows, run by hand before a release): launch, login, keyboard, back button, order, deep link. These need a phone; a browser cannot check them
 - [x] 6. **`no-floating-promises`** in the web e2e tests, the backend and the portal (2027-01-02, with item 2a)
-- [ ] 7. **Faster local loop**: document `--last-failed` and `--only-changed` for work in progress. The full run before a push stays
+- [x] 7. **Faster local loop** (2027-01-02): `--last-failed` and `--only-changed`, described in [WEB.md](WEB.md) §4. The full run before a push stays
 - [ ] 8. **Backend coverage report** (this is Phase 22 item 16)
 
 ## Multiple product photos (2026-12-06)

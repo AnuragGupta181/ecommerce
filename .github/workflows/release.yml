@@ -1,0 +1,88 @@
+# The owner's button: moves everything tested on `staging` to production (docs/DEPLOYMENT.md §0c).
+# Actions -> "Release to production" -> Run workflow. It merges `staging` into `main`, then starts CI
+# on `main`, which tests again, migrates the production database and deploys the changed apps.
+name: Release to production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Move staging to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Is there anything to release?
+        id: check
+        run: |
+          if [ "$(git rev-list --count origin/main..origin/staging)" = "0" ]; then
+            echo "::notice title=Nothing to release::Production already has everything that is on staging."
+            exit 0
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      # The newest CI run on staging must have passed, and only documents may have changed after it
+      # (those start no run).
+      - name: Staging must have passed its tests and deploy
+        if: steps.check.outputs.go == 'true'
+        run: |
+          read -r status conclusion sha < <(gh run list --workflow ci.yml --branch staging --limit 1 \
+            --json status,conclusion,headSha --jq '.[0] | "\(.status) \(if .conclusion == "" then "none" else .conclusion end) \(.headSha)"')
+          if [ "$status" != "completed" ] || [ "$conclusion" != "success" ]; then
+            echo "::error title=Staging is not ready::Its newest CI run is $status / $conclusion. Wait for it to pass, then press the button again."
+            exit 1
+          fi
+          if ! git diff --quiet "$sha" origin/staging -- . ':!docs' ':!**/*.md' ':!*.md' ':!.claude' ':!.codex' ':!.cursor'; then
+            echo "::error title=Staging is not ready::Its newest code has not been tested yet. Wait for CI, then press the button again."
+            exit 1
+          fi
+
+      - name: Merge staging into main
+        id: merge
+        if: steps.check.outputs.go == 'true'
+        run: |
+          changed=""
+          for app in backend frontend mobile web; do
+            git diff --quiet origin/main...origin/staging -- "$app" || changed="$changed $app"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git merge --no-ff origin/staging -m "Release staging to production"; then
+            echo "::error title=Conflict::main and staging changed the same lines. Merge main into staging first."
+            exit 1
+          fi
+          # Both branches move together or not at all, so the next feature starts from what is live.
+          git push --atomic origin HEAD:main HEAD:staging
+          set -- $changed
+          case $# in
+            0) app="" ;;
+            1) app="$1" ;;
+            *) app="all" ;;
+          esac
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "### Released:${changed:- documents only}" >> "$GITHUB_STEP_SUMMARY"
+
+      # A push made with the workflow's own token starts no CI run, so start it here.
+      - name: Test and deploy production
+        if: steps.merge.outputs.app != ''
+        env:
+          APP: ${{ steps.merge.outputs.app }}
+        run: |
+          gh workflow run ci.yml --ref main -f app="$APP"
+          echo "CI on main now tests, migrates the database and deploys: $APP. Follow it under Actions -> CI." >> "$GITHUB_STEP_SUMMARY"

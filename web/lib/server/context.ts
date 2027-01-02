@@ -15,6 +15,9 @@ export function shopperIp(source: Headers): string | undefined {
  */
 export function contextHeaders(options: { token?: string; location?: string; ip?: string }): Record<string, string> {
   const result: Record<string, string> = {};
+  // The staging API sits behind Vercel login; this lets our own server through. Unset everywhere else.
+  const bypass = process.env.API_BYPASS_SECRET;
+  if (bypass) result["x-vercel-protection-bypass"] = bypass;
   if (options.token) result.Authorization = `Bearer ${options.token}`;
   if (options.location) result["X-Location"] = options.location;
   const secret = process.env.WEB_PROXY_SECRET;

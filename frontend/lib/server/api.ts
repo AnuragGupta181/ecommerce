@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { API_URL } from "@/lib/auth/session-cookies";
+import { API_HEADERS, API_URL } from "@/lib/auth/session-cookies";
 import type { PageMeta, Paginated } from "@/lib/types";
 import { getAccessToken } from "./session";
 
@@ -41,7 +41,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
   if (!token) redirect("/session-expired");
 
   const url = buildUrl(path, options.query);
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const headers: Record<string, string> = { ...API_HEADERS, Authorization: `Bearer ${token}` };
   let body: BodyInit | undefined;
   if (options.form) {
     body = options.form;
@@ -64,7 +64,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
 async function publicRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(buildUrl(path), {
     method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    headers: body === undefined ? API_HEADERS : { ...API_HEADERS, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });
@@ -81,7 +81,7 @@ export const publicApi = {
 export async function fetchFile(path: string, query?: Query): Promise<Response> {
   const token = await getAccessToken();
   if (!token) redirect("/session-expired");
-  const res = await fetch(buildUrl(path, query), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  const res = await fetch(buildUrl(path, query), { headers: { ...API_HEADERS, Authorization: `Bearer ${token}` }, cache: "no-store" });
   if (!res.ok) throw await toApiError(res);
   return res;
 }

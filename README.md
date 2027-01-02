@@ -29,7 +29,8 @@ portal (Next) ─────┘                              ├─► SMTP ema
 | Product: gallery, variants, offers, reviews | Orders: status flow, assign rider, notifications |
 | Wishlist, cart, coupons, GroLo Coins | Riders registry, counter POS with GST bills |
 | Checkout: addresses, COD / UPI on delivery | Customers, coins adjustment, block |
-| Orders: timeline, rider contact, cancel, return | Coupons, banners, reviews moderation |
+| Orders: timeline, rider contact, cancel | Coupons, banners, reviews moderation |
+| Returns of chosen items at the shop: new item or money back | Return rules by category, returns at the counter (cash or UPI) |
 | Memberships, subscriptions, support chat | Vendor sign-up, payouts, settlements |
 
 ## Quick start
@@ -86,7 +87,9 @@ Emails sent in development appear in Mailpit at http://localhost:8025.
 ## CI/CD
 
 - **CI** (`.github/workflows/ci.yml`) runs only the jobs for apps whose folder changed: typecheck, lint, unit, integration and the web e2e tests. `CI result` is the single check to require on `main`. A nightly run checks the web layout at all six screen sizes.
-- **Deploys** run from GitHub Actions after `CI result` passes on `main`. Each changed app is built with the Vercel CLI, smoke-tested on its live domain and rolled back on failure. Vercel still makes the PR previews.
+- **Two places:** the `staging` branch deploys to the staging sites with their own test database, `main` deploys to the live sites.
+- **Releasing:** merge a feature into `staging`, check it there, then run **Actions > Release to production**. It merges `staging` into `main` and starts the live deploy. Steps and addresses: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) §0c.
+- **Deploys** run from GitHub Actions after `CI result` passes. New database migrations are applied first. On `main`, the API and the websites are smoke-tested and rolled back on failure (the portal has no smoke check). Vercel still makes the PR previews.
 - **Redeploy everything without a code change:** `gh workflow run CI --ref main` (all tests run, then every app deploys). Add `-f app=backend` (or `frontend`, `mobile`, `web`) for one app only. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Dependabot** (`.github/dependabot.yml`) opens update PRs every Monday for each app and for GitHub Actions:
   - Minor and patch updates are grouped into one PR per app.

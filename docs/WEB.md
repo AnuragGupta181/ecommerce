@@ -124,6 +124,9 @@ pnpm test:e2e                  # Playwright, see §4
     saved session that outlived its access token would be refreshed by one test and then look stolen
     when the next test used it, which signs the shopper out everywhere.
   - Run one suite alone: `pnpm test:e2e --project=layout-phone-375 --no-deps`.
+  - While you work: `E2E_SKIP_BUILD=1 pnpm test:e2e --last-failed --no-deps` repeats only the tests that failed in the last run, and
+    `--only-changed` runs only the spec files you edited. Leave out `E2E_SKIP_BUILD=1` after changing store code. Neither replaces
+    the full quick run before a push.
 
 ## 5. Feature parity with the app
 
@@ -184,7 +187,7 @@ Public pages are built to be found and shared; signed-in pages are kept out of s
 ## 7. Deploying
 
 Live at **https://groloindia.com** and https://haat-store-omega.vercel.app (Vercel project `haat-store`, team
-`anuraggupta181s-projects`, region `sin1`). `haat-store.vercel.app` belongs to another account, so
+`khaira-digital`, region `sin1`), and for checking new work at https://staging.groloindia.com ([DEPLOYMENT.md](DEPLOYMENT.md) §0c). `haat-store.vercel.app` belongs to another account, so
 Vercel assigned the `-omega` name. `haat-web` is a different project: the Expo web export of
 `mobile/`; leave it alone.
 

@@ -138,7 +138,7 @@ export function refreshSession(refreshToken: string, ip?: string): Promise<Refre
 export async function revokeRefreshToken(refreshToken: string) {
   await fetch(`${API_URL}/auth/logout`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...contextHeaders({}) },
     body: JSON.stringify({ refreshToken }),
     cache: "no-store",
   }).catch(() => undefined);

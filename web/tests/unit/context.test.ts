@@ -3,6 +3,7 @@ import { contextHeaders, shopperIp } from "@/lib/server/context";
 describe("backend context headers", () => {
   afterEach(() => {
     delete process.env.WEB_PROXY_SECRET;
+    delete process.env.API_BYPASS_SECRET;
   });
 
   it("forwards the shopper's IP only when the shared secret is configured", () => {
@@ -14,6 +15,11 @@ describe("backend context headers", () => {
 
   it("adds the token and location when given", () => {
     expect(contextHeaders({ token: "t", location: "13.0350,77.5970" })).toEqual({ Authorization: "Bearer t", "X-Location": "13.0350,77.5970" });
+  });
+
+  it("carries the staging pass only where one is configured", () => {
+    process.env.API_BYPASS_SECRET = "pass";
+    expect(contextHeaders({})).toEqual({ "x-vercel-protection-bypass": "pass" });
   });
 
   it("reads the first hop of the edge's forwarded-for header", () => {

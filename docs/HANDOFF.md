@@ -21,7 +21,8 @@ settled at the shop counter with a new item, cash or an online refund. Returns a
 ## Where things stand
 
 - **Live and working:** API, store, admin and the Expo web build ([DEPLOYMENT.md](DEPLOYMENT.md) §0). The API uses the
-  new Neon project `grolo-india`, branch `launch-test`. The `production` branch stays clean until launch.
+  new Neon project `grolo-india`, branch `production` since 2027-01-02. `launch-test` is the staging database ([DEPLOYMENT.md](DEPLOYMENT.md) §0c).
+- **Shops enter real products** on the live portal since 2027-01-02. Never test there; use staging.
 - **Tested on the live API (2026-12-31):** sign-up code by email, registration, login, home and product pages.
 - **Not tested:** sign-up in the store's own page (the security check blocks automated browsers), Gmail and Outlook
   delivery.
@@ -37,7 +38,7 @@ settled at the shop counter with a new item, cash or an online refund. Returns a
 2. **Owner:** sign up on https://groloindia.com with a Gmail address. The admin password is set, and the domains were connected on 2027-01-01.
 3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
-5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.
+5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on staging.
 6. **Return policy by category:** the remaining open tasks in [PLAN.md](PLAN.md#backend-and-product-follow-ups).
 7. **Payments** with Razorpay, after the returns, in their own chat and branch: first correct the code ([RAZORPAY.md](RAZORPAY.md)).
 8. The rest of the [launch checklist](PLAN.md#launch-checklist-work-through-it-in-order).
@@ -77,10 +78,10 @@ On 2027-01-01 all five were waiting for a login. The Vercel and Neon command-lin
 ## Working rules agreed with the owner
 
 - The owner commits and pushes. Agents do not, unless asked.
-- No pull requests for our own work: test locally, merge into `main` locally, push `main` once ([TESTING.md](TESTING.md) §2a).
+- No pull requests for our own work: test locally, merge into `staging` locally, push `staging` once ([TESTING.md](TESTING.md) §2a). The owner releases to `main` with the button.
 - Look prices, limits and dashboard steps up online every time, on the official page. Never answer them from memory.
 - Reply to the owner in Hinglish (Hindi in Roman letters), short and clear.
 - Check costs and limits on official pages before stating them, and say what was not checked.
-- A push to `main` deploys the apps whose folders changed, but it never runs migrations. Run each new migration on both Neon branches first.
+- A push to `staging` or `main` applies new migrations to its own database, then deploys the apps whose folders changed.
 
 First message for the new chat: "Read docs/HANDOFF.md and docs/PLAN.md, then continue with the next step."

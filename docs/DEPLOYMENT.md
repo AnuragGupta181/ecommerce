@@ -11,7 +11,7 @@
 
 DNS for `groloindia.com` is in Cloudflare: all web records point to Vercel. The store, `www.` and `api.` are **DNS only** (grey cloud); `admin.` and `app.` are **proxied** (orange cloud) for the human check ([RATE_LIMITING.md](RATE_LIMITING.md) §1c). Leave the mail records (MX, SPF, DKIM, DMARC) alone.
 
-Since 2026-12-31 the live API uses the `launch-test` branch of the new database (§0a), which has no demo data. The logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) no longer work there; they are for development databases.
+Since 2027-01-02 the live API uses the `production` branch of the new database (§0a), and `launch-test` belongs to staging (§0c). Neither has demo data. The logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) no longer work there; they are for development databases.
 
 - **Redeploy:** `npx vercel deploy --prod` from each root. Environment variables live in each Vercel project (never in git): the API needs the keys in `backend/.env.example` with `NODE_ENV=production`, `PUBLIC_URL`, `PORTAL_URL` and `CORS_ORIGINS` (the portal and app origins); the portal needs `API_URL`; the app needs `EXPO_PUBLIC_API_URL` and `ENABLE_EXPERIMENTAL_COREPACK=1`.
 - **Redeploy every app without touching code:** run `gh workflow run CI --ref main` (or Actions -> CI -> Run workflow on `main`). For one app, for example after changing its environment variables, add `-f app=backend` or choose it in the form. Do not add a dummy comment or space to a file to force it. A normal push deploys only the apps whose own folder changed, so a web-only commit leaves the API, the portal and the mobile web export as they were. A manual run tests every app, then deploys all of them. Use it after an environment-variable change, after a push that started no CI run (Dependabot merges made with the Actions token never do), or whenever the live apps look older than `main`. Check the result under Actions, or with `gh run list --workflow ci.yml --branch main`.
@@ -23,11 +23,12 @@ Since 2026-12-31 the live API uses the `launch-test` branch of the new database 
 
 ## 0a. Moving to the production database
 
-> Owner's plan, 31 Dec 2026. **Steps 2 and 3 are done, and the live API uses `launch-test`** (31 Dec 2026).
+> Owner's plan, 31 Dec 2026. **Steps 2 to 4 and 7 are done: the live API has used `production` since 2 Jan 2027** (owner's decision, because shops now enter
+> real products). Testing (step 5) continues on staging (§0c), and `launch-test` stays as the staging database instead of being deleted.
 > Both branches have the tables, 20 categories, 26 products, the admin and the settings. Domains were connected on 1 Jan 2027.
 
 The new Neon project `grolo-india` (Singapore, Postgres 18) replaces the old one. `backend/` is linked to it, and its
-URLs are in `backend/.env.grolo` (gitignored). The live API uses the `launch-test` branch, not those URLs.
+`production` URLs are in `backend/.env.grolo` (gitignored).
 
 **What goes in**
 
@@ -56,7 +57,7 @@ product is also hidden from the shops, so they could not pick it.
 6. Fix what fails. Run every new migration on both branches.
 7. Point the live API at `production` and redeploy. The test shops and orders stay behind on `launch-test`.
 8. Clear the cache and rebuild the search index if they are in use, and delete test photos from the photo storage.
-9. Check that no test shop, user or order is visible, then open to customers. Delete `launch-test` when it is no longer needed.
+9. Check that no test shop, user or order is visible, then open to customers. Keep `launch-test` for staging.
 
 Do not take real orders before step 9, because orders made on `launch-test` are not carried over. Keep the old Neon
 project until the store has run well for a few weeks.
@@ -90,6 +91,38 @@ Pass, an AI subscription this project does not use. Its free domain is not neede
 4. Save. Emails and web alerts come at 50%, 75% and 100%. A team budget counts only what goes beyond the monthly Pro credit.
 
 Sources: [Flat Rate CDN](https://vercel.com/docs/pricing/flat-rate-cdn), [announcement](https://vercel.com/changelog/flat-rate-cdn-is-now-ga-for-pro-teams), [Spend Management](https://vercel.com/docs/spend-management).
+
+## 0c. Staging, and the release button
+
+Decision: [ADR 0017](adr/0017-staging-and-release-button.md).
+
+| | Staging | Production |
+|---|---|---|
+| Git branch | `staging` | `main` |
+| Store | https://staging.groloindia.com | https://groloindia.com |
+| Portal | https://staging-admin.groloindia.com | https://admin.groloindia.com |
+| API | https://staging-api.groloindia.com | https://api.groloindia.com |
+| Neon branch | `launch-test` | `production` |
+| Vercel environment | `staging` (custom) in `haat-api`, `haat-admin`, `haat-store` | Production |
+
+**Release, for the owner**
+
+1. Look at the new work on the staging sites.
+2. Open GitHub, **Actions**, **Release to production**, **Run workflow**, and press the green button.
+3. Wait for the **CI** run on `main` to turn green. It tests again, updates the production database and deploys the changed apps.
+
+Everything on `staging` goes out together, so put one feature there at a time. The button refuses when the newest staging run has not passed.
+
+**Good to know**
+
+- The staging sites open only after a Vercel login with access to the `khaira-digital` team, and search engines cannot read them. The store and the portal
+  reach the staging API with `API_BYPASS_SECRET`; GitHub's check uses the same value as `STAGING_API_BYPASS`. It comes from `haat-api`, Settings, Deployment Protection.
+- Staging sends real emails ("GroLo Staging"), but no WhatsApp messages. It has its own login keys, no Redis, no AI and no Turnstile.
+- Photos uploaded on staging go to the same Blob store. The API never deletes photos, so staging cannot remove a live one.
+- Data never moves between the two databases. Real shops and products belong on the live portal.
+- The phone app's web build and Vercel's daily job run in production only.
+- The button cannot release a change to `.github/workflows/`: GitHub does not let its own token push those. Merge and push `main` by hand then.
+- Each custom environment is included in Vercel Pro, one per project ([docs](https://vercel.com/docs/deployments/custom-environments), checked 2027-01-02).
 
 ## 1. Topology
 

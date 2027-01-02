@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { API_URL, REFRESH_COOKIE, clearSession, homeFor, isPortalRole, pathAllowed, revokeRefreshToken, writeSession, type PortalRole } from "@/lib/auth/session-cookies";
+import { API_HEADERS, API_URL, REFRESH_COOKIE, clearSession, homeFor, isPortalRole, pathAllowed, revokeRefreshToken, writeSession, type PortalRole } from "@/lib/auth/session-cookies";
 import { BOT_CHECK_FAILED, TURNSTILE_FIELD, verifyTurnstile } from "@/lib/server/turnstile";
 import type { Session } from "@/lib/types";
 
@@ -25,7 +25,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   try {
     const res = await fetch(`${API_URL}/auth/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...API_HEADERS },
       body: JSON.stringify({ identifier, password }),
       cache: "no-store",
     });
