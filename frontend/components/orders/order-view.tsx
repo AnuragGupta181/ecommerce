@@ -7,6 +7,7 @@ import { Thumb } from "@/components/ui/thumb";
 import { downloadHref } from "@/lib/download-href";
 import { formatDateTime, formatINR, titleCase } from "@/lib/format";
 import type { MarketplaceOrderDetail } from "@/lib/marketplace-types";
+import { RETURN_REASON_LABEL, returnStatusView } from "@/lib/returns";
 import { PAYMENT_METHOD_LABEL, type RiderRow } from "@/lib/types";
 import { CustomerRiskPanel } from "@/components/customers/customer-risk";
 import { TagBadges } from "@/components/customers/customer-tags";
@@ -129,6 +130,29 @@ export function OrderView({ order, riders, actions, portal }: { order: Marketpla
               </p>
             </dl>
           </Card>
+
+          {order.returns.length > 0 ? (
+            <Card title="Returns">
+              <ul className="flex flex-col">
+                {order.returns.map((row) => (
+                  <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 last:border-b-0">
+                    <span>
+                      <Link href={`${isAdmin ? "" : "/vendor"}/returns/${row.id}`} className="font-semibold hover:underline">
+                        Return {row.code}
+                      </Link>
+                      <span className="block text-xs text-ink-500">
+                        {row.items.map((line) => `${line.quantity} × ${order.items.find((item) => item.id === line.orderItemId)?.productName ?? "item"}`).join(", ")} · {RETURN_REASON_LABEL[row.reason]}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      {row.refundAmount > 0 ? <span className="tabular font-semibold">{formatINR(row.refundAmount)}</span> : null}
+                      <Badge tone={returnStatusView[row.status].tone}>{returnStatusView[row.status].label}</Badge>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
 
           <Card title="Timeline">
             <ol className="flex flex-col gap-4 p-5">

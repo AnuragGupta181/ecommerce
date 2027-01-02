@@ -291,32 +291,29 @@ To do:
 - [ ] Web: a guest who taps a membership plan signs in and comes back to the shop page, but has to tap the plan again (needs a `membership` pending intent)
 - [ ] Web: the customer ticket detail has `orderId` but no order number, so the ticket links "View the order" rather than "Order #..."
 
-### Return policy by category, with replacement (rules written 2027-01-02, no code yet; built before Razorpay)
+### Return policy by category, with replacement (built 2027-01-02)
 
-Today every product has the same return window (Settings, default 7 days), only the whole order can be returned,
-there is no replacement online, and the customer sees no policy before buying.
-Final rules, limits and money: [ADR 0016](adr/0016-return-policy-by-category.md).
-
-Owner decisions (final, 2027-01-02): the admin sets policies by category and a shop's own rule wins; damaged, expired or wrong goods can
-always be returned; ask within 24 hours for food and 2 days for the rest, then 2 days to come; everything happens **at the shop counter**,
-with a new item or the money back, **in cash or online as chosen there**, for the returned items only. A rejection is final and nobody pays. Work on one task at a time.
+Final rules, limits and money, and how it was built: [ADR 0016](adr/0016-return-policy-by-category.md). Steps of a return: [FLOWS.md](FLOWS.md) §6.
 
 - [x] **Owner:** policies, who sets them, limits, photo, where returns happen, how money is paid back
-- [ ] **Owner:** a legal check of the wording, and the open points in ADR 0016 (none of them blocks building the returns)
-- [ ] Database: policy and limit on `Category` and `Product`, a shop's own policy per category, a copy on `OrderItem`, and return request tables (items, quantity, type, outcome, how the money was paid back). Run the migration on both Neon branches before deploying
-- [ ] Backend: work out the policy (shop, product, sub-category, parent, store default) and the refund share as pure, unit-tested functions
-- [ ] Backend: the customer requests a return or replacement for chosen items, with a photo when damaged, and gets a return code. Requests close after 2 days
-- [ ] Backend: "expired" is rejected automatically when the sold batch had a later expiry date, except with a photo of another printed date
-- [ ] POS: open the return by its code, or an online order by number or phone, check the item, then replace, refund (**Cash** or **Online**, owner PIN) or reject with a reason, which is final. For a cash or shop-UPI order, "Online" is the shop's own UPI with a reference number; the Razorpay way is added with the Razorpay work. Walk-ins without a request too; refund instead when a replacement is out of stock
-- [ ] POS: a cash refund of an online order counts in the shift's expected cash
-- [ ] Backend: stock, coins, membership, commission, GST reports and dashboards follow a part refund
-- [ ] Backend: the next payout follows each return, also when the order was already settled (missing today for full returns too). For an online order refunded in cash it gives the shop its cash back (with the Razorpay work)
-- [ ] Admin: policy fields on the category and product forms; see, change and remove shops' policies; accept or reject a waiting return and choose cash or online, like the shop; the return request shown on the order page for admins and shops
-- [ ] Shop portal: the shop's own policy per category
-- [ ] Web and app: policy on the product page and at checkout; choose items, then replacement or refund, on the order page; then the shop's address and directions; outcome in the order timeline
-- [ ] Notifications and emails for a replacement and for a part refund
-- [ ] A public "Returns and refunds" page on the web store, linked from the footer and the app
-- [ ] Tests (unit, integration, web e2e) and docs: API, DATABASE, FLOWS, PRD, WEB
+- [x] Database: rules on `Category`, `Product` and `Settings`, a shop's own rule per category, a copy on `OrderItem`, and the tables `OrderReturn` and `OrderReturnItem`
+- [x] Backend: the rule and the refund share as pure, unit-tested functions; requests with a photo and a return code that close after 2 days; "expired" refused when our record says otherwise
+- [x] Shop counter: find a return by code, order number or phone; new item, cash or UPI with the owner's PIN, or a final refusal; customers who did not ask first
+- [x] Cash refunds count in the shift; stock, coins, membership, commission, payouts, GST report and dashboards follow a part refund, also when the order was already settled
+- [x] Admin: rules on the category, product and settings forms; see, change and remove shops' rules; decide a waiting return
+- [x] Web store and app: the rule on the product page and at checkout, the return form, the shop's address with directions, the outcome, and a public "Returns and refunds" page
+- [x] Emails and in-app messages, tests and docs
+- [x] Migration `20270102000000_return_policies` run on both Neon branches (`launch-test` and `production`) on 2027-01-02, before the deploy
+- [x] Starting rules checked in both databases: the migration set the starting rules of ADR 0016 for Grocery & Fresh, Daily Essentials, Innerwear, Nightwear and Winter Wear
+- [ ] Owner: try it by hand on `launch-test`: one exchange, one cash refund, one UPI refund, one refusal
+- [ ] App: a new Android build. Photos need two new native modules (`expo-image-picker`, `expo-file-system`), so an older build cannot run this version. Not tried on a phone yet
+- [ ] `tests/smoke/run.mjs` still sends the old whole-order return and fails at "request return". The file is outside the write allow list, so the owner has to allow the change
+- [ ] With Razorpay: "Online" for an order paid online, and the shop's cash given back in its next payout
+- [ ] **Owner:** a legal check of the wording, and the open points in ADR 0016
+
+### Security warnings on GitHub (later, before launch)
+
+- [ ] GitHub's Dependabot page listed 75 known vulnerabilities in our packages on 2027-01-02: **35 high**, 29 moderate, 11 low. Nobody has looked at them yet. Start with the high ones: see which packages reach customers or the API and which are only build or test tools, update those packages one app at a time, and run that app's tests. Merge or close Dependabot's own pull requests first
 
 ### SEO (web)
 

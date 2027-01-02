@@ -47,7 +47,8 @@ Vendor (business: approval, commission, payouts, staff)
 | Event | Stock change | Movement type |
 |---|---|---|
 | Order placed | − quantity | `SALE` |
-| Order cancelled or returned | + quantity | `CANCEL` / `RETURN` |
+| Order cancelled | + quantity | `CANCEL` |
+| Online order returned for a new item | − quantity (the returned goods do not go back on sale by themselves) | `OUT` |
 | Subscription delivery marked **Sent** | − quantity | `SUBSCRIPTION` |
 | Vendor sells in the shop (**counter bill**) | − quantity per line, bill saved with number and payment method | `COUNTER_SALE` |
 | Vendor restocks or corrects | ± manual adjust with a reason | `IN` / `OUT` / `SET` |
@@ -56,7 +57,7 @@ Vendor (business: approval, commission, payouts, staff)
 
 Every change writes a `BranchStockMovement` row recording who made it, why, and the order or delivery it belongs to. Stock is changed only by `branch-stock.service.ts`.
 
-**Batches** ([ADR 0003](adr/0003-stock-batches.md)): each delivery of goods is a `StockBatch` with its own batch number, manufacturing and expiry dates (optional), cost and printed MRP. Only ACTIVE batches are sold, first expiry first; goods without an expiry sell last, oldest first. A new delivery can be received **on hold**, so it is counted in inventory but customers keep buying the old stock until the vendor releases it. A cancel or return goes back to the batch it was sold from. A batch past its expiry is never sold, and no batch can be on sale above its printed MRP.
+**Batches** ([ADR 0003](adr/0003-stock-batches.md)): each delivery of goods is a `StockBatch` with its own batch number, manufacturing and expiry dates (optional), cost and printed MRP. Only ACTIVE batches are sold, first expiry first; goods without an expiry sell last, oldest first. A new delivery can be received **on hold**, so it is counted in inventory but customers keep buying the old stock until the vendor releases it. A cancelled order goes back to the batch it was sold from. A batch past its expiry is never sold, and no batch can be on sale above its printed MRP.
 
 **Batch offers:** the vendor can give one batch its own offer price (for example to clear stock near expiry). Customers see it as the product price while that batch is next to sell, with "Only N at this price, then ₹X". A cart line that spans batches is priced per batch and billed as separate order lines (`2 × ₹80` and `3 × ₹100`). Checkout locks the listings before pricing, so the batches priced are the batches taken. Counter bills still default to the listing price; the vendor can type a price per line.
 

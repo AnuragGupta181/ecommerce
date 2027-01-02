@@ -1,4 +1,4 @@
-import { BadgeIndianRupee, BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, Search, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BadgeIndianRupee, BarChart3, Bell, Boxes, CalendarCheck, ClipboardList, Flag, FolderTree, History, Image, LayoutDashboard, LifeBuoy, MessageSquare, Package, Receipt, Repeat, ScanLine, ScrollText, Search, Settings, ShieldCheck, Star, Store, Tag, TicketPercent, Truck, Undo2, Users, Wallet, type LucideIcon } from "lucide-react";
 
 export type Portal = "admin" | "vendor";
 export type NavItem = { href: string; label: string; icon: LucideIcon; superAdminOnly?: boolean };
@@ -29,6 +29,7 @@ const adminNav: NavGroup[] = [
     label: "Sales",
     items: [
       { href: "/orders", label: "Orders", icon: ClipboardList },
+      { href: "/returns", label: "Returns", icon: Undo2 },
       { href: "/riders", label: "Riders", icon: Truck },
       { href: "/customers", label: "Customers", icon: Users },
       { href: "/customer-reports", label: "Customer reports", icon: Flag },
@@ -60,6 +61,7 @@ const vendorNav: NavGroup[] = [
     label: "Sell",
     items: [
       { href: "/vendor/orders", label: "Orders", icon: ClipboardList },
+      { href: "/vendor/returns", label: "Returns", icon: Undo2 },
       { href: "/vendor/pos", label: "Counter (POS)", icon: ScanLine },
       { href: "/vendor/labels", label: "Shelf labels", icon: Tag },
       { href: "/vendor/counter", label: "Counter bills", icon: Receipt },
@@ -91,7 +93,7 @@ const vendorNav: NavGroup[] = [
       { href: "/vendor/reports", label: "Reports", icon: BarChart3 },
     ],
   },
-  { label: "Shop", items: [{ href: "/vendor/shop", label: "Shop settings", icon: Settings }] },
+  { label: "Shop", items: [{ href: "/vendor/shop", label: "Shop settings", icon: Settings }, { href: "/vendor/return-rules", label: "Return rules", icon: ScrollText }] },
 ];
 
 export function navGroupsFor(portal: Portal, superAdmin: boolean): NavGroup[] {

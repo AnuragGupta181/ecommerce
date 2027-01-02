@@ -19,6 +19,7 @@ import { isPrepaidOnly, isShopUnavailable, priceChange } from "@/lib/cart-confli
 import { orderSuccessHref } from "@/lib/checkout";
 import { formatINR } from "@/lib/format";
 import { checkoutMethods, payLaterNote } from "@/lib/payment-methods";
+import { ruleText } from "@/lib/returns";
 import type { Address, PaymentMethod, Shop } from "@/lib/types";
 
 type Fulfilment = "DELIVERY" | "PICKUP";
@@ -198,6 +199,7 @@ export function Checkout() {
                     {variantLabel(line.variant.label) ? `${variantLabel(line.variant.label)} · ` : ""}Qty {line.quantity}
                   </span>
                   {tierBreakdown(line.tiers) && <span className="block text-sm text-muted">{tierBreakdown(line.tiers)}</span>}
+                  {line.returns && <span className="block text-sm text-muted">{ruleText(line.returns)}</span>}
                   {!line.available && <span className="block text-sm font-semibold text-danger">{line.unavailableReason ?? "Unavailable"}</span>}
                 </span>
                 <span className="font-semibold">{formatINR(line.lineTotal)}</span>

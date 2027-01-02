@@ -1,3 +1,5 @@
+import { SOLD_STATUSES } from "../orders/order-status.js";
+import { returnedFrom } from "../returns/returned-totals.js";
 import type { Prisma, VendorStatus } from "../../generated/prisma/client.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -198,11 +200,12 @@ export async function getVendorAdmin(id: string) {
     },
   });
   if (!vendor) throw AppError.notFound("Vendor");
-  const [orders, delivered, listings, openTickets] = await Promise.all([
+  const [orders, delivered, listings, openTickets, returned] = await Promise.all([
     prisma.order.count({ where: { vendorId: id } }),
-    prisma.order.aggregate({ where: { vendorId: id, status: "DELIVERED" }, _sum: { itemsTotal: true, commissionAmount: true, vendorEarning: true } }),
+    prisma.order.aggregate({ where: { vendorId: id, status: { in: SOLD_STATUSES } }, _sum: { itemsTotal: true, commissionAmount: true, vendorEarning: true } }),
     prisma.branchVariantStock.count({ where: { branch: { vendorId: id } } }),
     prisma.ticket.count({ where: { vendorId: id, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+    returnedFrom({ vendorId: id, status: { in: SOLD_STATUSES } }),
   ]);
   const { branches, ownerPinHash, pinFailedCount: _tries, pinLockedUntil: _lock, ...rest } = vendor;
   return {
@@ -213,9 +216,9 @@ export async function getVendorAdmin(id: string) {
       orders,
       listings,
       openTickets,
-      deliveredSales: delivered._sum.itemsTotal ?? 0,
-      commissionEarned: delivered._sum.commissionAmount ?? 0,
-      vendorEarnings: delivered._sum.vendorEarning ?? 0,
+      deliveredSales: (delivered._sum.itemsTotal ?? 0) - returned.goods,
+      commissionEarned: (delivered._sum.commissionAmount ?? 0) - returned.commission,
+      vendorEarnings: (delivered._sum.vendorEarning ?? 0) - (returned.goods - returned.commission),
     },
   };
 }

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { OptionRow } from "@/components/ui/option-row";
 import { Sheet } from "@/components/ui/sheet";
 
-/** Picks a reason for cancel/return; "Other" asks for free text. */
+/** Picks a reason for cancelling; "Other" asks for free text. */
 export function ReasonSheet({
   visible,
   title,

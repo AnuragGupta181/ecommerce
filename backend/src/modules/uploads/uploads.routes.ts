@@ -30,6 +30,11 @@ uploadsRouter.post("/avatar", authenticate, upload.single("file"), async (req: R
   res.status(201).json(ok(await saveImage(req, "avatars")));
 });
 
+/** A customer's photo of goods they want to return. */
+uploadsRouter.post("/return-photo", authenticate, upload.single("file"), async (req: Request, res: Response) => {
+  res.status(201).json(ok(await saveImage(req, "returns")));
+});
+
 /** Vendor portal: /vendor/uploads (product photos, shop logo, ID proof photo) */
 export const vendorUploadsRouter = Router();
 vendorUploadsRouter.use(vendorOnly);

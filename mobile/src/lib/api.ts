@@ -64,12 +64,13 @@ async function send<T>(path: string, options: Options, retry = true): Promise<En
     res = await fetch(buildUrl(path, options.query), {
       method: options.method ?? "GET",
       headers: {
-        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        // A form sets its own multipart boundary.
+        ...(options.body !== undefined && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(location ? { "X-Location": location } : {}),
         ...options.headers,
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.body === undefined || options.body instanceof FormData ? options.body : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", "Can't reach the store. Check your connection.");

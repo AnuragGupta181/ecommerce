@@ -92,9 +92,10 @@ Every request has a 30 s deadline, so a hung endpoint fails with its path instea
 
 - The pricing engine handles every combination: no coupon, percent with cap, flat, below the min order, coins cap, the free-delivery threshold, and a coupon combined with coins.
 - Order placement is atomic. When stock is insufficient for one line, nothing is written.
-- Stock is restored on cancel and on return.
+- Stock is restored on cancel. Returned goods do not go back on sale by themselves, and a replacement takes stock.
+- A returned unit is refunded or refused only once, and a part refund never pays more than the customer paid.
 - Coupon per-user and total limits are enforced.
-- Coins are credited only on DELIVERED and reversed on RETURNED.
+- Coins are credited only on DELIVERED and reversed for refunded items.
 - Illegal status transitions are rejected.
 - Assigning an inactive or unknown rider is rejected. A valid assignment writes NotificationLog rows.
 - Guest calls to protected endpoints return 401. A customer calling admin endpoints gets 403.
@@ -119,6 +120,6 @@ Every request has a 30 s deadline, so a hung endpoint fails with its path instea
 - [ ] Admin: confirm → pack → assign rider → the customer gets email/WhatsApp, the rider's name and phone show in the app
 - [ ] Mark delivered → coins credited in the app
 - [ ] Cancel flow restores stock (check the admin inventory)
-- [ ] Return flow
+- [ ] Return flow: ask with a photo, open the code at the counter, then an exchange, a cash refund, a UPI refund and a refusal
 - [ ] Admin CRUD for every entity; image upload
 - [ ] Android back button behaviour, keyboard avoiding on forms, small screens (360 dp)

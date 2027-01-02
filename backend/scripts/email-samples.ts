@@ -1,3 +1,4 @@
+import type { ReturnNotice } from "../src/integrations/notify/templates/orders.js";
 import { emails, type EmailContent, type NotifyOrder, type NotifyRider } from "../src/integrations/notify/templates.js";
 
 const portal = "https://portal.example.com";
@@ -18,6 +19,12 @@ const ticket = { number: "TKT-31", subject: "Leaking pack", category: "ORDER_ISS
 const stock = ["• Basmati Rice (5 kg) at Main: 2 left", "• Milk at Main: 1 left"];
 const payment = { orderNumber: order.orderNumber, customerName: "Rahul", amount: 48_500, reference: "4123456789" };
 
+const goodsBack: ReturnNotice = {
+  orderNumber: order.orderNumber, customerName: "Rahul", customerPhone: "+919812345678", code: "482913", items: order.items.slice(0, 1), reason: "Damaged", note: "The pack leaks",
+  comeBy: "5 Jan, 6:30 pm", shopName: "Sharma Kirana", shopAddress: "4 Main Bazaar, Rath, 210431", status: "OPEN", refundAmount: 20_000, membershipBack: 0, coinsBack: 5,
+  refundMode: "CASH", refundReference: null, rejectReason: null,
+};
+
 /** One example of every email. The unit test fails when a template is missing here. */
 export const samples: Record<string, EmailContent> = {
   "account.signupCode": emails.account.signupCode("GroLo India", "482913"),
@@ -33,7 +40,9 @@ export const samples: Record<string, EmailContent> = {
   "orders.riderAssignedAdmin": emails.orders.riderAssignedAdmin(order, rider),
   "orders.orderStatus": emails.orders.orderStatus(order, "CONFIRMED", "Order confirmed", "The shop has confirmed your order and is preparing it."),
   "orders.orderCancelledVendor": emails.orders.orderCancelledVendor(order, "Ordered by mistake", `${portal}/vendor/orders/1`),
-  "orders.returnRequestedVendor": emails.orders.returnRequestedVendor(order, "Pack was damaged", `${portal}/vendor/orders/1`),
+  "orders.returnOpenedCustomer": emails.orders.returnOpenedCustomer(goodsBack),
+  "orders.returnRequestedVendor": emails.orders.returnRequestedVendor(goodsBack, `${portal}/vendor/returns/1`),
+  "orders.returnClosedCustomer": emails.orders.returnClosedCustomer({ ...goodsBack, status: "REFUNDED" }),
   "orders.upiClaimedVendor": emails.orders.upiClaimedVendor(order.orderNumber, order.payable, "4123456789"),
   "orders.pickupReminder": emails.orders.pickupReminder(order.orderNumber, "Your order GRO-1042 is waiting at Sharma Kirana."),
   "orders.pickupOverdueVendor": emails.orders.pickupOverdueVendor(order.orderNumber),

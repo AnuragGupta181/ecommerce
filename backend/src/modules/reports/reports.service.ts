@@ -10,6 +10,8 @@ import { commissionOn } from "../payouts/settlement.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate, toDbDate } from "../subscriptions/subscription-dates.js";
 import { optionalDayRange } from "../../shared/utils/day-range.js";
+import { SOLD_STATUSES } from "../orders/order-status.js";
+import { returnedFrom } from "../returns/returned-totals.js";
 import type { ReportRange } from "./reports.types.js";
 
 export const reportQuery = z.object({
@@ -61,9 +63,9 @@ function sheet(workbook: ExcelJS.Workbook, name: string, columns: { header: stri
 async function vendorData(vendorId: string, range: ReportRange) {
   const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { shopName: true, commissionBps: true } });
   if (!vendor) throw AppError.notFound("Vendor");
-  const delivered = { vendorId, status: "DELIVERED" as const, deliveredAt: { gte: range.from, lte: range.to } };
+  const delivered = { vendorId, status: { in: SOLD_STATUSES }, deliveredAt: { gte: range.from, lte: range.to } };
   const [orders, counterSales, drops, listings, subscriptions, payouts, statusCounts] = await Promise.all([
-    prisma.order.findMany({ where: delivered, orderBy: { deliveredAt: "asc" }, include: { items: true, branch: { select: { name: true } } } }),
+    prisma.order.findMany({ where: delivered, orderBy: { deliveredAt: "asc" }, include: { items: true, branch: { select: { name: true } }, returns: { where: { status: "REFUNDED" }, include: { items: true } } } }),
     prisma.counterSale.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, include: { items: true } }),
     prisma.subscriptionDelivery.findMany({
       where: { status: "DELIVERED", deliveredAt: { gte: range.from, lte: range.to }, subscription: { vendorId } },
@@ -92,6 +94,11 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
   for (const order of data.orders) for (const item of order.items) salesRows.push({ date: order.deliveredAt!, channel: "Online", ref: order.orderNumber, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: item.quantity, price: item.price, cost: unitCost(item.costTotal, item.quantity), costTotal: item.costTotal, total: item.lineTotal });
   for (const sale of data.counterSales) for (const item of sale.items) salesRows.push({ date: sale.createdAt, channel: "Counter", ref: sale.number, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: item.quantity, price: item.price, cost: unitCost(item.costTotal, item.quantity), costTotal: item.costTotal, total: item.lineTotal });
   for (const drop of data.drops) salesRows.push({ date: drop.deliveredAt!, channel: "Subscription", ref: drop.subscription.number, product: drop.subscription.plan.name, qty: drop.quantity, price: drop.quantity ? Math.round(drop.goodsAmount / drop.quantity) : drop.goodsAmount, cost: unitCost(drop.costTotal, drop.quantity), costTotal: drop.costTotal, total: drop.goodsAmount });
+  // Returned goods do not go back on sale, so the refund is lost in full: no cost comes back.
+  for (const order of data.orders) for (const back of order.returns) for (const line of back.items) {
+    const item = order.items.find((entry) => entry.id === line.orderItemId);
+    if (item) salesRows.push({ date: back.closedAt ?? order.deliveredAt!, channel: "Online return", ref: order.orderNumber, product: `${item.productName} ${item.variantLabel !== "Default" ? item.variantLabel : ""}`.trim(), qty: -line.quantity, price: item.price, cost: 0, costTotal: 0, total: -line.amount });
+  }
   const profitOf = (row: (typeof salesRows)[number]) => (row.costTotal === null ? null : row.total - row.costTotal);
 
   const revenue = salesRows.reduce((sum, row) => sum + row.total, 0);
@@ -102,8 +109,10 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
   );
   const writeOffLoss = writeOffs.reduce((sum, row) => sum + row.units * row.unitCost, 0);
   const costMissing = salesRows.filter((row) => row.cost === null).length;
-  const onlineGoods = data.orders.reduce((sum, order) => sum + order.itemsTotal, 0);
-  const commission = data.orders.reduce((sum, order) => sum + order.commissionAmount, 0) + commissionOn(data.drops.reduce((sum, drop) => sum + drop.goodsAmount, 0), data.vendor.commissionBps);
+  const refunds = data.orders.flatMap((order) => order.returns);
+  const returnedGoods = refunds.reduce((sum, row) => sum + row.goodsAmount, 0);
+  const onlineGoods = data.orders.reduce((sum, order) => sum + order.itemsTotal, 0) - returnedGoods;
+  const commission = data.orders.reduce((sum, order) => sum + order.commissionAmount, 0) - refunds.reduce((sum, row) => sum + row.commissionBack, 0) + commissionOn(data.drops.reduce((sum, drop) => sum + drop.goodsAmount, 0), data.vendor.commissionBps);
   const deliveryFees = data.orders.reduce((sum, order) => sum + order.deliveryFee, 0) + data.drops.reduce((sum, drop) => sum + drop.deliveryFee, 0);
 
   const summary = sheet(workbook, "Summary", [{ header: "Metric", key: "metric", width: 36 }, { header: "Value", key: "value", width: 20 }]);
@@ -115,6 +124,7 @@ export async function vendorWorkbook(vendorId: string, range: ReportRange) {
     ["Subscription drops delivered", data.drops.length],
     ["Sales (goods)", rupees(revenue), true],
     ["Online goods", rupees(onlineGoods), true],
+    ["Online goods returned (already taken off)", rupees(returnedGoods), true],
     ["Delivery fees earned", rupees(deliveryFees), true],
     ["Platform commission", rupees(commission), true],
     ["Gross profit (where cost is known)", rupees(profit), true],
@@ -250,23 +260,26 @@ export async function platformWorkbook(range: ReportRange) {
   let platformCommission = 0;
   for (const vendor of vendors) {
     const window = { gte: range.from, lte: range.to };
-    const [delivered, counter, drops, subscribers, tickets, low, cancelled] = await Promise.all([
-      prisma.order.aggregate({ where: { vendorId: vendor.id, status: "DELIVERED", deliveredAt: window }, _count: true, _sum: { itemsTotal: true, commissionAmount: true } }),
+    const sold = { vendorId: vendor.id, status: { in: SOLD_STATUSES }, deliveredAt: window };
+    const [delivered, counter, drops, subscribers, tickets, low, cancelled, returned] = await Promise.all([
+      prisma.order.aggregate({ where: sold, _count: true, _sum: { itemsTotal: true, commissionAmount: true } }),
       prisma.counterSale.aggregate({ where: { vendorId: vendor.id, createdAt: window }, _sum: { total: true } }),
       prisma.subscriptionDelivery.count({ where: { status: "DELIVERED", deliveredAt: window, subscription: { vendorId: vendor.id } } }),
       prisma.subscription.count({ where: { vendorId: vendor.id, status: "ACTIVE" } }),
       prisma.ticket.count({ where: { vendorId: vendor.id, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
       prisma.branchVariantStock.count({ where: { branch: { vendorId: vendor.id }, isAvailable: true, stock: { lte: prisma.branchVariantStock.fields.lowStockThreshold } } }),
       prisma.order.count({ where: { vendorId: vendor.id, status: "CANCELLED", cancelledAt: window } }),
+      returnedFrom(sold),
     ]);
-    platformCommission += delivered._sum.commissionAmount ?? 0;
+    const commission = (delivered._sum.commissionAmount ?? 0) - returned.commission;
+    platformCommission += commission;
     ws.addRow({
       shop: vendor.shopName,
       status: vendor.status.toLowerCase(),
       rate: vendor.commissionBps / 100,
       orders: delivered._count,
-      sales: rupees(delivered._sum.itemsTotal),
-      commission: rupees(delivered._sum.commissionAmount),
+      sales: rupees((delivered._sum.itemsTotal ?? 0) - returned.goods),
+      commission: rupees(commission),
       counter: rupees(counter._sum.total),
       drops,
       subscribers,
@@ -299,13 +312,19 @@ export async function gstWorkbook(vendorId: string, month: string) {
   const vendor = await prisma.vendor.findUnique({ where: { id: vendorId }, select: { shopName: true, gstin: true, gstScheme: true } });
   if (!vendor) throw AppError.notFound("Vendor");
   const range = monthRange(month);
-  const [bills, credits, orders] = await Promise.all([
+  const [bills, credits, orders, onlineReturns] = await Promise.all([
     prisma.counterSale.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, orderBy: { createdAt: "asc" }, include: { items: true } }),
     prisma.counterReturn.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, orderBy: { createdAt: "asc" }, include: { items: true } }),
     prisma.order.findMany({
-      where: { vendorId, status: "DELIVERED", deliveredAt: { gte: range.from, lte: range.to } },
+      // A returned order stays in the month it was sold; its return is taken off in the month it came back.
+      where: { vendorId, deliveredAt: { gte: range.from, lte: range.to }, OR: [{ status: { in: SOLD_STATUSES } }, { status: "RETURNED", returns: { some: { status: "REFUNDED" } } }] },
       orderBy: { deliveredAt: "asc" },
       select: { orderNumber: true, invoiceNumber: true, deliveredAt: true, gstScheme: true, interState: true, items: { select: { lineTotal: true, quantity: true, hsnCode: true, gstRateBps: true, taxable: true, tax: true, product: { select: { hsnCode: true, gstRateBps: true } } } } },
+    }),
+    prisma.orderReturn.findMany({
+      where: { vendorId, status: "REFUNDED", closedAt: { gte: range.from, lte: range.to } },
+      orderBy: { closedAt: "asc" },
+      include: { items: true, order: { select: { orderNumber: true, invoiceNumber: true, interState: true } } },
     }),
   ]);
   const saleItems = new Map(bills.flatMap((bill) => bill.items).map((item) => [item.id, item]));
@@ -402,6 +421,31 @@ export async function gstWorkbook(vendorId: string, month: string) {
       igst: rupees(order.interState ? tax : 0),
       total: rupees(order.items.reduce((sum, item) => sum + item.lineTotal, 0)),
       check: regular && order.items.some((item) => item.taxable === null) ? "GST rate was not set at order time" : "",
+    });
+  }
+  const back = sheet(workbook, "Online returns", [
+    { header: "Invoice", key: "invoice", width: 22 },
+    { header: "Order", key: "order", width: 18 },
+    { header: "Returned", key: "date", width: 12 },
+    { header: "Taxable value", key: "taxable", money: true },
+    { header: "CGST", key: "cgst", money: true },
+    { header: "SGST", key: "sgst", money: true },
+    { header: "IGST", key: "igst", money: true },
+    { header: "Goods total", key: "total", money: true },
+  ]);
+  back.insertRow(1, ["Goods of online orders refunded at the counter this month. Take these off the Online orders sheet. Returns of orders without saved GST show no tax."]);
+  for (const row of onlineReturns) {
+    const tax = row.items.reduce((sum, item) => sum + item.tax, 0);
+    const cgst = row.order.interState ? 0 : Math.floor(tax / 2);
+    back.addRow({
+      invoice: row.order.invoiceNumber ?? "",
+      order: row.order.orderNumber,
+      date: row.closedAt ? istDay(row.closedAt) : "",
+      taxable: rupees(row.items.reduce((sum, item) => sum + item.taxable, 0)),
+      cgst: rupees(cgst),
+      sgst: rupees(row.order.interState ? 0 : tax - cgst),
+      igst: rupees(row.order.interState ? tax : 0),
+      total: rupees(row.goodsAmount),
     });
   }
   return { filename: `${vendor.shopName.replace(/[^a-z0-9]+/gi, "-")}-GST-${month}.xlsx`, buffer: Buffer.from(await workbook.xlsx.writeBuffer()) };

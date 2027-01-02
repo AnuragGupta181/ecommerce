@@ -77,19 +77,28 @@ async function seedRealStore() {
   console.log("ok: settings");
 }
 
+/** Starting return rules (ADR 0016), the same as the migration gives existing databases. Hours after delivery. */
+const RETURN_RULES: Record<string, { returnPolicy?: "NONE" | "REPLACE" | "REFUND"; returnHours?: number }> = {
+  grocery: { returnPolicy: "NONE", returnHours: 24 },
+  "daily-essentials": { returnHours: 48 },
+  innerwear: { returnPolicy: "NONE", returnHours: 48 },
+  nightwear: { returnPolicy: "REFUND" },
+  "winter-wear": { returnPolicy: "REFUND", returnHours: 48 },
+};
+
 async function seedCategories(categories: SeedCategory[]) {
   const ids = new Map<string, string>();
   for (const [index, parent] of categories.entries()) {
     const created = await prisma.category.upsert({
       where: { slug: parent.slug },
       update: { sortOrder: index },
-      create: { name: parent.name, slug: parent.slug, imageUrl: parent.imageUrl, sortOrder: index },
+      create: { name: parent.name, slug: parent.slug, imageUrl: parent.imageUrl, sortOrder: index, ...RETURN_RULES[parent.slug] },
     });
     for (const [childIndex, child] of parent.children.entries()) {
       const sub = await prisma.category.upsert({
         where: { slug: child.slug },
         update: { sortOrder: childIndex },
-        create: { name: child.name, slug: child.slug, imageUrl: child.imageUrl, sortOrder: childIndex, parentId: created.id },
+        create: { name: child.name, slug: child.slug, imageUrl: child.imageUrl, sortOrder: childIndex, parentId: created.id, ...RETURN_RULES[child.slug] },
       });
       ids.set(child.slug, sub.id);
     }

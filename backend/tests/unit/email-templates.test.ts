@@ -8,7 +8,7 @@ describe("email templates", () => {
   it("has a sample for every template, so the preview and these checks miss none", () => {
     const all = Object.entries(emails).flatMap(([topic, group]) =>
       Object.entries(group)
-        .filter(([, value]) => typeof value === "function" && value.name !== "itemsText")
+        .filter(([, value]) => typeof value === "function" && !["itemsText", "returnResult"].includes(value.name))
         .map(([name]) => `${topic}.${name}`),
     );
     expect(Object.keys(samples).sort()).toEqual(all.sort());

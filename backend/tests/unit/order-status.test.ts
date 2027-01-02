@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCustomerCancel, canRequestReturn, canTransition, canTransitionFor, pickupAction } from "../../src/modules/orders/order-status.js";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { canCustomerCancel, canTransition, canTransitionFor, pickupAction } from "../../src/modules/orders/order-status.js";
 
 describe("order status machine", () => {
   it("allows the forward fulfilment path", () => {
@@ -26,14 +24,10 @@ describe("order status machine", () => {
     expect(canCustomerCancel("DELIVERED")).toBe(false);
   });
 
-  it("allows returns only inside the return window", () => {
-    const now = new Date("2026-10-10T12:00:00Z");
-    const deliveredRecently = new Date(now.getTime() - 3 * DAY_MS);
-    const deliveredLongAgo = new Date(now.getTime() - 8 * DAY_MS);
-    expect(canRequestReturn("DELIVERED", deliveredRecently, 7, now)).toBe(true);
-    expect(canRequestReturn("DELIVERED", deliveredLongAgo, 7, now)).toBe(false);
-    expect(canRequestReturn("DELIVERED", deliveredRecently, 0, now)).toBe(false);
-    expect(canRequestReturn("OUT_FOR_DELIVERY", deliveredRecently, 7, now)).toBe(false);
+  it("takes an order with a return back to delivered, and never restarts a returned one", () => {
+    expect(canTransition("DELIVERED", "RETURN_REQUESTED")).toBe(true);
+    expect(canTransition("RETURN_REQUESTED", "DELIVERED")).toBe(true);
+    expect(canTransition("RETURNED", "DELIVERED")).toBe(false);
   });
 });
 

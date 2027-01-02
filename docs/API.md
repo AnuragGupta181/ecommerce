@@ -75,7 +75,7 @@ Edge rules (Vercel Firewall), the web store's Cloudflare Turnstile check and the
 | Method | Path | Access | Notes |
 |---|---|---|---|
 | GET | `/home` | 🌐 | `{ banners: { carousel, strip }, categories, rails: [{ key, title, items, query }] }` |
-| GET | `/settings` | 🌐 | public store settings (fees, thresholds, coin rules, referral bonuses, payment toggles) |
+| GET | `/settings` | 🌐 | public store settings (fees, thresholds, coin rules, referral bonuses, payment toggles; `returnPolicy` and `returnHours`: the store's default return rule) |
 | GET | `/categories` | 🌐 | tree: top-level categories with `children`. `/categories` and `/settings` are CDN-cached for 5 minutes |
 | GET | `/categories/:slug` | 🌐 | category with parent and children |
 | GET | `/brands` | 🌐 | active brands |
@@ -145,12 +145,14 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 | DELETE | `/cart` | clear |
 | POST | `/orders/:id/upi-paid` | pickup or UPI-first delivery: `{ reference? }` the customer paid the shop's UPI; the shop confirms. Returns the order |
 | POST | `/orders/:id/deliver-instead` | pickup: `{ addressId }` a rider brings it: free when paid, else COD with the shop's fee for that distance (UPI first for a customer whose pay-later is off). Returns the order |
-| POST | `/orders/quote` | `{ couponCode?, useCoins?, items?, fulfilment? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier. `payLater` is null, or `{ reason: DEFAULTER \| SHOP \| CANCELS, until }` when this customer must pay the shop by UPI first (ADR 0006). With `useMembership: true`, `membership` `{ id, planName, depositBalance, bonusBalance, available, used, toPay }` shows what the shop membership on the customer's phone pays (bonus at most 10%, then deposit); null without one. `upiToShop` is false when the shop has no UPI ID, so `UPI_TO_SHOP` cannot be chosen (placing it is refused with `SHOP_UNAVAILABLE`). `summary.payable` stays the order total |
+| POST | `/orders/quote` | `{ couponCode?, useCoins?, items?, fulfilment? }`: checkout preview (cart or buy-now items). Each line has `tiers: [{ quantity, price, mrp }]`: units sell first-expiry-first at their batch's price, so one line can be `2 × ₹80 + 3 × ₹100`; `lineTotal` is their sum and `variant.price` the first tier. The placed order stores one `OrderItem` per tier. `payLater` is null, or `{ reason: DEFAULTER \| SHOP \| CANCELS, until }` when this customer must pay the shop by UPI first (ADR 0006). With `useMembership: true`, `membership` `{ id, planName, depositBalance, bonusBalance, available, used, toPay }` shows what the shop membership on the customer's phone pays (bonus at most 10%, then deposit); null without one. Each line's `returns { policy, hours }` is its return rule. `upiToShop` is false when the shop has no UPI ID, so `UPI_TO_SHOP` cannot be chosen (placing it is refused with `SHOP_UNAVAILABLE`). `summary.payable` stays the order total |
 | POST | `/orders` | `{ fulfilment?: DELIVERY \| PICKUP, addressId (delivery only), paymentMethod: COD \| UPI_ON_DELIVERY \| UPI_TO_SHOP (delivery) or PAY_AT_SHOP \| UPI_TO_SHOP (pickup), couponCode?, useCoins?, items?, note?, expectedPayable? }`. A pickup has no delivery fee or distance limit and gets a 4-digit `pickupCode`; a mismatched method is 422. A pay-later method (COD, UPI on delivery, pay at shop) for a customer whose pay-later is off is **409 `PREPAID_ONLY`** with `details { reason, until }`. UPI_TO_SHOP needs the shop's UPI ID; a UPI-first delivery gets a rider only after the shop confirms the money. `useMembership: true` pays what the membership allows; the order stores `membershipUsed`, is PAID when nothing is left, and the payment method (and the pay-later check) applies only to the rest. Cancel and return give the membership back its deposit (and the bonus while it is still active) → `{ id, orderNumber, payable, coinsToEarn }`. `expectedPayable` is the quote's `summary.payable` the customer saw; if the server total differs (stock moved to another batch, offer ended, fee changed) the order is **409 `PRICE_CHANGED`** with `details.payable` and nothing is placed. Optional for older app builds. Optional header `Idempotency-Key` (8-100 of `A-Z a-z 0-9 - _`, one per checkout attempt): resending with the same key returns the first order instead of placing another; the same key with a different body is **422 `IDEMPOTENCY_KEY_REUSED`** |
 | GET | `/orders?status=active\|delivered\|cancelled\|returns` | order summaries |
-| GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `pickup` (with `shopPoint { lat, lng }`, or null when the shop has no location), `upiToShop { shopUpi, paid, paymentClaimed }` (UPI-first delivery), `actions { canCancel, canReturn, canClaimUpi, canDeliverInstead }` |
+| GET | `/orders/:id` | detail: items (`canReview`, `returns { policy, hours, until, quantityLeft, canReturn }`), `returns` (each request: `status` OPEN\|REPLACED\|REFUNDED\|REJECTED\|LAPSED\|CANCELLED, `code` while open, `expiresAt`, `rejectReason`, refund amounts and way), `shopCounter { name, address, point }` (where goods are brought), `timeline`, `history`, `rider { name, phone, whatsapp }`, `pickup` (with `shopPoint { lat, lng }`, or null when the shop has no location), `upiToShop { shopUpi, paid, paymentClaimed }` (UPI-first delivery), `actions { canCancel, canReturn, canClaimUpi, canDeliverInstead }` |
 | POST | `/orders/:id/cancel` | `{ reason }`. Allowed in PLACED / CONFIRMED / PACKED |
-| POST | `/orders/:id/return` | `{ reason }`. Only for DELIVERED orders within the return window |
+| POST | `/orders/:id/return` | `{ items: [{ orderItemId, quantity }], reason: CHANGED_MIND \| DAMAGED \| EXPIRED \| WRONG_ITEM, wish: REPLACEMENT \| REFUND, note?, photoUrl? }` ([ADR 0016](adr/0016-return-policy-by-category.md)). `photoUrl` (from `/uploads/return-photo`) is required for DAMAGED and WRONG_ITEM. 409 when the item's rule or time limit does not allow it, when another return of the order is open, or for EXPIRED goods our batch record says were good: then `details { recordedExpiry, needsPhoto }`, and resending with a photo of the printed date is accepted |
+| POST | `/orders/:id/return/cancel` | the customer withdraws the open return; the order is delivered again |
+| POST | `/uploads/return-photo` | multipart `file` → `{ url }`, for `photoUrl` above |
 | GET | `/coins` | `{ balance, lifetimeEarned, pending, history }` |
 | GET | `/memberships` | the customer's open shop memberships by the phone on their account: `{ id, status, endsAt, depositBalance, bonusBalance, plan { name }, vendor { id, slug, shopName }, entries }` |
 | GET / POST | `/memberships/purchases` | the customer's membership purchases (open first, last 20) / `{ planId }` → 201: starts paying a shop's plan, or reopens the open one. Returns `{ id, status PENDING\|CLAIMED\|CONFIRMED\|REJECTED\|CANCELLED, deposit, bonus, reference, plan, vendor { shopName, upi } }`. 400 without a phone on the account or when the shop has no UPI; 409 while a claimed payment waits for the shop |
@@ -184,7 +186,7 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 | POST | `/products/suggest` | `{ name, categoryId?, brandId? }` → `{ description, highlights, tags, categoryId, perishable }`: a draft for the admin add-product form ("Generate with AI"). Tags mix English, Hindi and Hinglish. A chosen brand and category are sent to the model as context. Nothing is saved (20 per min per user). 503 when no AI provider answers |
 | GET | `/search/status` | `{ index: { driver, ok, latencyMs }, ai: { tags, embed }, profiles: { PENDING, READY, FAILED, gaveUp }, zeroResults: [{ term, count }], trending }` (7 days) |
 | POST | `/search/reindex` | rebuilds the index into a new collection and swaps the alias: `{ collection, count, ms }` |
-| GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive, gstRateBps?, hsnCode? }` (the last two are the GST default for new products) |
+| GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive, gstRateBps?, hsnCode?, returnPolicy?, returnHours? }` (GST: the default for new products. Return rule: `returnPolicy` NONE\|REPLACE\|REFUND and 1 to 720 hours after delivery, null = the parent's; products take the same two fields, null = the category's) |
 | PATCH/DELETE | `/categories/:id` | delete blocked while it has products or children |
 | GET/POST, PATCH/DELETE | `/brands`, `/brands/:id` | — |
 | GET | `/inventory?vendorId=&branchId=&categoryId=&status=all\|in\|low\|out&sort=name\|stock&q=` | **read-only** shop stock (no cost prices); stock belongs to vendors. `sort` defaults to `name`; `stock` lists lowest first. A parent `categoryId` includes its sub-categories |
@@ -214,7 +216,7 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 | GET/POST, PATCH/DELETE | `/banners`, `/banners/:id` | — |
 | GET | `/reviews?q=&rating=&hidden=` | — |
 | PATCH/DELETE | `/reviews/:id` | `{ isHidden }` / delete. Ratings are recomputed |
-| GET/PATCH | `/settings` | store settings (fees, delivery threshold, coin earning/redeeming, referral program rules, payment methods) |
+| GET/PATCH | `/settings` | store settings (fees, delivery threshold, coin earning/redeeming, referral program rules, payment methods, default return rule `returnPolicy` and `returnHours`) |
 | GET | `/notification-logs?status=&channel=&orderId=` | email/WhatsApp delivery log |
 | POST | `/uploads` | multipart `file` → `{ url, key }` |
 
@@ -341,7 +343,14 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST | `/deliveries/delivered` | `{ ids[] }` "today's delivery sent": deducts stock per drop |
 | POST | `/deliveries/:id/missed`, `/deliveries/riders/:id/send-link` | `{ note }` / email the schedule link, returns a WhatsApp link |
 | GET … | `/tickets…` | minor tickets about the shop, with customer and order context |
-| GET | `/payouts`, `/payouts/upcoming?from=&to=`, `/payouts/:id` | settlements |
+| GET | `/payouts`, `/payouts/upcoming?from=&to=`, `/payouts/:id` | settlements; `returns`, `returnCount` and `returnAdjustment` (already in `netAmount`) are the refunds settled with it |
+| GET | `/returns?status=&page=`, `/returns/:id` | returns of online orders; the detail has `refund` (what the counter pays), `canReplace` (new items in stock) and each item's `expiryDates` from the batches sold |
+| GET | `/returns/lookup?q=` | return code → `{ returnId }`; order number or phone → `{ orders }` with what can still be returned |
+| POST | `/returns` | `{ orderId, items, reason, wish, note? }` → 201: a customer who did not ask first; no photo |
+| POST | `/returns/:id/quote` | `{ items }` → the refund for fewer units |
+| POST | `/returns/:id/accept` | `{ outcome: REPLACE \| REFUND, refundMode?: CASH \| ONLINE, reference?, items?, ownerPin? }`. ONLINE is the shop's own UPI and needs `reference`. Staff need the owner's PIN for a refund (403 `PIN_REQUIRED`). 409 `OUT_OF_STOCK` when nothing is left to replace with. Audited |
+| POST | `/returns/:id/reject` | `{ reason }`: final, those units cannot be asked for again. Audited |
+| GET / PUT / DELETE | `/return-policies`, `/return-policies/:categoryId` | the shop's own rule per category: GET lists `admin`, `own` and `effective`; PUT `{ policy, hours? }`, never fewer hours than the admin's. New orders only |
 | GET | `/reports/gst?month=YYYY-MM` | `.xlsx` GST working: HSN summary of counter sales less credit notes, bill and credit-note registers, online orders with the GST saved at order time (CGST and SGST, or IGST across states). Orders from before it was saved use the product's rate today and say so |
 | GET | `/reports/export?preset=this_week\|this_month\|last_month\|custom&from=&to=` | `.xlsx`: summary, sales and profit, best sellers, inventory, subscriptions, settlements |
 | POST | `/uploads` | product photos, logo, ID proof (image) |
@@ -356,6 +365,9 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | GET | `/branches` | every shop, read-only |
 | GET … | `/tickets…`; PATCH `/tickets/:id/level` | all tickets with context / `{ level }` escalate or hand to the shop |
 | GET / POST | `/payouts`; GET `/payouts/preview/:vendorId?from=&to=`; POST `/payouts/:id/paid` | settlements; `netAmount` > 0 the platform pays the vendor, < 0 the vendor pays the platform |
+| GET | `/returns?status=&vendorId=`, `/returns/:id` | returns of every shop |
+| POST | `/returns/:id/quote`, `/returns/:id/accept`, `/returns/:id/reject` | as in the vendor portal, without a PIN |
+| GET / PUT / DELETE | `/return-policies/:vendorId`, `/return-policies/:vendorId/:categoryId` | see, change or remove a shop's own rules |
 | GET | `/reports/platform`, `/reports/vendors/:id` | `.xlsx` workbooks (same presets) |
 | GET | `/audit?vendorId=&actorId=&entity=&from=&to=` | **super admin**: who did what |
 | GET / POST / DELETE | `/admins`, `/admins/:id`; POST `/admins/:id/restore` | **super admin**: admin accounts |

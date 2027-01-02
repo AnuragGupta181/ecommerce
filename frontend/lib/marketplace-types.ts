@@ -143,7 +143,7 @@ export type VendorExtra = { id: string; name: string; price: number; gstRateBps:
 
 export type VendorDashboard = {
   shop: { shopName: string; status: VendorStatus; rejectionReason: string | null; subscriptionsEnabled: boolean; commissionBps: number };
-  today: { date: string; newOrders: number; toConfirm: number; toPack: number; toDispatch: number; outForDelivery: number; dropsScheduled: number; dropsDelivered: number };
+  today: { date: string; newOrders: number; toConfirm: number; toPack: number; toDispatch: number; outForDelivery: number; openReturns: number; dropsScheduled: number; dropsDelivered: number };
   period: { days: number; ordersDelivered: number; sales: number; earnings: number; commission: number };
   stock: ListingSummary;
   unreadMessages: number;

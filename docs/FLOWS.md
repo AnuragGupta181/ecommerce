@@ -74,9 +74,19 @@ New order (PLACED) ─► Confirm ─► Pack ─► Assign rider
 Customer cancel (PLACED|CONFIRMED|PACKED) ─► reason ─► CANCELLED
    ─► restock (StockMovement RETURN), refund redeemed coins, coupon redemption released
 Admin cancel (any state before DELIVERED) ─► same side effects, customer notified
-Return (DELIVERED, within returnWindowDays) ─► RETURN_REQUESTED ─► admin approve ─► RETURNED
-   ─► restock, reverse earned coins, refund redeemed coins
-   └► admin reject ─► RETURN_REJECTED
+Return ([ADR 0016](adr/0016-return-policy-by-category.md)), everything at the shop's counter:
+Customer picks items, quantity, reason, new item or money back (photo when damaged or wrong)
+   ─► rule of each item: policy and hours copied at checkout ─► too late or not allowed: refused with the reason
+   ─► "Expired", but the sold batch was still good on delivery day ─► shows our date; a photo of another date lets it through
+   ─► RETURN_REQUESTED, 6-digit code, shop address ─► shop notified
+Counter: code, order number or phone ─► staff check the goods
+   ├► New item given ─► stock OUT ─► DELIVERED
+   ├► Money back (owner PIN; admin: own login) ─► Cash, or UPI with its reference
+   │     ─► coins and membership share back, commission and payout follow
+   │     ─► RETURNED when every unit was refunded, else DELIVERED
+   └► Refused with a reason ─► DELIVERED, final for those units
+Not brought within 2 days, or cancelled by the customer ─► DELIVERED
+Returned goods never go back on sale by themselves.
 ```
 
 ## 7. Coins
@@ -85,7 +95,7 @@ Return (DELIVERED, within returnWindowDays) ─► RETURN_REQUESTED ─► admin
 Order DELIVERED ─► earn = floor(payable/100) * earnRatePer100 ─► CoinTxn(EARN)
 Checkout useCoins ─► redeem = min(balance, floor(afterCoupon * maxRedeemPercent/100)) ─► CoinTxn(REDEEM)
 Cancel ─► CoinTxn(REFUND) for redeemed
-Return ─► CoinTxn(REVERSE) for earned, CoinTxn(REFUND) for redeemed
+Return refunded ─► CoinTxn(REVERSE) for earned, CoinTxn(REFUND) for redeemed, in the returned share
 Admin ─► CoinTxn(ADJUST) ± with note
 ```
 
@@ -96,7 +106,7 @@ through `branch-stock.service.ts` and writes a `BranchStockMovement` in the same
 
 ```
 Vendor adjust (IN / OUT / SET) + reason ─► movement ─► listing.stock
-Order placed ─► SALE (−qty)         Cancel ─► CANCEL (+qty)    Return ─► RETURN (+qty)
+Order placed ─► SALE (−qty)         Cancel ─► CANCEL (+qty)    Return replaced ─► OUT (−qty)
 Counter bill ─► COUNTER_SALE (−qty) Subscription drop delivered ─► SUBSCRIPTION (−qty)
 Crossing the low-stock line ─► email to the shop (after commit)
 Admin ─► /inventory shows every shop's stock read-only

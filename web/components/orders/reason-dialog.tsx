@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { chosenReason } from "@/lib/orders";
 
-/** Pick a reason for cancel or return; "Other" asks for the shopper's own words. */
+/** Pick a reason for cancelling; "Other" asks for the shopper's own words. */
 export function ReasonDialog({
   open,
   title,

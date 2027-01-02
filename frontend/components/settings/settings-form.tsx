@@ -4,9 +4,10 @@ import { useState } from "react";
 import { saveSettings } from "@/app/(dashboard)/marketing-actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { paiseToRupees, rupeesToPaise } from "@/lib/format";
+import { RETURN_POLICIES, RETURN_POLICY_LABEL, type ReturnPolicy } from "@/lib/returns";
 import type { Settings } from "@/lib/types";
 import { useAction } from "@/lib/use-action";
 
@@ -17,7 +18,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
     freeDeliveryThreshold: paiseToRupees(settings.freeDeliveryThreshold),
     coinEarnPer100: String(settings.coinEarnPer100),
     coinMaxRedeemPercent: String(settings.coinMaxRedeemPercent),
-    returnWindowDays: String(settings.returnWindowDays),
+    returnHours: String(settings.returnHours),
     referralEnabled: settings.referralEnabled ?? true,
     referralReferrerCoins: String(settings.referralReferrerCoins ?? 50),
     referralRefereeCoins: String(settings.referralRefereeCoins ?? 25),
@@ -39,7 +40,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           freeDeliveryThreshold: rupeesToPaise(form.freeDeliveryThreshold || "0"),
           coinEarnPer100: Number(form.coinEarnPer100) || 0,
           coinMaxRedeemPercent: Number(form.coinMaxRedeemPercent) || 0,
-          returnWindowDays: Number(form.returnWindowDays) || 0,
+          returnHours: Number(form.returnHours) || 0,
           referralEnabled: Boolean(form.referralEnabled),
           referralReferrerCoins: Number(form.referralReferrerCoins) || 0,
           referralRefereeCoins: Number(form.referralRefereeCoins) || 0,
@@ -91,8 +92,19 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           <Field label="Free delivery above (₹)" htmlFor="s-freeDeliveryThreshold" error={fieldErrors.freeDeliveryThreshold}>
             <Input {...text("freeDeliveryThreshold")} inputMode="decimal" />
           </Field>
-          <Field label="Return window (days)" htmlFor="s-returnWindowDays" error={fieldErrors.returnWindowDays}>
-            <Input {...text("returnWindowDays")} inputMode="numeric" />
+          <div className="sm:col-span-2">
+            <Field label="Returns" htmlFor="s-returnPolicy" error={fieldErrors.returnPolicy} hint="Where neither the product nor its category says otherwise. Damaged, expired or wrong items can always be returned">
+              <Select id="s-returnPolicy" value={form.returnPolicy} onChange={(event) => patch({ returnPolicy: event.target.value as ReturnPolicy })}>
+                {RETURN_POLICIES.map((policy) => (
+                  <option key={policy} value={policy}>
+                    {RETURN_POLICY_LABEL[policy]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <Field label="Time to ask (hours)" htmlFor="s-returnHours" error={fieldErrors.returnHours} hint="After delivery">
+            <Input {...text("returnHours")} inputMode="numeric" />
           </Field>
           <div className="sm:col-span-3">
             <Field label="GST rates (%)" htmlFor="s-gstRatesBps" error={fieldErrors.gstRatesBps} hint="Comma separated, e.g. 0, 5, 18, 40. Products pick one of these.">

@@ -12,6 +12,7 @@ import type { Point } from "../geo/geo.types.js";
 import { loadOffers, rankOffers, visibleListingWhere } from "../listings/offers.service.js";
 import { searchProductIds } from "../search/search-index.service.js";
 import { recordSearch, trendingSearches } from "../search/search-terms.service.js";
+import { returnRules, ruleKey } from "../returns/return-rules.service.js";
 import { productCardSelect, toProductCards } from "./products.presenter.js";
 import { rankedPage } from "./ranked-page.js";
 import type { ProductListQuery } from "./products.schema.js";
@@ -143,6 +144,8 @@ export async function getProductDetail(slug: string, userId?: string, point: Poi
     listPublicCoupons(3),
     loadOffers(prisma, product.variants.map((variant) => variant.id), point),
   ]);
+  const shops = [...shopOffers.values()].flat().map((offer) => offer.shop.vendorId);
+  const rules = await returnRules(prisma, [...new Set([null, ...shops])].map((vendorId) => ({ productId: product.id, vendorId })));
   const best = rankOffers(product.variants.flatMap((variant) => shopOffers.get(variant.id) ?? []))[0];
 
   const breakdown = Object.fromEntries([5, 4, 3, 2, 1].map((star) => [star, 0])) as Record<number, number>;
@@ -170,7 +173,8 @@ export async function getProductDetail(slug: string, userId?: string, point: Poi
         mrp: pick?.mrp ?? variant.mrp,
         inStock: variantOffers.some((offer) => offer.inStock),
         stock: pick?.stockLeft ?? null,
-        offers: variantOffers,
+        // Each shop may have its own return rule.
+        offers: variantOffers.map((offer) => ({ ...offer, returns: rules.get(ruleKey(product.id, offer.shop.vendorId))! })),
       };
     }),
     price: best?.price ?? product.minPrice,
@@ -181,6 +185,8 @@ export async function getProductDetail(slug: string, userId?: string, point: Poi
       count: product.ratingCount,
       breakdown,
     },
+    /** Used when no shop sells it now; otherwise the chosen offer's rule counts. */
+    returns: rules.get(ruleKey(product.id, best?.shop.vendorId ?? null))!,
     topReviews: topReviews.map(({ user, ...review }) => ({ ...review, userName: user.name })),
     offers,
     isWishlisted: wishlisted.has(product.id),

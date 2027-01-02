@@ -35,6 +35,8 @@ describe("referral attribution business rules", () => {
     coinEarnPer100: 2,
     coinMaxRedeemPercent: 20,
     returnWindowDays: 7,
+    returnPolicy: "REFUND",
+    returnHours: 48,
     codEnabled: true,
     upiOnDeliveryEnabled: true,
     referralEnabled: true,

@@ -79,6 +79,7 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
         branch: { select: { id: true, name: true, address: true, lat: true, lng: true } },
         items: true,
         history: { orderBy: { createdAt: "asc" } },
+        returns: { orderBy: { createdAt: "desc" }, include: { items: true } },
         notificationLogs: { orderBy: { createdAt: "desc" }, take: 50 },
       },
     }),
@@ -105,7 +106,7 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
     shippingAddress: address,
     // A pickup is marked picked up from the counter with the customer's code, not from here.
     allowedTransitions: ORDER_TRANSITIONS[order.status].filter(
-      (status) => status !== "RIDER_ASSIGNED" && canTransitionFor(order.fulfilment, order.status, status) && !(order.fulfilment === "PICKUP" && status === "DELIVERED"),
+      (status) => status !== "RIDER_ASSIGNED" && status !== "RETURN_REQUESTED" && !(order.status === "RETURN_REQUESTED" && (status === "DELIVERED" || order.returns.length > 0)) && canTransitionFor(order.fulfilment, order.status, status) && !(order.fulfilment === "PICKUP" && status === "DELIVERED"),
     ),
     canAssignRider: order.fulfilment === "DELIVERY" && RIDER_ASSIGNABLE.includes(order.status) && !awaitingUpi,
     /** UPI-first delivery or pickup whose money the shop has not confirmed yet. */

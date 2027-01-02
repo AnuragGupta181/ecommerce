@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { returnHoursValue, returnPolicyValue } from "../returns/returns.schema.js";
 
 const paise = z.number().int().min(0);
 
@@ -13,7 +14,9 @@ export const updateSettingsSchema = z
     freeDeliveryThreshold: paise,
     coinEarnPer100: z.number().int().min(0).max(100),
     coinMaxRedeemPercent: z.number().int().min(0).max(100),
-    returnWindowDays: z.number().int().min(0).max(60),
+    /** Return rule where neither the category nor the product has one (ADR 0016). */
+    returnPolicy: returnPolicyValue,
+    returnHours: returnHoursValue,
     codEnabled: z.boolean(),
     upiOnDeliveryEnabled: z.boolean(),
     referralEnabled: z.boolean(),

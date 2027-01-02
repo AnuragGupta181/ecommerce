@@ -2,7 +2,9 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/client/api";
+import { shrinkPhoto } from "@/lib/client/shrink-photo";
 import type { OrderFilter } from "@/lib/orders";
+import type { ReturnRequest } from "@/lib/returns";
 import type { OrderDetail, OrderSummary } from "@/lib/types";
 import { useLiveInterval } from "./use-live-interval";
 
@@ -21,10 +23,10 @@ export function useOrder(id: string) {
   return useQuery({ queryKey: ["orders", "detail", id], queryFn: () => api.get<OrderDetail>(`/orders/${id}`), refetchInterval });
 }
 
-function useOrderMutation(path: "cancel" | "return") {
+export function useCancelOrder() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post(`/orders/${id}/${path}`, { reason }),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => api.post(`/orders/${id}/cancel`, { reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["coins"] });
@@ -32,8 +34,30 @@ function useOrderMutation(path: "cancel" | "return") {
   });
 }
 
-export const useCancelOrder = () => useOrderMutation("cancel");
-export const useRequestReturn = () => useOrderMutation("return");
+/** Sends the photo first, then the request that points to it. */
+export function useRequestReturn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, photo, ...input }: Omit<ReturnRequest, "photoUrl"> & { id: string; photo?: File }) => {
+      let photoUrl: string | undefined;
+      if (photo) {
+        const form = new FormData();
+        form.set("file", await shrinkPhoto(photo), "return.jpg");
+        photoUrl = (await api.post<{ url: string }>("/uploads/return-photo", form)).url;
+      }
+      return api.post(`/orders/${id}/return`, { ...input, photoUrl });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useCancelReturn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/orders/${id}/return/cancel`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
 
 export function useSubmitReview() {
   const queryClient = useQueryClient();

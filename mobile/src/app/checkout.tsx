@@ -24,6 +24,7 @@ import { errorMessage } from "@/lib/api";
 import { tierBreakdown } from "@/lib/batch-pricing";
 import { isPrepaidOnly, isShopUnavailable, priceChange } from "@/lib/cart-conflict";
 import { formatINR } from "@/lib/format";
+import { ruleText } from "@/lib/returns";
 import { colors, radius, spacing } from "@/lib/theme";
 import { checkoutMethods, payLaterNote } from "@/lib/payment-methods";
 import type { PaymentMethod } from "@/lib/types";
@@ -141,6 +142,11 @@ export default function CheckoutScreen() {
                     {tierBreakdown(line.tiers) ? (
                       <Text variant="small" color={colors.ink500}>
                         {tierBreakdown(line.tiers)}
+                      </Text>
+                    ) : null}
+                    {line.returns ? (
+                      <Text variant="small" color={colors.ink500}>
+                        {ruleText(line.returns)}
                       </Text>
                     ) : null}
                     {!line.available ? (

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { BadgeIndianRupee, Bell, Coins, HelpCircle, Info, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, UserRound } from "lucide-react-native";
+import { BadgeIndianRupee, Bell, Coins, HelpCircle, Info, LifeBuoy, LogOut, MapPin, MessageCircle, Package, Repeat, Share2, Tag, Undo2, UserRound } from "lucide-react-native";
 import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
 import { BASKET_CLEARANCE } from "@/components/navigation/pill-tab-bar";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,7 @@ export default function AccountScreen() {
         <MenuGroup>
           <MenuRow icon={Tag} label="Offers & coupons" onPress={() => router.push("/account/offers")} />
           <MenuRow icon={HelpCircle} label="Help & support" onPress={help} />
+          <MenuRow icon={Undo2} label="Returns and refunds" onPress={() => router.push("/returns")} />
           <MenuRow icon={Info} label="About GroLo" onPress={() => router.push("/about")} />
           {user ? (
             <MenuRow

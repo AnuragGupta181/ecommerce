@@ -1,11 +1,12 @@
 import type { OrderStatus } from "../../generated/prisma/client.js";
 import { prisma } from "../../infra/db/prisma.js";
 import { stockSummary } from "../branch-stock/branch-stock.service.js";
-import { ACTIVE_STATUSES } from "../orders/order-status.js";
+import { ACTIVE_STATUSES, SOLD_STATUSES } from "../orders/order-status.js";
+import { returnedFrom } from "../returns/returned-totals.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Orders that count towards revenue. */
-const REVENUE_STATUSES: OrderStatus[] = [...ACTIVE_STATUSES, "DELIVERED", "RETURN_REQUESTED", "RETURN_REJECTED"];
+const REVENUE_STATUSES: OrderStatus[] = [...ACTIVE_STATUSES, ...SOLD_STATUSES];
 
 function startOfDay(date: Date): Date {
   const copy = new Date(date);
@@ -23,12 +24,9 @@ function percentChange(current: number, previous: number): number | null {
 }
 
 async function periodTotals(from: Date, to: Date) {
-  const result = await prisma.order.aggregate({
-    where: { createdAt: { gte: from, lt: to }, status: { in: REVENUE_STATUSES } },
-    _sum: { payable: true },
-    _count: true,
-  });
-  return { revenue: result._sum.payable ?? 0, orders: result._count };
+  const where = { createdAt: { gte: from, lt: to }, status: { in: REVENUE_STATUSES } };
+  const [result, returned] = await Promise.all([prisma.order.aggregate({ where, _sum: { payable: true }, _count: true }), returnedFrom(where)]);
+  return { revenue: (result._sum.payable ?? 0) - returned.paid, orders: result._count };
 }
 
 export async function getDashboard(days: number) {
@@ -48,7 +46,7 @@ export async function getDashboard(days: number) {
       stockSummary({}),
       prisma.order.findMany({
         where: { createdAt: { gte: rangeStart }, status: { in: REVENUE_STATUSES } },
-        select: { createdAt: true, payable: true },
+        select: { createdAt: true, payable: true, returns: { where: { status: "REFUNDED" }, select: { refundAmount: true, membershipBack: true } } },
       }),
       prisma.order.groupBy({ by: ["status"], where: { createdAt: { gte: rangeStart } }, _count: true }),
       prisma.orderItem.groupBy({
@@ -72,7 +70,7 @@ export async function getDashboard(days: number) {
   for (const order of rangeOrders) {
     const bucket = buckets.get(dayKey(order.createdAt));
     if (bucket) {
-      bucket.revenue += order.payable;
+      bucket.revenue += order.payable - order.returns.reduce((sum, row) => sum + row.refundAmount + row.membershipBack, 0);
       bucket.orders += 1;
     }
   }

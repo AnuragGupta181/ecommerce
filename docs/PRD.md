@@ -51,7 +51,7 @@ The shopping experience follows Flipkart: browse, search, filter, wishlist, cart
 | Wishlist | Grid, move to cart, remove |
 | Cart | Line items with qty stepper, save for later (wishlist), coupon input and list, coins toggle, price details card (MRP, discount, coupon, coins, delivery, total, "You save ₹X") |
 | Checkout | Address select/add/edit, order summary, payment method (Cash on Delivery / UPI on Delivery), place order, success screen with order ID and coins earned (pending) |
-| Orders | List with status chips. Detail with item list, price breakup, status timeline, rider name and tap-to-call/WhatsApp once assigned, cancel (before dispatch), request return (within the return window after delivery), write review |
+| Orders | List with status chips. Detail with item list, price breakup, status timeline, rider name and tap-to-call/WhatsApp once assigned, cancel (before dispatch), return chosen items at the shop for a new item or money back (rule and time limit by category, [ADR 0016](adr/0016-return-policy-by-category.md)), write review |
 | Account | Profile edit, addresses, coins balance and history, my coupons, notifications, change password, help/FAQ, about, logout |
 | Reviews | Rating 1–5, title, comment. Only customers with a delivered order for the product can review |
 
@@ -62,16 +62,16 @@ The shopping experience follows Flipkart: browse, search, filter, wishlist, cart
 | Auth | Admin login, session refresh, logout |
 | Overview | KPIs (revenue today/30d, orders, AOV, customers, low-stock count), revenue chart, orders by status, top products, recent orders |
 | Products | Table with search, category/brand/status filter. Create/edit: name, slug, description, highlights, specs, category, brand, images (upload/URL), variants (label, SKU, MRP, price, stock, low-stock threshold), tags, featured flag, active flag. Archive/delete |
-| Categories | Tree CRUD (parent/child), image, sort order, active flag |
+| Categories | Tree CRUD (parent/child), image, sort order, active flag, return rule |
 | Brands | CRUD |
 | Inventory | Variant stock table, low-stock filter, adjust stock (in / out / set) with reason, movement history per variant |
-| Orders | Filter by status/date/search. Detail: customer, address, items, payment, price breakup, timeline. Actions: confirm, pack, assign rider, out for delivery, delivered, cancel, approve/reject return, add internal note, resend notifications |
+| Orders | Filter by status/date/search. Detail: customer, address, items, payment, price breakup, timeline. Actions: confirm, pack, assign rider, out for delivery, delivered, cancel, decide a waiting return, add internal note, resend notifications |
 | Riders | CRUD: name, phone, WhatsApp number, email, vehicle type/number, ID proof number, address, active flag. Shows the rider's assigned orders |
 | Customers | List/search, detail with orders and coins, block/unblock, manual coin adjustment |
 | Coupons | CRUD: code, description, type (percent/flat), value, max discount, min order value, start/end date, total usage limit, per-user limit, first-order-only, active |
 | Banners | CRUD: title, image, link target (product/category/search/none), placement, sort order, active window |
 | Reviews | List, filter by rating, hide/unhide, delete |
-| Settings | Store name, support phone/email, admin notification email and WhatsApp number, delivery fee, free-delivery threshold, coin earn rate, coin redemption cap, return window days |
+| Settings | Store name, support phone/email, admin notification email and WhatsApp number, delivery fee, free-delivery threshold, coin earn rate, coin redemption cap, default return rule |
 | Notification log | Every email/WhatsApp send with status and error |
 
 ### 5.3 Pricing and promotions
@@ -97,12 +97,12 @@ The shopping experience follows Flipkart: browse, search, filter, wishlist, cart
 ```
 PLACED → CONFIRMED → PACKED → RIDER_ASSIGNED → OUT_FOR_DELIVERY → DELIVERED
    └──────────┴─────────┴──────────┴→ CANCELLED (stock restored, coins refunded)
-DELIVERED → RETURN_REQUESTED → RETURNED (stock restored) | RETURN_REJECTED
+DELIVERED → RETURN_REQUESTED → RETURNED (every unit refunded) | DELIVERED (new item, part refund, refused, not brought, cancelled)
 ```
 
 - The customer can cancel while the order is `PLACED`, `CONFIRMED` or `PACKED`.
 - Assigning a rider sends notifications. Reassigning a rider sends them again.
-- Coins are credited at `DELIVERED` and reversed on `RETURNED`.
+- Coins are credited at `DELIVERED` and reversed for refunded items, in their share.
 
 ### 5.5 Rider assignment notifications
 

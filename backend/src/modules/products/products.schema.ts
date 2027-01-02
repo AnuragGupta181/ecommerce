@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { gstRateSchema, hsnSchema } from "../gst/gst.schema.js";
+import { returnHoursValue, returnPolicyValue } from "../returns/returns.schema.js";
 import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 
@@ -79,6 +80,9 @@ export const productInputSchema = z.object({
   /** One of Settings.gstRatesBps; prices include it. Left out, the category's default applies. */
   gstRateBps: gstRateSchema.optional(),
   hsnCode: hsnSchema.nullish(),
+  /** Return rule and hours to ask; null = the next level's (category, parent, store). */
+  returnPolicy: returnPolicyValue.nullish(),
+  returnHours: returnHoursValue.nullish(),
   images: z
     .array(z.object({ url: z.string().trim().min(1), alt: z.string().trim().max(160).nullish() }))
     .max(10)

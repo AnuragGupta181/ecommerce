@@ -4,6 +4,7 @@ import { FolderTree, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { deleteCategory, saveCategory, type CategoryInput } from "@/app/(dashboard)/categories/actions";
 import { GstFields } from "@/components/products/gst-fields";
+import { ReturnPolicyFields } from "@/components/returns/return-policy-fields";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import { Table, THead, Td, Th, Tr } from "@/components/ui/table";
 import { Thumb } from "@/components/ui/thumb";
 import type { Category } from "@/lib/types";
 import { gstDefaultOf } from "@/lib/category-gst";
+import { hoursLabel, RETURN_POLICY_LABEL } from "@/lib/returns";
 import { useAction } from "@/lib/use-action";
 
 type Editing = { id: string | null; input: CategoryInput } | null;
@@ -41,6 +43,8 @@ export function CategoryManager({ categories, gstRates }: { categories: Category
         isActive: category?.isActive ?? true,
         gstRateBps: category?.gstRateBps ?? null,
         hsnCode: category?.hsnCode ?? null,
+        returnPolicy: category?.returnPolicy ?? null,
+        returnHours: category?.returnHours ?? null,
       },
     });
   }
@@ -49,6 +53,11 @@ export function CategoryManager({ categories, gstRates }: { categories: Category
     if (category.gstRateBps !== null) return `${category.gstRateBps / 100}%`;
     const inherited = gstDefaultOf(category, parents.find((parent) => parent.id === category.parentId)).gstRateBps;
     return inherited === null ? "Not set" : `${inherited / 100}% (parent)`;
+  };
+
+  const returnLabel = (category: Category) => {
+    const text = [category.returnPolicy ? RETURN_POLICY_LABEL[category.returnPolicy] : null, category.returnHours ? hoursLabel(category.returnHours) : null].filter(Boolean).join(", ");
+    return text || (category.parentId ? "Same as the parent" : "Same as the store");
   };
 
   const patch = (change: Partial<CategoryInput>) => setEditing((current) => (current ? { ...current, input: { ...current.input, ...change } } : current));
@@ -72,6 +81,7 @@ export function CategoryManager({ categories, gstRates }: { categories: Category
             <Th align="right">Products</Th>
             <Th align="right">Order</Th>
             <Th align="right">GST default</Th>
+            <Th>Returns</Th>
             <Th>Status</Th>
             <Th />
           </THead>
@@ -88,6 +98,7 @@ export function CategoryManager({ categories, gstRates }: { categories: Category
                 <Td numeric>{category._count.products}</Td>
                 <Td numeric>{category.sortOrder}</Td>
                 <Td numeric>{gstLabel(category)}</Td>
+                <Td className="text-xs text-ink-700">{returnLabel(category)}</Td>
                 <Td>
                   <Badge tone={category.isActive ? "success" : "neutral"}>{category.isActive ? "Active" : "Hidden"}</Badge>
                 </Td>
@@ -159,6 +170,7 @@ export function CategoryManager({ categories, gstRates }: { categories: Category
               rateHint="Filled in for new products here. Existing products do not change"
               onChange={(change) => patch({ ...(change.rateBps !== undefined ? { gstRateBps: change.rateBps } : {}), ...(change.hsnCode !== undefined ? { hsnCode: change.hsnCode || null } : {}) })}
             />
+            <ReturnPolicyFields policy={editing.input.returnPolicy} hours={editing.input.returnHours} errors={fieldErrors} emptyLabel={editing.input.parentId ? "Same as the parent" : "Same as the store"} onChange={patch} />
             <Field label="Image" htmlFor="cat-image" error={fieldErrors.imageUrl}>
               <ImagePicker value={editing.input.imageUrl ?? ""} onChange={(url) => patch({ imageUrl: url })} />
             </Field>

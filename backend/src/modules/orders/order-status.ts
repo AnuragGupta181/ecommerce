@@ -10,11 +10,15 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   // Picked up at the counter; or, not collected, handed to a rider instead.
   READY_FOR_PICKUP: ["DELIVERED", "RIDER_ASSIGNED", "CANCELLED"],
   DELIVERED: ["RETURN_REQUESTED"],
-  RETURN_REQUESTED: ["RETURNED", "RETURN_REJECTED"],
+  // Back to delivered after a replacement, a part refund, a refusal or when the customer never came.
+  RETURN_REQUESTED: ["RETURNED", "RETURN_REJECTED", "DELIVERED"],
   CANCELLED: [],
   RETURNED: [],
   RETURN_REJECTED: [],
 };
+
+/** Goods that reached the customer and were not all given back: a sale in reports and dashboards. */
+export const SOLD_STATUSES: OrderStatus[] = ["DELIVERED", "RETURN_REQUESTED", "RETURN_REJECTED"];
 
 export const ACTIVE_STATUSES: readonly OrderStatus[] = [
   "PLACED",
@@ -50,17 +54,6 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
 
 export function canCustomerCancel(status: OrderStatus): boolean {
   return CUSTOMER_CANCELLABLE.includes(status);
-}
-
-export function canRequestReturn(
-  status: OrderStatus,
-  deliveredAt: Date | null,
-  returnWindowDays: number,
-  now = new Date(),
-): boolean {
-  if (status !== "DELIVERED" || !deliveredAt || returnWindowDays <= 0) return false;
-  const deadline = deliveredAt.getTime() + returnWindowDays * 24 * 60 * 60 * 1000;
-  return now.getTime() <= deadline;
 }
 
 /** Customer-facing step tracker shown in the app's order timeline. */

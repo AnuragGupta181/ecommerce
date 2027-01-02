@@ -20,6 +20,9 @@ export function SiteFooter() {
           <Link href="/about" className={LINK}>
             About GroLo
           </Link>
+          <Link href="/returns" className={LINK}>
+            Returns and refunds
+          </Link>
           <p>
             Support:{" "}
             <a href={`mailto:${COMPANY.supportEmail}`} className={LINK}>

@@ -1,6 +1,6 @@
 # 0016. Return policy by category, settled at the shop counter
 
-- Status: Accepted (planned, not built)
+- Status: Accepted. Built 2027-01-02 for orders paid by cash or UPI to the shop; refunds through Razorpay come with the Razorpay work
 - Date: 2027-01-01, rules made final by the owner on 2027-01-02 (cash or online refund, and final rejections, added the same day)
 - Deciders: repository owner
 
@@ -10,8 +10,8 @@
 
 ## Context
 
-Online orders have one rule for the whole store: `Settings.returnWindowDays` (default 7, 0 turns returns off). Milk and a shirt get the
-same 7 days. A customer can only return the whole order, cannot ask for a replacement, and sees no policy before buying. Counter sales
+Before this decision, online orders had one rule for the whole store: `Settings.returnWindowDays` (default 7, 0 turned returns off). Milk and a shirt got the
+same 7 days. A customer could only return the whole order, could not ask for a replacement, and saw no policy before buying. Counter sales
 already have their own returns with exchange (ADR 0005) and are not part of this decision.
 
 GroLo serves nearby villages. Customers live close to the shop, so they can bring goods back themselves.
@@ -118,6 +118,19 @@ counter accepted a return and chose "Online" for an order paid online. In the la
 
 - The order becomes `RETURNED` only when every unit was refunded. After a replacement or a part refund it is `DELIVERED` again, without repeating the delivery effects (coins, referral reward).
 - A replacement takes fresh units from stock. Prices, coins and payout do not change. Returned units do not go back on sale by themselves.
+
+## How it was built
+
+Code: `backend/src/modules/returns/`. `return-policy.ts` (rules, time limits) and `return-refund.ts` (money) are pure and unit tested.
+
+- **One waiting return per order.** The order is `RETURN_REQUESTED` meanwhile. The customer can cancel it and ask again in time.
+- **Only a refusal at the counter uses up the units for good.** A cancelled or lapsed request does not, and neither does the automatic "our record says it had not expired" answer: nothing is saved then, and the customer may add a photo.
+- **The counter may take fewer units than asked for.** The rest stays with the customer, who can ask again in time.
+- **Customers who did not ask first** are served from the order number or phone. The same time limit applies; staff see the goods, so no photo is needed.
+- A category without its own rule uses its parent's. Policy and hours are looked up separately, so a category can change only one of them.
+- Orders from before this change have no copied rule and use the store default.
+- `Settings.returnWindowDays` is no longer used. The column stays so that the previous API version keeps running during a deploy.
+- Photos are made smaller in the browser and the app, because Vercel refuses requests above 4.5 MB.
 
 ## Chosen while writing this down
 
