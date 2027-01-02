@@ -97,18 +97,23 @@ jobs:
           done
           # As on a push: the web e2e suite boots the real API, so a backend run includes it.
           if [ "$APP" = "backend" ]; then echo "web=true" >> "$GITHUB_OUTPUT"; fi
-      # One web-e2e job per name. They are the project names in web/playwright.config.ts: a project
-      # added there must be added here too, or CI never runs it.
+      # One web-e2e job per entry. "project" is a project name in web/playwright.config.ts: a project
+      # added there must be added here too, or CI never runs it. "shard" splits a long one by file;
+      # each shard has its own database, so a flow file must not need rows another file made.
       - name: Web e2e suites for this run
         id: suites
         env:
           FULL: ${{ github.event_name == 'schedule' || inputs.layout == 'full' }}
         run: |
+          flows='{"name":"flows-1","project":"flows","shard":"1/2"},{"name":"flows-2","project":"flows","shard":"2/2"}'
+          layout() { for size in "$@"; do printf ',{"name":"layout-%s","project":"layout-%s","shard":"1/1"}' "$size" "$size"; done; }
           if [ "$FULL" = "true" ]; then
-            echo 'list=["flows","layout-phone-375","layout-phone-412","layout-tablet-768","layout-tablet-1024","layout-laptop-1366","layout-desktop-1920"]' >> "$GITHUB_OUTPUT"
+            sizes="phone-375 phone-412 tablet-768 tablet-1024 laptop-1366 desktop-1920"
           else
-            echo 'list=["flows","layout-phone-375","layout-desktop-1920"]' >> "$GITHUB_OUTPUT"
+            sizes="phone-375 desktop-1920"
           fi
+          # Unquoted on purpose: one argument per size.
+          echo "list=[$flows$(layout $sizes)]" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@v4
         id: filter
         # A manual run has no previous commit to compare with; its inputs choose the apps (above).
@@ -143,12 +148,46 @@ jobs:
             deploy-web:
               - 'web/**'
 
-  backend:
-    name: Backend (typecheck, lint, tests)
+  backend-checks:
+    name: Backend (typecheck, lint, unit)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Only so `prisma generate` (postinstall) can load prisma.config.ts. Nothing connects to it.
+      DATABASE_URL: postgresql://mock:mock@localhost:5432/mock
+      DIRECT_URL: postgresql://mock:mock@localhost:5432/mock
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test:unit
+
+  # Integration files run one at a time because they share a database, so the way to make them
+  # faster is more jobs, each with its own database.
+  backend-integration:
+    name: Backend integration (${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -184,10 +223,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test:unit
-      - run: pnpm test:int
+      - run: pnpm test:int --shard="$SHARD"
+        env:
+          SHARD: ${{ matrix.shard }}
 
   frontend:
     name: Frontend (typecheck, lint)
@@ -267,7 +305,7 @@ jobs:
   # Setup repeats in every job (about 1.5 min); that is free while the repository is public. If it
   # turns private, go back to one job: minutes are then billed.
   web-e2e:
-    name: Web e2e (${{ matrix.suite }})
+    name: Web e2e (${{ matrix.suite.name }})
     needs: changes
     if: needs.changes.outputs.web == 'true'
     strategy:
@@ -344,18 +382,19 @@ jobs:
           restore-keys: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-
       # --no-deps: in the config, layout checks wait for the flows because they share a database.
       # Here they do not, so they need not run the flows first.
-      - run: pnpm test:e2e --project="$SUITE" --no-deps
+      - run: pnpm test:e2e --project="$PROJECT" --shard="$SHARD" --no-deps
         env:
-          SUITE: ${{ matrix.suite }}
+          PROJECT: ${{ matrix.suite.project }}
+          SHARD: ${{ matrix.suite.shard }}
       - uses: actions/cache/save@v6
-        if: matrix.suite == 'flows'
+        if: matrix.suite.name == 'flows-1'
         with:
           path: web/.next/cache
           key: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ github.sha }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: web-playwright-report-${{ matrix.suite }}
+          name: web-playwright-report-${{ matrix.suite.name }}
           path: |
             web/playwright-report
             web/test-results
@@ -365,7 +404,7 @@ jobs:
   ci-result:
     name: CI result
     if: always()
-    needs: [changes, backend, frontend, mobile, web-checks, web-e2e]
+    needs: [changes, backend-checks, backend-integration, frontend, mobile, web-checks, web-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
