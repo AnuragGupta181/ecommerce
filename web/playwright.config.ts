@@ -23,6 +23,9 @@ const backendEnv: Record<string, string> = {
   DIRECT_URL,
   JWT_ACCESS_SECRET: "e2e-access-secret-minimum-32-characters-long",
   JWT_REFRESH_SECRET: "e2e-refresh-secret-minimum-32-characters-long",
+  // Saved sessions (tests/e2e/support/fixtures.ts) must outlive the run: refresh tokens work once, so
+  // the second test to refresh the same one would look like theft and sign the shopper out.
+  JWT_ACCESS_TTL: "2h",
   SMTP_HOST: "localhost",
   SMTP_PORT: "1025",
   WHATSAPP_PROVIDER: "log",

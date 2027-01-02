@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../support/fixtures";
 import { DEMO, field, logIn, newShopper, pageAlert, setLocation, signUp } from "../support/helpers";
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -69,23 +70,26 @@ test("pay the shop by UPI: QR code, UPI link, and telling the shop", async ({ pa
   await expect(pickup.getByRole("button", { name: "I have paid" })).toHaveCount(0);
 });
 
-test("a delivered order can be rated and reviewed", async ({ page }) => {
-  await logIn(page, DEMO.priya.email);
-  await page.goto("/orders?status=delivered");
-  await page.getByTestId("order-card").first().click();
-  const rate = page.getByRole("link", { name: /Rate & review/ }).first();
-  await expect(rate).toBeVisible();
-  await rate.click();
-  await expect(page).toHaveURL(/\/review\?productId=/);
+test.describe(() => {
+  test.use({ storageState: ({ priyaState }, provide) => provide(priyaState) });
 
-  await expect(page.getByRole("button", { name: "Submit review" })).toBeDisabled();
-  await page.locator("label").filter({ hasText: "4 stars, Very good" }).click();
-  await expect(page.getByRole("radio", { name: "4 stars, Very good" })).toBeChecked();
-  await expect(page.getByText("Very good", { exact: true })).toBeVisible();
-  await field(page, "Your review (optional)").fill("Fresh and well packed. Arrived on time.");
-  await page.getByRole("button", { name: "Submit review" }).click();
-  await expect(page).toHaveURL(/\/orders\//);
-  await expect(page.getByText("Thanks for your review")).toBeVisible();
+  test("a delivered order can be rated and reviewed", async ({ page }) => {
+    await page.goto("/orders?status=delivered");
+    await page.getByTestId("order-card").first().click();
+    const rate = page.getByRole("link", { name: /Rate & review/ }).first();
+    await expect(rate).toBeVisible();
+    await rate.click();
+    await expect(page).toHaveURL(/\/review\?productId=/);
+
+    await expect(page.getByRole("button", { name: "Submit review" })).toBeDisabled();
+    await page.locator("label").filter({ hasText: "4 stars, Very good" }).click();
+    await expect(page.getByRole("radio", { name: "4 stars, Very good" })).toBeChecked();
+    await expect(page.getByText("Very good", { exact: true })).toBeVisible();
+    await field(page, "Your review (optional)").fill("Fresh and well packed. Arrived on time.");
+    await page.getByRole("button", { name: "Submit review" }).click();
+    await expect(page).toHaveURL(/\/orders\//);
+    await expect(page.getByText("Thanks for your review")).toBeVisible();
+  });
 });
 
 test("profile: rename shows in the header, and a wrong current password is refused", async ({ page }) => {
@@ -177,17 +181,20 @@ test("wishlist: hearts from the market show up and can be removed", async ({ pag
   await expect(page.getByText("Your wishlist is empty")).toBeVisible();
 });
 
-test("coins, notifications and offers pages", async ({ page }) => {
-  await logIn(page, DEMO.priya.email);
-  await page.goto("/account/coins");
-  await expect(page.getByText("Available balance")).toBeVisible();
-  await page.goto("/account/notifications");
-  await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
+test.describe(() => {
+  test.use({ storageState: ({ priyaState }, provide) => provide(priyaState) });
 
-  await page.context().clearCookies();
-  await setLocation(page.context(), new URL(page.url()).origin);
-  await page.goto("/offers");
-  await expect(page.getByText("GROLO50")).toBeVisible();
+  test("coins, notifications and offers pages", async ({ page }) => {
+    await page.goto("/account/coins");
+    await expect(page.getByText("Available balance")).toBeVisible();
+    await page.goto("/account/notifications");
+    await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
+
+    await page.context().clearCookies();
+    await setLocation(page.context(), new URL(page.url()).origin);
+    await page.goto("/offers");
+    await expect(page.getByText("GROLO50")).toBeVisible();
+  });
 });
 
 test("logging out and in as someone else never shows the last shopper's data", async ({ page }) => {

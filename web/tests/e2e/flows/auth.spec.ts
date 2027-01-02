@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "../support/fixtures";
 import { DEMO, emailedCode, field, fillSignup, latestEmailText, logIn, newShopper, pageAlert, setLocation, signUp } from "../support/helpers";
 
 test.describe("store-first browsing", () => {

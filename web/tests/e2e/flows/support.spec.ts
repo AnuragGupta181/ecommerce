@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../support/fixtures";
 import { field, newShopper, setLocation, signUp } from "../support/helpers";
 
 test.beforeEach(async ({ context, baseURL }) => {

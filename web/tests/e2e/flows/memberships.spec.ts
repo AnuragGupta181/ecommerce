@@ -1,4 +1,5 @@
-import { expect, request as playwrightRequest, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, request as playwrightRequest, type APIRequestContext, type Page } from "@playwright/test";
+import { test } from "../support/fixtures";
 import { DEMO, field, newShopper, setLocation, signUp } from "../support/helpers";
 
 /** The e2e backend (playwright.config.ts API_PORT). The shop side has no web UI here, so it is driven over the API. */
