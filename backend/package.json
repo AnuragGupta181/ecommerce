@@ -31,7 +31,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@upstash/redis": "^1.41.1",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.1",
     "@vercel/functions": "^4.0.9",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",
