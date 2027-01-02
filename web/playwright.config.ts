@@ -49,8 +49,9 @@ function workerCount(): number | string {
 }
 
 /**
- * Every size we support. E2E_LAYOUT=quick (CI on pushes and PRs) keeps the two extremes, which
- * catch nearly all layout breaks; the full set runs nightly, on "Run workflow" and locally.
+ * Every size we support. E2E_LAYOUT=quick keeps the two extremes, which catch nearly all layout
+ * breaks; without it every size runs. CI starts one job per project by name and picks the sizes
+ * itself, so a size added here must also be added to the suite list in .github/workflows/ci.yml.
  */
 const QUICK_VIEWPORTS = ["phone-375", "desktop-1920"];
 

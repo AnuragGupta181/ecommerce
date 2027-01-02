@@ -14,7 +14,7 @@ DNS for `groloindia.com` is in Cloudflare: all web records point to Vercel. The 
 Since 2026-12-31 the live API uses the `launch-test` branch of the new database (§0a), which has no demo data. The logins in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md) no longer work there; they are for development databases.
 
 - **Redeploy:** `npx vercel deploy --prod` from each root. Environment variables live in each Vercel project (never in git): the API needs the keys in `backend/.env.example` with `NODE_ENV=production`, `PUBLIC_URL`, `PORTAL_URL` and `CORS_ORIGINS` (the portal and app origins); the portal needs `API_URL`; the app needs `EXPO_PUBLIC_API_URL` and `ENABLE_EXPERIMENTAL_COREPACK=1`.
-- **Redeploy every app without touching code:** run `gh workflow run CI --ref main` (or Actions -> CI -> Run workflow on `main`). Do not add a dummy comment or space to a file to force it. A normal push deploys only the apps whose own folder changed, so a web-only commit leaves the API, the portal and the mobile web export as they were. A manual run tests every app, then deploys all of them. Use it after an environment-variable change, after a push that started no CI run (Dependabot merges made with the Actions token never do), or whenever the live apps look older than `main`. Check the result under Actions, or with `gh run list --workflow ci.yml --branch main`.
+- **Redeploy every app without touching code:** run `gh workflow run CI --ref main` (or Actions -> CI -> Run workflow on `main`). For one app, for example after changing its environment variables, add `-f app=backend` or choose it in the form. Do not add a dummy comment or space to a file to force it. A normal push deploys only the apps whose own folder changed, so a web-only commit leaves the API, the portal and the mobile web export as they were. A manual run tests every app, then deploys all of them. Use it after an environment-variable change, after a push that started no CI run (Dependabot merges made with the Actions token never do), or whenever the live apps look older than `main`. Check the result under Actions, or with `gh run list --workflow ci.yml --branch main`.
 - **Region:** the API and the portal run in `sin1` (Singapore, `regions` in each `vercel.json`), next to the Neon database in `ap-southeast-1`. Every query is a network round trip, so a function in another region (Vercel's default is `iad1`, Washington) adds roughly 200 ms per query. Keep the functions in the database's region if either moves.
 - **Same-origin API for the web app:** `mobile/vercel.json` rewrites `/api/*` to the API, and the app's `EXPO_PUBLIC_API_URL` is `https://app.groloindia.com/api/v1`, so the API address is not in the bundle. Browser calls are then same-origin and need no CORS preflight. Other origins still get CORS, with preflights cached for 2 hours.
 - **Edge caching:** `/categories` and `/settings` are identical for everyone and send `s-maxage=300`, so the CDN answers them. Admin changes to categories or settings can take up to 5 minutes to show in the apps.
@@ -170,9 +170,9 @@ node dist/server.js
 
 Search works without any of this (Postgres fallback); each step turns on a layer.
 
-> **1 Jan 2027: the live Typesense Cloud cluster no longer exists** (its host name does not resolve), so search runs on Postgres and
-> "Reindex all" fails. The Postgres search now reads the tags too. Once that is live, remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api`
-> and run CI by hand ([PLAN.md](PLAN.md)).
+> **The live Typesense Cloud cluster no longer exists** (seen 1 Jan 2027: its host name does not resolve). On 2 Jan 2027 the owner emptied
+> `TYPESENSE_URL` and `TYPESENSE_API_KEY` on `haat-api` and redeployed, so live search runs on Postgres, which reads the tags too. To use
+> Typesense again, follow step 1 with a new cluster, then run CI by hand.
 
 1. **Typesense Cloud:** create a cluster near the API (Singapore or Mumbai). Use the **Admin** API key
    in `TYPESENSE_API_KEY` and the node URL (`https://<id>.a1.typesense.net`) in `TYPESENSE_URL`.

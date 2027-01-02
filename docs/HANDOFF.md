@@ -16,7 +16,7 @@
 **The documents are final, the Razorpay code is not** (owner, 2027-01-02). Returns: the admin sets rules by category, a shop's own rule wins, and everything is
 settled in cash or with a new item at the shop counter. Correct the code on the branch before merging it.
 
-**Owner:** remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand on `main`.
+**Typesense is off** (2027-01-02): the owner emptied `TYPESENSE_URL` and `TYPESENSE_API_KEY` on `haat-api` and redeployed. Search runs on Postgres.
 
 ## Where things stand
 
