@@ -9,12 +9,12 @@
 |---|---|---|
 | Search by tags, address pins, shop maps, GST on orders | `main` | Live. The GST migration has run on both Neon branches |
 | Maps in the phone app | `main` | Live in the browser version. Phones need an Android build: an Expo account of the business, or the Android SDK |
-| Return policy by category | `main`, docs only: [ADR 0016](adr/0016-return-policy-by-category.md) | Planned, no code |
-| Online payments (Razorpay), backend for orders | `feat/razorpay-payments` | Pushed, **not merged or deployed**. Read `docs/RAZORPAY.md` on that branch. It conflicts with `main` in `schema.prisma` and `orders.service.ts` |
+| Return policy by category | `main`, docs only: [ADR 0016](adr/0016-return-policy-by-category.md) | Rules final on 2027-01-02, no code |
+| Online payments (Razorpay), backend for orders | `feat/razorpay-payments` | Pushed, **not merged or deployed**. The code is older than the final rules and needs correcting: [RAZORPAY.md](RAZORPAY.md), "Code to correct". It conflicts with `main` in `schema.prisma` and `orders.service.ts` |
 | AWS hosting, phase 1 | `feat/aws-phase-1` | Deferred ([ADR 0012](adr/0012-aws-hosting-terraform.md)) |
 
-**Decide before merging Razorpay:** the two plans disagree on returns. ADR 0016 says only the admin sets the policy, and returns happen at the
-shop counter. The Razorpay branch gives each shop its own switches, including online returns.
+**The documents are final, the Razorpay code is not** (owner, 2027-01-02). Returns: the admin sets rules by category, a shop's own rule wins, and everything is
+settled in cash or with a new item at the shop counter. Correct the code on the branch before merging it.
 
 **Owner:** remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand on `main`.
 
@@ -38,7 +38,7 @@ shop counter. The Razorpay branch gives each shop its own switches, including on
 3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
 5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.
-6. **Payments** with Razorpay, in their own chat and branch: [ADR 0013](adr/0013-online-payments-razorpay.md).
+6. **Payments** with Razorpay, in their own chat and branch: first correct the code ([RAZORPAY.md](RAZORPAY.md)).
 7. The rest of the [launch checklist](PLAN.md#launch-checklist-work-through-it-in-order).
 
 ## Set up the new computer
