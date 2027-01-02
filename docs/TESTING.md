@@ -8,7 +8,7 @@
 | Unit (mobile) | Jest (`jest-expo`) | Voice-search permission/recognition state machine and transcript cleanup, with the native speech module mocked | `mobile/tests` |
 | Integration | Vitest + Supertest | HTTP → service → real Postgres: auth, catalog, cart → order, cancel, rider assignment | `backend/tests/integration` |
 | Unit and e2e (web) | Vitest, Playwright | Session and pass-through rules; user flows and layout at six screen sizes on the real backend (details in [WEB.md](WEB.md) §4) | `web/tests` |
-| Static | `tsc --noEmit`, ESLint | All four apps | each app |
+| Static | `tsc --noEmit` (TypeScript 7), Oxlint | All four apps | each app |
 | Smoke / E2E | Node script against a running API | Guest browse → register → cart/coupon → order → admin confirm/pack/assign rider/deliver → coins, review, return → buy-now cancel; checks the response fields both clients read | `tests/smoke/run.mjs` |
 | Manual | Checklist below | Mobile UX on Android/iOS, admin flows | — |
 
@@ -106,6 +106,17 @@ Every request has a 30 s deadline, so a hung endpoint fails with its path instea
   characters; prose is never recorded as a trending search term.
 
 ## 5. Manual QA checklist (release)
+
+On a phone (by hand, adb or Maestro), sign in once and keep that session: the app stores it and
+refreshes it by itself.
+
+- Run everything that needs a signed-in shopper on that one session. Leave sign-up, logout and
+  password checks for the end.
+- Clear the app's data (`adb shell pm clear`, Maestro `clearState`) only for the checks that need a
+  fresh install or a guest. Resetting the database also ends the session.
+- In a Maestro flow, run the login steps only when the login screen shows (`runFlow` with
+  `when: visible`).
+- Never copy a session to another device or script. Refresh tokens work once, so both get signed out.
 
 - [ ] Fresh install: splash → onboarding → home as guest
 - [ ] Guest taps Add to cart → login sheet → after login the item is in the cart

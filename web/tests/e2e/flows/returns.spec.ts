@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test } from "../support/fixtures";
 import { DEMO, field, newShopper, setLocation, signUp } from "../support/helpers";
 
 const API = "http://localhost:4100/api/v1";

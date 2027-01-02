@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
-import { DEMO, logIn, setLocation } from "../support/helpers";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../support/fixtures";
+import { setLocation } from "../support/helpers";
 
 /** Seeded products (backend/prisma/seed-data/catalog.json). */
 const MILK = "milk";
@@ -83,29 +84,32 @@ test("pagination moves through a long shelf", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Pages" })).toContainText(/Page 2 of/);
 });
 
-test("product page: options, shops, reviews, and adding to the basket", async ({ page }) => {
-  await logIn(page, DEMO.priya.email);
-  await page.goto(`/product/${THERMAL_SET}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Men's Thermal Top and Bottom Set");
+test.describe(() => {
+  test.use({ storageState: ({ priyaState }, provide) => provide(priyaState) });
 
-  const options = page.getByRole("group", { name: "Options" });
-  await expect(options.getByRole("radio")).toHaveCount(4);
-  await options.getByRole("radio").nth(1).check({ force: true });
-  await expect(options.getByRole("radio").nth(1)).toBeChecked();
+  test("product page: options, shops, reviews, and adding to the basket", async ({ page }) => {
+    await page.goto(`/product/${THERMAL_SET}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Men's Thermal Top and Bottom Set");
 
-  await expect(page.getByRole("heading", { name: "Ratings & reviews" })).toBeVisible();
-  const seeAll = page.getByRole("button", { name: /See all \d+ reviews/ });
-  if (await seeAll.isVisible()) {
-    await seeAll.click();
-    await expect(page.getByLabel("Sort reviews")).toBeVisible();
-  }
+    const options = page.getByRole("group", { name: "Options" });
+    await expect(options.getByRole("radio")).toHaveCount(4);
+    await options.getByRole("radio").nth(1).check({ force: true });
+    await expect(options.getByRole("radio").nth(1)).toBeChecked();
 
-  await page.goto(`/product/${MILK}`);
-  const add = page.getByRole("button", { name: "Add to basket", exact: true });
-  await expect(add).toBeEnabled();
-  await add.click();
-  await expect(page.getByRole("button", { name: "Go to basket" })).toBeVisible();
-  await expect(page.getByTestId("basket-link")).toHaveAccessibleName(/Basket [1-9]\d* items?/);
+    await expect(page.getByRole("heading", { name: "Ratings & reviews" })).toBeVisible();
+    const seeAll = page.getByRole("button", { name: /See all \d+ reviews/ });
+    if (await seeAll.isVisible()) {
+      await seeAll.click();
+      await expect(page.getByLabel("Sort reviews")).toBeVisible();
+    }
+
+    await page.goto(`/product/${MILK}`);
+    const add = page.getByRole("button", { name: "Add to basket", exact: true });
+    await expect(add).toBeEnabled();
+    await add.click();
+    await expect(page.getByRole("button", { name: "Go to basket" })).toBeVisible();
+    await expect(page.getByTestId("basket-link")).toHaveAccessibleName(/Basket [1-9]\d* items?/);
+  });
 });
 
 test("a guest pressing Buy now is asked to sign in first", async ({ page }) => {
@@ -114,13 +118,16 @@ test("a guest pressing Buy now is asked to sign in first", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Fproduct%2Fmilk/);
 });
 
-test("saving to the wishlist from the product page", async ({ page }) => {
-  await logIn(page, DEMO.priya.email);
-  await page.goto(`/product/${MILK}`);
-  const save = page.getByRole("button", { name: /Save to wishlist|Saved/ });
-  const before = await save.getAttribute("aria-pressed");
-  await save.click();
-  await expect(save).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true");
+test.describe(() => {
+  test.use({ storageState: ({ priyaState }, provide) => provide(priyaState) });
+
+  test("saving to the wishlist from the product page", async ({ page }) => {
+    await page.goto(`/product/${MILK}`);
+    const save = page.getByRole("button", { name: /Save to wishlist|Saved/ });
+    const before = await save.getAttribute("aria-pressed");
+    await save.click();
+    await expect(save).toHaveAttribute("aria-pressed", before === "true" ? "false" : "true");
+  });
 });
 
 test("shop page shows the shop, its branches and its shelf", async ({ page }) => {

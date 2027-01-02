@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
-import { DEMO, field, logIn, newShopper, setLocation, signUp } from "../support/helpers";
+import { expect, type Page } from "@playwright/test";
+import { test } from "../support/fixtures";
+import { field, newShopper, setLocation, signUp } from "../support/helpers";
 
 test.beforeEach(async ({ context, baseURL }) => {
   await setLocation(context, baseURL!);
@@ -97,19 +98,22 @@ test("subscribe, skip a day, pause and undo, then cancel with a reason", async (
   await expect(page.getByTestId("subscription-card")).toContainText("Cancelled");
 });
 
-test("a running subscription shows its account, receipts and statement", async ({ page }) => {
-  await logIn(page, DEMO.priya.email);
-  await page.goto("/subscriptions");
-  await page.getByTestId("subscription-card").filter({ hasText: "Morning milk" }).click();
-  await expect(page).toHaveURL(/\/subscriptions\/[A-Za-z0-9_-]+$/);
+test.describe(() => {
+  test.use({ storageState: ({ priyaState }, provide) => provide(priyaState) });
 
-  const account = page.getByRole("region", { name: "Account" });
-  await expect(account.getByText("Paid", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Payments" }).getByRole("button", { name: /Download receipt RCPT/ })).toBeVisible();
+  test("a running subscription shows its account, receipts and statement", async ({ page }) => {
+    await page.goto("/subscriptions");
+    await page.getByTestId("subscription-card").filter({ hasText: "Morning milk" }).click();
+    await expect(page).toHaveURL(/\/subscriptions\/[A-Za-z0-9_-]+$/);
 
-  const link = page.waitForResponse((response) => response.url().includes("/api/documents/statement/") && response.request().method() === "POST");
-  await account.getByRole("button", { name: "Statement" }).click();
-  expect((await link).status()).toBe(200);
+    const account = page.getByRole("region", { name: "Account" });
+    await expect(account.getByText("Paid", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Payments" }).getByRole("button", { name: /Download receipt RCPT/ })).toBeVisible();
+
+    const link = page.waitForResponse((response) => response.url().includes("/api/documents/statement/") && response.request().method() === "POST");
+    await account.getByRole("button", { name: "Statement" }).click();
+    expect((await link).status()).toBe(200);
+  });
 });
 
 test("guests are sent to sign in for subscriptions", async ({ page }) => {

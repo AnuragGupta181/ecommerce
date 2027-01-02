@@ -70,3 +70,4 @@ What we will do. One short paragraph.
 | [0015](0015-maps-openfreemap.md) | Shop maps with OpenFreeMap and MapLibre, not Google Maps | Accepted |
 | [0016](0016-return-policy-by-category.md) | Return policy by category, settled at the shop counter | Accepted, built 2027-01-02 (Razorpay refunds later) |
 | [0017](0017-staging-and-release-button.md) | A staging copy of the sites, and a button that releases to production | Accepted |
+| [0018](0018-typescript-7-oxlint.md) | TypeScript 7 and Oxlint in every app | Accepted |
