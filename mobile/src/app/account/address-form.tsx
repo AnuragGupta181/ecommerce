@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import { Check } from "lucide-react-native";
+import { Check, Map as MapIcon } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { SpotPicker } from "@/components/map/spot-picker";
 import { KeyboardAvoider } from "@/components/ui/keyboard-avoider";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -10,8 +11,8 @@ import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { Text } from "@/components/ui/text";
 import { useAddresses, useSaveAddress } from "@/hooks/use-account";
-import { detectCurrentPlace, usePincodePlace } from "@/hooks/use-location";
-import { addressOutsideMessage, mergePlace, pincodeMismatchMessage, type PlaceParts } from "@/lib/geo";
+import { describePoint, detectCurrentPlace, usePincodePlace, type DetectedPlace } from "@/hooks/use-location";
+import { addressOutsideMessage, mergePlace, pincodeMismatchMessage, PRESET_AREAS, type PlaceParts, type Point } from "@/lib/geo";
 import { goBack } from "@/lib/navigation";
 import { errorMessage, fieldErrors } from "@/lib/api";
 import { useAuthStore } from "@/lib/auth-store";
@@ -30,6 +31,7 @@ export default function AddressFormScreen() {
   const deliveryPoint = useLocationStore((state) => state.location);
   const scroll = useRef<ScrollView>(null);
   const [locating, setLocating] = useState(false);
+  const [picking, setPicking] = useState(false);
   /** The pin is only the picked area's centre, so the shopper must replace or confirm it. */
   const [approximate, setApproximate] = useState(existing?.lat == null && deliveryPoint !== null);
   const [confirmed, setConfirmed] = useState(false);
@@ -52,37 +54,49 @@ export default function AddressFormScreen() {
   }));
 
   /** The pin decides distance and delivery fee, so it matters more than the typed text. */
+  const placePin = (place: DetectedPlace) => {
+    setReplacement(mergePlace(form, place).replacement);
+    setForm((current) => ({
+      ...current,
+      ...mergePlace(current, place).filled,
+      lat: place.lat,
+      lng: place.lng,
+      line1: current.line1 || place.street || "",
+      line2: current.line2 || place.area || "",
+    }));
+    setApproximate(false);
+    setPinError(undefined);
+  };
   const useCurrentLocation = async () => {
     setLocating(true);
     try {
-      const place = await detectCurrentPlace();
-      setReplacement(mergePlace(form, place).replacement);
-      setForm((current) => ({
-        ...current,
-        ...mergePlace(current, place).filled,
-        lat: place.lat,
-        lng: place.lng,
-        line1: current.line1 || place.street || "",
-        line2: current.line2 || place.area || "",
-      }));
-      setApproximate(false);
-      setPinError(undefined);
+      placePin(await detectCurrentPlace());
     } catch (error) {
       Alert.alert("Couldn't get your location", errorMessage(error));
     } finally {
       setLocating(false);
     }
   };
+  const confirmSpot = async (point: Point) => {
+    setPicking(false);
+    setReplacement(null);
+    // The pin moves at once; its name follows when the lookup answers.
+    setForm((current) => ({ ...current, ...point }));
+    setApproximate(false);
+    setPinError(undefined);
+    placePin(await describePoint(point));
+  };
   const errors = fieldErrors(save.error);
   const set = <K extends keyof AddressInput>(key: K) => (value: AddressInput[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const pin = form.lat != null && form.lng != null ? { lat: form.lat, lng: form.lng } : null;
   const pincodePlace = usePincodePlace(form.pincode.trim()).data;
+  const mapStart = pin ?? pincodePlace ?? PRESET_AREAS[0];
   const warnings = [addressOutsideMessage(pin ?? pincodePlace ?? null), pincodeMismatchMessage(pin, form.pincode.trim(), pincodePlace)].filter((message) => message !== null);
 
   const submit = () => {
     if (approximate && !confirmed) {
-      setPinError("Use your current location, or confirm the approximate pin.");
+      setPinError("Use your current location, choose the spot on the map, or confirm the approximate pin.");
       scroll.current?.scrollTo({ y: 0, animated: true });
       return;
     }
@@ -99,6 +113,7 @@ export default function AddressFormScreen() {
       <KeyboardAvoider>
         <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Button title={form.lat != null ? "Update pin to my current location" : "Use my current location"} variant="outline" loading={locating} onPress={useCurrentLocation} />
+          <Button title="Choose on map" variant="outline" icon={<MapIcon size={18} color={colors.brand500} />} onPress={() => setPicking(true)} />
           <Text variant="small" color={colors.ink500}>
             {!pin
               ? "No delivery pin yet. Shops use it to work out distance and delivery charge."
@@ -176,6 +191,7 @@ export default function AddressFormScreen() {
           <Button title="Save address" loading={save.isPending} onPress={submit} />
         </ScrollView>
       </KeyboardAvoider>
+      {picking ? <SpotPicker start={{ lat: mapStart.lat, lng: mapStart.lng }} rough={approximate || !pin} onConfirm={confirmSpot} onClose={() => setPicking(false)} /> : null}
     </Screen>
   );
 }

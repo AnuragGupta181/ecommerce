@@ -26,8 +26,9 @@ needs a Google Cloud account with a payment card, and a key that is visible in t
   that does not load says so.
 - OpenStreetMap may miss small roads and shops around Rath, Gohand and Sarila. The pin comes from our own data, so its place does not depend on them.
 - If a Content-Security-Policy is added to `web/` or `frontend/`, it must allow `https://tiles.openfreemap.org` and a worker from our own domain.
-- The phone app has Directions but no map. A native map needs a new library and a new build.
-- If the service becomes unreliable, change the style address in the two `components/map/map-canvas.tsx` files, or host the tiles ourselves.
+- The phone app uses `@maplibre/maplibre-react-native` with the same style. It is native code: it does not run in Expo Go, and every installed app needs a new build before it gets this JavaScript.
+- That library does not document web support, so the browser version of the app uses `maplibre-gl` **5** (`map-canvas.web.tsx`). Version 6, which `web/` and `frontend/` use, needs its worker as a separate file.
+- If the service becomes unreliable, change the style address in the two `components/map/map-canvas.tsx` files and `mobile/src/components/map/map-canvas.types.ts`, or host the tiles ourselves.
 
 ## Alternatives considered
 

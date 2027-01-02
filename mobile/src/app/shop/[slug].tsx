@@ -5,6 +5,7 @@ import { LineArt } from "@/components/decor/line-art";
 import { DailyEssentials } from "@/components/home/daily-essentials";
 import { ProductRail } from "@/components/product/product-rail";
 import { DirectionsButton } from "@/components/shop/directions-button";
+import { ShopMapButton } from "@/components/shop/shop-map-button";
 import { MembershipPlans } from "@/components/shop/membership-plans";
 import { OfferBadge, shopLabel, shopMeta } from "@/components/shop/shop-status";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,10 @@ export default function ShopScreen() {
                   </Text>
                 ) : null}
                 {branch.address ? <Text variant="small">{[branch.address, branch.city, branch.pincode].filter(Boolean).join(", ")}</Text> : null}
-                <DirectionsButton point={branch} name={branch.branchName} />
+                <View style={styles.actions}>
+                  <DirectionsButton point={branch} name={branch.branchName} />
+                  <ShopMapButton point={branch} name={`${s.shopName}, ${branch.branchName}`} />
+                </View>
               </View>
               <OfferBadge label={shopLabel(branch)} />
             </View>
@@ -133,7 +137,7 @@ export default function ShopScreen() {
 const styles = StyleSheet.create({
   content: { paddingVertical: spacing.lg, gap: spacing.xl },
   section: { paddingHorizontal: spacing.lg, gap: spacing.sm },
-  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
   card: { marginHorizontal: spacing.lg },
   branch: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   flex: { flex: 1, gap: spacing.xs },

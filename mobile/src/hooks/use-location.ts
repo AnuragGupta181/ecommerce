@@ -48,6 +48,11 @@ export async function detectCurrentPlace(): Promise<DetectedPlace> {
   const { latitude: lat, longitude: lng, accuracy } = (await readFix()).coords;
   if (accuracy !== null && accuracy > MAX_ACCURACY_M) throw new Error("Your device only gave a rough location. Pick your area from the list instead.");
 
+  return describePoint({ lat, lng });
+}
+
+/** Names a spot, chosen by GPS or on a map. Never throws: parts it cannot find are null. */
+export async function describePoint({ lat, lng }: Point): Promise<DetectedPlace> {
   // Naming the spot is nice to have; a failed lookup still leaves a usable point.
   const [place] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).catch(() => []);
   // Browsers have no geocoder of their own, so the web build asks our API for the pincode and state.
