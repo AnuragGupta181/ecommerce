@@ -30,6 +30,9 @@ on:
     secrets:
       VERCEL_TOKEN:
         required: false
+      PROTECTION_BYPASS:
+        description: Lets the smoke check through the Vercel login in front of the staging API.
+        required: false
       SMOKE_BYPASS_TOKEN:
         description: Sent as x-haat-smoke so a Vercel Firewall bypass rule lets the smoke check past bot protection.
         required: false
@@ -132,10 +135,12 @@ jobs:
         env:
           SMOKE_URL: ${{ inputs.smoke-url }}
           SMOKE_BYPASS_TOKEN: ${{ secrets.SMOKE_BYPASS_TOKEN }}
+          PROTECTION_BYPASS: ${{ secrets.PROTECTION_BYPASS }}
         run: |
           # Bot Protection challenges curl with a 429, so a protected site needs the bypass header.
           header=()
           [ -n "$SMOKE_BYPASS_TOKEN" ] && header=(-H "x-haat-smoke: $SMOKE_BYPASS_TOKEN")
+          [ -n "$PROTECTION_BYPASS" ] && header+=(-H "x-vercel-protection-bypass: $PROTECTION_BYPASS")
           for attempt in 1 2 3 4 5 6; do
             code=$(curl -s -o /dev/null -m 30 -w '%{http_code}' "${header[@]}" "$SMOKE_URL" || true)
             echo "attempt $attempt: $code"

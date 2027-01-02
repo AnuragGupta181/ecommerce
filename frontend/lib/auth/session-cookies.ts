@@ -20,6 +20,8 @@ const REFRESH_MAX_AGE = 30 * 24 * 60 * 60;
 const EXPIRY_SKEW_SECONDS = 30;
 
 export const API_URL = process.env.API_URL ?? "http://localhost:4000/api/v1";
+/** The staging API sits behind Vercel login; this lets our own server through. Unset everywhere else. */
+export const API_HEADERS: Record<string, string> = process.env.API_BYPASS_SECRET ? { "x-vercel-protection-bypass": process.env.API_BYPASS_SECRET } : {};
 
 type CookieOptions = { httpOnly: boolean; secure: boolean; sameSite: "lax"; path: string; maxAge: number };
 type CookieWriter = {
@@ -105,7 +107,7 @@ async function callRefresh(refreshToken: string): Promise<RefreshOutcome> {
   try {
     const res = await fetch(`${API_URL}/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...API_HEADERS },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
     });
@@ -137,7 +139,7 @@ export function refreshSession(refreshToken: string): Promise<RefreshOutcome> {
 export async function revokeRefreshToken(refreshToken: string) {
   await fetch(`${API_URL}/auth/logout`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...API_HEADERS },
     body: JSON.stringify({ refreshToken }),
     cache: "no-store",
   }).catch(() => undefined);

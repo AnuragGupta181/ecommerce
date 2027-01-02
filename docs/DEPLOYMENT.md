@@ -115,6 +115,8 @@ Everything on `staging` goes out together, so put one feature there at a time. T
 
 **Good to know**
 
+- The staging sites open only after a Vercel login with access to the `khaira-digital` team, and search engines cannot read them. The store and the portal
+  reach the staging API with `API_BYPASS_SECRET`; GitHub's check uses the same value as `STAGING_API_BYPASS`. It comes from `haat-api`, Settings, Deployment Protection.
 - Staging sends real emails ("GroLo Staging"), but no WhatsApp messages. It has its own login keys, no Redis, no AI and no Turnstile.
 - Photos uploaded on staging go to the same Blob store. The API never deletes photos, so staging cannot remove a live one.
 - Data never moves between the two databases. Real shops and products belong on the live portal.

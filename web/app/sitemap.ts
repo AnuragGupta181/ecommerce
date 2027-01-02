@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import type { Envelope } from "@/lib/api-error";
 import { categoryHref } from "@/lib/listing";
 import { buildUrl } from "@/lib/server/backend";
+import { contextHeaders } from "@/lib/server/context";
 import type { CategoryNode, ProductCard } from "@/lib/types";
 import { absoluteUrl } from "@/lib/site";
 
@@ -13,7 +14,7 @@ const PAGE_LIMIT = 100;
 /** A guest's view of the catalog: no cookies, so the result can be cached and shared. */
 async function fetchGuest<T>(path: string, query: Record<string, string | number> = {}): Promise<Envelope<T> | null> {
   try {
-    const res = await fetch(buildUrl(path, query));
+    const res = await fetch(buildUrl(path, query), { headers: contextHeaders({}) });
     return res.ok ? ((await res.json()) as Envelope<T>) : null;
   } catch {
     return null;

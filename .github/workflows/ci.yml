@@ -433,6 +433,7 @@ jobs:
       smoke-url: ${{ github.ref == 'refs/heads/main' && 'https://haat-api7.vercel.app/api/v1/health' || 'https://staging-api.groloindia.com/api/v1/health' }}
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PROTECTION_BYPASS: ${{ github.ref == 'refs/heads/staging' && secrets.STAGING_API_BYPASS || '' }}
 
   deploy-frontend:
     name: Vercel (frontend)
