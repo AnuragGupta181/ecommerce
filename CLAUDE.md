@@ -68,7 +68,7 @@ pnpm test:e2e                          # Playwright: seeds a local web_e2e schem
 pnpm exec playwright test --project=flows -g "forgot password"   # one flow
 E2E_SKIP_BUILD=1 pnpm test:e2e         # reuse the last `next build`
 E2E_LAYOUT=quick pnpm test:e2e         # layout checks at 375 and 1920 px only, the sizes CI checks on a push
-pnpm typecheck && pnpm lint            # TypeScript 7 (typescript7 alias) + ESLint
+pnpm typecheck && pnpm lint            # TypeScript 7 + Oxlint
 
 # repo root — end-to-end smoke against a running, seeded API (dev DB only, creates real rows)
 node --env-file=backend/.env tests/smoke/run.mjs
@@ -80,11 +80,11 @@ truncates that schema. `docker compose up -d` gives you Postgres on :5432 plus M
 inbox http://localhost:8025). Integration files share one database, so `fileParallelism` is off —
 they run sequentially.
 
-CI (`.github/workflows/ci.yml`, Node 24) runs backend `typecheck → lint → test:unit → test:int`
-against a Postgres 17 service with `?schema=ci`, plus frontend typecheck and lint. Match that
+CI (`.github/workflows/ci.yml`, Node 24) runs backend `typecheck → lint → test:unit` in one job and
+`test:int` in two shards, each against its own Postgres 17 service with `?schema=ci`, plus frontend typecheck and lint. Match that
 before calling a backend change done. Jobs run in parallel and only for apps whose folder changed
 (the `changes` job, dorny/paths-filter). A backend change also reruns the web jobs, and editing
-`ci.yml` reruns everything. Web e2e is one job per Playwright project (`flows`, `layout-<size>`), named in the
+`ci.yml` reruns everything. Web e2e is two shards of `flows` and one job per `layout-<size>` project, named in the
 `changes` job: a project added to `web/playwright.config.ts` must be added there too. `CI result` is the single check to require on `main`.
 A push or PR that only changes `docs/`, Markdown files or agent settings (`.claude/`, `.codex/`,
 `.cursor/`) starts no CI run at all (`paths-ignore` on the triggers).
@@ -233,9 +233,9 @@ route (auth middleware) → handler: schema.parse() → service → prisma
 - **Backend is ESM with `moduleResolution: NodeNext`: every relative import needs a `.js`
   extension**, even from `.ts` files (`./cart.service.js`). Omitting it fails at runtime.
   `verbatimModuleSyntax` is on, so type-only imports need `import type`.
-- Backend `typecheck`/`build` call the compiler at `node_modules/typescript7/bin/tsc`. Use the
-  pnpm scripts rather than `npx tsc`, which picks up a different compiler.
-- **`no-console` is an ESLint error in backend src** (allowed in `prisma/seed.ts` and `tests/`).
+- **TypeScript 7 and Oxlint everywhere, no ESLint** (ADR 0018); rules are in each app's `.oxlintrc.json`. In `mobile/`, `typescript` is
+  still 6 because Expo pins it, and `yarn typecheck` runs the `typescript7` alias: do not use bare `npx tsc` there.
+- **`no-console` is a lint error in backend src** (allowed in `prisma/seed.ts` and `tests/`).
   Use the pino `logger` from `infra/logging/logger.ts`.
 - `no-explicit-any` is an error in backend; the repo-wide rule is no `any` anywhere.
 - Neon connections occasionally stall on some networks; `infra/db/db-pool.ts` and `infra/db/prisma.ts` retry

@@ -83,7 +83,7 @@ cp .env.example .env.local     # API_URL=http://localhost:4000/api/v1
 pnpm install
 pnpm dev                       # http://localhost:3001 (backend on :4000)
 pnpm test                      # vitest: pure logic
-pnpm typecheck && pnpm lint    # TypeScript 7 + ESLint
+pnpm typecheck && pnpm lint    # TypeScript 7 + Oxlint
 pnpm test:e2e                  # Playwright, see §4
 ```
 
@@ -106,12 +106,23 @@ pnpm test:e2e                  # Playwright, see §4
   - Parallelism, locally: flows run first, one at a time (they share the database, build on each
     other's rows and change shop prices); layout checks then run fully parallel (half the cores,
     `E2E_WORKERS` to override). That is about 6.5 min instead of 16.
-  - Parallelism, in CI (since 2027-01-02): one job per Playwright project, `flows` and one for each
-    screen size, each with its own database, API and store. Layout jobs use `--no-deps`, because they do
+  - Parallelism, in CI (since 2027-01-02): two jobs for `flows`
+    (`--shard`, split by file) and one for each screen size, each with its own database, API and store.
+    A flow file must therefore pass without rows that another flow file made. Layout jobs use `--no-deps`, because they do
     not share a database with the flows. Split by project, not by feature: in the nightly run of
     2027-01-02 all 59 flows took 2 min and the 183 layout checks 7 min. Each job repeats the setup,
     which is free while the repository is public; if it turns private, go back to one job. CI caches the
     Playwright browser and Next's build cache.
+  - Signing in: `support/fixtures.ts` signs in once per worker and reuses the session, in memory.
+    `basketShopperState` (a new shopper with milk in the basket) serves the signed-in layout pages,
+    `priyaState` (the demo shopper) the flows that need her seeded data. Use them only for tests that
+    neither sign out nor need an empty account; a test that places an order, edits addresses or counts
+    rows signs up its own shopper. `auth.spec.ts` always signs in for real.
+  - Flow files all import `test` from `support/fixtures.ts`, so they stay in one worker group and keep
+    their order. There is no setup project, because CI's `--no-deps` would skip it.
+  - The e2e API issues 2-hour access tokens (15 minutes elsewhere). Refresh tokens work once, so a
+    saved session that outlived its access token would be refreshed by one test and then look stolen
+    when the next test used it, which signs the shopper out everywhere.
   - Run one suite alone: `pnpm test:e2e --project=layout-phone-375 --no-deps`.
 
 ## 5. Feature parity with the app

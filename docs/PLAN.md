@@ -328,14 +328,9 @@ Changed 2027-01-02: the web e2e tests run as parallel jobs, one per Playwright p
 Still open, in a suggested order (5, 6, then the rest as needed):
 
 - [ ] 5. **Protect `main`.** Block force pushes and deletion only. Do not require PRs: our own work is merged locally ([TESTING.md](TESTING.md) §2a). GitHub reports `main` as not protected
-- [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
-- [x] 9. **Split the web job** (2027-01-02): fast checks (typecheck, lint, unit) in their own job, and e2e in parallel jobs
-- [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service
-- [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
-- [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile
-- [ ] 15. **Secret scanning on push**: turn on GitHub push protection alongside GitGuardian on PRs
-- [ ] 16. **Reports as artifacts**: backend coverage (Playwright traces on failure already exist)
-- [ ] 17. **One PR comment with preview links** per app, or "skipped" when the folder did not change
+- [x] 6. **`no-floating-promises`** in the web e2e tests, the backend and the portal (2027-01-02, with item 2a)
+- [ ] 7. **Faster local loop**: document `--last-failed` and `--only-changed` for work in progress. The full run before a push stays
+- [ ] 8. **Backend coverage report** (this is Phase 22 item 16)
 
 ## Multiple product photos (2026-12-06)
 
@@ -355,5 +350,5 @@ Standing owner decisions:
 - Commit straight to `main` unless asked otherwise; stop after each phase and wait for the owner's OK.
 - Tests use only the local Docker Postgres (`haat_test?schema=web_e2e` for web e2e) and Mailpit, never Neon.
 - Admin portal (`frontend/`) stays yellow; web and mobile are blue.
-- Mobile checks cannot run locally without Corepack (Yarn 4); CI's Mobile job is the check. Locally use `npx eslint .` and `npx tsc --noEmit`.
+- Mobile checks cannot run locally without Corepack (Yarn 4); CI's Mobile job is the check. With Node's bundled Corepack, `corepack yarn typecheck`, `lint` and `test` work without a global install.
 - Keep `.codex/config.toml` out of commits.
