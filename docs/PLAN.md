@@ -338,7 +338,7 @@ Still open, in a suggested order (5, 6, then the rest as needed):
 - [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
 - [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile
 - [ ] 15. **Secret scanning on push**: turn on GitHub push protection alongside GitGuardian on PRs
-- [ ] 16. **Reports as artifacts**: backend coverage (Playwright traces on failure already exist)
+- [x] 16. **Reports as artifacts**: backend coverage (2027-01-02, Phase 23 item 8); Playwright traces on failure already existed
 - [ ] 17. **One PR comment with preview links** per app, or "skipped" when the folder did not change
 
 ## Phase 23: Testing, wider and faster
@@ -359,14 +359,14 @@ Rules for every item, so runs stay fast:
 In this order:
 
 - [x] 1. **Sign in once per worker** in the web e2e tests (2027-01-02). Sign-ups in a quick run fell from 62 to 32. On a busy 8 GB laptop the signed-in pages at phone size went from 246 s to 83 s of test time, and the whole run from 9.9 to 9.3 min
-- [x] 2. **Split the slow CI jobs** (2027-01-02). Backend integration tests and web flows each run in two shards with a database of their own; every shard passes alone. After the first CI run, compare with the old job times (backend 137 s, flows 194 s)
+- [x] 2. **Split the slow CI jobs** (2027-01-02). Backend integration tests and web flows each run in two shards with a database of their own. First CI run: backend 137 s became 90, 78 and 41 s side by side; web flows 194 s became 158 and 135 s
 - [x] 2a. **TypeScript 7 and Oxlint in all four apps** (2027-01-02, [ADR 0018](adr/0018-typescript-7-oxlint.md)). Left over: the four unused `eslint.config.*` files, to be deleted once the owner agrees
 - [ ] 3. **App e2e in the browser** (Playwright on the Expo web export, phone-sized): sign-up and login, search, basket, checkout, cancel, return, subscription, chat, ticket. 12 to 15 tests
 - [ ] 4. **Portal e2e** (Playwright): admin login, a vendor taking an order from confirmed to delivered, stock change, return counter, payout
 - [ ] 5. **Phone smoke tests** (Maestro, 5 or 6 flows, run by hand before a release): launch, login, keyboard, back button, order, deep link. These need a phone; a browser cannot check them
 - [x] 6. **`no-floating-promises`** in the web e2e tests, the backend and the portal (2027-01-02, with item 2a)
 - [x] 7. **Faster local loop** (2027-01-02): `--last-failed` and `--only-changed`, described in [WEB.md](WEB.md) §4. The full run before a push stays
-- [ ] 8. **Backend coverage report** (this is Phase 22 item 16)
+- [x] 8. **Backend coverage report** (2027-01-02, Phase 22 item 16). The `Backend coverage report` CI job joins the unit run and both integration shards into one table per module on the run page. Report only: no minimum, and it cannot fail a run
 
 ## Multiple product photos (2026-12-06)
 

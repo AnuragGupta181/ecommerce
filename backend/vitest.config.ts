@@ -14,6 +14,13 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 120_000,
+    // Off unless --coverage.enabled is passed. A report, not a gate: no thresholds.
+    coverage: {
+      provider: "v8",
+      // Files no test imports count as 0%, so an untested module shows up instead of vanishing.
+      include: ["src/**/*.ts"],
+      exclude: ["src/generated/**"],
+    },
     env: {
       NODE_ENV: "test",
       DATABASE_URL: testDatabaseUrl || "postgresql://mock:mock@localhost:5432/mock",

@@ -20,6 +20,7 @@ cd backend
 pnpm test            # all tests
 pnpm test:unit       # unit only, no DB needed
 pnpm test:int        # integration, needs TEST_DATABASE_URL
+pnpm test:coverage   # both, with a coverage report in backend/coverage; CI shows the same table on each run's page
 pnpm typecheck && pnpm lint
 
 # admin

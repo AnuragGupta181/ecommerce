@@ -174,7 +174,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm test:unit
+      - run: pnpm test:unit --coverage.enabled --coverage.reporter=text-summary --reporter=default --reporter=blob --outputFile.blob=reports/unit.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage-blob-unit
+          path: backend/reports/
+          retention-days: 1
 
   # Integration files run one at a time because they share a database, so the way to make them
   # faster is more jobs, each with its own database.
@@ -223,9 +228,54 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:int --shard="$SHARD"
+      - run: pnpm test:int --shard="$SHARD" --coverage.enabled --coverage.reporter=text-summary --reporter=default --reporter=blob --outputFile.blob="reports/integration-$INDEX.json"
         env:
           SHARD: ${{ matrix.shard }}
+          INDEX: ${{ strategy.job-index }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage-blob-${{ strategy.job-index }}
+          path: backend/reports/
+          retention-days: 1
+
+  # Joins the coverage of the three jobs above into one table on the run's summary page. Nothing waits
+  # for it, and it cannot fail the run: the release button needs a green run, and this is only a report.
+  backend-coverage:
+    name: Backend coverage report
+    needs: [backend-checks, backend-integration]
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Only so `prisma generate` (postinstall) can load prisma.config.ts.
+      DATABASE_URL: postgresql://unused@localhost:5432/unused
+      DIRECT_URL: postgresql://unused@localhost:5432/unused
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: backend-coverage-blob-*
+          path: backend/reports
+          merge-multiple: true
+      - run: pnpm vitest run --merge-reports=reports --coverage.enabled --coverage.reporter=json-summary --coverage.reporter=html
+      - run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          retention-days: 7
 
   frontend:
     name: Frontend (typecheck, lint)

@@ -45,6 +45,7 @@ pnpm search:backfill / search:reindex  # (re)build the Typesense index from Post
 pnpm test                              # all vitest
 pnpm test:unit                         # unit only — no database needed
 pnpm test:int                          # integration — needs TEST_DATABASE_URL
+pnpm test:coverage                     # all tests + coverage in backend/coverage (needs TEST_DATABASE_URL)
 pnpm test tests/unit/pricing.test.ts   # one file
 pnpm test -t "caps percentage coupons" # one case by name (substring match)
 pnpm typecheck && pnpm lint
