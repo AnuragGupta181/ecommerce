@@ -4,10 +4,12 @@
 
 > These logins do **not** work on the live site since 2026-12-31: it uses a new database without demo data. Checked again on
 > 2027-01-01: none of these accounts exists on `production` or `launch-test`. `production` holds only the real admin;
-> `launch-test` also has one sign-up test customer, which stays behind when the site moves to `production`.
+> `launch-test` also has sign-up test customers, which stayed behind when the live site moved to `production` on 2027-01-02.
 > The accounts stay in this file and in the seed because the local automated tests log in with them.
 
 **Live:** Admin https://admin.groloindia.com · Web https://app.groloindia.com · API https://api.groloindia.com/api/v1
+
+**Staging (test here, never on live):** Admin https://staging-admin.groloindia.com · Web https://staging.groloindia.com · API https://staging-api.groloindia.com/api/v1
 
 ## Logins
 

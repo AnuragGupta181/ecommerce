@@ -38,7 +38,7 @@ settled at the shop counter with a new item, cash or an online refund. Returns a
 2. **Owner:** sign up on https://groloindia.com with a Gmail address. The admin password is set, and the domains were connected on 2027-01-01.
 3. **Owner, once paid Pro starts (about 2027-01-14):** turn on Flat Rate CDN with a spending alert (steps: [DEPLOYMENT.md](DEPLOYMENT.md) §0b).
 4. **Dev:** copy the owner's own products and photos from the old Neon database. Its limit resets on 1 January.
-5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on `launch-test`.
+5. **Dev, if the owner wants it:** photos for the 20 categories; a test shop and a first test order on staging.
 6. **Return policy by category:** the remaining open tasks in [PLAN.md](PLAN.md#backend-and-product-follow-ups).
 7. **Payments** with Razorpay, after the returns, in their own chat and branch: first correct the code ([RAZORPAY.md](RAZORPAY.md)).
 8. The rest of the [launch checklist](PLAN.md#launch-checklist-work-through-it-in-order).

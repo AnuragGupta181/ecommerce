@@ -1,8 +1,8 @@
 # Haat: Master Build Plan
 
 > Living document. Finished phases are kept as one line each; the detail lives in the linked docs, the ADRs and git history. Only open work keeps its checkboxes.
-> Last updated: 2027-01-01. New computer or new chat: read [HANDOFF.md](HANDOFF.md) first. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
-> **Live on Vercel:** web store https://groloindia.com, admin and shop portal https://admin.groloindia.com, API https://api.groloindia.com (the old `.vercel.app` links still work), mobile web export https://app.groloindia.com.
+> Last updated: 2027-01-02. New computer or new chat: read [HANDOFF.md](HANDOFF.md) first. **Start with the [launch checklist](#launch-checklist-work-through-it-in-order).** Test logins: [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
+> **Live on Vercel:** web store https://groloindia.com, admin and shop portal https://admin.groloindia.com, API https://api.groloindia.com (the old `.vercel.app` links still work), mobile web export https://app.groloindia.com. Staging, for checking new work first: [DEPLOYMENT.md](DEPLOYMENT.md) §0c.
 
 Legend: `[x]` done, `[~]` in progress, `[ ]` todo.
 
@@ -167,7 +167,7 @@ To do:
 
 - [x] Launch areas named by the owner, and the Bengaluru list replaced (2027-01-01)
 - [ ] Test detection on a real phone and a laptop: permission allowed, denied and switched off, and GPS off. Compare the point with a map
-- [ ] Test nearby shops with two test shops on `launch-test`, one inside and one outside the delivery range: home, search, product page, cart and checkout
+- [ ] Test nearby shops with two test shops on staging, one inside and one outside the delivery range: home, search, product page, cart and checkout
 - [ ] Before any location is set, the API shows shops from everywhere, with only their minimum delivery fee. Decide if that is right, and check the screen when no shop is nearby
 - [x] Decided 2027-01-01: keep the button, no prompt on page load. [web.dev](https://web.dev/articles/permissions-best-practices) reports 12% of unprompted requests allowed on desktop, against 30% after a tap
 - [ ] Shop form: test "Use my location" on a phone at the shop (the map pin is planned in the next section)
@@ -267,7 +267,7 @@ To do:
 
 - [ ] `/api/v1/health` checks the database (it said `ok` during that outage)
 - [ ] Seed mode that creates only the admin and settings (`--catalog-only` still adds demo shops)
-- [ ] Separate production, staging and local databases, credentials and test data before the first real order ([AWS.md](AWS.md) §4)
+- [x] Separate production, staging and local databases, login keys and test data (2027-01-02, [DEPLOYMENT.md](DEPLOYMENT.md) §0c). Email and the photo store are still shared by staging and production
 - [ ] Mobile: use `https://api.groloindia.com` from the first store release and add a minimum-version check
 - [x] Hosting decided (2026-12-31): Vercel Pro and Neon Launch now, AWS later ([DEPLOYMENT_COST.md](DEPLOYMENT_COST.md) §2, [ADR 0012](adr/0012-aws-hosting-terraform.md))
 - [ ] **Later:** AWS move, phases 0 to 4 in [AWS.md](AWS.md) (domain ready: `groloindia.com`). Phase 1 is written on the branch `feat/aws-phase-1`, not merged. The Docker, Terraform, `infra/**`, health check, seed mode, version check and `CF-Connecting-IP` items in this list are done there
@@ -307,7 +307,7 @@ Final rules, limits and money, and how it was built: [ADR 0016](adr/0016-return-
 - [x] Emails and in-app messages, tests and docs
 - [x] Migration `20270102000000_return_policies` run on both Neon branches (`launch-test` and `production`) on 2027-01-02, before the deploy
 - [x] Starting rules checked in both databases: the migration set the starting rules of ADR 0016 for Grocery & Fresh, Daily Essentials, Innerwear, Nightwear and Winter Wear
-- [ ] Owner: try it by hand on `launch-test`: one exchange, one cash refund, one UPI refund, one refusal
+- [ ] Owner: try it by hand on the staging sites: one exchange, one cash refund, one UPI refund, one refusal
 - [ ] App: a new Android build. Photos need two new native modules (`expo-image-picker`, `expo-file-system`), so an older build cannot run this version. Not tried on a phone yet
 - [ ] `tests/smoke/run.mjs` still sends the old whole-order return and fails at "request return". The file is outside the write allow list, so the owner has to allow the change
 - [ ] With Razorpay: "Online" for an order paid online, and the shop's cash given back in its next payout

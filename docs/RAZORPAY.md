@@ -144,5 +144,5 @@ Before going live:
 - [ ] Owner: ask Razorpay support about the Rs 40 lakh rule, and whose turnover counts: all sales, or only the company's commission
 - [ ] Owner: ask the CA about GST and TCS on these sales, and the questions in ADR 0016
 - [ ] Terms, Privacy and Refund pages on the web store. Razorpay usually asks for them in KYC (not confirmed in its docs)
-- [ ] KYC, live keys on `haat-api`, the live webhook, and the migration on both Neon branches before the deploy
+- [ ] KYC, live keys on `haat-api`, the live webhook, and a test on staging first (CI applies the migration before each deploy)
 - [ ] Run `/cron/payments` every 5 to 10 minutes and check its effect on Neon cost

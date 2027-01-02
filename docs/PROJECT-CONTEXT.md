@@ -42,7 +42,7 @@ route (auth middleware) -> handler: schema.parse() -> service -> prisma
 - Import Prisma models from `src/generated/prisma/client.js` and enums from `src/generated/prisma/enums.js`, never from `@prisma/client`. The `generated/` folder is gitignored.
 - No `console` in backend src. Use the pino `logger`. No `any`.
 - Schema changes need a Prisma migration and an update to [DATABASE.md](DATABASE.md). Endpoint changes need an update to [API.md](API.md).
-- Never run migrations or seeds against a shared or production database without the owner's approval.
+- Never run migrations or seeds against a shared or production database without the owner's approval. CI applies migrations itself: `staging` to `launch-test`, `main` to `production` ([DEPLOYMENT.md](DEPLOYMENT.md) §0c).
 - Secrets live only in `.env` files. Never print, log or commit them. Update `.env.example` when adding variables.
 
 ## 3. Allowed change policy
