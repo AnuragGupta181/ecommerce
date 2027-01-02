@@ -19,6 +19,8 @@ export async function bookRefund(db: Db, payment: { id: string; gatewayPaymentId
   });
 }
 
+// NOT FINAL: the return rules changed on 2027-01-02 (ADR 0016). A counter return is paid in cash and for the
+// returned items only, but this refunds the whole order. Recheck: docs/RAZORPAY.md, "Code to correct".
 /** For a cancel or return: books the refund when the order was paid online. */
 export async function bookOrderRefund(db: Db, orderId: string, reason: string) {
   const payment = await db.onlinePayment.findUnique({ where: { orderId }, select: { id: true, gatewayPaymentId: true, amount: true } });

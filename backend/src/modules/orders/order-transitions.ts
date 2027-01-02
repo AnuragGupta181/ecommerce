@@ -102,6 +102,8 @@ async function reverseReferralReward(db: Db, order: OrderWithItems) {
   });
 }
 
+// NOT FINAL: the return rules changed on 2027-01-02 (ADR 0016). Recheck this and the RETURNED case below:
+// docs/RAZORPAY.md, "Code to correct".
 /**
  * What a refunded online order costs the shop (owner's decision, ADR 0013): Razorpay keeps its fee on
  * a refund, and a shop already paid for the order gives that money back. Both come off its next payout.

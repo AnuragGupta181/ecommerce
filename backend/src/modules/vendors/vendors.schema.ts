@@ -33,6 +33,7 @@ export const vendorProfileSchema = z.object({
   /** Staff discount limit without the owner's PIN, basis points (1000 = 10%). */
   staffMaxDiscountBps: z.number().int().min(0).max(10_000).optional(),
   counterReturnDays: z.number().int().min(0).max(90).optional(),
+  // NOT FINAL: to be replaced by policies per category (ADR 0016). See docs/RAZORPAY.md, "Code to correct".
   /** Return rules customers see before they buy. They apply to new orders only. */
   onlineReturn: z.boolean().optional(),
   replaceAtShop: z.boolean().optional(),

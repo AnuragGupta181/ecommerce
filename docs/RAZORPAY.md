@@ -2,15 +2,19 @@
 
 Start here in a new chat. Decision record: [ADR 0013](adr/0013-online-payments-razorpay.md). Endpoints: [API.md](API.md). Tables: [DATABASE.md](DATABASE.md).
 
-**State on 2027-01-01:** step 1 (backend, orders) is written and tested with a stand-in gateway, **not yet against Razorpay**. It is
-pushed on the branch `feat/razorpay-payments` (2027-01-02) and **not merged or deployed**. No migration has run on Neon.
+> **This document is final (owner, 2027-01-02). The code is not.** The backend on the branch `feat/razorpay-payments` was written before the
+> return rules changed, so parts of it are wrong. Recheck it against this page and correct it: see [Code to correct](#code-to-correct).
+> Do not merge the branch before that. Return rules: [ADR 0016](adr/0016-return-policy-by-category.md).
+
+**State on 2027-01-02:** this page is on `main`; the code is only on the branch, **not merged or deployed**. It was tested with a stand-in
+gateway, **not yet against Razorpay**. No migration has run on Neon. `API.md` and `DATABASE.md` describe the new endpoints and tables only on the branch.
 
 To continue on any computer: `git fetch`, `git switch feat/razorpay-payments`, then merge `main` into it first. The branch started before the GST
 and map work, which changed some of the same files (orders, vendors, schema, API.md, PLAN.md). Run `pnpm db:generate`, and test on a new
 `?schema=` name: a test schema made before the migration was finished lacks columns. Checked on 2027-01-02: 259 unit and 212 integration
 tests pass; the double-submitted checkout test failed once (409 instead of 201) on a busy laptop and then passed three times alone.
 
-## Decisions (owner, 2027-01-01)
+## Decisions (owner, 2027-01-01, returns changed 2027-01-02)
 
 | Topic | Decision |
 |---|---|
@@ -20,9 +24,11 @@ tests pass; the double-submitted checkout test failed once (409 instead of 201) 
 | Fee when a shop cancels, or goods are returned | The **shop**, from its next payout |
 | Fee when the customer cancels before delivery | The **company** |
 | Hold before a payout | 7 days after delivery (`onlineHoldDays` in settings) |
-| Returns | Each shop sets three switches: online return, replace at shop, refund at shop. Online return is off by default, the other two are on |
-| Refund at the shop's counter | The shop pays it from its own pocket |
-| Complaint the shop does not settle | The admin refunds the order; the shop's next payout pays for it |
+| Return rules | The admin sets them by category; a shop's own rule wins; the admin can change or remove it ([ADR 0016](adr/0016-return-policy-by-category.md)) |
+| Where goods are returned | Only at the shop's counter. No online return |
+| Refund of returned goods | Cash at the counter, also for an online order, and only for the returned items. The shop's next payout gives the cash back, without commission on those items, less Razorpay's fee on them |
+| Refund through Razorpay | Only for a cancel before delivery, a double payment, a late payment, or when the admin overturns a shop's wrong refusal |
+| A shop wrongly refuses | The admin refunds the returned items through Razorpay; the shop's next payout pays for it |
 | Scope | Orders first (delivery and pickup), then memberships, then subscriptions |
 | Account | Test mode for now |
 
@@ -31,7 +37,27 @@ Example, order of Rs 1,000, commission 10%, fee Rs 23.60: the shop gets Rs 900, 
 
 **Chosen while building; the owner was told and can change them:** 15 minutes to pay, then the order is cancelled and the stock freed. Money
 that arrives later, or twice, is refunded. The shop sees an order only once it is paid. Online payment is off until the admin turns it on.
-An admin's cancel counts as the company's cost.
+An admin's cancel counts as the company's cost. So does the fee when the customer refuses the parcel or never collects a pickup.
+
+## Code to correct
+
+Found on 2027-01-02 by comparing the branch with the decisions above. Paths are in `backend/src` on `feat/razorpay-payments`. This list may not be
+complete: **recheck all payment, refund and payout code against this page and ADR 0016 before merging.**
+
+- [ ] **Payouts can skip an order.** `payouts.service.ts` picks orders by delivery date, and the portal suggests "this month". An order delivered on 28 January is
+      held until 4 February, and February's payout then leaves it out. Once the hold is over, a payout must include older unsettled orders and charges too
+- [ ] **Return switches.** Remove `onlineReturn`, `replaceAtShop` and `refundAtShop` from `Vendor` and `Order`, the migration, the shop profile, listings and order
+      answers. ADR 0016's policies replace them. The migration has not run on Neon, so it can still be rewritten
+- [ ] **Online return.** `requestReturn` and `canReturn` follow the shop's switch and `returnWindowDays`. They must follow the item's policy, and lead to the counter
+- [ ] **Refund on a return.** `RETURNED` always books a Razorpay refund (`bookOrderRefund` in `order-transitions.ts`). A counter return is paid in cash and must not
+- [ ] **Whole order only.** `bookOrderRefund` and `refundOnlineOrder` refund everything. They need items and quantities. `OnlineRefund.gatewayPaymentId` is unique, which
+      allows one refund per payment
+- [ ] **Shop's account after a return.** `chargeShop` and `settlement.ts` must give back the cash the shop paid, drop the commission on returned items and charge the fee by share. The worked examples are in ADR 0016
+- [ ] **Hold.** Money must also wait for an open return, and for a category with a longer limit than the hold
+- [ ] **Tests and docs.** Update the tests that fix the old rules, and `API.md` and `DATABASE.md` on the branch
+
+Checked and matching: the company collects, no Route code, who bears the fee on a delivered or cancelled order, 15 minutes to pay, late and double
+payments refunded, the shop sees only paid orders, online payment off by default, live keys refused outside production.
 
 ## What Razorpay's documentation says (read 2027-01-01)
 
@@ -61,7 +87,7 @@ For Route, later: create the transfer from the captured payment (the real fee is
 2. `POST /orders/:id/payment` returns what the checkout window needs. Calling it again reopens the same payment.
 3. The webhook, or `POST /orders/:id/payment/confirm` after asking Razorpay's API, places the order (`placePaidOrder`).
 4. The sweep (`GET /cron/payments`, the daily job, and after each new online order) asks Razorpay one last time, cancels overdue orders and re-sends refunds.
-5. A cancel or return writes an `OnlineRefund` in the same transaction and sends it after commit.
+5. A cancel (and today also a return, which is to change) writes an `OnlineRefund` in the same transaction and sends it after commit.
 
 Code in `backend/src`: `integrations/payments/` (gateway port, Razorpay and in-memory drivers, signatures), `modules/payments/` (payments, refunds, webhook),
 `modules/orders/order-transitions.ts` (`placePaidOrder`, `chargeShop`), `modules/orders/shop-visible.ts`, `modules/payouts/`.
@@ -95,13 +121,14 @@ Schemas named `rzp_*` on this PC hold an older copy of the migration; do not reu
 
 ## Remaining work
 
-- [x] **Step 1, backend for orders:** code and automated tests
+- [x] **Step 1, backend for orders:** first version of the code, with automated tests
+- [ ] **Step 1, correct the code:** the list in [Code to correct](#code-to-correct), then recheck everything
 - [ ] Step 1, real test: one payment, one failure, one cancel with refund and one late payment in Razorpay test mode
-- [ ] Commit, then merge with `feat/gst-online-invoices` and `feat/database-search-tags`. All touch `orders.service.ts` or `schema.prisma`. GST details must
+- [ ] Merge `main` into the branch (GST, search and maps are there). Conflicts: `orders.service.ts` and `schema.prisma`; for docs take `main`'s text on returns. GST details must
       also be right on an order that is placed only after payment
 - [ ] **Step 2, web store:** "Pay online" at checkout, retry and countdown on the order page, refund status, return rules on product, checkout and order pages. Add both
       payment endpoints to `web/lib/server/forward-rules.ts` and the first to `needsBotCheck()` ([RATE_LIMITING.md](RATE_LIMITING.md) §1b)
-- [ ] **Step 3, admin and shop portal:** the payment switch and hold days in settings, the three return switches in the shop profile, payment and refund state
+- [ ] **Step 3, admin and shop portal:** the payment switch and hold days in settings, the shop's own return rules, payment and refund state
       on orders, the admin's Refund button, charges and held money on payouts, labels for `AWAITING_PAYMENT` and `ONLINE`, a list of `FAILED` refunds
 - [ ] Email to the shop when the admin refunds one of its orders. Today it only shows in the payout
 - [ ] **Step 4, memberships and subscriptions.** `OnlinePayment.orderId` is required today and must become one of several targets
@@ -110,9 +137,10 @@ Schemas named `rzp_*` on this PC hold an older copy of the migration; do not reu
 
 Before going live:
 
+- [ ] Owner: ask Razorpay whether an online payment may be refunded in **cash** at the shop. Not checked; the return plan depends on it
 - [ ] Owner: ask the CA and Razorpay whether the company may hold shops' money until the payout. **If not, online payment cannot go live without Route**
 - [ ] Owner: ask Razorpay support about the Rs 40 lakh rule, and whose turnover counts: all sales, or only the company's commission
-- [ ] Owner: ask the CA about GST and TCS on these sales, and whether "no return" is allowed for damaged or wrong goods
+- [ ] Owner: ask the CA about GST and TCS on these sales, and the questions in ADR 0016
 - [ ] Terms, Privacy and Refund pages on the web store. Razorpay usually asks for them in KYC (not confirmed in its docs)
 - [ ] KYC, live keys on `haat-api`, the live webhook, and the migration on both Neon branches before the deploy
 - [ ] Run `/cron/payments` every 5 to 10 minutes and check its effect on Neon cost

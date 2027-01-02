@@ -22,6 +22,8 @@ export const createPayoutSchema = z
 export const markPaidSchema = z.object({ reference: z.string().trim().min(2).max(120), note: z.string().trim().max(300).optional() });
 export const payoutListQuery = paginationQuery.extend({ vendorId: z.string().optional(), status: z.enum(["PENDING", "PAID"]).optional() });
 
+// NOT FINAL: a later payout misses an order that was on hold unless the admin picks older dates, and the
+// return rules changed (ADR 0016). Recheck: docs/RAZORPAY.md, "Code to correct".
 /** Online orders the shop has earned for good: delivered, and not coming back any more. */
 function onlineEarned({ onlineHoldDays, returnWindowDays }: { onlineHoldDays: number; returnWindowDays: number }, now = new Date()) {
   const daysAgo = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
