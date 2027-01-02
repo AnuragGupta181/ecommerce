@@ -284,6 +284,32 @@ To do:
 - [ ] Web: a guest who taps a membership plan signs in and comes back to the shop page, but has to tap the plan again (needs a `membership` pending intent)
 - [ ] Web: the customer ticket detail has `orderId` but no order number, so the ticket links "View the order" rather than "Order #..."
 
+### Return policy by category, with replacement (planned 2027-01-01, not started)
+
+Today every product has the same return window (Settings, default 7 days), only the whole order can be returned,
+there is no replacement online, and the customer sees no policy before buying. Plan: each category is
+**no return**, **replace only** or **return and refund**, with its own time limit, and a product can override it.
+Design, limits and payment decision: [ADR 0016](adr/0016-return-policy-by-category.md).
+
+Owner decisions (2027-01-01): the policy table is confirmed; only the admin sets policies; a damaged item needs a photo;
+returns and replacements happen **at the shop counter (POS)**, so there is no return trip and no delivery cost. The shop
+pays refunds in cash or UPI at the counter.
+
+- [x] **Owner:** policy table, who sets it, photo, and where returns happen
+- [ ] **Owner:** how many days after the request the customer may come to the shop (suggested: 3), and a legal check of the wording
+- [ ] Database: policy and limit on `Category` and `Product`, a copy on `OrderItem`, and return request tables (items, quantity, type, outcome, how the money was paid back). Run the migration on both Neon branches before deploying
+- [ ] Backend: work out the policy (product, sub-category, parent, store default) and the refund share as pure, unit-tested functions
+- [ ] Backend: the customer requests a return or replacement for chosen items, with a photo when damaged
+- [ ] POS: open an online order by number or phone, check the item, then replace, refund (owner PIN) or reject. Walk-ins without a request too; refund instead when a replacement is out of stock
+- [ ] POS: a cash refund of an online order counts in the shift's expected cash
+- [ ] Backend: stock, coins, membership, commission, GST reports and dashboards follow a part refund
+- [ ] Backend: take back a refund from the shop's next payout when the order was already settled (missing today for full returns too)
+- [ ] Admin: policy fields on the category and product forms; the return request shown on the order page for admins and shops
+- [ ] Web and app: policy on the product page and at checkout; choose items, then replacement or refund, on the order page; then the shop's address and directions; outcome in the order timeline
+- [ ] Notifications and emails for a replacement and for a part refund
+- [ ] A public "Returns and refunds" page on the web store, linked from the footer and the app
+- [ ] Tests (unit, integration, web e2e) and docs: API, DATABASE, FLOWS, PRD, WEB
+
 ### SEO (web)
 
 - [ ] Google Business Profile, directory listings, reviews (SEO-PLAN.md §5)
