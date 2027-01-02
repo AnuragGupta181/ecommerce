@@ -93,12 +93,18 @@ on a push to `main`, `deploy-<app>` jobs (`.github/workflows/vercel-deploy.yml`)
 whose own folder changed with the Vercel CLI, stage it (`--prebuilt --prod --skip-domain`),
 `promote` it, smoke-test the live domain and roll back on failure. Pull requests never run these
 jobs, so PR code never sees `VERCEL_TOKEN`; Vercel still makes the previews
-(`git.deploymentEnabled` is off for `main` only). They need the `VERCEL_TOKEN` secret and
+(`git.deploymentEnabled` is off for `main` and `staging`). They need the `VERCEL_TOKEN` secret and
 the `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID_*` repository variables; without the token they skip with
 a notice. `ignoreCommand` in each `vercel.json` still skips preview builds of unchanged folders; a
 redeploy of the same commit builds again only for such Git builds. Production deployments are prebuilt, so `vercel redeploy` reuses
 the old output **and its old environment variables** (seen 2027-01-01): apply a variable change with a CI run, as below.
-Our own work does not use pull requests: test and merge locally, then push `main` once (docs/TESTING.md §2a).
+Our own work does not use pull requests: test and merge locally into `staging`, then push `staging` once (docs/TESTING.md §2a).
+`staging` runs the same CI and deploys the API, portal and web store to the `staging` custom environment of their Vercel projects
+(`staging-api.`, `staging-admin.`, `staging.groloindia.com`) with the Neon branch `launch-test`. The owner then runs
+"Release to production" (`release.yml`): it refuses untested code, merges `staging` into `main` and starts CI on `main`.
+The `migrate` job applies new Prisma migrations before any deploy, with `MIGRATE_DATABASE_URL` from the GitHub environment
+`staging` or `production`; each accepts only its own branch. So never run a migration on Neon by hand, and keep migrations
+additive: the old API keeps running on the new schema until the deploy finishes, and after a rollback.
 To redeploy without a code change, run CI by hand on `main` (Actions -> CI -> Run workflow, or
 `gh workflow run CI --ref main`): every test job runs, then every app deploys. Add `-f app=backend` (or
 `frontend`, `mobile`, `web`) to test and deploy one app, and `-f layout=full` for all six screen sizes. Deploy jobs start

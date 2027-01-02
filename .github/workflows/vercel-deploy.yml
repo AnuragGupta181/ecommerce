@@ -1,6 +1,6 @@
-# Deploys one app to production with the Vercel CLI: build, stage, promote, smoke-test the live
-# domain, and roll back on failure. Called from ci.yml only for pushes to main after `CI result`
-# passed (docs/PLAN.md Phase 22 items 4 and 7).
+# Deploys one app with the Vercel CLI. Production: build, stage, promote, smoke-test the live domain,
+# and roll back on failure. Staging: build and deploy to the project's `staging` environment.
+# Called from ci.yml only for pushes to main or staging after `CI result` passed.
 #
 # The token never reaches pull-request builds: a same-repository PR runs its own code, which could
 # read a secret during `vercel build`. PR previews come from Vercel's Git integration instead.
@@ -13,12 +13,17 @@ on:
         description: App folder (backend, frontend, mobile, web); used in names and logs only.
         required: true
         type: string
+      environment:
+        description: production or staging (a custom environment in each Vercel project).
+        required: false
+        type: string
+        default: production
       project-id:
         description: Vercel project ID (repository variable VERCEL_PROJECT_ID_*).
         required: true
         type: string
       smoke-url:
-        description: Production URL that must answer 200 after the deploy. Empty skips the smoke check.
+        description: URL that must answer 200 after the deploy. Empty skips the smoke check.
         required: false
         type: string
         default: ""
@@ -43,14 +48,15 @@ jobs:
     name: Deploy ${{ inputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Two production deploys of one app must never interleave.
+    # Two deploys of one app to the same place must never interleave.
     concurrency:
-      group: vercel-${{ inputs.app }}-production
+      group: vercel-${{ inputs.app }}-${{ inputs.environment }}
       cancel-in-progress: false
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ inputs.project-id }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TARGET: ${{ inputs.environment }}
     steps:
       - name: Check the token
         id: token
@@ -78,17 +84,17 @@ jobs:
         run: corepack enable
 
       # Run from the repository root: each project's root directory comes from its Vercel settings.
-      - name: Pull project settings and production environment
+      - name: Pull project settings and environment
         if: steps.token.outputs.ok == 'true'
-        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment="$TARGET" --token="$VERCEL_TOKEN"
 
       - name: Build
         if: steps.token.outputs.ok == 'true'
-        run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
+        run: npx --yes "$VERCEL_CLI" build --target="$TARGET" --token="$VERCEL_TOKEN"
 
       - name: Remember the current production deployment
         id: previous
-        if: steps.token.outputs.ok == 'true'
+        if: steps.token.outputs.ok == 'true' && inputs.environment == 'production'
         run: |
           url=$(npx --yes "$VERCEL_CLI" ls --prod --token="$VERCEL_TOKEN" 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.vercel\.app' | head -1 || true)
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -98,7 +104,7 @@ jobs:
       # rollback, which otherwise leaves automatic domain assignment switched off.
       - name: Stage the production deployment
         id: deploy
-        if: steps.token.outputs.ok == 'true'
+        if: steps.token.outputs.ok == 'true' && inputs.environment == 'production'
         run: |
           # One tgz instead of every build file: the Hobby plan allows 5,000 file uploads a day, and
           # a single Next build output used most of that (deploy failed with "api-upload-free").
@@ -106,8 +112,15 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Staged: $url"
 
+      # The environment's own domain moves to the new deployment by itself.
+      - name: Deploy to staging
+        if: steps.token.outputs.ok == 'true' && inputs.environment != 'production'
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt --target="$TARGET" --archive=tgz --token="$VERCEL_TOKEN")
+          echo "### ${{ inputs.app }} on $TARGET: $url" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Promote to the production domains
-        if: steps.token.outputs.ok == 'true'
+        if: steps.token.outputs.ok == 'true' && inputs.environment == 'production'
         run: |
           # Without --scope, promote asks for the token owner's default team, which this token cannot open (403).
           npx --yes "$VERCEL_CLI" promote "${{ steps.deploy.outputs.url }}" --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
@@ -135,7 +148,7 @@ jobs:
       # Puts the previous production deployment back on the domains. The next good deploy is
       # promoted explicitly (above), so a rollback never leaves later releases stuck as staged.
       - name: Roll back
-        if: failure() && steps.smoke.conclusion == 'failure'
+        if: failure() && steps.smoke.conclusion == 'failure' && inputs.environment == 'production'
         run: |
           npx --yes "$VERCEL_CLI" rollback ${{ steps.previous.outputs.url }} --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
           echo "### ${{ inputs.app }} rolled back to ${{ steps.previous.outputs.url || 'the previous production deployment' }}" >> "$GITHUB_STEP_SUMMARY"

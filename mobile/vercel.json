@@ -16,6 +16,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "staging": false,
       "dependabot/**": false
     }
   }

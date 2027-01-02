@@ -43,7 +43,7 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Done so far**
 
-- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live API has used its `launch-test` branch since 2026-12-31
+- [x] New Neon project `grolo-india` (Singapore) linked to `backend/`, with tables, 20 categories and 26 products. The live API used its `launch-test` branch from 2026-12-31 and uses `production` since 2027-01-02
 - [x] Company details, GSTIN, WebP uploads and the bigger logo merged. Web store and API deployed 2026-12-31
 - [x] All four Vercel projects moved to the `khaira-digital` team (Pro trial until 2027-01-14), GitHub `VERCEL_ORG_ID` and `VERCEL_TOKEN` updated, and all four apps live on the current `main` (2026-12-31)
 - [x] Resend account, with `mail.groloindia.com` verified for sending. DNS records are in Cloudflare
@@ -119,7 +119,9 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 - [x] `launch-test` Neon branch created and the live API pointed at it (2026-12-31)
 - [ ] Owner: test everything by hand: sign-up, shop approval, listing products, order, payment, delivery, cancel and refund
-- [ ] Dev: fix what fails, switch the API to the clean `production` branch and redeploy
+- [x] The live API switched to the clean `production` branch (2027-01-02), earlier than planned because shops enter real products now
+- [x] Staging sites on `launch-test`, and a "Release to production" button ([DEPLOYMENT.md](DEPLOYMENT.md) §0c)
+- [ ] Dev: fix what fails on staging, then release
 - [ ] Owner: check that no test shop, user or order is visible, then open to customers
 
 **After launch**
@@ -328,7 +330,7 @@ Changed 2027-01-02: the web e2e tests run as parallel jobs, one per Playwright p
 Still open, in a suggested order (5, 6, then the rest as needed):
 
 - [ ] 5. **Protect `main`.** Block force pushes and deletion only. Do not require PRs: our own work is merged locally ([TESTING.md](TESTING.md) §2a). GitHub reports `main` as not protected
-- [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
+- [x] 6. **Migrations as their own step** (2027-01-02): the `migrate` job in `ci.yml` runs before every API deploy, and a failed migration stops the release
 - [x] 9. **Split the web job** (2027-01-02): fast checks (typecheck, lint, unit) in their own job, and e2e in parallel jobs
 - [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service
 - [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot

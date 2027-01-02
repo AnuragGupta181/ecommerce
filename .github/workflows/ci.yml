@@ -11,14 +11,14 @@ on:
       - ".codex/**"
       - ".cursor/**"
   push:
-    branches: [main]
+    branches: [main, staging]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
       - ".claude/**"
       - ".codex/**"
       - ".cursor/**"
-  # "Run workflow" on main: tests and deploys the chosen app, or all four. Use it to ship what a
+  # "Run workflow" on main or staging: tests and deploys the chosen app, or all. Use it to ship what a
   # skipped deploy missed, or to redeploy after an environment-variable change.
   workflow_dispatch:
     inputs:
@@ -374,31 +374,74 @@ jobs:
         run: exit 1
       - run: echo "All required jobs passed or were skipped."
 
-  # Production deploys: pushes to main, after `CI result` passed, for apps whose own folder
-  # changed; a manual run on main deploys the chosen app, or all. Each one is staged, promoted,
-  # smoke-tested on the live domain and rolled back on failure. Pull requests never run these jobs, so PR code
+  # Before any deploy: the new tables must exist before new code asks for them, and a failed
+  # migration stops the release. The database address is a secret of the GitHub environment, and each
+  # environment accepts only its own branch (main: production, staging: launch-test).
+  migrate:
+    name: Migrate the database
+    needs: [changes, ci-result]
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging') && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-backend == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    concurrency:
+      group: migrate-${{ github.ref }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Only so `prisma generate` (postinstall) can load prisma.config.ts.
+      DATABASE_URL: postgresql://unused@localhost:5432/unused
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Apply new migrations
+        env:
+          DIRECT_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::MIGRATE_DATABASE_URL is missing in this GitHub environment"
+            exit 1
+          fi
+          pnpm db:deploy
+
+  # Deploys, after `CI result` and the migration passed, for apps whose own folder changed; a manual
+  # run deploys the chosen app, or all. `staging` goes to the staging sites (docs/DEPLOYMENT.md §0c).
+  # `main` goes live: each app is staged, promoted, smoke-tested on the live domain and rolled back on failure. Pull requests never run these jobs, so PR code
   # never sees VERCEL_TOKEN; Vercel's Git integration makes the previews.
   # `!cancelled()` is needed because `ci-result` depends on test jobs that are skipped when their
   # app did not change; without it GitHub skips every job downstream of a skipped one.
   deploy-backend:
     name: Vercel (backend)
-    needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-backend == 'true' }}
+    needs: [changes, ci-result, migrate]
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging') && needs.ci-result.result == 'success' && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-backend == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: backend
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
       project-id: ${{ vars.VERCEL_PROJECT_ID_API }}
-      smoke-url: https://haat-api7.vercel.app/api/v1/health
+      smoke-url: ${{ github.ref == 'refs/heads/main' && 'https://haat-api7.vercel.app/api/v1/health' || 'https://staging-api.groloindia.com/api/v1/health' }}
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
   deploy-frontend:
     name: Vercel (frontend)
-    needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-frontend == 'true' }}
+    needs: [changes, ci-result, migrate]
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging') && needs.ci-result.result == 'success' && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-frontend == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: frontend
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
       project-id: ${{ vars.VERCEL_PROJECT_ID_ADMIN }}
       # The admin's only production domain sits behind Vercel login, so it has no smoke check.
     secrets:
@@ -406,8 +449,8 @@ jobs:
 
   deploy-mobile:
     name: Vercel (mobile web export)
-    needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-mobile == 'true' }}
+    needs: [changes, ci-result, migrate]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-mobile == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: mobile
@@ -419,13 +462,15 @@ jobs:
 
   deploy-web:
     name: Vercel (web store)
-    needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-web == 'true' }}
+    needs: [changes, ci-result, migrate]
+    if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging') && needs.ci-result.result == 'success' && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-web == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: web
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
       project-id: ${{ vars.VERCEL_PROJECT_ID_WEB }}
-      smoke-url: https://haat-store-omega.vercel.app/
+      # The staging store sits behind Vercel login, so it has no smoke check.
+      smoke-url: ${{ github.ref == 'refs/heads/main' && 'https://haat-store-omega.vercel.app/' || '' }}
     secrets:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       SMOKE_BYPASS_TOKEN: ${{ secrets.SMOKE_BYPASS_TOKEN }}

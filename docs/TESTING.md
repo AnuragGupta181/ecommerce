@@ -38,10 +38,10 @@ cd web && pnpm test && pnpm test:e2e    # see WEB.md §4
 node --env-file=backend/.env tests/smoke/run.mjs
 ```
 
-## 2a. Before merging to main (local, no pull request)
+## 2a. Before merging to staging (local, no pull request)
 
-Owner decision, 2027-01-01: our own work is tested and merged locally, then `main` is pushed once. That one push runs CI and
-deploys the apps whose folders changed. A pull request would run the same checks a second time.
+Owner decisions, 2027-01-01 and 2027-01-02: our own work is tested and merged locally, then `staging` is pushed once. That one push runs CI and
+deploys the changed apps to the staging sites. The owner releases to production with a button ([DEPLOYMENT.md](DEPLOYMENT.md) §0c). A pull request would run the same checks a second time.
 GitHub does not charge for standard runners in public repositories ([GitHub docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions), checked
 2027-01-01), so today this saves time; it saves money if the repository becomes private.
 
@@ -50,12 +50,12 @@ GitHub does not charge for standard runners in public repositories ([GitHub docs
    - `backend/`: `pnpm typecheck`, `pnpm lint`, `pnpm test:unit`, `pnpm test:int`. A backend change also needs the web e2e run.
    - `web/`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, then `E2E_LAYOUT=quick pnpm test:e2e`. On a computer with 8 GB of memory add `E2E_WORKERS=2`.
    - `frontend/`: `pnpm typecheck`, `pnpm lint`. `mobile/`: `yarn typecheck`, `yarn lint`, `yarn test`.
-3. New migration? Run it on both Neon branches first. Deploys never run migrations.
-4. Commit on the feature branch, then: `git switch main`, `git pull --ff-only`, `git merge <branch>`, `git push origin main`.
+3. New migration? CI applies it before the deploy: to `launch-test` from `staging`, to `production` from `main`. Keep it additive, because the old API runs on the new schema for some minutes.
+4. Commit on the feature branch, then: `git switch staging`, `git pull --ff-only`, `git merge origin/main`, `git merge <branch>`, `git push origin staging`.
    If the pull brought new commits that touch the same app, run its checks again after the merge and before the push.
 5. Push as **AnuragGupta181** only. Before pushing, check `git remote get-url --push origin` and `git config --local user.name`. On a
    shared computer never push with another person's GitHub login, and do not switch the computer's default account.
-6. Watch the CI run on `main`. It still tests before it deploys, and rolls back if the live check fails.
+6. Watch the CI run on `staging`. After the owner's release, watch the run on `main`: it tests again and rolls back if the live check fails.
 
 `pnpm test:unit` also connects to the database when `TEST_DATABASE_URL` is set. Without Docker, run it with that variable empty.
 
