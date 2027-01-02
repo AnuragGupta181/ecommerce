@@ -173,7 +173,7 @@ Public pages are built to be found and shared; signed-in pages are kept out of s
 ## 7. Deploying
 
 Live at **https://groloindia.com** and https://haat-store-omega.vercel.app (Vercel project `haat-store`, team
-`khaira-digital`, region `sin1`), and for checking new work at https://staging.groloindia.com ([DEPLOYMENT.md](DEPLOYMENT.md) §0c. `haat-store.vercel.app` belongs to another account, so
+`khaira-digital`, region `sin1`), and for checking new work at https://staging.groloindia.com ([DEPLOYMENT.md](DEPLOYMENT.md) §0c). `haat-store.vercel.app` belongs to another account, so
 Vercel assigned the `-omega` name. `haat-web` is a different project: the Expo web export of
 `mobile/`; leave it alone.
 
