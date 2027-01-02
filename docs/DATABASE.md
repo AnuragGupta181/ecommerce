@@ -96,6 +96,9 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `SubscriptionDelivery` | one drop | unique (`subscriptionId`, `date`), `status` SCHEDULED\|SKIPPED\|DELIVERED\|MISSED\|CANCELLED, `quantity` (listing units), `goodsAmount`, `deliveryFee`, `costTotal?` (batch cost of the units, set when marked Sent), `payoutId?` |
 | `SubscriptionPause` / `SubscriptionInstalment` / `SubscriptionPayment` | schedule and money | pause date range; instalment `dueDate` + `amount` (recomputed when the schedule changes); payment `receiptNumber` (`RCPT-…`), signed `amount` (negative = refund), `method` CASH\|UPI\|OTHER |
 | `Payout` | settlement with a vendor | `number` (`PAY-…`), period, counts, `grossAmount`, `commissionAmount`, `netAmount` (> 0 platform pays vendor), `status` PENDING\|PAID, `reference` |
+| `VendorCharge` | cost of an online order that the shop bears | unique (`orderId`, `type`), `type` GATEWAY_FEE\|SETTLED_ORDER_REFUND, `amount`, `payoutId` once deducted |
+| `OnlinePayment` | the Razorpay payment of one order | `orderId` unique, `gatewayOrderId`, `gatewayPaymentId` once captured, `amount`, `status` CREATED\|PAID, `fee` (GST included), `tax`, `lastError` |
+| `OnlineRefund` | full refund of one captured payment | `gatewayPaymentId` unique, so it happens once; `status` REQUESTED\|PENDING\|PROCESSED\|FAILED, `attempts`, `reason` |
 | `VendorExtra` | bill add-on that is not stock (carry bag) | `name`, `price` (0 = FREE), `gstRateBps`, `hsnCode?`, `isActive`, `sortOrder` |
 | `PendingCoins` | coins earned at a counter by a phone with no account | `phone` (E.164), `vendorId`, `counterSaleId`, `amount`, `claimedAt?`, `claimedById?`; claimed at sign-up |
 | `StockMismatch` | an offline bill sold more than the stock on hand | `vendorId`, `listingId`, `counterSaleId`, `quantity`, `resolvedAt?`, `resolvedById?`, `note?` |
@@ -110,6 +113,8 @@ AuditLog (actor, vendor, action, entity, data)    Counter (document numbering pe
 | `CronRun` | single-run guard for scheduled jobs | unique (`job`, `runDate` IST `YYYY-MM-DD`), `status` RUNNING\|DONE\|FAILED, `steps[]` (parts finished, so a retry resumes), `leaseUntil` (a RUNNING row past it counts as crashed), `result`, `error` |
 
 ## Integrity rules (enforced in services)
+
+- **Online orders** (migration `20270101120000_online_payments`): `AWAITING_PAYMENT` becomes `PLACED` only in `placePaidOrder`. `Order` gains `paymentDueAt`, `gatewayFee` and a snapshot of the shop's return rules; `Vendor` holds the rules; `Settings` gains `onlinePaymentEnabled` and `onlineHoldDays`. Orders never paid for have `cancelCause` UNPAID and are hidden from the shop (`SHOP_VISIBLE`).
 
 - **Stock never goes negative.** It is changed with a conditional `UPDATE … WHERE stock >= n`, which is safe under concurrent checkouts.
 - **Listing stock changes only in `branch-stock.service.ts`**, always with a `BranchStockMovement` row. `BranchVariantStock.stock` always equals the sum of `qtyLeft` over the listing's ACTIVE batches; both change in one transaction under the listing's row lock. Sales take from batches first-expiry-first-out and skip any past expiry; cancels and returns go back to the batch they came from. Migration `20261101000000_stock_batches` turned existing stock into one ACTIVE "Opening stock" batch per listing. Migration `20261102000000_order_item_batches` backfilled `costTotal` on older sales from the cost the reports used before (`costPrice × quantity`; delivered drops from the listing cost), so reports read one field. Online orders, cancels, returns, subscription drops and counter bills deduct automatically; vendors correct manually with a reason. Admins can read stock but never change it.

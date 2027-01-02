@@ -5,6 +5,7 @@ import { emails, type EmailContent } from "../../integrations/notify/templates.j
 import { addDays, todayIST } from "../pricing/subscription.js";
 import { expireBatches, expiringBatches } from "../branch-stock/branch-stock.service.js";
 import { expiryAlertDue } from "../branch-stock/fefo.js";
+import { sweepPayments } from "../payments/payments.service.js";
 import { sweepPickups } from "../orders/pickup.service.js";
 import { rebuildAllCustomerStats } from "../customers/customer-tags.service.js";
 import { expireMemberships } from "../memberships/memberships.service.js";
@@ -36,6 +37,7 @@ export async function runDaily(now = new Date()) {
       completed: await runStep(run, "completed", () => completeFinishedSubscriptions(today)),
       expiredBatches: await runStep(run, "expiredBatches", () => retireExpiredBatches(today)),
       expiryAlerts: await runStep(run, "expiryAlerts", () => warnExpiringBatches(today)),
+      payments: await runStep(run, "payments", () => sweepPayments(now)),
       pickups: await runStep(run, "pickups", () => sweepPickups(now)),
       memberships: await runStep(run, "memberships", () => expireMemberships(now)),
       customerStats: await runStep(run, "customerStats", () => rebuildAllCustomerStats(now)),

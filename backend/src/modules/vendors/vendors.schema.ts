@@ -33,6 +33,10 @@ export const vendorProfileSchema = z.object({
   /** Staff discount limit without the owner's PIN, basis points (1000 = 10%). */
   staffMaxDiscountBps: z.number().int().min(0).max(10_000).optional(),
   counterReturnDays: z.number().int().min(0).max(90).optional(),
+  /** Return rules customers see before they buy. They apply to new orders only. */
+  onlineReturn: z.boolean().optional(),
+  replaceAtShop: z.boolean().optional(),
+  refundAtShop: z.boolean().optional(),
   gstScheme: z.enum(["REGULAR", "COMPOSITION", "UNREGISTERED"]).optional(),
   /** Start of bill numbers, e.g. SHARMA → SHARMA/2026-27/000123. */
   billPrefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,10}$/, "2 to 10 letters or digits").nullish(),

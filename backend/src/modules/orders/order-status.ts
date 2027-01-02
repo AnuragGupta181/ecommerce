@@ -2,6 +2,8 @@ import type { Fulfilment, OrderStatus } from "../../generated/prisma/enums.js";
 
 /** The single source of truth for which status changes are allowed. */
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  // PLACED follows only from money received: placePaidOrder in order-transitions.ts.
+  AWAITING_PAYMENT: ["CANCELLED"],
   PLACED: ["CONFIRMED", "RIDER_ASSIGNED", "READY_FOR_PICKUP", "CANCELLED"],
   CONFIRMED: ["PACKED", "RIDER_ASSIGNED", "READY_FOR_PICKUP", "CANCELLED"],
   PACKED: ["RIDER_ASSIGNED", "READY_FOR_PICKUP", "CANCELLED"],
@@ -9,11 +11,12 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   OUT_FOR_DELIVERY: ["DELIVERED", "CANCELLED"],
   // Picked up at the counter; or, not collected, handed to a rider instead.
   READY_FOR_PICKUP: ["DELIVERED", "RIDER_ASSIGNED", "CANCELLED"],
-  DELIVERED: ["RETURN_REQUESTED"],
+  // Straight to RETURNED, and out of RETURN_REJECTED, only by the admin's refund (refundOnlineOrder).
+  DELIVERED: ["RETURN_REQUESTED", "RETURNED"],
   RETURN_REQUESTED: ["RETURNED", "RETURN_REJECTED"],
   CANCELLED: [],
   RETURNED: [],
-  RETURN_REJECTED: [],
+  RETURN_REJECTED: ["RETURNED"],
 };
 
 export const ACTIVE_STATUSES: readonly OrderStatus[] = [
@@ -42,7 +45,10 @@ export function canTransitionFor(fulfilment: Fulfilment, from: OrderStatus, to: 
 /** Statuses in which a rider can be (re)assigned. */
 export const RIDER_ASSIGNABLE: readonly OrderStatus[] = ["PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY"];
 
-const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = ["PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP"];
+/** How long an online order holds its stock while the customer pays. */
+export const ONLINE_PAYMENT_MINUTES = 15;
+
+const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = ["AWAITING_PAYMENT", "PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP"];
 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return ORDER_TRANSITIONS[from].includes(to);

@@ -104,6 +104,7 @@ Every change writes a `BranchStockMovement` row recording who made it, why, and 
   - Coupons and coins are platform-funded, so they reduce what the customer pays, not what the vendor earns.
 - **Payouts:**
   - The admin creates a payout for a vendor and date range from delivered, unsettled orders and subscription deliveries. It holds the gross, the commission and the net.
+  - Orders paid online are held by the company. They join a payout 7 days after delivery (`onlineHoldDays`), less charges for returns and the shop's own cancels. See [RAZORPAY.md](RAZORPAY.md).
   - It is marked **Paid** with a reference. Settled orders and deliveries link to the payout, so nothing is counted twice.
   - The vendor sees the same statements.
 

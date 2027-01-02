@@ -2,7 +2,7 @@ import { formatINR } from "../../../shared/utils/money.js";
 import type { OrderStatus } from "../../../generated/prisma/enums.js";
 import type { EmailContent, NotifyOrder, NotifyRider, ShippingAddress } from "./types.js";
 
-const METHOD = { COD: "Cash on Delivery", UPI_ON_DELIVERY: "UPI on Delivery", PAY_AT_SHOP: "Pay at the shop (pickup)", UPI_TO_SHOP: "UPI to the shop" } as const;
+const METHOD = { COD: "Cash on Delivery", UPI_ON_DELIVERY: "UPI on Delivery", PAY_AT_SHOP: "Pay at the shop (pickup)", UPI_TO_SHOP: "UPI to the shop", ONLINE: "Online payment" } as const;
 
 function formatAddress(a: ShippingAddress): string {
   return [a.line1, a.line2, a.landmark ? `Near ${a.landmark}` : null, `${a.city}, ${a.state} - ${a.pincode}`].filter(Boolean).join(", ");

@@ -151,6 +151,9 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 | GET | `/orders/:id` | detail: items (`canReview`), `timeline`, `history`, `rider { name, phone, whatsapp }`, `pickup`, `upiToShop { shopUpi, paid, paymentClaimed }` (UPI-first delivery), `actions { canCancel, canReturn, canClaimUpi, canDeliverInstead }` |
 | POST | `/orders/:id/cancel` | `{ reason }`. Allowed in PLACED / CONFIRMED / PACKED |
 | POST | `/orders/:id/return` | `{ reason }`. Only for DELIVERED orders within the return window |
+| POST | `/orders/:id/payment` | online order in AWAITING_PAYMENT: opens or reopens its payment → `{ keyId, gatewayOrderId, amount, currency, expiresAt, storeName, prefill }` for Razorpay's checkout window. 409 once paid, cancelled or overdue; 503 when Razorpay is unreachable |
+| POST | `/orders/:id/payment/confirm` | `{ paymentId, signature }` from the checkout window. Checks the signature, asks Razorpay and returns the order; `onlinePayment.paid` can stay false until the webhook arrives |
+| POST | `/payments/razorpay/webhook` | called by Razorpay, no login: signed with `RAZORPAY_WEBHOOK_SECRET`. Safe to receive twice |
 | GET | `/coins` | `{ balance, lifetimeEarned, pending, history }` |
 | GET | `/memberships` | the customer's open shop memberships by the phone on their account: `{ id, status, endsAt, depositBalance, bonusBalance, plan { name }, vendor { id, slug, shopName }, entries }` |
 | GET / POST | `/memberships/purchases` | the customer's membership purchases (open first, last 20) / `{ planId }` → 201: starts paying a shop's plan, or reopens the open one. Returns `{ id, status PENDING\|CLAIMED\|CONFIRMED\|REJECTED\|CANCELLED, deposit, bonus, reference, plan, vendor { shopName, upi } }`. 400 without a phone on the account or when the shop has no UPI; 409 while a claimed payment waits for the shop |
@@ -197,6 +200,7 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 | GET | `/orders/status-counts?vendorId=` | `{ PLACED: 3, … }`, optionally for one shop |
 | GET | `/orders/:id` | detail plus `allowedTransitions`, `canAssignRider`, `awaitingUpi`, `canMarkRefused`, `customerRisk` (the customer's pay-later risk at this order's shop), `customerTags` (their tags at that shop, or null), `whatsappLinks`, `notificationLogs` |
 | PATCH | `/orders/:id/status` | `{ status, note?, refused? }`. Validated by the state machine. `refused: true` with CANCELLED (only from OUT_FOR_DELIVERY or READY_FOR_PICKUP, else 400) records that the customer would not take it, which turns their pay-later off |
+| POST | `/orders/:id/refund` | `{ reason, restock? }` full refund of a delivered order paid online (`canRefundOnline`). Status RETURNED; the shop's next payout pays for it. Goods go back on sale only with `restock: true` |
 | POST | `/orders/:id/confirm-payment` | pickup or UPI-first delivery: `{ reference? }` the shop saw the money; `paymentStatus` PAID. A UPI-first delivery gets a rider only after this |
 | POST | `/orders/:id/hand-over` | pickup: `{ code, reference? }` hands over a READY_FOR_PICKUP order with the customer's code (400 if wrong); unpaid ones are paid at the counter. Status DELIVERED |
 | PATCH | `/orders/:id/assign-rider` | `{ riderId, note? }`. Emails and WhatsApps the customer, rider and admin |
@@ -233,6 +237,9 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 - **Shop** (`shop` objects everywhere): `{ branchId, branchName, vendorId, vendorSlug, vendorName, logoUrl, isOpen, statusMessage, distanceKm, deliveryFee, freeDeliveryAbove, deliverable }`.
 - **Cart**: `GET /cart` returns `{ shop, items, summary, deliverable }`. Lines carry `listingId`. `POST /cart/items` takes `{ variantId, quantity, branchId?, replaceCart? }`: without `branchId` the best shop for the location is used. Adding from another shop returns **409 `CART_SHOP_CONFLICT`** with `details { cartShop, newShop }`; resend with `replaceCart: true` to start a new cart.
 - **Checkout**: `POST /orders/quote` and `POST /orders` accept `branchId` for "buy now" items; the quote also takes `addressId`. Delivery fee = `max(minDeliveryFee, distanceKm × deliveryRatePerKm)`, free at the shop's `freeDeliveryAbove`. Placing fails with **409 `SHOP_UNAVAILABLE`** when the shop is closed or too far.
+- **Online payment** ([RAZORPAY.md](RAZORPAY.md)): `paymentMethod: ONLINE` works for delivery and pickup when `/settings` has `onlinePaymentEnabled: true`. The order starts as `AWAITING_PAYMENT` and reaches the shop when paid. `GET /orders/:id` adds `onlinePayment { paid, method, lastError, payBefore, refund }` and `actions.canPayOnline`.
+- **Return rules:** every `shop` object and `GET /orders/:id` carry `returns { online, replaceAtShop, refundAtShop }`. An order keeps the rules it was placed with. Shop owners set them with `PATCH /vendor/profile` (`onlineReturn`, `replaceAtShop`, `refundAtShop`).
+- **Payouts:** online money enters a payout `onlineHoldDays` after delivery. The preview adds `onHold { orderCount, amount }`, `charges` and `chargesAmount`.
 - **Addresses** accept `lat` / `lng` (from GPS or the map pin).
 - **Home** adds `dailyEssentials` (subscription plans that deliver here) and `shops` (nearby shops).
 - **Session user** adds `vendorId`, `vendorRole` (`OWNER` | `STAFF`) and `isSuperAdmin`.
@@ -267,6 +274,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 | GET | `/rider-schedule/:token?date=` | rider link | the rider's day: subscription drops, open orders, the month ahead |
 | POST | `/rider-schedule/:token/deliveries/:id/delivered` | rider link | marks a drop delivered (stock deducted) |
 | GET / POST | `/cron/daily` (and `/cron/pickups`: pickup reminders, unpaid cancellations, overdue flags; safe every few minutes) | `Authorization: Bearer <CRON_SECRET>` | reminders for tomorrow, stock warnings, instalment reminders, completes finished subscriptions, expires batches and sends expiry alerts, sweeps pickups, rebuilds customer tags |
+| GET / POST | `/cron/payments` | `Authorization: Bearer <CRON_SECRET>` | cancels online orders not paid in time and re-sends refunds → `{ cancelled, refundsSent }`. Safe every few minutes |
 
 ### Vendor portal: `/vendor` 🏪
 

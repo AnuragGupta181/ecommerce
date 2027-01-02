@@ -48,7 +48,7 @@ export const TEST_POINT = { lat: 28.6315, lng: 77.2167 };
 export async function createVendorSession(overrides: { deliveryRatePerKm?: number; minDeliveryFee?: number; freeDeliveryAbove?: number | null } = {}) {
   const slug = unique("shop-");
   const vendor = await prisma.vendor.create({
-    data: { slug, shopName: unique("Test Shop "), phone: "+919800011111", email: `${slug}@test.local`, address: "1 Test Market", status: "APPROVED", commissionBps: 1000, subscriptionsEnabled: true, approvedAt: new Date() },
+    data: { slug, shopName: unique("Test Shop "), phone: "+919800011111", email: `${slug}@test.local`, address: "1 Test Market", status: "APPROVED", commissionBps: 1000, subscriptionsEnabled: true, onlineReturn: true, approvedAt: new Date() },
   });
   const branch = await prisma.branch.create({
     data: {

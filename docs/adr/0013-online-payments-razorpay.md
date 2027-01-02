@@ -4,6 +4,17 @@
 - Date: 2026-12-31
 - Deciders: repository owner
 
+## Update, 2027-01-01 (owner)
+
+This replaces the parts of the decision below that differ. Details, research and remaining work: [RAZORPAY.md](../RAZORPAY.md).
+
+- **Route is not built now.** Razorpay asks for more than Rs 40 lakh domestic turnover. The company collects every online payment and pays shops by payout.
+- **Fee:** the company bears it on delivered orders and when the customer cancels before delivery; the shop bears it on returns and its own cancels.
+- **Hold:** online money enters a payout 7 days after delivery.
+- **Returns** are each shop's choice: online, replace at the shop, refund at the shop. The admin can refund a delivered online order, and the shop's next payout pays for it.
+- **First version:** orders, then memberships and subscriptions.
+- **Still open, and blocking going live:** may the company hold shops' money until the payout? (Razorpay and the CA)
+
 ## Context
 
 No payment gateway exists. Customers pay by cash or UPI on delivery, at the shop, or to the shop's own UPI, so

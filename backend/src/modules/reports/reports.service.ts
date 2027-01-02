@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { SHOP_VISIBLE } from "../orders/shop-visible.js";
 import { z } from "zod";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma } from "../../infra/db/prisma.js";
@@ -75,7 +76,7 @@ async function vendorData(vendorId: string, range: ReportRange) {
     }),
     prisma.subscription.findMany({ where: { vendorId, startDate: { lte: toDbDate(istDay(range.to)) }, endDate: { gte: toDbDate(istDay(range.from)) } }, include: { plan: { select: { name: true } }, user: { select: { name: true } } } }),
     prisma.payout.findMany({ where: { vendorId, createdAt: { gte: range.from, lte: range.to } } }),
-    prisma.order.groupBy({ by: ["status"], where: { vendorId, createdAt: { gte: range.from, lte: range.to } }, _count: true }),
+    prisma.order.groupBy({ by: ["status"], where: { vendorId, createdAt: { gte: range.from, lte: range.to }, ...SHOP_VISIBLE }, _count: true }),
   ]);
   const stockValue = await stockValueByListing(prisma, { branch: { vendorId } });
   return { vendor, orders, counterSales, drops, listings, stockValue, subscriptions, payouts, statusCounts };
@@ -257,7 +258,7 @@ export async function platformWorkbook(range: ReportRange) {
       prisma.subscription.count({ where: { vendorId: vendor.id, status: "ACTIVE" } }),
       prisma.ticket.count({ where: { vendorId: vendor.id, status: { in: ["OPEN", "IN_PROGRESS"] } } }),
       prisma.branchVariantStock.count({ where: { branch: { vendorId: vendor.id }, isAvailable: true, stock: { lte: prisma.branchVariantStock.fields.lowStockThreshold } } }),
-      prisma.order.count({ where: { vendorId: vendor.id, status: "CANCELLED", cancelledAt: window } }),
+      prisma.order.count({ where: { vendorId: vendor.id, AND: [SHOP_VISIBLE], status: "CANCELLED", cancelledAt: window } }),
     ]);
     platformCommission += delivered._sum.commissionAmount ?? 0;
     ws.addRow({

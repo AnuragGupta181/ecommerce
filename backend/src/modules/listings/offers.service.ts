@@ -22,7 +22,7 @@ export const offerBranchSelect = {
   deliveryRatePerKm: true,
   minDeliveryFee: true,
   freeDeliveryAbove: true,
-  vendor: { select: { id: true, slug: true, shopName: true, status: true, logoUrl: true } },
+  vendor: { select: { id: true, slug: true, shopName: true, status: true, logoUrl: true, onlineReturn: true, replaceAtShop: true, refundAtShop: true } },
 } satisfies Prisma.BranchSelect;
 
 export type OfferBranch = Prisma.BranchGetPayload<{ select: typeof offerBranchSelect }>;
@@ -45,6 +45,8 @@ export function describeShop(branch: OfferBranch, point: Point | null, now = new
     deliveryFee: delivery.fee,
     freeDeliveryAbove: delivery.freeAbove,
     deliverable: delivery.deliverable,
+    /** Shown before the customer buys: return in the app, or what the shop does at its counter. */
+    returns: { online: branch.vendor.onlineReturn, replaceAtShop: branch.vendor.replaceAtShop, refundAtShop: branch.vendor.refundAtShop },
   };
 }
 

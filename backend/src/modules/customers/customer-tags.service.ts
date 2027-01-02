@@ -33,7 +33,7 @@ function widen(entry: Entry | undefined, at: { min: Date; max: Date }, seed: Omi
 async function collect(db: Db, vendorId: string | null, filter: Filter | null, now: Date) {
   const since = new Date(now.getTime() - TAG_RULES.vipWindowDays * DAY_MS);
   const shop = vendorId ? { vendorId } : {};
-  const orderWhere: Prisma.OrderWhereInput = { ...shop, status: { not: "CANCELLED" }, ...(filter ? { userId: filter.userId ?? "-" } : {}) };
+  const orderWhere: Prisma.OrderWhereInput = { ...shop, status: { notIn: ["CANCELLED", "AWAITING_PAYMENT"] }, ...(filter ? { userId: filter.userId ?? "-" } : {}) };
   const saleWhere: Prisma.CounterSaleWhereInput = {
     ...shop,
     ...(filter

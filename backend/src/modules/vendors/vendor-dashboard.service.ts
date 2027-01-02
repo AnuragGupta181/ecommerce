@@ -1,4 +1,5 @@
 import { prisma } from "../../infra/db/prisma.js";
+import { SHOP_VISIBLE } from "../orders/shop-visible.js";
 import { stockSummary } from "../branch-stock/branch-stock.service.js";
 import { unreadTotal } from "../chat/chat.service.js";
 import { ACTIVE_STATUSES } from "../orders/order-status.js";
@@ -16,14 +17,14 @@ export async function vendorDashboard(vendorId: string, userId: string, days = 3
   const [vendor, toAct, todayOrders, delivered, todayDrops, stock, unread, openTickets, subscribers, recentOrders, series] = await Promise.all([
     prisma.vendor.findUniqueOrThrow({ where: { id: vendorId }, select: { shopName: true, status: true, rejectionReason: true, subscriptionsEnabled: true, commissionBps: true } }),
     prisma.order.groupBy({ by: ["status"], where: { vendorId, status: { in: [...ACTIVE_STATUSES] } }, _count: true }),
-    prisma.order.count({ where: { vendorId, createdAt: { gte: startOfToday } } }),
+    prisma.order.count({ where: { vendorId, createdAt: { gte: startOfToday }, ...SHOP_VISIBLE } }),
     prisma.order.aggregate({ where: { vendorId, status: "DELIVERED", deliveredAt: { gte: since } }, _count: true, _sum: { itemsTotal: true, vendorEarning: true, commissionAmount: true } }),
     prisma.subscriptionDelivery.groupBy({ by: ["status"], where: { date: toDbDate(today), subscription: { vendorId } }, _count: true }),
     stockSummary({ vendorId }),
     unreadTotal({ kind: "VENDOR", vendorId, userId }),
     prisma.ticket.count({ where: { vendorId, level: "MINOR", status: { in: ["OPEN", "IN_PROGRESS"] } } }),
     prisma.subscription.count({ where: { vendorId, status: "ACTIVE" } }),
-    prisma.order.findMany({ where: { vendorId }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, orderNumber: true, status: true, payable: true, createdAt: true, user: { select: { name: true } } } }),
+    prisma.order.findMany({ where: { vendorId, ...SHOP_VISIBLE }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, orderNumber: true, status: true, payable: true, createdAt: true, user: { select: { name: true } } } }),
     prisma.order.findMany({ where: { vendorId, status: "DELIVERED", deliveredAt: { gte: since } }, select: { deliveredAt: true, itemsTotal: true } }),
   ]);
 

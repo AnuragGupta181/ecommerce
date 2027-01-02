@@ -23,6 +23,7 @@ import { adminSettingsRouter, settingsRouter } from "./modules/settings/settings
 import { adminUploadsRouter, uploadsRouter, vendorUploadsRouter } from "./modules/uploads/uploads.routes.js";
 import { adminAdminsRouter } from "./modules/admins/admins.routes.js";
 import { documentsRouter } from "./modules/documents/documents.routes.js";
+import { paymentsRouter } from "./modules/payments/payments.routes.js";
 import { adminPayoutsRouter, vendorPayoutsRouter } from "./modules/payouts/payouts.routes.js";
 import { adminReportsRouter, vendorReportsRouter } from "./modules/reports/reports.routes.js";
 import { adminTicketsRouter, ticketsRouter, vendorTicketsRouter } from "./modules/tickets/tickets.routes.js";
@@ -71,6 +72,7 @@ apiRouter.use("/addresses", addressesRouter);
 apiRouter.use("/wishlist", wishlistRouter);
 apiRouter.use("/cart", cartRouter);
 apiRouter.use("/orders", ordersRouter);
+apiRouter.use("/payments", paymentsRouter);
 apiRouter.use("/coins", coinsRouter);
 apiRouter.use("/memberships", customerMembershipsRouter);
 apiRouter.use("/notifications", notificationsRouter);

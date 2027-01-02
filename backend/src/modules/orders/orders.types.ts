@@ -14,6 +14,8 @@ export type TransitionOptions = {
   payment?: { reference?: string };
   /** Cancels only: who caused it. Defaults to CUSTOMER for the customer, SHOP for everyone else. */
   cancelCause?: CancelCause;
+  /** The admin refunds an online order without the customer's return request; the goods may be unfit to sell. */
+  adminRefund?: { restock: boolean };
 };
 
 export type OrderWithItems = Prisma.OrderGetPayload<{ include: { items: true } }>;

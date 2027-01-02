@@ -10,7 +10,8 @@ const optionalString = z
   .optional()
   .transform((value) => (value ? value : undefined));
 
-const envSchema = z.object({
+const envSchema = z
+  .object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   PUBLIC_URL: z.url().default("http://localhost:4000"),
@@ -90,7 +91,18 @@ const envSchema = z.object({
    * store's forwarded shopper IP is trusted for rate limits. Unset → the header is ignored.
    */
   WEB_PROXY_SECRET: z.string().min(32).optional().or(z.literal("").transform(() => undefined)),
-});
+
+  /** Online payments (ADR 0013). All three or none; none → customers are not offered online payment. */
+  RAZORPAY_KEY_ID: optionalString,
+  RAZORPAY_KEY_SECRET: optionalString,
+  RAZORPAY_WEBHOOK_SECRET: optionalString,
+})
+  .superRefine((values, ctx) => {
+    const keys = [values.RAZORPAY_KEY_ID, values.RAZORPAY_KEY_SECRET, values.RAZORPAY_WEBHOOK_SECRET];
+    if (keys.some(Boolean) && !keys.every(Boolean)) ctx.addIssue({ code: "custom", path: ["RAZORPAY_KEY_ID"], message: "Set all three RAZORPAY_ variables, or none" });
+    // A laptop or test run must never move real money.
+    if (values.NODE_ENV !== "production" && values.RAZORPAY_KEY_ID?.startsWith("rzp_live_")) ctx.addIssue({ code: "custom", path: ["RAZORPAY_KEY_ID"], message: "Live keys are for production only; use rzp_test_ keys here" });
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

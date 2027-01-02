@@ -223,7 +223,8 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus, re
     createInAppNotification(order.userId, "ORDER", copy.title, `${order.orderNumber}: ${message}`, { orderId: order.id }),
     deliverEmail({ recipientType: "CUSTOMER", to: order.user.email, orderId }, emails.orders.orderStatus(notifyOrder, status, copy.title, message)),
   ];
-  if (shop && !byVendor && (status === "CANCELLED" || status === "RETURN_REQUESTED")) {
+  // The shop never saw an order that was not paid for.
+  if (shop && !byVendor && order.cancelCause !== "UNPAID" && (status === "CANCELLED" || status === "RETURN_REQUESTED")) {
     const build = status === "CANCELLED" ? emails.orders.orderCancelledVendor : emails.orders.returnRequestedVendor;
     tasks.push(deliverEmail({ recipientType: "VENDOR", to: shop.email, orderId }, build(notifyOrder, reason, vendorOrderUrl(orderId))));
   }

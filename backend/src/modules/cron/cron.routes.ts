@@ -4,6 +4,7 @@ import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { ok } from "../../shared/http/http.js";
 import { runDaily } from "./daily.service.js";
+import { sweepPayments } from "../payments/payments.service.js";
 import { sweepPickups } from "../orders/pickup.service.js";
 
 /** Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`; nothing else may trigger jobs. */
@@ -26,6 +27,14 @@ cronRouter.get("/daily", async (_req: Request, res: Response) => {
 });
 cronRouter.post("/daily", async (_req: Request, res: Response) => {
   res.json(ok(await runDaily()));
+});
+
+// Closes unpaid online orders and re-sends refunds; safe to call every few minutes.
+cronRouter.get("/payments", async (_req: Request, res: Response) => {
+  res.json(ok(await sweepPayments()));
+});
+cronRouter.post("/payments", async (_req: Request, res: Response) => {
+  res.json(ok(await sweepPayments()));
 });
 
 // Pickup reminders and expiry; safe to call every few minutes (each action is recorded once).

@@ -3,7 +3,7 @@ import type { EmailContent } from "./types.js";
 
 type OrderPayment = { orderNumber: string; customerName: string; amount: number; reference?: string | null };
 
-/** The shop saw the customer's UPI payment, or (once Razorpay is in) the gateway captured it. */
+/** The shop saw the customer's UPI payment, or Razorpay captured the online payment. */
 export function paymentReceived({ orderNumber, customerName, amount, reference }: OrderPayment): EmailContent {
   return {
     template: "payment_received",
@@ -18,7 +18,7 @@ export function paymentReceived({ orderNumber, customerName, amount, reference }
   };
 }
 
-/** For the Razorpay webhook. Not sent yet: no online gateway exists (docs/PLAN.md, step 4). */
+/** Razorpay could not take the payment. The customer can still try again until the order's deadline. */
 export function paymentFailed({ orderNumber, customerName, amount, reason }: OrderPayment & { reason?: string | null }): EmailContent {
   return {
     template: "payment_failed",
@@ -35,7 +35,7 @@ export function paymentFailed({ orderNumber, customerName, amount, reason }: Ord
   };
 }
 
-/** For Razorpay refunds. Not sent yet, like `paymentFailed`. */
+/** An online payment is going back to the customer. */
 export function refundIssued({ orderNumber, customerName, amount, reference }: OrderPayment): EmailContent {
   return {
     template: "refund_issued",

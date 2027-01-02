@@ -41,7 +41,7 @@ export type NotifyOrder = {
   payable: number;
   /** Already paid from a shop membership; the rider collects only the rest. */
   membershipUsed?: number;
-  paymentMethod: "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP";
+  paymentMethod: "COD" | "UPI_ON_DELIVERY" | "PAY_AT_SHOP" | "UPI_TO_SHOP" | "ONLINE";
   paymentStatus?: string;
   fulfilment?: "DELIVERY" | "PICKUP";
   shippingAddress: ShippingAddress;

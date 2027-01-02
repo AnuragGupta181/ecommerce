@@ -513,6 +513,8 @@ enum BannerPlacement {
 // ───────────────────────────── Orders & delivery ─────────────────────────────
 
 enum OrderStatus {
+  /// Online payment not received yet: stock is held, the shop does not see the order.
+  AWAITING_PAYMENT
   PLACED
   CONFIRMED
   PACKED
@@ -534,6 +536,8 @@ enum PaymentMethod {
   PAY_AT_SHOP
   /// Pickup: pay the shop's UPI first; the shop confirms the money arrived.
   UPI_TO_SHOP
+  /// Paid to the company through Razorpay before the shop sees the order (ADR 0013).
+  ONLINE
 }
 
 enum Fulfilment {
@@ -549,6 +553,8 @@ enum CancelCause {
   /// An unpaid pickup the sweep cancelled.
   NOT_COLLECTED
   SHOP
+  /// An online order nobody paid for; it never reached the shop.
+  UNPAID
 }
 
 /// A shop turned pay-later off for one customer at that shop only.
@@ -821,6 +827,15 @@ model Order {
   vendorEarning    Int     @default(0)
   payoutId         String?
   invoiceNumber    String? @unique
+  /// What Razorpay kept of an online payment, GST included. The company bears it, except on a return
+  /// or the shop's own cancel, where a VendorCharge passes it on.
+  gatewayFee       Int     @default(0)
+  /// ONLINE: pay before this, or the sweep cancels the order and frees the stock.
+  paymentDueAt     DateTime?
+  /// The shop's return rules when the order was placed. Orders from before them keep the online return.
+  onlineReturn     Boolean @default(true)
+  replaceAtShop    Boolean @default(false)
+  refundAtShop     Boolean @default(false)
 
   riderId         String?
   riderAssignedAt DateTime?
@@ -853,6 +868,8 @@ model Order {
   coinTransactions CoinTransaction[]
   notificationLogs NotificationLog[]
   referral         Referral?
+  onlinePayment    OnlinePayment?
+  vendorCharges    VendorCharge[]
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
@@ -862,6 +879,7 @@ model Order {
   @@index([vendorId, status, createdAt])
   @@index([payoutId])
   @@index([fulfilment, status, paymentStatus])
+  @@index([status, paymentDueAt])
   @@index([createdAt])
 }
 
@@ -1088,6 +1106,10 @@ model Settings {
   returnWindowDays        Int      @default(7)
   codEnabled              Boolean  @default(true)
   upiOnDeliveryEnabled    Boolean  @default(true)
+  /// Online payment at checkout; also needs the Razorpay keys.
+  onlinePaymentEnabled    Boolean  @default(false)
+  /// Days after delivery before online money may go into a payout, so a complaint can still be refunded from it.
+  onlineHoldDays          Int      @default(7)
   referralEnabled         Boolean  @default(true)
   referralReferrerCoins   Int      @default(50)
   referralRefereeCoins    Int      @default(25)
@@ -1329,6 +1351,10 @@ model Vendor {
   /// Pickup orders: unpaid ones get a reminder, then are cancelled; paid ones get a reminder,
   /// then the shop is asked to deliver. Minutes and hours from placing / being ready.
   pickupEnabled            Boolean      @default(true)
+  /// May customers ask for a return in the app or web store? If not, what the shop does at its counter.
+  onlineReturn             Boolean      @default(false)
+  replaceAtShop            Boolean      @default(true)
+  refundAtShop             Boolean      @default(true)
   pickupUnpaidReminderMins Int          @default(120)
   pickupUnpaidCancelMins   Int          @default(240)
   pickupPaidReminderHours  Int          @default(24)
@@ -1356,6 +1382,7 @@ model Vendor {
   plans               SubscriptionPlan[]
   subscriptions       Subscription[]
   payouts             Payout[]
+  charges             VendorCharge[]
   tickets             Ticket[]
   conversations       Conversation[]
   counterSales        CounterSale[]
@@ -1562,6 +1589,70 @@ model SubscriptionPayment {
   @@index([subscriptionId, paidAt])
 }
 
+// ───────────────────────────── Online payments ─────────────────────────────
+
+enum OnlinePaymentStatus {
+  CREATED
+  PAID
+}
+
+/// One Razorpay order per shop order; the customer may try to pay it any number of times.
+model OnlinePayment {
+  id               String              @id @default(cuid())
+  orderId          String              @unique
+  /// Razorpay's order_... id
+  gatewayOrderId   String              @unique
+  /// Razorpay's pay_... id, once the money was captured.
+  gatewayPaymentId String?             @unique
+  amount           Int
+  status           OnlinePaymentStatus @default(CREATED)
+  /// upi, card, netbanking ...
+  method           String?
+  /// Razorpay's fee including GST, and the GST in it.
+  fee              Int?
+  tax              Int?
+  /// Why the last attempt failed. A later attempt can still succeed.
+  lastError        String?
+  paidAt           DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds OnlineRefund[]
+}
+
+enum OnlineRefundStatus {
+  /// To be sent to Razorpay (again).
+  REQUESTED
+  /// Razorpay accepted it; the bank is working on it.
+  PENDING
+  PROCESSED
+  /// Razorpay gave up; someone has to look at it.
+  FAILED
+}
+
+/// A full refund of one captured payment. Written with the cancel or return, sent after commit.
+model OnlineRefund {
+  id               String             @id @default(cuid())
+  paymentId        String
+  /// Unique: a captured payment is refunded once, whoever asks.
+  gatewayPaymentId String             @unique
+  gatewayRefundId  String?            @unique
+  amount           Int
+  status           OnlineRefundStatus @default(REQUESTED)
+  reason           String
+  /// Times Razorpay refused it. Part of the idempotency key, so only a refused request gets a new one.
+  attempts         Int                @default(0)
+  lastError        String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  payment OnlinePayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([paymentId])
+}
+
 // ───────────────────────────── Payouts ─────────────────────────────
 
 enum PayoutStatus {
@@ -1582,6 +1673,8 @@ model Payout {
   commissionAmount Int
   /// Coins customers paid with at the counter, owed to the shop.
   coinCredit       Int          @default(0)
+  /// Taken from the shop's share: see VendorCharge.
+  chargesAmount    Int          @default(0)
   counterSaleCount Int          @default(0)
   netAmount        Int
   status           PayoutStatus @default(PENDING)
@@ -1595,8 +1688,34 @@ model Payout {
   orders       Order[]
   deliveries   SubscriptionDelivery[]
   counterSales CounterSale[]
+  charges      VendorCharge[]
 
   @@index([vendorId, createdAt])
+}
+
+enum VendorChargeType {
+  /// Razorpay's fee on an order the shop cancelled or that came back.
+  GATEWAY_FEE
+  /// An earlier payout already paid the shop for an order that was refunded later.
+  SETTLED_ORDER_REFUND
+}
+
+/// Money an online order cost that the shop has to bear; its next payout is smaller by this much.
+model VendorCharge {
+  id        String           @id @default(cuid())
+  vendorId  String
+  orderId   String
+  type      VendorChargeType
+  amount    Int
+  payoutId  String?
+  createdAt DateTime         @default(now())
+
+  vendor Vendor  @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  order  Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payout Payout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+
+  @@unique([orderId, type])
+  @@index([vendorId, payoutId])
 }
 
 // ───────────────────────────── Support ─────────────────────────────

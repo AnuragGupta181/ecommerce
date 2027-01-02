@@ -1,6 +1,14 @@
 export type Period = { from: Date; to: Date };
 
-export type SettlementOrder = { itemsTotal: number; deliveryFee: number; payable: number; commissionAmount: number; vendorEarning: number };
+export type SettlementOrder = {
+  itemsTotal: number;
+  deliveryFee: number;
+  payable: number;
+  commissionAmount: number;
+  vendorEarning: number;
+  /** Paid through Razorpay, so the company holds the money, less the part paid from a membership. */
+  online?: { membershipUsed: number };
+};
 
 export type SettlementDrop = { goodsAmount: number; deliveryFee: number };
 
@@ -15,6 +23,8 @@ export type Settlement = {
   commissionAmount: number;
   /** Money the vendor already received from customers. */
   collectedByVendor: number;
+  /** Costs of cancelled and returned online orders that the shop bears. */
+  chargesAmount: number;
   /** What the vendor earns after commission. */
   vendorEarning: number;
   counterSaleCount: number;

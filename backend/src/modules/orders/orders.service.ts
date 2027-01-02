@@ -13,10 +13,12 @@ import { buildQuote, loadLines, loadShop } from "../cart/quote.js";
 import { addressPoint, customerPoint } from "../geo/customer-point.js";
 import type { Point } from "../geo/geo.types.js";
 import { defaultListing } from "../listings/offers.service.js";
-import { onOrderPlaced } from "./order-events.js";
+import { gatewayConfigured } from "../../integrations/payments/payment-gateway.js";
+import { sweepPayments } from "../payments/payments.service.js";
+import { notifyLowStock, onOrderPlaced } from "./order-events.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { getSettings } from "../settings/settings.service.js";
-import { canCustomerCancel, canRequestReturn, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
+import { canCustomerCancel, canRequestReturn, ONLINE_PAYMENT_MINUTES, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
 import { assertPaymentAllowed, payLaterFor } from "../customers/customer-risk.service.js";
 import { membershipForOrder, spendMembershipOnOrder } from "../memberships/memberships.service.js";
@@ -114,6 +116,8 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
   if (input.paymentMethod === "UPI_ON_DELIVERY" && !settings.upiOnDeliveryEnabled) {
     throw AppError.badRequest("UPI on Delivery is unavailable");
   }
+  const online = input.paymentMethod === "ONLINE";
+  if (online && !(settings.onlinePaymentEnabled && gatewayConfigured)) throw AppError.badRequest("Online payment is unavailable");
   const point = (address && addressPoint(address)) ?? (await customerPoint(prisma, userId, browsing));
 
   const lowStock: StockChangeResult[] = [];
@@ -151,12 +155,20 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
       if (toPay > 0 && input.paymentMethod === "UPI_TO_SHOP" && !(vendor.counterUpi ?? vendor.payoutUpi)) {
         throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} has no UPI ID set up yet. Choose another way to pay.`);
       }
+      // Razorpay takes no payment below one rupee.
+      if (online && toPay > 0 && toPay < 100) throw AppError.badRequest("This amount is too small to pay online. Choose another way to pay.");
+      const awaitingPayment = online && toPay > 0;
       const commissionAmount = Math.round((summary.itemsTotal * vendor.commissionBps) / 10_000);
 
       const created = await tx.order.create({
         data: {
           orderNumber: generateOrderNumber(),
-          invoiceNumber: await nextNumber(tx, "INV"),
+          status: awaitingPayment ? "AWAITING_PAYMENT" : "PLACED",
+          onlineReturn: shop.returns.online,
+          replaceAtShop: shop.returns.replaceAtShop,
+          refundAtShop: shop.returns.refundAtShop,
+          paymentDueAt: awaitingPayment ? new Date(Date.now() + ONLINE_PAYMENT_MINUTES * 60_000) : null,
+          invoiceNumber: awaitingPayment ? null : await nextNumber(tx, "INV"),
           userId,
           branchId,
           vendorId: shop.vendorId,
@@ -189,7 +201,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           payable: summary.payable,
           membershipId: membershipUsed > 0 ? member!.id : null,
           membershipUsed,
-          paymentStatus: toPay === 0 && membershipUsed > 0 ? "PAID" : "PENDING",
+          paymentStatus: toPay === 0 && (membershipUsed > 0 || online) ? "PAID" : "PENDING",
           coinsToEarn: summary.coinsToEarn,
           distanceKm,
           commissionBps: vendor.commissionBps,
@@ -199,7 +211,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           customerNote: input.note,
           idempotencyKey,
           requestHash: idempotencyKey ? requestHash : undefined,
-          history: { create: { status: "PLACED", actorId: userId, actorRole: "CUSTOMER" } },
+          history: { create: { status: awaitingPayment ? "AWAITING_PAYMENT" : "PLACED", actorId: userId, actorRole: "CUSTOMER" } },
         },
       });
 
@@ -277,13 +289,21 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
     throw error;
   }
 
+  if (order.status === "AWAITING_PAYMENT") {
+    // Nobody hears about the order until it is paid, but the stock is already taken.
+    const { vendorId } = order;
+    if (vendorId) inBackground(() => notifyLowStock(vendorId, lowStock));
+    // Frees stock of abandoned payments without waiting for the cron job.
+    inBackground(() => sweepPayments());
+    return receipt(order);
+  }
   inBackground(() => notifyOrderPlaced(order.id));
   inBackground(() => onOrderPlaced(order.id, lowStock));
   return receipt(order);
 }
 
 const statusFilter: Record<NonNullable<CustomerOrderListQuery["status"]>, OrderStatus[]> = {
-  active: ["PLACED", "CONFIRMED", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP"],
+  active: ["AWAITING_PAYMENT", "PLACED", "CONFIRMED", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY", "READY_FOR_PICKUP"],
   delivered: ["DELIVERED"],
   cancelled: ["CANCELLED"],
   returns: ["RETURN_REQUESTED", "RETURNED", "RETURN_REJECTED"],
@@ -315,6 +335,14 @@ export async function listOrders(userId: string, query: CustomerOrderListQuery) 
   };
 }
 
+type PaymentWithRefunds = { gatewayPaymentId: string | null; refunds: { amount: number; status: string; createdAt: Date; gatewayPaymentId: string }[] };
+
+/** The order's own refund; a FAILED one is still "on its way" to the customer, as we finish it by hand. */
+function refundView(payment: PaymentWithRefunds | null) {
+  const refund = payment?.refunds.find((row) => row.gatewayPaymentId === payment.gatewayPaymentId);
+  return refund ? { amount: refund.amount, done: refund.status === "PROCESSED", requestedAt: refund.createdAt } : null;
+}
+
 export async function getOrder(userId: string, orderId: string) {
   const [order, settings] = await Promise.all([
     prisma.order.findFirst({
@@ -324,6 +352,7 @@ export async function getOrder(userId: string, orderId: string) {
         history: { orderBy: { createdAt: "asc" }, select: { status: true, note: true, createdAt: true } },
         rider: { select: { name: true, phone: true, whatsapp: true, vehicleType: true, vehicleNumber: true } },
         vendor: { select: { id: true, slug: true, shopName: true, phone: true, counterUpi: true, payoutUpi: true } },
+        onlinePayment: { select: { status: true, method: true, lastError: true, refunds: { select: { amount: true, status: true, createdAt: true, gatewayPaymentId: true } }, gatewayPaymentId: true } },
         branch: { select: { id: true, name: true, address: true, city: true, pincode: true, lat: true, lng: true } },
       },
     }),
@@ -331,7 +360,7 @@ export async function getOrder(userId: string, orderId: string) {
   ]);
   if (!order) throw AppError.notFound("Order");
   // The shop's commission, earnings, cost prices and the admin's note are not the customer's business.
-  const { adminNote: _adminNote, commissionBps: _bps, commissionAmount: _commission, vendorEarning: _earning, payoutId: _payout, vendor, ...visible } = order;
+  const { adminNote: _adminNote, commissionBps: _bps, commissionAmount: _commission, vendorEarning: _earning, payoutId: _payout, gatewayFee: _gatewayFee, paymentDueAt, onlineReturn, replaceAtShop, refundAtShop, onlinePayment, vendor, ...visible } = order;
   const isPickup = order.fulfilment === "PICKUP";
   const waiting = isPickup && ["PLACED", "CONFIRMED", "PACKED", "READY_FOR_PICKUP"].includes(order.status);
   // A delivery paid by UPI first leaves the shop only once the shop confirms the money.
@@ -368,9 +397,23 @@ export async function getOrder(userId: string, orderId: string) {
       !isPickup && order.paymentMethod === "UPI_TO_SHOP"
         ? { shopUpi: vendor?.counterUpi ?? vendor?.payoutUpi ?? null, paid: order.paymentStatus === "PAID", paymentClaimed: order.paymentClaimedAt !== null }
         : null,
+    /** Paid through Razorpay: how far the payment is, and the refund if there is one. */
+    onlinePayment:
+      order.paymentMethod === "ONLINE"
+        ? {
+            paid: order.paymentStatus === "PAID",
+            method: onlinePayment?.method ?? null,
+            lastError: onlinePayment?.lastError ?? null,
+            payBefore: paymentDueAt,
+            refund: refundView(onlinePayment),
+          }
+        : null,
+    /** The shop's return rules when this order was placed. */
+    returns: { online: onlineReturn, replaceAtShop, refundAtShop },
     actions: {
+      canPayOnline: order.status === "AWAITING_PAYMENT" && paymentDueAt !== null && paymentDueAt > new Date(),
       canCancel: canCustomerCancel(order.status),
-      canReturn: canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays),
+      canReturn: order.onlineReturn && canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays),
       canClaimUpi: (waiting || upiFirst) && order.paymentStatus !== "PAID",
       canDeliverInstead: waiting,
     },
@@ -378,7 +421,7 @@ export async function getOrder(userId: string, orderId: string) {
 }
 
 async function ownedOrder(userId: string, orderId: string) {
-  const order = await prisma.order.findFirst({ where: { id: orderId, userId }, select: { id: true, status: true, deliveredAt: true } });
+  const order = await prisma.order.findFirst({ where: { id: orderId, userId }, select: { id: true, status: true, deliveredAt: true, onlineReturn: true } });
   if (!order) throw AppError.notFound("Order");
   return order;
 }
@@ -393,6 +436,7 @@ export async function cancelOrder(userId: string, orderId: string, reason: strin
 
 export async function requestReturn(userId: string, orderId: string, reason: string) {
   const [order, settings] = await Promise.all([ownedOrder(userId, orderId), getSettings()]);
+  if (!order.onlineReturn) throw new AppError("INVALID_TRANSITION", "This shop does not take returns online. Please visit or call the shop.");
   if (!canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays)) {
     throw new AppError("INVALID_TRANSITION", "This order is not eligible for return");
   }

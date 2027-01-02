@@ -18,11 +18,14 @@ import {
   idempotencyKeyHeader,
   placeOrderSchema,
   quoteSchema,
+  refundOrderSchema,
   returnRequestSchema,
   updateStatusSchema,
   upiPaidSchema,
 } from "./orders.schema.js";
 import * as service from "./orders.service.js";
+import * as payments from "../payments/payments.service.js";
+import { confirmOnlinePaymentSchema } from "../payments/payments.schema.js";
 import * as pickup from "./pickup.service.js";
 
 export const ordersRouter = Router();
@@ -46,6 +49,19 @@ ordersRouter.get("/", async (req: Request, res: Response) => {
 
 ordersRouter.get("/:id", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
+  res.json(ok(await service.getOrder(requireUser(req).userId, id)));
+});
+
+/** Opens (or reopens) the online payment of an order that waits for it. */
+ordersRouter.post("/:id/payment", orderLimiter, async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await payments.startPayment(requireUser(req).userId, id)));
+});
+
+/** After the checkout window closes. `onlinePayment.paid` can still be false for a moment; ask again. */
+ordersRouter.post("/:id/payment/confirm", orderLimiter, async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  await payments.confirmPayment(requireUser(req).userId, id, confirmOnlinePaymentSchema.parse(req.body));
   res.json(ok(await service.getOrder(requireUser(req).userId, id)));
 });
 
@@ -102,6 +118,11 @@ adminOrdersRouter.patch("/:id/status", async (req: Request, res: Response) => {
   const { status, note, refused } = updateStatusSchema.parse(req.body);
   await adminService.updateOrderStatus(id, status, note, { id: requireUser(req).userId, role: "ADMIN" }, {}, refused);
   res.json(ok(await adminService.getOrderAdmin(id)));
+});
+
+adminOrdersRouter.post("/:id/refund", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  res.json(ok(await adminService.refundOnlineOrder(id, refundOrderSchema.parse(req.body), { id: requireUser(req).userId, role: "ADMIN" })));
 });
 
 adminOrdersRouter.patch("/:id/assign-rider", async (req: Request, res: Response) => {

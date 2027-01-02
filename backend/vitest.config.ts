@@ -31,6 +31,10 @@ export default defineConfig({
       AI_EMBED_CHAIN: "",
       TYPESENSE_URL: "",
       TYPESENSE_API_KEY: "",
+      // Payments use the in-memory gateway; only the signature checks need secrets.
+      RAZORPAY_KEY_ID: "rzp_test_vitest",
+      RAZORPAY_KEY_SECRET: "vitest-key-secret",
+      RAZORPAY_WEBHOOK_SECRET: "vitest-webhook-secret",
     },
   },
 });

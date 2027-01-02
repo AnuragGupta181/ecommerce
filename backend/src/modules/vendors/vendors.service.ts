@@ -93,9 +93,10 @@ export async function getVendorProfile(vendorId: string) {
 }
 
 export async function updateVendorProfile(vendorId: string, input: VendorProfileUpdate, actor: AuditActor) {
-  // Staff limits are the owner's to set, or staff could lift their own.
-  if ((input.staffMaxDiscountBps !== undefined || input.counterReturnDays !== undefined) && actor.role === "VENDOR" && !(await isOwner(actor.id, vendorId))) {
-    throw AppError.forbidden("Only the owner can change staff limits");
+  // Staff limits and return promises are the owner's to set, or staff could lift their own.
+  const ownerOnly = [input.staffMaxDiscountBps, input.counterReturnDays, input.onlineReturn, input.replaceAtShop, input.refundAtShop];
+  if (ownerOnly.some((value) => value !== undefined) && actor.role === "VENDOR" && !(await isOwner(actor.id, vendorId))) {
+    throw AppError.forbidden("Only the owner can change staff limits and return rules");
   }
   await prisma.$transaction(async (tx) => {
     await tx.vendor.update({ where: { id: vendorId }, data: { ...input, phone: input.phone ? toE164(input.phone) : undefined } });

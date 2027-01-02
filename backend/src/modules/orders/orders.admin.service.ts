@@ -10,12 +10,15 @@ import { ACTIVE_STATUSES, canTransitionFor, ORDER_TRANSITIONS, RIDER_ASSIGNABLE 
 import { riskSummary } from "../customers/customer-risk.service.js";
 import { PLATFORM, tagsFor } from "../customers/customer-tags.service.js";
 import { transitionOrder } from "./order-transitions.js";
-import type { AdminOrderListQuery } from "./orders.schema.js";
+import { SHOP_VISIBLE } from "./shop-visible.js";
+import { audit } from "../audit/audit.service.js";
+import type { AuditActor } from "../audit/audit.types.js";
+import type { AdminOrderListQuery, RefundOrderInput } from "./orders.schema.js";
 import type { Actor, OrderScope } from "./orders.types.js";
 
 export async function listOrdersAdmin(query: AdminOrderListQuery, scope: OrderScope = {}) {
   const and: Prisma.OrderWhereInput[] = [];
-  if (scope.vendorId) and.push({ vendorId: scope.vendorId });
+  if (scope.vendorId) and.push({ vendorId: scope.vendorId }, SHOP_VISIBLE);
   if (query.vendorId) and.push({ vendorId: query.vendorId });
   if (query.branchId) and.push({ branchId: query.branchId });
   if (query.q) {
@@ -64,14 +67,14 @@ export async function listOrdersAdmin(query: AdminOrderListQuery, scope: OrderSc
 }
 
 export async function orderStatusCounts(scope: OrderScope = {}) {
-  const groups = await prisma.order.groupBy({ by: ["status"], where: scope.vendorId ? { vendorId: scope.vendorId } : undefined, _count: true });
+  const groups = await prisma.order.groupBy({ by: ["status"], where: scope.vendorId ? { vendorId: scope.vendorId, ...SHOP_VISIBLE } : undefined, _count: true });
   return Object.fromEntries(groups.map((group) => [group.status, group._count])) as Partial<Record<OrderStatus, number>>;
 }
 
 export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
   const [order, settings] = await Promise.all([
     prisma.order.findFirst({
-      where: { id, ...(scope.vendorId ? { vendorId: scope.vendorId } : {}) },
+      where: { id, ...(scope.vendorId ? { vendorId: scope.vendorId, ...SHOP_VISIBLE } : {}) },
       include: {
         user: { select: { id: true, name: true, email: true, phone: true } },
         rider: true,
@@ -105,11 +108,13 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
     shippingAddress: address,
     // A pickup is marked picked up from the counter with the customer's code, not from here.
     allowedTransitions: ORDER_TRANSITIONS[order.status].filter(
-      (status) => status !== "RIDER_ASSIGNED" && canTransitionFor(order.fulfilment, order.status, status) && !(order.fulfilment === "PICKUP" && status === "DELIVERED"),
+      (status) => status !== "RIDER_ASSIGNED" && !(status === "RETURNED" && order.status !== "RETURN_REQUESTED") && canTransitionFor(order.fulfilment, order.status, status) && !(order.fulfilment === "PICKUP" && status === "DELIVERED"),
     ),
     canAssignRider: order.fulfilment === "DELIVERY" && RIDER_ASSIGNABLE.includes(order.status) && !awaitingUpi,
     /** UPI-first delivery or pickup whose money the shop has not confirmed yet. */
     awaitingUpi,
+    /** Admin only: give an online customer their money back without a return request. */
+    canRefundOnline: !scope.vendorId && refundableOnline(order),
     canMarkRefused: order.status === "OUT_FOR_DELIVERY" || order.status === "READY_FOR_PICKUP",
     customerRisk: await riskSummary(prisma, order.userId, order.vendorId),
     /** Tags at this order's shop (the platform's for an order without one). */
@@ -122,7 +127,7 @@ export async function getOrderAdmin(id: string, scope: OrderScope = {}) {
 /** 404 unless the order belongs to the scoped vendor. */
 async function assertInScope(id: string, scope: OrderScope) {
   if (!scope.vendorId) return;
-  const owned = await prisma.order.count({ where: { id, vendorId: scope.vendorId } });
+  const owned = await prisma.order.count({ where: { id, vendorId: scope.vendorId, ...SHOP_VISIBLE } });
   if (!owned) throw AppError.notFound("Order");
 }
 
@@ -134,6 +139,19 @@ export async function updateOrderStatus(id: string, status: OrderStatus, note: s
     reason: status === "CANCELLED" || status === "RETURN_REJECTED" ? note : undefined,
     cancelCause: refused ? "REFUSED" : undefined,
   });
+}
+
+const refundableOnline = (order: { paymentMethod: string; paymentStatus: string; status: OrderStatus }) =>
+  order.paymentMethod === "ONLINE" && order.paymentStatus === "PAID" && ["DELIVERED", "RETURN_REQUESTED", "RETURN_REJECTED"].includes(order.status);
+
+/** A complaint the shop did not settle: the customer gets everything back, and the shop's next payout pays for it. */
+export async function refundOnlineOrder(id: string, input: RefundOrderInput, actor: AuditActor) {
+  const order = await prisma.order.findUnique({ where: { id }, select: { paymentMethod: true, paymentStatus: true, status: true, vendorId: true } });
+  if (!order) throw AppError.notFound("Order");
+  if (!refundableOnline(order)) throw AppError.badRequest("Only a delivered order that was paid online can be refunded here. Cancel an order that is not delivered yet.");
+  await transitionOrder(id, "RETURNED", { actor: { id: actor.id, role: "ADMIN" }, reason: input.reason, adminRefund: { restock: input.restock } });
+  await audit(prisma, actor, { action: "order.refund", entity: "order", entityId: id, vendorId: order.vendorId ?? undefined, data: input });
+  return getOrderAdmin(id);
 }
 
 /** Assigns (or reassigns) a registered, active rider and notifies customer, rider and admin. */

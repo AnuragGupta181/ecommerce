@@ -5,6 +5,7 @@ import { MAX_QTY_PER_LINE } from "../cart/quote.js";
 import { optionalDayRange } from "../../shared/utils/day-range.js";
 
 const orderStatus = z.enum([
+  "AWAITING_PAYMENT",
   "PLACED",
   "CONFIRMED",
   "PACKED",
@@ -37,22 +38,22 @@ const checkoutBase = {
 
 export const quoteSchema = z.object({ ...checkoutBase, addressId: z.string().min(1).optional() });
 
-const PICKUP_METHODS = ["PAY_AT_SHOP", "UPI_TO_SHOP"];
-const DELIVERY_METHODS = ["COD", "UPI_ON_DELIVERY", "UPI_TO_SHOP"];
+const PICKUP_METHODS = ["PAY_AT_SHOP", "UPI_TO_SHOP", "ONLINE"];
+const DELIVERY_METHODS = ["COD", "UPI_ON_DELIVERY", "UPI_TO_SHOP", "ONLINE"];
 
 export const placeOrderSchema = z
   .object({
   ...checkoutBase,
   /** Required for delivery; a pickup only needs the customer's own contact. */
   addressId: z.string().min(1).optional(),
-  paymentMethod: z.enum(["COD", "UPI_ON_DELIVERY", "PAY_AT_SHOP", "UPI_TO_SHOP"]),
+  paymentMethod: z.enum(["COD", "UPI_ON_DELIVERY", "PAY_AT_SHOP", "UPI_TO_SHOP", "ONLINE"]),
   note: z.string().trim().max(300).optional(),
   /** The quote's `payable` the customer agreed to; a different server total fails with PRICE_CHANGED. Optional for older app builds. */
   expectedPayable: z.number().int().min(0).optional(),
   })
   .refine((order) => order.fulfilment === "PICKUP" || !!order.addressId, { message: "Select a delivery address", path: ["addressId"] })
   .refine((order) => (order.fulfilment === "PICKUP" ? PICKUP_METHODS : DELIVERY_METHODS).includes(order.paymentMethod), {
-    message: "Pickup orders pay at the shop or by UPI to the shop; deliveries pay on delivery or by UPI to the shop first",
+    message: "Pickup orders pay online, at the shop or by UPI to the shop; deliveries pay online, on delivery or by UPI to the shop first",
     path: ["paymentMethod"],
   });
 
@@ -92,6 +93,10 @@ export const assignRiderSchema = z.object({
 });
 
 export const adminNoteSchema = z.object({ adminNote: z.string().trim().max(1000) });
+
+/** Goods that came back damaged are not put on sale again unless the admin says so. */
+export const refundOrderSchema = z.object({ reason: z.string().trim().min(5).max(300), restock: z.boolean().default(false) });
+export type RefundOrderInput = z.infer<typeof refundOrderSchema>;
 
 export type QuoteInput = z.infer<typeof quoteSchema>;
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;

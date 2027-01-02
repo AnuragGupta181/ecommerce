@@ -2,6 +2,7 @@ import type { Settings } from "../../generated/prisma/client.js";
 import { cacheKeys } from "../../infra/cache/cache-keys.js";
 import { bumpVersion, cached } from "../../infra/cache/cached.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
+import { gatewayConfigured } from "../../integrations/payments/payment-gateway.js";
 import type { UpdateSettingsInput } from "./settings.schema.js";
 
 const SETTINGS_ID = 1;
@@ -40,6 +41,7 @@ export async function getPublicSettings() {
     returnWindowDays: s.returnWindowDays,
     codEnabled: s.codEnabled,
     upiOnDeliveryEnabled: s.upiOnDeliveryEnabled,
+    onlinePaymentEnabled: s.onlinePaymentEnabled && gatewayConfigured,
     referralEnabled: s.referralEnabled,
     referralReferrerCoins: s.referralReferrerCoins,
     referralRefereeCoins: s.referralRefereeCoins,

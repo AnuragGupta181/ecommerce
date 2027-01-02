@@ -91,10 +91,11 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 
 **Step 4. Payments** (design: [ADR 0013](adr/0013-online-payments-razorpay.md); built in its own chat and branch)
 
-- [x] Decided 2026-12-31: Razorpay, with both ways of paying shops. Route sends a verified shop its share; otherwise the company collects and settles by hand. The admin has a switch
+- [x] Decided 2026-12-31: Razorpay. Changed 2027-01-01: the company collects everything and pays shops by payout; Route comes last, because Razorpay asks for Rs 40 lakh turnover
+- [x] Step 1, backend for orders, on the branch `feat/razorpay-payments` (not committed, merged or tried against Razorpay yet). **Next steps, research and all decisions: [RAZORPAY.md](RAZORPAY.md)**
 - [ ] Owner: ask Razorpay and the CA the open questions in ADR 0013
 
-- [ ] Dev: Razorpay in test mode for the API, web store and app, with a Turnstile check on starting a payment ([RATE_LIMITING.md](RATE_LIMITING.md) §1b), sending the ready `payment_received`, `payment_failed` and `refund_issued` emails from its webhook. No gateway exists today: customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI
+- [ ] Dev: Razorpay in test mode for the API, web store and app, with a Turnstile check on starting a payment ([RATE_LIMITING.md](RATE_LIMITING.md) §1b), sending the `payment_received`, `payment_failed` and `refund_issued` emails. Left: the web store, portal, app, memberships and subscriptions. Until it is live customers pay by cash or UPI on delivery, at the shop, or to the shop's UPI
 - [ ] Owner: Razorpay KYC, then live keys. The fee is 2% plus GST on the fee
 
 **Step 5. Food licence and tax**

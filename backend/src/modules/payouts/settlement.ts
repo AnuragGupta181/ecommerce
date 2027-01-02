@@ -7,6 +7,8 @@ import type { Settlement, SettlementCounterSale, SettlementDrop, SettlementOrder
  * Customers pay the vendor's rider (cash/UPI on delivery), so the vendor already holds what the
  * customer paid. The platform funded coupons and coins, and is owed its commission:
  *   owedToVendor = vendorEarning − collectedByVendor
+ * An online order is the other way round: the company holds the money. It also bears Razorpay's fee,
+ * except on returns and the shop's own cancels, which arrive here as charges (ADR 0013).
  * Positive: the platform pays the vendor. Negative: the vendor pays the platform.
  *
  * Counter bills carry no commission; only coins customers paid with there are owed to the shop.
@@ -16,11 +18,12 @@ export function commissionOn(goods: number, commissionBps: number): number {
   return Math.round((goods * commissionBps) / 10_000);
 }
 
-export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commissionBps: number, counterSales: SettlementCounterSale[] = []): Settlement {
+export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commissionBps: number, counterSales: SettlementCounterSale[] = [], charges: { amount: number }[] = []): Settlement {
   const orderGross = orders.reduce((sum, order) => sum + order.itemsTotal + order.deliveryFee, 0);
   const orderCommission = orders.reduce((sum, order) => sum + order.commissionAmount, 0);
   const orderEarning = orders.reduce((sum, order) => sum + order.vendorEarning, 0);
-  const orderCollected = orders.reduce((sum, order) => sum + order.payable, 0);
+  const orderCollected = orders.reduce((sum, order) => sum + (order.online ? order.online.membershipUsed : order.payable), 0);
+  const chargesAmount = charges.reduce((sum, charge) => sum + charge.amount, 0);
 
   // Subscription customers pay the shop directly for exactly what was delivered.
   const dropGoods = drops.reduce((sum, drop) => sum + drop.goodsAmount, 0);
@@ -36,10 +39,11 @@ export function settle(orders: SettlementOrder[], drops: SettlementDrop[], commi
     deliveryCount: drops.length,
     grossAmount: orderGross + dropGross,
     commissionAmount,
+    chargesAmount,
     collectedByVendor,
     vendorEarning,
     counterSaleCount: counterSales.length,
     coinCredit,
-    netAmount: vendorEarning - collectedByVendor + coinCredit,
+    netAmount: vendorEarning - collectedByVendor + coinCredit - chargesAmount,
   };
 }

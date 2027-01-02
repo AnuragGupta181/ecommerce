@@ -27,7 +27,7 @@ export async function orderInvoice(orderId: string, scope: DocumentScope) {
     ["Order", order.orderNumber],
     ["Date", dateText(order.createdAt)],
     ["Status", order.status.replace(/_/g, " ").toLowerCase()],
-    ["Payment", `${order.paymentMethod === "COD" ? "Cash" : "UPI"} on delivery · ${order.paymentStatus.toLowerCase()}`],
+    ["Payment", `${order.paymentMethod === "ONLINE" ? "Online" : `${order.paymentMethod === "COD" ? "Cash" : "UPI"} on delivery`} · ${order.paymentStatus.toLowerCase()}`],
   ]);
   pdf.block("Sold by", [order.vendor?.shopName, order.vendor?.address, order.vendor?.phone, order.vendor?.gstin ? `GSTIN ${order.vendor.gstin}` : null]);
   pdf.block("Deliver to", addressLines(order.shippingAddress as Address));

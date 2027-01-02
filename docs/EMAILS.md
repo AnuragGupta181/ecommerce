@@ -45,7 +45,7 @@ Never put free text from a visitor who is not signed in into an email to an addr
 | Reply on a help request | Yes | Yes | Yes | |
 | First unread chat message | Yes | Yes | | |
 
-**Ready but not sent yet:** `payment_failed` and `refund_issued`, for the Razorpay webhook (step 4 in [PLAN.md](PLAN.md)).
+**Online payments** (off until the admin turns them on, [RAZORPAY.md](RAZORPAY.md)): the customer gets `payment_received`, `payment_failed` and `refund_issued`.
 
 Email is the main channel until WhatsApp templates are approved. There is no SMS.
 

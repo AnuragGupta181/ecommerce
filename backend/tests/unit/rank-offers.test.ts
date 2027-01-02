@@ -26,6 +26,7 @@ function offer(id: string, label: OfferLabel, price: number, deliveryFee: number
       deliveryFee,
       freeDeliveryAbove: null,
       deliverable: label !== "TOO_FAR",
+      returns: { online: false, replaceAtShop: true, refundAtShop: true },
     },
   };
 }

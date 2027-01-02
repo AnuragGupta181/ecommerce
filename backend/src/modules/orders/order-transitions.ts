@@ -1,4 +1,4 @@
-import type { CancelCause, OrderStatus, Prisma } from "../../generated/prisma/client.js";
+import type { OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, notifyOrderStatus } from "../../integrations/notify/index.js";
@@ -8,8 +8,10 @@ import { applyStockChange } from "../inventory/inventory.service.js";
 import { notifyCodBlocked, refreshCodBlock } from "../customers/customer-risk.service.js";
 import { refreshCustomerStats } from "../customers/customer-tags.service.js";
 import { returnMembershipForOrder } from "../memberships/memberships.service.js";
+import { nextNumber } from "../documents/numbering.js";
+import { bookOrderRefund, sendBookedRefunds } from "../payments/refunds.service.js";
 import { canTransitionFor } from "./order-status.js";
-import type { Actor, OrderWithItems, TransitionOptions } from "./orders.types.js";
+import type { OrderWithItems, TransitionOptions } from "./orders.types.js";
 
 /** Puts stock back where it came from: the selling shop, or the catalog for orders placed before shops. */
 async function restock(db: Db, order: OrderWithItems, type: "CANCEL" | "RETURN", actorId: string) {
@@ -100,8 +102,22 @@ async function reverseReferralReward(db: Db, order: OrderWithItems) {
   });
 }
 
+/**
+ * What a refunded online order costs the shop (owner's decision, ADR 0013): Razorpay keeps its fee on
+ * a refund, and a shop already paid for the order gives that money back. Both come off its next payout.
+ */
+async function chargeShop(db: Db, order: OrderWithItems, returned: boolean) {
+  const { vendorId, id: orderId } = order;
+  if (order.paymentMethod !== "ONLINE" || order.paymentStatus !== "PAID" || !vendorId) return;
+  const charges = [
+    { type: "GATEWAY_FEE" as const, amount: order.gatewayFee },
+    { type: "SETTLED_ORDER_REFUND" as const, amount: returned && order.payoutId ? order.vendorEarning - order.membershipUsed : 0 },
+  ];
+  await db.vendorCharge.createMany({ data: charges.filter((charge) => charge.amount !== 0).map((charge) => ({ ...charge, vendorId, orderId })) });
+}
+
 /** Side effects that must commit together with the status change. */
-async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, actor: Actor, reason?: string, cancelCause?: CancelCause) {
+async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, { actor, reason, cancelCause, adminRefund }: TransitionOptions) {
   const data: Prisma.OrderUpdateManyMutationInput = {};
 
   switch (to) {
@@ -113,7 +129,11 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
       await reverseReferralReward(db, order);
       data.cancelledAt = new Date();
       data.cancelReason = reason ?? null;
-      data.cancelCause = cancelCause ?? (actor.role === "CUSTOMER" ? "CUSTOMER" : "SHOP");
+      // Giving up before paying harmed no shop, so it never counts against the customer.
+      data.cancelCause = order.status === "AWAITING_PAYMENT" ? "UNPAID" : (cancelCause ?? (actor.role === "CUSTOMER" ? "CUSTOMER" : "SHOP"));
+      await bookOrderRefund(db, order.id, reason ?? "Order cancelled");
+      // A customer's change of mind before delivery is the company's cost, not the shop's.
+      if (actor.role === "VENDOR" && data.cancelCause === "SHOP") await chargeShop(db, order, false);
       break;
 
     case "DELIVERED": {
@@ -175,7 +195,7 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
       break;
 
     case "RETURNED": {
-      await restock(db, order, "RETURN", actor.id);
+      if (adminRefund?.restock !== false) await restock(db, order, "RETURN", actor.id);
       await refundRedeemedCoins(db, order);
       await returnMembershipForOrder(db, order, actor.id);
       if (order.coinsEarned > 0) {
@@ -193,7 +213,10 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
         }
       }
       await reverseReferralReward(db, order);
-      data.paymentStatus = order.paymentStatus === "PAID" ? "REFUNDED" : order.paymentStatus;
+      await bookOrderRefund(db, order.id, reason ?? "Order returned");
+      await chargeShop(db, order, true);
+      // An online payment turns REFUNDED once Razorpay accepts the refund.
+      if (order.paymentMethod !== "ONLINE" && order.paymentStatus === "PAID") data.paymentStatus = "REFUNDED";
       break;
     }
 
@@ -207,10 +230,26 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
 }
 
 /**
+ * The money for an online order arrived: the order is placed and the shop sees it from now on.
+ * False when the order was cancelled first; the caller then refunds. Runs in the payment's transaction.
+ */
+export async function placePaidOrder(db: Db, orderId: string, payment: { reference: string; gatewayFee: number }) {
+  const { count } = await db.order.updateMany({
+    where: { id: orderId, status: "AWAITING_PAYMENT" },
+    data: { status: "PLACED", paymentStatus: "PAID", paymentReference: payment.reference, gatewayFee: payment.gatewayFee, paymentDueAt: null },
+  });
+  if (count === 0) return false;
+  // Numbered only now, so an order nobody paid for leaves no gap in the invoices.
+  await db.order.update({ where: { id: orderId }, data: { invoiceNumber: await nextNumber(db, "INV") } });
+  await db.orderStatusHistory.create({ data: { orderId, status: "PLACED", note: "Paid online", actorId: "system", actorRole: "SYSTEM" } });
+  return true;
+}
+
+/**
  * Moves an order to a new status inside one transaction (status, side effects, history),
  * then notifies the customer in the background.
  */
-export async function transitionOrder(orderId: string, to: OrderStatus, { actor, note, reason, pickupCode, payment, cancelCause }: TransitionOptions) {
+export async function transitionOrder(orderId: string, to: OrderStatus, { actor, note, reason, pickupCode, payment, cancelCause, adminRefund }: TransitionOptions) {
   let codBlocked = false;
   const updated = await prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
@@ -218,6 +257,7 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
     if (!canTransitionFor(order.fulfilment, order.status, to)) {
       throw new AppError("INVALID_TRANSITION", `Cannot move a ${order.fulfilment.toLowerCase()} order from ${order.status} to ${to}`);
     }
+    if (to === "RETURNED" && order.status !== "RETURN_REQUESTED" && !adminRefund) throw new AppError("INVALID_TRANSITION", "The customer has not asked for a return");
     // Handing over a pickup needs the code the customer shows; the system sweep never delivers.
     if (order.fulfilment === "PICKUP" && to === "DELIVERED" && pickupCode !== order.pickupCode) {
       throw AppError.badRequest("Enter the customer's pickup code to hand over the order");
@@ -229,7 +269,7 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
       throw AppError.badRequest("Only an order out for delivery or waiting at the counter can be refused");
     }
 
-    const data = await applySideEffects(tx, order, to, actor, reason, cancelCause);
+    const data = await applySideEffects(tx, order, to, { actor, reason, cancelCause, adminRefund });
     if (to === "READY_FOR_PICKUP") {
       data.readyAt = new Date();
       data.pickupReminderAt = null;
@@ -238,7 +278,8 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
 
     // Conditional update guards against two admins changing the same order concurrently.
     const { count } = await tx.order.updateMany({
-      where: { id: orderId, status: order.status },
+      // payoutId too: a payout made meanwhile changes what the shop owes for a return.
+      where: { id: orderId, status: order.status, payoutId: order.payoutId },
       data: { ...data, status: to },
     });
     if (count === 0) throw AppError.conflict("The order was updated by someone else; refresh and try again");
@@ -246,12 +287,13 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
     await tx.orderStatusHistory.create({
       data: { orderId, status: to, note: note ?? reason, actorId: actor.id, actorRole: actor.role },
     });
-    if (to === "CANCELLED" && data.cancelCause !== "SHOP") codBlocked = await refreshCodBlock(tx, order.userId);
+    if (to === "CANCELLED" && data.cancelCause !== "SHOP" && data.cancelCause !== "UNPAID") codBlocked = await refreshCodBlock(tx, order.userId);
     return tx.order.findUniqueOrThrow({ where: { id: orderId } });
   });
 
   inBackground(() => notifyOrderStatus(orderId, to, reason, actor.role === "VENDOR"));
   if (codBlocked) notifyCodBlocked(updated.userId);
+  if (updated.paymentMethod === "ONLINE" && (to === "CANCELLED" || to === "RETURNED")) inBackground(() => sendBookedRefunds({ orderId }));
   // A cancelled order is no longer a purchase.
   if (to === "CANCELLED" && updated.vendorId) {
     const vendorId = updated.vendorId;
