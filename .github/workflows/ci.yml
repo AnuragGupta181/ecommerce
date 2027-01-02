@@ -18,10 +18,21 @@ on:
       - ".claude/**"
       - ".codex/**"
       - ".cursor/**"
-  # "Run workflow" on main: every test job runs, then every app deploys. Use it to ship what a
+  # "Run workflow" on main: tests and deploys the chosen app, or all four. Use it to ship what a
   # skipped deploy missed, or to redeploy after an environment-variable change.
   workflow_dispatch:
-  # Nightly, 03:00 IST: the web layout checks at all six screen sizes (pushes check two). Runs
+    inputs:
+      app:
+        description: App to test and deploy
+        type: choice
+        options: [all, backend, frontend, mobile, web]
+        default: all
+      layout:
+        description: Web layout checks (quick = 2 screen sizes, full = all 6)
+        type: choice
+        options: [quick, full]
+        default: quick
+  # Nightly, 03:00 IST: the web layout checks at all six screen sizes (other runs check two). Runs
   # only when web/ or backend/ changed in the last day, and never deploys.
   schedule:
     - cron: "30 21 * * *"
@@ -49,14 +60,15 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      mobile: ${{ steps.filter.outputs.mobile }}
-      web: ${{ steps.filter.outputs.web || steps.nightly.outputs.web }}
-      deploy-backend: ${{ steps.filter.outputs.deploy-backend }}
-      deploy-frontend: ${{ steps.filter.outputs.deploy-frontend }}
-      deploy-mobile: ${{ steps.filter.outputs.deploy-mobile }}
-      deploy-web: ${{ steps.filter.outputs.deploy-web }}
+      backend: ${{ steps.filter.outputs.backend || steps.manual.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend || steps.manual.outputs.frontend }}
+      mobile: ${{ steps.filter.outputs.mobile || steps.manual.outputs.mobile }}
+      web: ${{ steps.filter.outputs.web || steps.manual.outputs.web || steps.nightly.outputs.web }}
+      deploy-backend: ${{ steps.filter.outputs.deploy-backend || steps.manual.outputs.deploy-backend }}
+      deploy-frontend: ${{ steps.filter.outputs.deploy-frontend || steps.manual.outputs.deploy-frontend }}
+      deploy-mobile: ${{ steps.filter.outputs.deploy-mobile || steps.manual.outputs.deploy-mobile }}
+      deploy-web: ${{ steps.filter.outputs.deploy-web || steps.manual.outputs.deploy-web }}
+      web-suites: ${{ steps.suites.outputs.list }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,9 +83,35 @@ jobs:
           else
             echo "::notice title=Nightly skipped::No change in web/ or backend/ in the last day."
           fi
+      - name: Apps chosen in "Run workflow"
+        id: manual
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          apps="$APP"
+          [ "$APP" = "all" ] && apps="backend frontend mobile web"
+          for app in $apps; do
+            echo "$app=true" >> "$GITHUB_OUTPUT"
+            echo "deploy-$app=true" >> "$GITHUB_OUTPUT"
+          done
+          # As on a push: the web e2e suite boots the real API, so a backend run includes it.
+          if [ "$APP" = "backend" ]; then echo "web=true" >> "$GITHUB_OUTPUT"; fi
+      # One web-e2e job per name. They are the project names in web/playwright.config.ts: a project
+      # added there must be added here too, or CI never runs it.
+      - name: Web e2e suites for this run
+        id: suites
+        env:
+          FULL: ${{ github.event_name == 'schedule' || inputs.layout == 'full' }}
+        run: |
+          if [ "$FULL" = "true" ]; then
+            echo 'list=["flows","layout-phone-375","layout-phone-412","layout-tablet-768","layout-tablet-1024","layout-laptop-1366","layout-desktop-1920"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'list=["flows","layout-phone-375","layout-desktop-1920"]' >> "$GITHUB_OUTPUT"
+          fi
       - uses: dorny/paths-filter@v4
         id: filter
-        # A manual run has no previous commit to compare with; it runs and deploys everything.
+        # A manual run has no previous commit to compare with; its inputs choose the apps (above).
         if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
         with:
           # Editing this workflow reruns everything, so a CI change is always tested.
@@ -108,7 +146,7 @@ jobs:
   backend:
     name: Backend (typecheck, lint, tests)
     needs: changes
-    if: needs.changes.outputs.backend == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -154,7 +192,7 @@ jobs:
   frontend:
     name: Frontend (typecheck, lint)
     needs: changes
-    if: needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -177,7 +215,7 @@ jobs:
   mobile:
     name: Mobile (typecheck, lint, tests, bundle)
     needs: changes
-    if: needs.changes.outputs.mobile == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -201,12 +239,44 @@ jobs:
       - run: npx expo install --check
       - run: npx expo export --platform web --output-dir dist
 
-  web:
-    name: Web store (typecheck, lint, unit, e2e)
+  web-checks:
+    name: Web store (typecheck, lint, unit)
     needs: changes
-    if: needs.changes.outputs.web == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  # Each suite gets its own runner, database, API and store, so suites cannot disturb each other.
+  # Setup repeats in every job (about 1.5 min); that is free while the repository is public. If it
+  # turns private, go back to one job: minutes are then billed.
+  web-e2e:
+    name: Web e2e (${{ matrix.suite }})
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    strategy:
+      # Let the other suites finish, so one run shows every failure.
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.changes.outputs.web-suites) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -232,8 +302,6 @@ jobs:
           - 1025:1025
           - 8025:8025
     env:
-      # Layout checks: two screen sizes on pushes and PRs, all six nightly and on "Run workflow".
-      E2E_LAYOUT: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'full' || 'quick' }}
       # e2e resets and seeds this schema; prepare-db refuses anything but a local web_e2e schema.
       E2E_DATABASE_URL: postgresql://haat@localhost:5432/haat_test?schema=web_e2e
       # Only so the backend's `prisma generate` (postinstall) can load prisma.config.ts.
@@ -255,9 +323,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: backend
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm test
       # Browser binaries are cached by Playwright version; the system libraries still come from apt.
       - id: pw
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -270,17 +335,27 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
-      # Next's incremental build cache for the production build the e2e server runs.
-      - uses: actions/cache@v6
+      # Next's incremental build cache for the production build the e2e server runs. Every suite
+      # builds the same code, so only one of them saves it (below).
+      - uses: actions/cache/restore@v6
         with:
           path: web/.next/cache
           key: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-
-      - run: pnpm test:e2e
+      # --no-deps: in the config, layout checks wait for the flows because they share a database.
+      # Here they do not, so they need not run the flows first.
+      - run: pnpm test:e2e --project="$SUITE" --no-deps
+        env:
+          SUITE: ${{ matrix.suite }}
+      - uses: actions/cache/save@v6
+        if: matrix.suite == 'flows'
+        with:
+          path: web/.next/cache
+          key: next-web-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ github.sha }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: web-playwright-report
+          name: web-playwright-report-${{ matrix.suite }}
           path: |
             web/playwright-report
             web/test-results
@@ -290,7 +365,7 @@ jobs:
   ci-result:
     name: CI result
     if: always()
-    needs: [changes, backend, frontend, mobile, web]
+    needs: [changes, backend, frontend, mobile, web-checks, web-e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -300,15 +375,15 @@ jobs:
       - run: echo "All required jobs passed or were skipped."
 
   # Production deploys: pushes to main, after `CI result` passed, for apps whose own folder
-  # changed; a manual run on main deploys every app. Each one is staged, promoted, smoke-tested
-  # on the live domain and rolled back on failure. Pull requests never run these jobs, so PR code
+  # changed; a manual run on main deploys the chosen app, or all. Each one is staged, promoted,
+  # smoke-tested on the live domain and rolled back on failure. Pull requests never run these jobs, so PR code
   # never sees VERCEL_TOKEN; Vercel's Git integration makes the previews.
   # `!cancelled()` is needed because `ci-result` depends on test jobs that are skipped when their
   # app did not change; without it GitHub skips every job downstream of a skipped one.
   deploy-backend:
     name: Vercel (backend)
     needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && ((github.event_name == 'push' && needs.changes.outputs.deploy-backend == 'true') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-backend == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: backend
@@ -320,7 +395,7 @@ jobs:
   deploy-frontend:
     name: Vercel (frontend)
     needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && ((github.event_name == 'push' && needs.changes.outputs.deploy-frontend == 'true') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-frontend == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: frontend
@@ -332,7 +407,7 @@ jobs:
   deploy-mobile:
     name: Vercel (mobile web export)
     needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && ((github.event_name == 'push' && needs.changes.outputs.deploy-mobile == 'true') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-mobile == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: mobile
@@ -345,7 +420,7 @@ jobs:
   deploy-web:
     name: Vercel (web store)
     needs: [changes, ci-result]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && ((github.event_name == 'push' && needs.changes.outputs.deploy-web == 'true') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci-result.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.deploy-web == 'true' }}
     uses: ./.github/workflows/vercel-deploy.yml
     with:
       app: web

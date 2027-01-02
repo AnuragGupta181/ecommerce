@@ -183,7 +183,8 @@ hand-written tags in `ProductSearchProfile`. "chaur" and "चावल" found no
 - [x] Fallback also matches the six tag groups in all places that search products: the store list (`buildWhere`) and suggestions in `products.service.ts`, `products.admin.service.ts`, `listings.service.ts`, `branch-stock.service.ts`. Written once in `modules/search/search-postgres.service.ts`
 - [x] Match half-typed words ("nimb"), ignore case, and rank a name match above a tag match, misspellings last. Speed: 0.11 to 0.17 s with 5,000 fully tagged products on a laptop
 - [x] Integration tests: Hindi, Hinglish, local word, listed misspelling, half word, no match
-- [ ] Owner, after it is live: remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand so the change applies. The admin Search page should then say the index is off, not "Down"
+- [x] Owner: `TYPESENSE_URL` and `TYPESENSE_API_KEY` emptied on `haat-api`, then CI run by hand and all four apps deployed (2027-01-02). The names are still listed on Vercel; an empty value means off
+- [ ] Owner: check that the admin Search page now says the index is off, not "Down"
 
 **2. Addresses: fix what is there** (found by reading the code)
 
@@ -325,13 +326,13 @@ with a new item or the money back, **in cash or online as chosen there**, for th
 
 Done: path filters with a single `CI result` check, per-app deploy skips, deploy from Actions after CI passes (staged, promoted, smoke-tested, rolled back on failure), Dependabot with auto-merge of patch and minor PRs, Playwright browser cache, and a nightly full web layout run. How it works: [CLAUDE.md](../CLAUDE.md) (CI section) and [DEPLOYMENT.md](DEPLOYMENT.md).
 
-Decided against: sharding Playwright across runners. Each shard repeats about 1.5 minutes of setup and build, which costs more Actions minutes than it saves (reasoning in [WEB.md](WEB.md) §4).
+Changed 2027-01-02: the web e2e tests run as parallel jobs, one per Playwright project. This was decided against while the repository was private and minutes were billed; it is public now, and standard runners are free ([WEB.md](WEB.md) §4). "Run workflow" can test and deploy one app, and checks two screen sizes unless `layout` is `full`.
 
-Still open, in a suggested order (5, 6, 9, then the rest as needed):
+Still open, in a suggested order (5, 6, then the rest as needed):
 
 - [ ] 5. **Protect `main`.** Block force pushes and deletion only. Do not require PRs: our own work is merged locally ([TESTING.md](TESTING.md) §2a). GitHub reports `main` as not protected
 - [ ] 6. **Migrations as their own step.** `prisma migrate deploy` against production before the API deploy, so a failed migration stops the release before new code meets an old schema
-- [ ] 9. **Split the web job**: fast checks (typecheck, lint, unit) and e2e as two parallel jobs, so lint errors show in about 2 minutes, not 10
+- [x] 9. **Split the web job** (2027-01-02): fast checks (typecheck, lint, unit) in their own job, and e2e in parallel jobs
 - [ ] 10. **Split backend unit and integration** into two jobs. Unit needs no Postgres service
 - [ ] 13. **Pin GitHub Actions to commit SHAs** instead of `@vN` tags, kept fresh by Dependabot
 - [ ] 14. **Dependency audit job** (non-blocking): `pnpm audit --prod` per pnpm app, `yarn npm audit` for mobile

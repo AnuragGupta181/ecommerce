@@ -87,7 +87,7 @@ Emails sent in development appear in Mailpit at http://localhost:8025.
 
 - **CI** (`.github/workflows/ci.yml`) runs only the jobs for apps whose folder changed: typecheck, lint, unit, integration and the web e2e tests. `CI result` is the single check to require on `main`. A nightly run checks the web layout at all six screen sizes.
 - **Deploys** run from GitHub Actions after `CI result` passes on `main`. Each changed app is built with the Vercel CLI, smoke-tested on its live domain and rolled back on failure. Vercel still makes the PR previews.
-- **Redeploy everything without a code change:** `gh workflow run CI --ref main` (all tests run, then every app deploys). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Redeploy everything without a code change:** `gh workflow run CI --ref main` (all tests run, then every app deploys). Add `-f app=backend` (or `frontend`, `mobile`, `web`) for one app only. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Dependabot** (`.github/dependabot.yml`) opens update PRs every Monday for each app and for GitHub Actions:
   - Minor and patch updates are grouped into one PR per app.
   - Expo SDK packages are left to `npx expo install --fix`.

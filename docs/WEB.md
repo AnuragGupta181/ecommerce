@@ -99,16 +99,20 @@ pnpm test:e2e                  # Playwright, see §4
   `docker compose up -d postgres mailpit`.
   - `flows/`: user journeys on a 1366 px Chromium.
   - `layout/`: every page on 375, 412, 768, 1024, 1366 and 1920 px (`E2E_LAYOUT=quick` keeps
-    only 375 and 1920; CI uses that on pushes and PRs, and the full six nightly at 03:00 IST,
-    only when `web/` or `backend/` changed that day, and on "Run workflow"). No sideways scroll, the right
+    only 375 and 1920). CI checks those two on pushes, PRs and "Run workflow", and all six nightly at
+    03:00 IST if `web/` or `backend/` changed that day, or when "Run workflow" is started with `layout` = `full`. No sideways scroll, the right
     navigation for the size, tap targets ≥ 24 px, axe WCAG 2.2 AA (no serious or critical issues),
     full-page screenshots in `test-results/`.
-  - Parallelism: flows run first, one at a time (they share the database, build on each
-    other's rows and change shop prices); layout checks then run fully parallel (4 workers in CI,
-    half the cores locally, `E2E_WORKERS` to override). Locally that is about 6.5 min instead of
-    16; on CI's small private-repo runner the gain is small because it has few cores. CI caches the Playwright browser and Next's build
-    cache. Sharding across runners is not used: each shard would repeat the ~1.5 min setup and
-    build, which costs more Actions minutes on this private repo than it saves.
+  - Parallelism, locally: flows run first, one at a time (they share the database, build on each
+    other's rows and change shop prices); layout checks then run fully parallel (half the cores,
+    `E2E_WORKERS` to override). That is about 6.5 min instead of 16.
+  - Parallelism, in CI (since 2027-01-02): one job per Playwright project, `flows` and one for each
+    screen size, each with its own database, API and store. Layout jobs use `--no-deps`, because they do
+    not share a database with the flows. Split by project, not by feature: in the nightly run of
+    2027-01-02 all 59 flows took 2 min and the 183 layout checks 7 min. Each job repeats the setup,
+    which is free while the repository is public; if it turns private, go back to one job. CI caches the
+    Playwright browser and Next's build cache.
+  - Run one suite alone: `pnpm test:e2e --project=layout-phone-375 --no-deps`.
 
 ## 5. Feature parity with the app
 

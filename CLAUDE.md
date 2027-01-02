@@ -67,7 +67,7 @@ pnpm test                              # vitest unit
 pnpm test:e2e                          # Playwright: seeds a local web_e2e schema, boots API :4100 + web :3100
 pnpm exec playwright test --project=flows -g "forgot password"   # one flow
 E2E_SKIP_BUILD=1 pnpm test:e2e         # reuse the last `next build`
-E2E_LAYOUT=quick pnpm test:e2e         # layout checks at 375 and 1920 px only, as CI pushes run
+E2E_LAYOUT=quick pnpm test:e2e         # layout checks at 375 and 1920 px only, the sizes CI checks on a push
 pnpm typecheck && pnpm lint            # TypeScript 7 (typescript7 alias) + ESLint
 
 # repo root — end-to-end smoke against a running, seeded API (dev DB only, creates real rows)
@@ -83,8 +83,9 @@ they run sequentially.
 CI (`.github/workflows/ci.yml`, Node 24) runs backend `typecheck → lint → test:unit → test:int`
 against a Postgres 17 service with `?schema=ci`, plus frontend typecheck and lint. Match that
 before calling a backend change done. Jobs run in parallel and only for apps whose folder changed
-(the `changes` job, dorny/paths-filter). A backend change also reruns web e2e, and editing
-`ci.yml` reruns everything. `CI result` is the single check to require on `main`.
+(the `changes` job, dorny/paths-filter). A backend change also reruns the web jobs, and editing
+`ci.yml` reruns everything. Web e2e is one job per Playwright project (`flows`, `layout-<size>`), named in the
+`changes` job: a project added to `web/playwright.config.ts` must be added there too. `CI result` is the single check to require on `main`.
 A push or PR that only changes `docs/`, Markdown files or agent settings (`.claude/`, `.codex/`,
 `.cursor/`) starts no CI run at all (`paths-ignore` on the triggers).
 Production deploys run from Actions, not from Vercel's Git integration: after `CI result` passes
@@ -99,7 +100,8 @@ redeploy of the same commit builds again only for such Git builds. Production de
 the old output **and its old environment variables** (seen 2027-01-01): apply a variable change with a CI run, as below.
 Our own work does not use pull requests: test and merge locally, then push `main` once (docs/TESTING.md §2a).
 To redeploy without a code change, run CI by hand on `main` (Actions -> CI -> Run workflow, or
-`gh workflow run CI --ref main`): every test job runs, then every app deploys. Deploy jobs start
+`gh workflow run CI --ref main`): every test job runs, then every app deploys. Add `-f app=backend` (or
+`frontend`, `mobile`, `web`) to test and deploy one app, and `-f layout=full` for all six screen sizes. Deploy jobs start
 with `!cancelled()` because `CI result` depends on test jobs that skip when their app is unchanged.
 
 ## Backend source layout
