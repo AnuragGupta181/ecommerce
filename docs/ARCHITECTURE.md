@@ -148,9 +148,9 @@ The allowed transitions live in `modules/orders/order-status.ts`. Each transitio
 1. Validates the move.
 2. Writes `OrderStatusHistory`.
 3. Applies side effects:
-   - restock on cancel/return
+   - restock on cancel
    - coin credit on delivery
-   - coin reversal on return
+   - returns are settled in `modules/returns/` (money, coins, stock, payout), which moves the order through `moveOrderForReturn`
 4. Queues notifications after commit.
 
 ### 3.5 Notifications

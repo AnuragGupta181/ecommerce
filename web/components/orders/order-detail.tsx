@@ -11,14 +11,17 @@ import { ErrorBoard } from "@/components/ui/error-board";
 import { Modal } from "@/components/ui/modal";
 import { DirectionsLink } from "@/components/store/directions-link";
 import { useAddresses, useOpenDocument } from "@/hooks/use-account";
-import { useCancelOrder, useClaimUpiPayment, useDeliverInstead, useOrder, useRequestReturn } from "@/hooks/use-orders";
+import { useCancelOrder, useClaimUpiPayment, useDeliverInstead, useOrder } from "@/hooks/use-orders";
 import { errorMessage } from "@/lib/api-error";
-import { formatDate, formatINR } from "@/lib/format";
-import { RETURN_REASONS, cancelReasons, amountDue, billRows, whatsappLink } from "@/lib/orders";
+import { formatDate, formatDateTime, formatINR } from "@/lib/format";
+import { cancelReasons, amountDue, billRows, whatsappLink } from "@/lib/orders";
 import { PAYMENT_LABEL } from "@/lib/payment-methods";
 import { variantLabel } from "@/lib/variant";
 import type { OrderDetail as Order } from "@/lib/types";
+import { ruleText } from "@/lib/returns";
 import { ReasonDialog } from "./reason-dialog";
+import { ReturnCards } from "./return-cards";
+import { ReturnDialog } from "./return-dialog";
 import { StatusBadge, StatusTimeline } from "./status";
 
 function Card({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
@@ -179,14 +182,12 @@ function ShopCard({ order }: { order: Order }) {
 export function OrderDetail({ id }: { id: string }) {
   const order = useOrder(id);
   const cancel = useCancelOrder();
-  const requestReturn = useRequestReturn();
   const [dialog, setDialog] = useState<"cancel" | "return" | null>(null);
 
   if (order.isPending) return <div role="status" aria-busy="true" aria-label="Loading order" className="h-96 animate-pulse rounded-xl bg-cream" />;
   if (order.isError) return <ErrorBoard title="We couldn't find that order" message={errorMessage(order.error)} action={{ href: "/orders", label: "Your orders" }} />;
 
   const o = order.data;
-  const mutation = dialog === "return" ? requestReturn : cancel;
   const wa = whatsappLink(o.rider?.whatsapp);
 
   return (
@@ -202,6 +203,7 @@ export function OrderDetail({ id }: { id: string }) {
             {o.cancelReason && <p className="text-ink-soft">Reason: {o.cancelReason}</p>}
             {o.returnReason && <p className="text-ink-soft">Return reason: {o.returnReason}</p>}
           </Card>
+          <ReturnCards order={o} />
           {o.fulfilment === "PICKUP" && <PickupCard order={o} />}
           {o.upiToShop && <UpiFirstCard order={o} />}
           {o.rider && (
@@ -243,6 +245,11 @@ export function OrderDetail({ id }: { id: string }) {
                     </div>
                     <p className="font-semibold">{formatINR(item.lineTotal)}</p>
                   </div>
+                  {item.returns?.canReturn && item.returns.until && (
+                    <p className="mt-1 text-sm text-ink-soft">
+                      {ruleText(item.returns)}. Ask by {formatDateTime(item.returns.until)}.
+                    </p>
+                  )}
                   {item.canReview && (
                     <Link
                       href={`/review?${new URLSearchParams({ productId: item.productId, name: item.productName, imageUrl: item.imageUrl ?? "", orderId: o.id }).toString()}`}
@@ -313,7 +320,7 @@ export function OrderDetail({ id }: { id: string }) {
               )}
               {o.actions.canReturn && (
                 <button type="button" onClick={() => setDialog("return")} className="min-h-12 rounded-xl border border-line px-4 font-semibold text-awning hover:bg-cream">
-                  Request return
+                  Return items
                 </button>
               )}
             </div>
@@ -322,28 +329,29 @@ export function OrderDetail({ id }: { id: string }) {
       </div>
       <ReasonDialog
         key={dialog ?? "closed"}
-        open={dialog !== null}
-        title={dialog === "return" ? "Why are you returning?" : "Why are you cancelling?"}
-        reasons={dialog === "return" ? RETURN_REASONS : cancelReasons(o.fulfilment)}
-        confirmLabel={dialog === "return" ? "Request return" : "Cancel order"}
-        busy={mutation.isPending}
-        error={mutation.error ? errorMessage(mutation.error) : null}
+        open={dialog === "cancel"}
+        title="Why are you cancelling?"
+        reasons={cancelReasons(o.fulfilment)}
+        confirmLabel="Cancel order"
+        busy={cancel.isPending}
+        error={cancel.error ? errorMessage(cancel.error) : null}
         onClose={() => {
-          mutation.reset();
+          cancel.reset();
           setDialog(null);
         }}
         onConfirm={(reason) =>
-          mutation.mutate(
+          cancel.mutate(
             { id: o.id, reason },
             {
               onSuccess: () => {
                 setDialog(null);
-                toast.success(dialog === "return" ? "Return requested" : "Order cancelled");
+                toast.success("Order cancelled");
               },
             },
           )
         }
       />
+      {dialog === "return" && <ReturnDialog order={o} open onClose={() => setDialog(null)} />}
     </div>
   );
 }

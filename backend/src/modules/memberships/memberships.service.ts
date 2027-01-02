@@ -296,6 +296,30 @@ export async function returnMembershipForOrder(tx: Db, order: { id: string; orde
   });
 }
 
+/**
+ * A part return gives back the matching part of what the membership paid: `before` and `after` are the
+ * running totals given back. Same rules as above for the bonus and for a closed membership.
+ */
+export async function returnMembershipShare(tx: Db, order: { id: string; orderNumber: string; membershipId: string | null; membershipUsed: number }, before: number, after: number, actorId: string) {
+  if (!order.membershipId || after <= before) return;
+  const [spent, membership] = await Promise.all([
+    tx.membershipEntry.aggregate({ where: { orderId: order.id, type: "SPEND" }, _sum: { bonusDelta: true } }),
+    tx.membership.findUniqueOrThrow({ where: { id: order.membershipId }, select: { status: true } }),
+  ]);
+  const bonusSpent = -(spent._sum.bonusDelta ?? 0);
+  const bonusUpTo = (total: number) => Math.floor((bonusSpent * total) / order.membershipUsed);
+  const bonus = bonusUpTo(after) - bonusUpTo(before);
+  if (membership.status === "CLOSED") await tx.membership.update({ where: { id: order.membershipId }, data: { status: "EXPIRED" } });
+  await moveMembership(tx, order.membershipId, {
+    type: "RETURN",
+    deposit: after - before - bonus,
+    bonus: membership.status === "ACTIVE" ? bonus : 0,
+    orderId: order.id,
+    actorId,
+    note: `Returned goods from order ${order.orderNumber}`,
+  });
+}
+
 /** The customer's own memberships, by the phone on their account. */
 export async function customerMemberships(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { phone: true } });

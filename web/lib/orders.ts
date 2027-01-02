@@ -45,7 +45,6 @@ const PICKUP_CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Ca
 export function cancelReasons(fulfilment: "DELIVERY" | "PICKUP"): string[] {
   return fulfilment === "PICKUP" ? PICKUP_CANCEL_REASONS : DELIVERY_CANCEL_REASONS;
 }
-export const RETURN_REASONS = ["Item damaged or defective", "Wrong item delivered", "Item not as described", "Size or fit issue"];
 
 /** The reason to send: a preset, or the shopper's own words for "Other" (the API wants at least 3 characters). */
 export function chosenReason(choice: string | undefined, other: string): string | null {

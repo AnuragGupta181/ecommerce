@@ -1,4 +1,4 @@
-import type { CancelCause, OrderStatus, Prisma } from "../../generated/prisma/client.js";
+import type { CancelCause, Fulfilment, OrderStatus, Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { prisma, type Db } from "../../infra/db/prisma.js";
 import { inBackground, notifyOrderStatus } from "../../integrations/notify/index.js";
@@ -50,7 +50,7 @@ async function releaseCoupon(db: Db, order: OrderWithItems) {
   if (count > 0) await db.coupon.update({ where: { id: order.couponId }, data: { usedCount: { decrement: 1 } } });
 }
 
-async function reverseReferralReward(db: Db, order: OrderWithItems) {
+export async function reverseReferralReward(db: Db, order: { id: string; orderNumber: string }) {
   const referral = await db.referral.findFirst({
     where: { orderId: order.id, status: "COMPLETED" },
   });
@@ -207,6 +207,22 @@ async function applySideEffects(db: Db, order: OrderWithItems, to: OrderStatus, 
 }
 
 /**
+ * The status side of a return at the counter (ADR 0016). The returns service moves the money, coins and
+ * stock in the same transaction; going back to DELIVERED never repeats the effects of a delivery.
+ */
+export async function moveOrderForReturn(
+  db: Db,
+  order: { id: string; status: OrderStatus; fulfilment: Fulfilment },
+  to: "RETURN_REQUESTED" | "DELIVERED" | "RETURNED",
+  { actor, note, data = {} }: { actor: { id: string; role: string } | null; note: string; data?: Prisma.OrderUpdateManyMutationInput },
+) {
+  if (!canTransitionFor(order.fulfilment, order.status, to)) throw new AppError("INVALID_TRANSITION", `Cannot move an order from ${order.status} to ${to}`);
+  const { count } = await db.order.updateMany({ where: { id: order.id, status: order.status }, data: { ...data, status: to } });
+  if (count === 0) throw AppError.conflict("The order was updated by someone else; refresh and try again");
+  await db.orderStatusHistory.create({ data: { orderId: order.id, status: to, note, actorId: actor?.id, actorRole: actor?.role ?? "SYSTEM" } });
+}
+
+/**
  * Moves an order to a new status inside one transaction (status, side effects, history),
  * then notifies the customer in the background.
  */
@@ -217,6 +233,10 @@ export async function transitionOrder(orderId: string, to: OrderStatus, { actor,
     if (!order) throw AppError.notFound("Order");
     if (!canTransitionFor(order.fulfilment, order.status, to)) {
       throw new AppError("INVALID_TRANSITION", `Cannot move a ${order.fulfilment.toLowerCase()} order from ${order.status} to ${to}`);
+    }
+    // Returns are settled by item at the counter. Only a request from before that (no return saved) is closed here.
+    if (to === "RETURN_REQUESTED" || (order.status === "RETURN_REQUESTED" && (to === "DELIVERED" || (await tx.orderReturn.count({ where: { orderId } })) > 0))) {
+      throw new AppError("INVALID_TRANSITION", "Open the return to accept or reject it");
     }
     // Handing over a pickup needs the code the customer shows; the system sweep never delivers.
     if (order.fulfilment === "PICKUP" && to === "DELIVERED" && pickupCode !== order.pickupCode) {

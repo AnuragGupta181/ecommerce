@@ -1,4 +1,5 @@
 /** Shapes returned by the backend (see docs/API.md). Money fields are integer paise; dates are ISO strings. */
+import type { ItemReturns, OrderReturn, ReturnPolicy, ReturnRule } from "./returns";
 
 export type Role = "CUSTOMER" | "ADMIN";
 
@@ -73,6 +74,8 @@ export type ShopOffer = {
   stockLeft: number | null;
   label: OfferLabel;
   shop: Shop;
+  /** The return rule when bought here; a shop can have its own. */
+  returns?: ReturnRule;
 };
 
 /** Units of a cart line that sell at one price (batches can differ). */
@@ -126,6 +129,7 @@ export type ProductDetail = {
   rating: { average: number; count: number; breakdown: Record<string, number> };
   topReviews: ReviewItem[];
   offers: Offer[];
+  returns?: ReturnRule;
   isWishlisted: boolean;
 };
 
@@ -161,6 +165,8 @@ export type CartLine = {
   lineTotal: number;
   /** Bill lines when the units come from batches at different prices; empty when unavailable. */
   tiers?: PriceTier[];
+  /** Checkout quote only. */
+  returns?: ReturnRule | null;
   variant: { id: string; sku: string; label: string; mrp: number; price: number };
   product: { id: string; slug: string; name: string; brand: string | null; imageUrl: string | null };
 };
@@ -264,6 +270,9 @@ export type OrderDetail = {
   coinsEarned: number;
   cancelReason: string | null;
   returnReason: string | null;
+  returns?: OrderReturn[];
+  /** Where goods are brought back. */
+  shopCounter?: { name: string; address: string; point: { lat: number; lng: number } | null } | null;
   createdAt: string;
   items: {
     id: string;
@@ -277,6 +286,7 @@ export type OrderDetail = {
     quantity: number;
     lineTotal: number;
     canReview: boolean;
+    returns?: ItemReturns | null;
   }[];
   timeline: { status: OrderStatus; at: string | null }[];
   history: { status: OrderStatus; note: string | null; createdAt: string }[];
@@ -322,7 +332,9 @@ export type StoreSettings = {
   freeDeliveryThreshold: number;
   coinEarnPer100: number;
   coinMaxRedeemPercent: number;
-  returnWindowDays: number;
+  /** Where neither the product nor its category has a rule. */
+  returnPolicy: ReturnPolicy;
+  returnHours: number;
   codEnabled: boolean;
   upiOnDeliveryEnabled: boolean;
   referralEnabled?: boolean;

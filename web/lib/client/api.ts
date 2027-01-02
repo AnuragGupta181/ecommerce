@@ -26,11 +26,12 @@ async function send<T>(path: string, options: Options = {}): Promise<Envelope<T>
       method,
       credentials: "same-origin",
       headers: {
-        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        // A form sets its own multipart boundary.
+        ...(options.body !== undefined && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         ...(method === "GET" ? {} : { [CSRF_HEADER]: "1" }),
         ...options.headers,
       },
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.body === undefined || options.body instanceof FormData ? options.body : JSON.stringify(options.body),
     });
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", "We can't reach the market right now. Check your connection.");

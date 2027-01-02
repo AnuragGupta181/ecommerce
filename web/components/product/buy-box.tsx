@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, Heart, Share2, Store } from "lucide-react";
+import { Check, Heart, Share2, Store, Undo2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,7 @@ import { addRecentlyViewed } from "@/lib/client/recently-viewed";
 import { formatINR } from "@/lib/format";
 import { listingHref } from "@/lib/listing";
 import { OFFER_LABEL, buyNowHref, selectOffer, shopMeta } from "@/lib/product";
+import { ruleText } from "@/lib/returns";
 import type { ProductDetail } from "@/lib/types";
 
 /**
@@ -43,6 +44,7 @@ export function BuyBox({ initial }: { initial: ProductDetail }) {
   const { variant, offer } = selection;
   const offers = variant?.offers;
   const note = limitedOfferNote(offer);
+  const returns = offer?.returns ?? product.returns;
 
   useEffect(() => addRecentlyViewed(product.id), [product.id]);
 
@@ -163,6 +165,18 @@ export function BuyBox({ initial }: { initial: ProductDetail }) {
             </ul>
           )}
         </fieldset>
+      )}
+
+      {returns && (
+        <p className="flex items-start gap-2 text-sm text-ink-soft">
+          <Undo2 aria-hidden className="mt-0.5 size-4 shrink-0 text-awning" />
+          <span>
+            {ruleText(returns)}.{" "}
+            <Link href="/returns" className="inline-flex min-h-6 items-center font-semibold text-awning-deep underline underline-offset-2">
+              How returns work
+            </Link>
+          </span>
+        </p>
       )}
 
       <div className="grid grid-cols-2 gap-2">

@@ -18,7 +18,9 @@ import { mayShip, orderLineGst, otherStateError } from "../gst/gst.service.js";
 import { onOrderPlaced } from "./order-events.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { getSettings } from "../settings/settings.service.js";
-import { canCustomerCancel, canRequestReturn, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
+import { canCustomerCancel, PICKUP_TIMELINE_STEPS, TIMELINE_STEPS } from "./order-status.js";
+import { returnRules, ruleKey } from "../returns/return-rules.service.js";
+import { customerReturns, lapseReturns, returnInfo } from "../returns/returns.service.js";
 import { transitionOrder } from "./order-transitions.js";
 import { assertPaymentAllowed, payLaterFor } from "../customers/customer-risk.service.js";
 import { membershipForOrder, spendMembershipOnOrder } from "../memberships/memberships.service.js";
@@ -90,7 +92,8 @@ export async function quote(userId: string, input: QuoteInput, browsing: Point |
   ]);
   // Same rule placeOrder enforces: UPI_TO_SHOP needs a UPI ID to pay to.
   const upiToShop = Boolean(vendor.counterUpi ?? vendor.payoutUpi);
-  return { shop: { ...shop, deliverable }, items: lines, summary, deliverable, payLater, membership, upiToShop };
+  const rules = await returnRules(prisma, lines.map((line) => ({ productId: line.product.id, vendorId: shop.vendorId })));
+  return { shop: { ...shop, deliverable }, items: lines.map((line) => ({ ...line, returns: rules.get(ruleKey(line.product.id, shop.vendorId)) ?? null })), summary, deliverable, payLater, membership, upiToShop };
 }
 
 type OrderReceipt = { id: string; orderNumber: string; payable: number; coinsToEarn: number; status: OrderStatus };
@@ -227,6 +230,7 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
 
       const products = await tx.product.findMany({ where: { id: { in: lines.map((line) => line.product.id) } }, select: { id: true, gstRateBps: true, hsnCode: true, gstStatus: true } });
       const gstByProduct = new Map(products.map((product) => [product.id, product]));
+      const rules = await returnRules(tx, lines.map((line) => ({ productId: line.product.id, vendorId: shop.vendorId })));
 
       for (const line of lines) {
         const change = await applyListingStockChange(tx, {
@@ -262,6 +266,9 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
               quantity: part.quantity,
               lineTotal: part.price * part.quantity,
               // Coupons and coins are platform-funded, so tax stays on the shop's full price.
+              // The rule the customer saw; a later change applies to new orders only.
+              returnPolicy: rules.get(ruleKey(line.product.id, shop.vendorId))?.policy,
+              returnHours: rules.get(ruleKey(line.product.id, shop.vendorId))?.hours,
               ...orderLineGst(part.price * part.quantity, gstByProduct.get(line.product.id)!, vendor.gstScheme),
               batches: { create: part.splits.map((split) => ({ batchId: split.batchId, quantity: split.quantity, unitPrice: split.unitPrice, costPrice: split.costPrice })) },
             },
@@ -317,7 +324,11 @@ const statusFilter: Record<NonNullable<CustomerOrderListQuery["status"]>, OrderS
 };
 
 export async function listOrders(userId: string, query: CustomerOrderListQuery) {
-  const where: Prisma.OrderWhereInput = { userId, ...(query.status ? { status: { in: statusFilter[query.status] } } : {}) };
+  // A part return or a replacement leaves the order delivered, but the customer still looks for it here.
+  const where: Prisma.OrderWhereInput = {
+    userId,
+    ...(query.status === "returns" ? { OR: [{ status: { in: statusFilter.returns } }, { returns: { some: {} } }] } : query.status ? { status: { in: statusFilter[query.status] } } : {}),
+  };
   const [rows, total] = await Promise.all([
     prisma.order.findMany({
       where,
@@ -342,9 +353,11 @@ export async function listOrders(userId: string, query: CustomerOrderListQuery) 
   };
 }
 
+const shopAddress = (branch: { address: string; city: string; pincode: string }) => [branch.address, branch.city, branch.pincode].filter(Boolean).join(", ");
+
 export async function getOrder(userId: string, orderId: string) {
-  const [order, settings] = await Promise.all([
-    prisma.order.findFirst({
+  await lapseReturns({ orderId, order: { userId } });
+  const order = await prisma.order.findFirst({
       where: { id: orderId, userId },
       include: {
         items: { include: { product: { select: { slug: true } } } },
@@ -353,10 +366,9 @@ export async function getOrder(userId: string, orderId: string) {
         vendor: { select: { id: true, slug: true, shopName: true, phone: true, counterUpi: true, payoutUpi: true } },
         branch: { select: { id: true, name: true, address: true, city: true, pincode: true, lat: true, lng: true } },
       },
-    }),
-    getSettings(),
-  ]);
+  });
   if (!order) throw AppError.notFound("Order");
+  const [returnable, returns] = await Promise.all([returnInfo(orderId), customerReturns(orderId)]);
   // The shop's commission, earnings, cost prices and the admin's note are not the customer's business.
   const { adminNote: _adminNote, commissionBps: _bps, commissionAmount: _commission, vendorEarning: _earning, payoutId: _payout, vendor, ...visible } = order;
   const isPickup = order.fulfilment === "PICKUP";
@@ -377,8 +389,12 @@ export async function getOrder(userId: string, orderId: string) {
       ...item,
       productSlug: product.slug,
       canReview: order.status === "DELIVERED" && !reviewedIds.has(item.productId),
+      returns: returnable.get(item.id) ?? null,
     })),
     vendor: vendor ? { id: vendor.id, slug: vendor.slug, shopName: vendor.shopName, phone: vendor.phone } : null,
+    returns,
+    /** Where goods are brought back. */
+    shopCounter: order.branch ? { name: order.branch.name, address: shopAddress(order.branch), point: addressPoint(order.branch) } : null,
     timeline: (isPickup ? PICKUP_TIMELINE_STEPS : TIMELINE_STEPS).map((status) => ({ status, at: reachedAt.get(status) ?? null })),
     /** Pickup orders: what to show at the counter and where to pay. */
     pickup: isPickup
@@ -387,7 +403,7 @@ export async function getOrder(userId: string, orderId: string) {
           shopUpi: vendor?.counterUpi ?? vendor?.payoutUpi ?? null,
           paid: order.paymentStatus === "PAID",
           paymentClaimed: order.paymentClaimedAt !== null,
-          shopAddress: order.branch ? [order.branch.address, order.branch.city, order.branch.pincode].filter(Boolean).join(", ") : null,
+          shopAddress: order.branch ? shopAddress(order.branch) : null,
           /** For directions to the counter. */
           shopPoint: order.branch ? addressPoint(order.branch) : null,
         }
@@ -399,7 +415,7 @@ export async function getOrder(userId: string, orderId: string) {
         : null,
     actions: {
       canCancel: canCustomerCancel(order.status),
-      canReturn: canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays),
+      canReturn: [...returnable.values()].some((item) => item.canReturn),
       canClaimUpi: (waiting || upiFirst) && order.paymentStatus !== "PAID",
       canDeliverInstead: waiting,
     },
@@ -418,12 +434,4 @@ export async function cancelOrder(userId: string, orderId: string, reason: strin
     throw new AppError("INVALID_TRANSITION", "This order can no longer be cancelled. Please contact support.");
   }
   return transitionOrder(orderId, "CANCELLED", { actor: { id: userId, role: "CUSTOMER" }, reason });
-}
-
-export async function requestReturn(userId: string, orderId: string, reason: string) {
-  const [order, settings] = await Promise.all([ownedOrder(userId, orderId), getSettings()]);
-  if (!canRequestReturn(order.status, order.deliveredAt, settings.returnWindowDays)) {
-    throw new AppError("INVALID_TRANSITION", "This order is not eligible for return");
-  }
-  return transitionOrder(orderId, "RETURN_REQUESTED", { actor: { id: userId, role: "CUSTOMER" }, reason });
 }

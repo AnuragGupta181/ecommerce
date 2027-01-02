@@ -9,6 +9,7 @@ import type { StockChangeResult } from "../branch-stock/branch-stock.types.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { nextBillNumber } from "../documents/numbering.js";
 import { notifyLowStock } from "../orders/order-events.js";
+import { SOLD_STATUSES } from "../orders/order-status.js";
 import { PAISE_PER_COIN } from "../pricing/pricing.js";
 import { ownerApproval } from "../vendors/owner-pin.service.js";
 import { returnAmount, shiftExpected } from "./counter-math.js";
@@ -41,26 +42,31 @@ export async function openShift(vendorId: string, input: ShiftOpenInput, actor: 
 async function takings(vendorId: string, shift: { branchId: string; series: string | null; openedAt: Date; openingCash: number }, until: Date) {
   const window = { gte: shift.openedAt, lte: until };
   const saleWhere: Prisma.CounterSaleWhereInput = { vendorId, branchId: shift.branchId, createdAt: window, ...(shift.series ? { series: shift.series } : {}) };
-  const [payments, refunds, pickups, bills, returns, memberships] = await Promise.all([
+  const [payments, refunds, pickups, bills, returns, memberships, orderReturns] = await Promise.all([
     prisma.counterSalePayment.findMany({ where: { sale: saleWhere }, select: { mode: true, amount: true } }),
     prisma.counterReturn.findMany({ where: { vendorId, branchId: shift.branchId, createdAt: window }, select: { refundMode: true, refundTotal: true } }),
-    prisma.order.findMany({ where: { vendorId, branchId: shift.branchId, fulfilment: "PICKUP", status: "DELIVERED", deliveredAt: window, paymentMethod: "PAY_AT_SHOP" }, select: { payable: true, paymentReference: true } }),
+    prisma.order.findMany({ where: { vendorId, branchId: shift.branchId, fulfilment: "PICKUP", status: { in: [...SOLD_STATUSES, "RETURNED"] }, deliveredAt: window, paymentMethod: "PAY_AT_SHOP" }, select: { payable: true, paymentReference: true } }),
     prisma.counterSale.count({ where: saleWhere }),
     prisma.counterReturn.count({ where: { vendorId, branchId: shift.branchId, createdAt: window } }),
     prisma.membershipEntry.findMany({
       where: { membership: { vendorId }, branchId: shift.branchId, createdAt: window, type: { in: ["JOIN", "REFUND"] }, mode: { in: ["CASH", "UPI"] }, ...(shift.series ? { series: shift.series } : {}) },
       select: { mode: true, depositDelta: true },
     }),
+    // Online orders brought back: a cash refund leaves this drawer.
+    prisma.orderReturn.findMany({ where: { vendorId, branchId: shift.branchId, status: "REFUNDED", closedAt: window }, select: { refundMode: true, refundAmount: true } }),
   ]);
   const expected = shiftExpected({
     openingCash: shift.openingCash,
     payments,
-    refunds: refunds.map((row) => ({ mode: row.refundMode, amount: row.refundTotal })),
+    refunds: [
+      ...refunds.map((row) => ({ mode: row.refundMode, amount: row.refundTotal })),
+      ...orderReturns.map((row) => ({ mode: row.refundMode === "CASH" ? ("CASH" as const) : ("UPI" as const), amount: row.refundAmount })),
+    ],
     // Hand-over notes start with how the customer paid.
     pickups: pickups.map((row) => ({ mode: row.paymentReference?.startsWith("UPI") ? "UPI" : "CASH", amount: row.payable })),
     memberships: memberships.map((row) => ({ mode: row.mode === "UPI" ? "UPI" : "CASH", amount: row.depositDelta })),
   });
-  return { ...expected, bills, returns, pickups: pickups.length };
+  return { ...expected, bills, returns: returns + orderReturns.length, pickups: pickups.length };
 }
 
 export async function shiftReport(vendorId: string, id: string) {

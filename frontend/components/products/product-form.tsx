@@ -8,6 +8,7 @@ import { deleteProduct, saveProduct, suggestProductDetails, type ProductSuggesti
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { GstFields } from "@/components/products/gst-fields";
+import { ReturnPolicyFields } from "@/components/returns/return-policy-fields";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { PhotoManager } from "@/components/products/photo-manager";
@@ -64,6 +65,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
   const [tracksExpiry, setTracksExpiry] = useState(product?.tracksExpiry ?? false);
   const [gstRateBps, setGstRateBps] = useState<number | null>(product && product.gstStatus !== "UNSET" ? product.gstRateBps : null);
   const [hsnCode, setHsnCode] = useState(product?.hsnCode ?? "");
+  const [returns, setReturns] = useState({ returnPolicy: product?.returnPolicy ?? null, returnHours: product?.returnHours ?? null });
   const [highlights, setHighlights] = useState((product?.highlights ?? []).join("\n"));
   const [tags, setTags] = useState((product?.tags ?? []).join(", "));
   const [specs, setSpecs] = useState(product?.specs ?? []);
@@ -141,6 +143,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
       tracksExpiry,
       gstRateBps: gstRateBps ?? undefined,
       hsnCode: hsnCode || null,
+      ...returns,
       highlights: lines(highlights),
       tags: tags
         .split(",")
@@ -305,6 +308,7 @@ export function ProductForm({ product, categories, brands, gstRates }: { product
                 if (change.hsnCode !== undefined) setHsnCode(change.hsnCode);
               }}
             />
+            <ReturnPolicyFields policy={returns.returnPolicy} hours={returns.returnHours} errors={fieldErrors} emptyLabel="Same as the category" onChange={(change) => setReturns((current) => ({ ...current, ...change }))} />
           </div>
         </Card>
 

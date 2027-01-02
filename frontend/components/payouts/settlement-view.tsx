@@ -9,6 +9,10 @@ export type SettlementRows = {
   commissionAmount: number;
   netAmount: number;
   orders: { id: string; orderNumber: string; deliveredAt: string | null; payable: number; commissionAmount: number; vendorEarning: number }[];
+  returnCount: number;
+  /** Changes the net; negative when the shop owes more. */
+  returnAdjustment: number;
+  returns: { id: string; closedAt: string | null; goodsAmount: number; refundAmount: number; commissionBack: number; payoutAdjustment: number; order: { id: string; orderNumber: string } }[];
   drops: { id: string; date: string; goodsAmount: number; deliveryFee: number; subscription: { number: string } }[];
 };
 
@@ -29,6 +33,7 @@ export function SettlementView({ settlement }: { settlement: SettlementRows }) {
             <dd className="tabular text-lg font-bold">{formatINR(settlement.grossAmount)}</dd>
             <dd className="text-xs text-ink-500">
               {settlement.orderCount} orders · {settlement.deliveryCount} drops
+              {settlement.returnCount > 0 ? ` · ${settlement.returnCount} returns` : ""}
             </dd>
           </div>
           <div>
@@ -61,6 +66,35 @@ export function SettlementView({ settlement }: { settlement: SettlementRows }) {
                   <Td numeric>{formatINR(order.commissionAmount)}</Td>
                   <Td numeric className="font-semibold">
                     {formatINR(order.vendorEarning)}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      ) : null}
+      {settlement.returns.length > 0 ? (
+        <Card title="Returns">
+          <Table minWidth={560}>
+            <THead>
+              <Th>Order</Th>
+              <Th>Returned</Th>
+              <Th align="right">Goods returned</Th>
+              <Th align="right">Paid to the customer</Th>
+              <Th align="right">Commission not charged</Th>
+              <Th align="right">Change to the settlement</Th>
+            </THead>
+            <tbody>
+              {settlement.returns.map((row) => (
+                <Tr key={row.id}>
+                  <Td className="font-semibold">{row.order.orderNumber}</Td>
+                  <Td>{row.closedAt ? formatDate(row.closedAt) : "-"}</Td>
+                  <Td numeric>{formatINR(row.goodsAmount)}</Td>
+                  <Td numeric>{formatINR(row.refundAmount)}</Td>
+                  <Td numeric>{formatINR(row.commissionBack)}</Td>
+                  <Td numeric className="font-semibold">
+                    {row.payoutAdjustment < 0 ? "−" : "+"}
+                    {formatINR(Math.abs(row.payoutAdjustment))}
                   </Td>
                 </Tr>
               ))}

@@ -151,23 +151,35 @@ model Address {
 
 // ───────────────────────────── Catalog ─────────────────────────────
 
-model Category {
-  id         String   @id @default(cuid())
-  name       String
-  slug       String   @unique
-  imageUrl   String?
-  parentId   String?
-  sortOrder  Int      @default(0)
-  isActive   Boolean  @default(true)
-  /// Default GST (basis points) and HSN for new products here; null = use the parent's, or ask.
-  gstRateBps Int?
-  hsnCode    String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+/// What a customer may ask for when nothing is wrong with the goods. Damaged, expired or wrong
+/// goods can always be returned, whatever the policy (ADR 0016).
+enum ReturnPolicy {
+  NONE
+  REPLACE
+  REFUND
+}
 
-  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children Category[] @relation("CategoryTree")
-  products Product[]
+model Category {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  imageUrl     String?
+  parentId     String?
+  sortOrder    Int           @default(0)
+  isActive     Boolean       @default(true)
+  /// Default GST (basis points) and HSN for new products here; null = use the parent's, or ask.
+  gstRateBps   Int?
+  hsnCode      String?
+  /// Return rule and time to ask (hours after delivery); null = the parent's, or the store default.
+  returnPolicy ReturnPolicy?
+  returnHours  Int?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  parent             Category?            @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children           Category[]           @relation("CategoryTree")
+  products           Product[]
+  shopReturnPolicies VendorReturnPolicy[]
 
   @@index([parentId, sortOrder])
 }
@@ -185,24 +197,27 @@ model Brand {
 }
 
 model Product {
-  id                String    @id @default(cuid())
+  id                String        @id @default(cuid())
   name              String
-  slug              String    @unique
-  description       String    @default("")
+  slug              String        @unique
+  description       String        @default("")
   highlights        String[]
   /// Array of { label: string, value: string }
-  specs             Json      @default("[]")
+  specs             Json          @default("[]")
   tags              String[]
   categoryId        String
   brandId           String?
-  isActive          Boolean   @default(true)
-  isFeatured        Boolean   @default(false)
+  isActive          Boolean       @default(true)
+  isFeatured        Boolean       @default(false)
   /// Perishable goods: every batch received must carry an expiry date.
-  tracksExpiry      Boolean   @default(false)
+  tracksExpiry      Boolean       @default(false)
   /// GST rate in basis points (500 = 5%); prices are inclusive of it.
-  gstRateBps        Int       @default(0)
+  gstRateBps        Int           @default(0)
   hsnCode           String?
-  gstStatus         GstStatus @default(UNSET)
+  gstStatus         GstStatus     @default(UNSET)
+  /// Overrides the category's return rule; null = the category's.
+  returnPolicy      ReturnPolicy?
+  returnHours       Int?
   /// Vendor that added this catalog product (null = added by the platform).
   createdByVendorId String?
 
@@ -859,6 +874,7 @@ model Order {
   items            OrderItem[]
   tickets          Ticket[]
   history          OrderStatusHistory[]
+  returns          OrderReturn[]
   couponRedemption CouponRedemption?
   coinTransactions CoinTransaction[]
   notificationLogs NotificationLog[]
@@ -876,7 +892,7 @@ model Order {
 }
 
 model OrderItem {
-  id           String  @id @default(cuid())
+  id           String        @id @default(cuid())
   orderId      String
   productId    String
   variantId    String
@@ -898,11 +914,15 @@ model OrderItem {
   gstRateBps   Int?
   taxable      Int?
   tax          Int?
+  /// Return rule the item was sold with; null on orders from before rules (the store default applies).
+  returnPolicy ReturnPolicy?
+  returnHours  Int?
 
-  order   Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
-  variant ProductVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order   Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
   batches OrderItemBatch[]
+  returns OrderReturnItem[]
 
   @@index([orderId])
   @@index([productId])
@@ -925,6 +945,120 @@ model OrderItemBatch {
 
   @@index([orderItemId])
   @@index([batchId])
+}
+
+enum ReturnReason {
+  CHANGED_MIND
+  DAMAGED
+  EXPIRED
+  WRONG_ITEM
+}
+
+enum ReturnWish {
+  REPLACEMENT
+  REFUND
+}
+
+enum ReturnStatus {
+  /// Waiting for the customer at the shop's counter until `expiresAt`.
+  OPEN
+  REPLACED
+  REFUNDED
+  /// Final: these units can never be asked for again.
+  REJECTED
+  /// The customer did not come in time.
+  LAPSED
+  CANCELLED
+}
+
+/// How the shop paid a refund. ONLINE is the shop's own UPI, with its reference.
+enum ReturnRefundMode {
+  CASH
+  ONLINE
+}
+
+/// Goods of an online order brought back to the shop's counter (ADR 0016). Money is paise.
+model OrderReturn {
+  id               String            @id @default(cuid())
+  /// What the customer shows at the counter.
+  code             String            @unique
+  orderId          String
+  vendorId         String?
+  branchId         String?
+  status           ReturnStatus      @default(OPEN)
+  reason           ReturnReason
+  wish             ReturnWish
+  note             String?
+  photoUrl         String?
+  /// Opened by staff for a customer who came without asking first.
+  atCounter        Boolean           @default(false)
+  expiresAt        DateTime
+  closedAt         DateTime?
+  closedById       String?
+  closedByRole     String?
+  rejectReason     String?
+  refundMode       ReturnRefundMode?
+  refundReference  String?
+  /// Shop price of the refunded goods, and the delivery fee given back with the last of them.
+  goodsAmount      Int               @default(0)
+  deliveryFee      Int               @default(0)
+  /// What the customer got back: money, membership money and coins.
+  refundAmount     Int               @default(0)
+  membershipBack   Int               @default(0)
+  coinsBack        Int               @default(0)
+  commissionBack   Int               @default(0)
+  /// Changes the shop's next payout; negative when the shop owes the company more.
+  payoutAdjustment Int               @default(0)
+  payoutId         String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  order  Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendor Vendor?           @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  payout Payout?           @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  items  OrderReturnItem[]
+
+  @@index([orderId])
+  @@index([vendorId, status, createdAt])
+  @@index([status, expiresAt])
+  @@index([branchId, closedAt])
+  @@index([payoutId])
+}
+
+model OrderReturnItem {
+  id          String @id @default(cuid())
+  returnId    String
+  orderItemId String
+  quantity    Int
+  /// Shop price and GST of these units, for the GST report.
+  amount      Int
+  taxable     Int    @default(0)
+  tax         Int    @default(0)
+
+  return    OrderReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@unique([returnId, orderItemId])
+  @@index([orderItemId])
+}
+
+/// A shop's own return rule for a category; it wins over the admin's.
+model VendorReturnPolicy {
+  id          String       @id @default(cuid())
+  vendorId    String
+  categoryId  String
+  policy      ReturnPolicy
+  /// Null = the admin's limit. Never shorter than it.
+  hours       Int?
+  updatedById String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  vendor   Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, categoryId])
+  @@index([categoryId])
 }
 
 model OrderStatusHistory {
@@ -1090,29 +1224,33 @@ model Referral {
 }
 
 model Settings {
-  id                      Int      @id @default(1)
-  storeName               String   @default("GroLo")
-  supportEmail            String   @default("support@groloindia.com")
-  supportPhone            String   @default("")
-  adminEmail              String   @default("")
-  adminWhatsapp           String   @default("")
-  deliveryFee             Int      @default(4000)
-  freeDeliveryThreshold   Int      @default(49900)
-  coinEarnPer100          Int      @default(2)
-  coinMaxRedeemPercent    Int      @default(20)
-  returnWindowDays        Int      @default(7)
-  codEnabled              Boolean  @default(true)
-  upiOnDeliveryEnabled    Boolean  @default(true)
-  referralEnabled         Boolean  @default(true)
-  referralReferrerCoins   Int      @default(50)
-  referralRefereeCoins    Int      @default(25)
+  id                      Int          @id @default(1)
+  storeName               String       @default("GroLo")
+  supportEmail            String       @default("support@groloindia.com")
+  supportPhone            String       @default("")
+  adminEmail              String       @default("")
+  adminWhatsapp           String       @default("")
+  deliveryFee             Int          @default(4000)
+  freeDeliveryThreshold   Int          @default(49900)
+  coinEarnPer100          Int          @default(2)
+  coinMaxRedeemPercent    Int          @default(20)
+  /// Not used since ADR 0016; kept so the previous API version runs during a deploy.
+  returnWindowDays        Int          @default(7)
+  /// Return rule where neither the category nor the product has one.
+  returnPolicy            ReturnPolicy @default(REFUND)
+  returnHours             Int          @default(48)
+  codEnabled              Boolean      @default(true)
+  upiOnDeliveryEnabled    Boolean      @default(true)
+  referralEnabled         Boolean      @default(true)
+  referralReferrerCoins   Int          @default(50)
+  referralRefereeCoins    Int          @default(25)
   /// GST rates (basis points) a product may use; kept as data so a rate change needs no release.
-  gstRatesBps             Int[]    @default([0, 500, 1800, 4000])
+  gstRatesBps             Int[]        @default([0, 500, 1800, 4000])
   /// Most coins one counter bill may take.
-  counterCoinMaxPerBill   Int      @default(200)
+  counterCoinMaxPerBill   Int          @default(200)
   /// Most coins one phone may earn at one shop's counter in a day.
-  counterCoinDailyEarnCap Int      @default(100)
-  updatedAt               DateTime @updatedAt
+  counterCoinDailyEarnCap Int          @default(100)
+  updatedAt               DateTime     @updatedAt
 }
 
 // ───────────────────────────── Branches ─────────────────────────────
@@ -1390,6 +1528,8 @@ model Vendor {
   membershipPlans     MembershipPlan[]
   memberships         Membership[]
   membershipPurchases MembershipPurchase[]
+  returnPolicies      VendorReturnPolicy[]
+  orderReturns        OrderReturn[]
 
   @@index([status])
 }
@@ -1608,6 +1748,9 @@ model Payout {
   /// Coins customers paid with at the counter, owed to the shop.
   coinCredit       Int          @default(0)
   counterSaleCount Int          @default(0)
+  /// Returns settled in this payout and what they changed (already inside netAmount).
+  returnCount      Int          @default(0)
+  returnAdjustment Int          @default(0)
   netAmount        Int
   status           PayoutStatus @default(PENDING)
   paidAt           DateTime?
@@ -1620,6 +1763,7 @@ model Payout {
   orders       Order[]
   deliveries   SubscriptionDelivery[]
   counterSales CounterSale[]
+  returns      OrderReturn[]
 
   @@index([vendorId, createdAt])
 }

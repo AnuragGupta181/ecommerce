@@ -5,6 +5,8 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { AddressLines } from "@/components/account/address-card";
 import { ReasonSheet } from "@/components/orders/reason-sheet";
+import { ReturnCards } from "@/components/orders/return-cards";
+import { ReturnSheet } from "@/components/orders/return-sheet";
 import { StatusBadge } from "@/components/orders/status-badge";
 import { StatusTimeline } from "@/components/orders/status-timeline";
 import { Button } from "@/components/ui/button";
@@ -13,9 +15,10 @@ import { Screen } from "@/components/ui/screen";
 import { StackHeader } from "@/components/ui/stack-header";
 import { ErrorState, Loading } from "@/components/ui/state-view";
 import { Text } from "@/components/ui/text";
-import { useCancelOrder, useOrder, useRequestReturn } from "@/hooks/use-orders";
+import { useCancelOrder, useOrder } from "@/hooks/use-orders";
 import { errorMessage } from "@/lib/api";
-import { formatDate, formatINR } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR } from "@/lib/format";
+import { ruleText } from "@/lib/returns";
 import { colors, radius, spacing } from "@/lib/theme";
 import { OrderShopCard } from "@/components/orders/order-shop-card";
 import { PickupCard } from "@/components/orders/pickup-card";
@@ -25,13 +28,11 @@ import { PAYMENT_LABEL } from "@/lib/payment-methods";
 const CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Delivery is taking too long", "Want to change items or address"];
 // Delivery complaints make no sense for an order the customer collects.
 const PICKUP_CANCEL_REASONS = ["Ordered by mistake", "Found a better price", "Can't come to the shop", "Want to change items"];
-const RETURN_REASONS = ["Item damaged or defective", "Wrong item delivered", "Item not as described", "Size or fit issue"];
 
 export default function OrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = useOrder(id);
   const cancel = useCancelOrder();
-  const requestReturn = useRequestReturn();
   const [sheet, setSheet] = useState<"cancel" | "return" | null>(null);
 
   if (order.isPending || order.isError) {
@@ -44,13 +45,12 @@ export default function OrderDetailScreen() {
   }
 
   const o = order.data;
-  const mutation = sheet === "return" ? requestReturn : cancel;
   const onConfirm = (reason: string) =>
-    mutation.mutate(
+    cancel.mutate(
       { id: o.id, reason },
       {
         onSuccess: () => setSheet(null),
-        onError: (error) => Alert.alert(sheet === "return" ? "Couldn't request return" : "Couldn't cancel", errorMessage(error)),
+        onError: (error) => Alert.alert("Couldn't cancel", errorMessage(error)),
       },
     );
 
@@ -72,6 +72,7 @@ export default function OrderDetailScreen() {
           {o.returnReason ? <Text color={colors.ink700}>Return reason: {o.returnReason}</Text> : null}
         </Card>
 
+        <ReturnCards order={o} />
         {o.fulfilment === "PICKUP" ? <PickupCard order={o} /> : null}
         {o.upiToShop ? <UpiFirstCard order={o} /> : null}
 
@@ -110,6 +111,11 @@ export default function OrderDetailScreen() {
                 </View>
                 <Text variant="h3">{formatINR(item.lineTotal)}</Text>
               </Pressable>
+              {item.returns?.canReturn && item.returns.until ? (
+                <Text variant="small" color={colors.ink500}>
+                  {ruleText(item.returns)}. Ask by {formatDateTime(item.returns.until)}.
+                </Text>
+              ) : null}
               {item.canReview ? (
                 <Button
                   title="Rate & review"
@@ -170,16 +176,17 @@ export default function OrderDetailScreen() {
         </Card>
 
         {o.actions.canCancel ? <Button title="Cancel order" variant="danger" onPress={() => setSheet("cancel")} /> : null}
-        {o.actions.canReturn ? <Button title="Request return" variant="outline" onPress={() => setSheet("return")} /> : null}
+        {o.actions.canReturn ? <Button title="Return items" variant="outline" onPress={() => setSheet("return")} /> : null}
       </ScrollView>
 
-      {sheet ? (
+      {sheet === "return" ? <ReturnSheet order={o} onClose={() => setSheet(null)} /> : null}
+      {sheet === "cancel" ? (
         <ReasonSheet
           visible
-          title={sheet === "cancel" ? "Why are you cancelling?" : "Why are you returning?"}
-          reasons={sheet === "cancel" ? (o.fulfilment === "PICKUP" ? PICKUP_CANCEL_REASONS : CANCEL_REASONS) : RETURN_REASONS}
-          confirmLabel={sheet === "cancel" ? "Cancel order" : "Request return"}
-          loading={mutation.isPending}
+          title="Why are you cancelling?"
+          reasons={o.fulfilment === "PICKUP" ? PICKUP_CANCEL_REASONS : CANCEL_REASONS}
+          confirmLabel="Cancel order"
+          loading={cancel.isPending}
           onClose={() => setSheet(null)}
           onConfirm={onConfirm}
         />

@@ -37,6 +37,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<Search
     { label: "Orders to pack", count: today.toPack, href: "/vendor/orders?status=CONFIRMED" },
     { label: "Packed, waiting for a rider", count: today.toDispatch, href: "/vendor/orders?status=PACKED" },
     { label: "Out for delivery", count: today.outForDelivery, href: "/vendor/orders?status=OUT_FOR_DELIVERY" },
+    { label: "Returns waiting for the customer", count: today.openReturns, href: "/vendor/returns?status=OPEN" },
     ...(data.shop.subscriptionsEnabled
       ? [{ label: `Subscription drops today (${today.dropsDelivered} sent)`, count: today.dropsScheduled, href: "/vendor/deliveries" }]
       : []),

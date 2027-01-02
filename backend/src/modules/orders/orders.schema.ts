@@ -64,7 +64,6 @@ export const idempotencyKeyHeader = z
   .optional();
 
 export const cancelOrderSchema = z.object({ reason: z.string().trim().min(3).max(300) });
-export const returnRequestSchema = z.object({ reason: z.string().trim().min(5).max(500) });
 
 export const customerOrderListQuery = paginationQuery.extend({
   status: z.enum(["active", "delivered", "cancelled", "returns"]).optional(),

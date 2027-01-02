@@ -31,6 +31,14 @@
       "expo-font",
       "@maplibre/maplibre-react-native",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "GroLo uses your photos so you can show the shop what is wrong with an item you return.",
+          "cameraPermission": "GroLo uses the camera so you can photograph an item you return.",
+          "microphonePermission": "GroLo uses the microphone so you can search for products by voice."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",

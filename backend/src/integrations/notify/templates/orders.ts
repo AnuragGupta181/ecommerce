@@ -140,7 +140,6 @@ export const orderStatusCopy: Partial<Record<OrderStatus, { title: string; messa
   OUT_FOR_DELIVERY: { title: "Out for delivery", message: ({ riderName, riderPhone }) => (riderName ? `Your order is on its way with ${riderName} (${riderPhone}).` : "Your order is on its way.") },
   DELIVERED: { title: "Delivered", message: ({ coinsEarned }) => (coinsEarned > 0 ? `Your order was delivered. You earned ${coinsEarned} GroLo Coins!` : "Your order was delivered.") },
   CANCELLED: { title: "Order cancelled", message: ({ reason }) => `Your order has been cancelled.${reason ? ` Reason: ${reason}` : ""}` },
-  RETURN_REQUESTED: { title: "Return requested", message: () => "We've received your return request. The shop will check it and reply." },
   RETURNED: { title: "Return completed", message: () => "Your return is complete." },
   RETURN_REJECTED: { title: "Return request declined", message: ({ reason }) => `Your return request was declined.${reason ? ` ${reason}` : ""}` },
 };
@@ -175,18 +174,84 @@ export function orderCancelledVendor(order: NotifyOrder, reason: string | null |
   };
 }
 
-export function returnRequestedVendor(order: NotifyOrder, reason: string | null | undefined, portalUrl: string): EmailContent {
+export type ReturnNotice = {
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string | null;
+  code: string;
+  items: { productName: string; variantLabel: string; quantity: number }[];
+  reason: string;
+  note: string | null;
+  comeBy: string;
+  shopName: string;
+  shopAddress: string;
+  status: "OPEN" | "REPLACED" | "REFUNDED" | "REJECTED" | "LAPSED" | "CANCELLED";
+  refundAmount: number;
+  membershipBack: number;
+  coinsBack: number;
+  refundMode: "CASH" | "ONLINE" | null;
+  refundReference: string | null;
+  rejectReason: string | null;
+};
+
+export function returnOpenedCustomer(notice: ReturnNotice): EmailContent {
+  return {
+    template: "return_opened",
+    subject: `Bring your return to the shop: ${notice.orderNumber}`,
+    heading: "Bring the item to the shop",
+    greeting: `Hi ${notice.customerName},`,
+    lines: [`Bring it to ${notice.shopName} by ${notice.comeBy} and show this code. The shop checks the item first, then gives you a new one or your money back.`],
+    code: notice.code,
+    details: [
+      ["Order ID", notice.orderNumber],
+      ["Items", itemsText(notice.items)],
+      ["Shop", notice.shopAddress],
+    ],
+    closing: ["If you do not come by then, the return closes by itself."],
+  };
+}
+
+export function returnRequestedVendor(notice: ReturnNotice, portalUrl: string): EmailContent {
   return {
     template: "return_requested_vendor",
-    subject: `Return requested for ${order.orderNumber}`,
-    heading: "A customer wants to return an order",
+    subject: `Return requested for ${notice.orderNumber}`,
+    heading: "A customer will bring goods back",
+    lines: [`They should come by ${notice.comeBy}. Ask for their return code and check the item before you accept it.`],
     details: [
-      ["Order ID", order.orderNumber],
-      ["Customer", `${order.shippingAddress.name} (${order.shippingAddress.phone})`],
-      ["Items", itemsText(order.items)],
-      ["Reason", reason],
+      ["Order ID", notice.orderNumber],
+      ["Customer", `${notice.customerName}${notice.customerPhone ? ` (${notice.customerPhone})` : ""}`],
+      ["Items", itemsText(notice.items)],
+      ["Reason", [notice.reason, notice.note].filter(Boolean).join(": ")],
     ],
-    action: { label: "Open the order", url: portalUrl },
+    action: { label: "Open the return", url: portalUrl },
+  };
+}
+
+/** One line on how a return ended, for the in-app notification and the email. */
+export function returnResult(notice: ReturnNotice): { title: string; message: string } {
+  if (notice.status === "REPLACED") return { title: "Item replaced", message: `${notice.shopName} gave you a new item.` };
+  if (notice.status === "REJECTED") return { title: "Return refused", message: `${notice.shopName} checked the item and refused the return.${notice.rejectReason ? ` Reason: ${notice.rejectReason}` : ""}` };
+  if (notice.status === "LAPSED") return { title: "Return closed", message: `The item was not brought to ${notice.shopName} in time, so the return is closed.` };
+  const parts = [
+    notice.refundAmount > 0 ? `${formatINR(notice.refundAmount)} ${notice.refundMode === "ONLINE" ? `by UPI${notice.refundReference ? ` (ref ${notice.refundReference})` : ""}` : "in cash"}` : null,
+    notice.membershipBack > 0 ? `${formatINR(notice.membershipBack)} to your membership` : null,
+    notice.coinsBack > 0 ? `${notice.coinsBack} GroLo Coins` : null,
+  ].filter(Boolean);
+  return { title: "Refund given", message: `${notice.shopName} accepted your return${parts.length > 0 ? ` and gave back ${parts.join(", ")}` : ""}.` };
+}
+
+export function returnClosedCustomer(notice: ReturnNotice): EmailContent {
+  const { title, message } = returnResult(notice);
+  return {
+    template: `return_${notice.status.toLowerCase()}`,
+    subject: `${title}: ${notice.orderNumber}`,
+    heading: title,
+    greeting: `Hi ${notice.customerName},`,
+    lines: [message],
+    details: [
+      ["Order ID", notice.orderNumber],
+      ["Items", itemsText(notice.items)],
+    ],
   };
 }
 

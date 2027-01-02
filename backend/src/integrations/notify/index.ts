@@ -6,7 +6,7 @@ import { prisma } from "../../infra/db/prisma.js";
 import { getSettings } from "../../modules/settings/settings.service.js";
 import { sendEmail } from "../email/email.js";
 import { emails, renderEmail, renderText, type EmailContent, type NotifyOrder, type NotifyRider, type ShippingAddress } from "./templates.js";
-import { orderStatusCopy } from "./templates/orders.js";
+import { orderStatusCopy, type ReturnNotice } from "./templates/orders.js";
 import type { SendResult } from "./types.js";
 import { sendWhatsApp } from "../whatsapp/whatsapp.js";
 
@@ -204,7 +204,7 @@ export async function notifyRiderAssigned(orderId: string) {
   ]);
 }
 
-/** Emails the customer about every status; the shop hears about a cancel or return it did not do itself. */
+/** Emails the customer about every status; the shop hears about a cancel it did not do itself. */
 export async function notifyOrderStatus(orderId: string, status: OrderStatus, reason?: string | null, byVendor = false) {
   const copy = orderStatusCopy[status];
   if (!copy) return;
@@ -223,9 +223,8 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus, re
     createInAppNotification(order.userId, "ORDER", copy.title, `${order.orderNumber}: ${message}`, { orderId: order.id }),
     deliverEmail({ recipientType: "CUSTOMER", to: order.user.email, orderId }, emails.orders.orderStatus(notifyOrder, status, copy.title, message)),
   ];
-  if (shop && !byVendor && (status === "CANCELLED" || status === "RETURN_REQUESTED")) {
-    const build = status === "CANCELLED" ? emails.orders.orderCancelledVendor : emails.orders.returnRequestedVendor;
-    tasks.push(deliverEmail({ recipientType: "VENDOR", to: shop.email, orderId }, build(notifyOrder, reason, vendorOrderUrl(orderId))));
+  if (shop && !byVendor && status === "CANCELLED") {
+    tasks.push(deliverEmail({ recipientType: "VENDOR", to: shop.email, orderId }, emails.orders.orderCancelledVendor(notifyOrder, reason, vendorOrderUrl(orderId))));
   }
   // The pickup code goes where the customer will look for it at the shop.
   if (status === "READY_FOR_PICKUP") {
@@ -233,6 +232,53 @@ export async function notifyOrderStatus(orderId: string, status: OrderStatus, re
     tasks.push(deliverWhatsApp({ recipientType: "CUSTOMER", to: phone, orderId }, "pickup_ready", `GroLo: ${order.orderNumber} ${message}`));
   }
   await Promise.all(tasks);
+}
+
+const returnReasonText = { CHANGED_MIND: "Changed their mind", DAMAGED: "Damaged", EXPIRED: "Expired", WRONG_ITEM: "Wrong item" } as const;
+
+async function loadReturn(returnId: string) {
+  const row = await prisma.orderReturn.findUniqueOrThrow({
+    where: { id: returnId },
+    include: {
+      items: { include: { orderItem: { select: { productName: true, variantLabel: true } } } },
+      order: { select: { id: true, orderNumber: true, userId: true, user: { select: { name: true, email: true, phone: true } }, branch: { select: { address: true, city: true, pincode: true } } } },
+      vendor: { select: { shopName: true, email: true } },
+    },
+  });
+  const branch = row.order.branch;
+  const notice: ReturnNotice = {
+    ...row,
+    orderNumber: row.order.orderNumber,
+    customerName: row.order.user.name,
+    customerPhone: row.order.user.phone,
+    items: row.items.map((line) => ({ ...line.orderItem, quantity: line.quantity })),
+    reason: returnReasonText[row.reason],
+    comeBy: row.expiresAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+    shopName: row.vendor?.shopName ?? "the shop",
+    shopAddress: branch ? [branch.address, branch.city, branch.pincode].filter(Boolean).join(", ") : "",
+  };
+  return { row, notice };
+}
+
+/** The customer gets the code and the last day to come; the shop hears that goods are coming back. */
+export async function notifyReturnOpened(returnId: string) {
+  const { row, notice } = await loadReturn(returnId);
+  const orderId = row.orderId;
+  await Promise.all([
+    createInAppNotification(row.order.userId, "ORDER", "Bring the item to the shop", `${notice.orderNumber}: show code ${notice.code} at ${notice.shopName} by ${notice.comeBy}.`, { orderId }),
+    deliverEmail({ recipientType: "CUSTOMER", to: row.order.user.email, orderId }, emails.orders.returnOpenedCustomer(notice)),
+    ...(row.vendor ? [deliverEmail({ recipientType: "VENDOR", to: row.vendor.email, orderId }, emails.orders.returnRequestedVendor(notice, `${env.PORTAL_URL}/vendor/returns/${returnId}`))] : []),
+  ]);
+}
+
+/** Tells the customer how the return ended: new item, money back, refused or closed. */
+export async function notifyReturnClosed(returnId: string) {
+  const { row, notice } = await loadReturn(returnId);
+  const { title, message } = emails.orders.returnResult(notice);
+  await Promise.all([
+    createInAppNotification(row.order.userId, "ORDER", title, `${notice.orderNumber}: ${message}`, { orderId: row.orderId }),
+    deliverEmail({ recipientType: "CUSTOMER", to: row.order.user.email, orderId: row.orderId }, emails.orders.returnClosedCustomer(notice)),
+  ]);
 }
 
 export async function sendPasswordResetOtp(user: { name: string; email: string }, otp: string) {

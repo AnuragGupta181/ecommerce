@@ -25,8 +25,9 @@ Never put free text from a visitor who is not signed in into an email to an addr
 | Order placed | Yes | Yes | Yes | |
 | Order confirmed, packed, ready for pickup, out for delivery, delivered | Yes | | | |
 | Delivery partner assigned | Yes | | Yes | Yes |
-| Order cancelled, return requested | Yes | Unless the shop did it | | |
-| Return completed or declined | Yes | | | |
+| Order cancelled | Yes | Unless the shop did it | | |
+| Return asked for (code, shop address, last day) | Yes | Yes | | |
+| Return finished: new item, money back, refused, or not brought in time | Yes | | | |
 | Customer says they paid by UPI | | Yes | | |
 | Payment confirmed by the shop | Yes | | | |
 | Pickup waiting (reminder), paid pickup not collected | Reminder | Not collected | | |

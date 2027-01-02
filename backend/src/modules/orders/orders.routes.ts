@@ -5,6 +5,8 @@ import { adminOnly, authenticate, vendorOnly } from "../../shared/middleware/aut
 import { orderLimiter } from "../../shared/middleware/rate-limit.js";
 import { requireTradingVendor } from "../vendors/vendor-guard.js";
 import { requestPoint } from "../geo/geo.js";
+import { cancelReturn, requestReturn } from "../returns/returns.service.js";
+import { returnRequestSchema } from "../returns/returns.schema.js";
 import * as adminService from "./orders.admin.service.js";
 import {
   adminNoteSchema,
@@ -18,7 +20,6 @@ import {
   idempotencyKeyHeader,
   placeOrderSchema,
   quoteSchema,
-  returnRequestSchema,
   updateStatusSchema,
   upiPaidSchema,
 } from "./orders.schema.js";
@@ -72,8 +73,13 @@ ordersRouter.post("/:id/cancel", async (req: Request, res: Response) => {
 
 ordersRouter.post("/:id/return", async (req: Request, res: Response) => {
   const { id } = idParam.parse(req.params);
-  const { reason } = returnRequestSchema.parse(req.body);
-  await service.requestReturn(requireUser(req).userId, id, reason);
+  await requestReturn(requireUser(req).userId, id, returnRequestSchema.parse(req.body));
+  res.json(ok(await service.getOrder(requireUser(req).userId, id)));
+});
+
+ordersRouter.post("/:id/return/cancel", async (req: Request, res: Response) => {
+  const { id } = idParam.parse(req.params);
+  await cancelReturn(requireUser(req).userId, id);
   res.json(ok(await service.getOrder(requireUser(req).userId, id)));
 });
 

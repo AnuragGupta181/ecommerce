@@ -127,6 +127,16 @@ async function VendorContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
         <div className="flex flex-col gap-6">
           <VendorTermsCard vendorId={vendor.id} commissionBps={vendor.commissionBps} subscriptionsEnabled={vendor.subscriptionsEnabled} />
+          <Card title="Returns">
+            <div className="flex flex-col items-start gap-2 p-5">
+              <Link href={`/vendors/${vendor.id}/return-rules`} className="font-semibold hover:underline">
+                Shop&apos;s return rules
+              </Link>
+              <Link href={`/returns?vendorId=${vendor.id}`} className="font-semibold hover:underline">
+                Returns at this shop
+              </Link>
+            </div>
+          </Card>
           <Card title="Details">
             <dl className="flex flex-col gap-2 p-5 text-ink-700">
               <div>

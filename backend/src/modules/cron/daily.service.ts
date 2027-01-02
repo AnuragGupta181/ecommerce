@@ -6,6 +6,7 @@ import { addDays, todayIST } from "../pricing/subscription.js";
 import { expireBatches, expiringBatches } from "../branch-stock/branch-stock.service.js";
 import { expiryAlertDue } from "../branch-stock/fefo.js";
 import { sweepPickups } from "../orders/pickup.service.js";
+import { lapseReturns } from "../returns/returns.service.js";
 import { rebuildAllCustomerStats } from "../customers/customer-tags.service.js";
 import { expireMemberships } from "../memberships/memberships.service.js";
 import { nightlyReindex } from "../search/search-index.service.js";
@@ -37,6 +38,7 @@ export async function runDaily(now = new Date()) {
       expiredBatches: await runStep(run, "expiredBatches", () => retireExpiredBatches(today)),
       expiryAlerts: await runStep(run, "expiryAlerts", () => warnExpiringBatches(today)),
       pickups: await runStep(run, "pickups", () => sweepPickups(now)),
+      returns: await runStep(run, "returns", () => lapseReturns({}, now)),
       memberships: await runStep(run, "memberships", () => expireMemberships(now)),
       customerStats: await runStep(run, "customerStats", () => rebuildAllCustomerStats(now)),
       searchTags: await runStep(run, "searchTags", () => retrySearchTags()),

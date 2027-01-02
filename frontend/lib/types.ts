@@ -1,4 +1,5 @@
 /** Shapes returned by the backend (see docs/API.md). Money fields are integer paise; dates are ISO strings. */
+import type { ReturnPolicy, ReturnReason, ReturnStatus } from "./returns";
 
 export type Role = "CUSTOMER" | "ADMIN" | "VENDOR";
 
@@ -68,6 +69,9 @@ export type Category = {
   /** Default GST for new products here; null = the parent's default, or none. */
   gstRateBps: number | null;
   hsnCode: string | null;
+  /** null = the parent's rule, or the store's. */
+  returnPolicy: ReturnPolicy | null;
+  returnHours: number | null;
   parent: { id: string; name: string } | null;
   _count: { products: number; children: number };
 };
@@ -164,6 +168,9 @@ export type ProductDetail = {
   isFeatured: boolean;
   /** Perishable: every shop batch must carry an expiry date. */
   tracksExpiry: boolean;
+  /** null = the category's rule. */
+  returnPolicy: ReturnPolicy | null;
+  returnHours: number | null;
   /** Basis points (500 = 5%), GST included in prices. */
   gstRateBps: number;
   hsnCode: string | null;
@@ -287,6 +294,7 @@ export type OrderDetail = {
   coinsEarned: number;
   cancelReason: string | null;
   returnReason: string | null;
+  returns: { id: string; code: string; status: ReturnStatus; reason: ReturnReason; refundAmount: number; createdAt: string; items: { orderItemId: string; quantity: number }[] }[];
   customerNote: string | null;
   adminNote: string | null;
   createdAt: string;
@@ -519,7 +527,8 @@ export type Settings = {
   freeDeliveryThreshold: number;
   coinEarnPer100: number;
   coinMaxRedeemPercent: number;
-  returnWindowDays: number;
+  returnPolicy: ReturnPolicy;
+  returnHours: number;
   codEnabled: boolean;
   upiOnDeliveryEnabled: boolean;
   referralEnabled: boolean;

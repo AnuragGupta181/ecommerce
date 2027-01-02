@@ -24,6 +24,7 @@ import { useToggleWishlist } from "@/hooks/use-wishlist";
 import { limitedOfferNote } from "@/lib/batch-pricing";
 import { deviceStore } from "@/lib/device-store";
 import { openListing } from "@/lib/navigation";
+import { ruleText } from "@/lib/returns";
 import { colors, fonts, spacing } from "@/lib/theme";
 
 export default function ProductDetailScreen() {
@@ -67,6 +68,7 @@ export default function ProductDetailScreen() {
   const offers = variant?.offers ?? [];
   const offer = offers.find((o) => o.listingId === listingId && o.label === "AVAILABLE") ?? offers.find((o) => o.label === "AVAILABLE") ?? offers[0];
   const shown = offer ?? variant;
+  const returns = offer?.returns ?? p.returns;
   const buyable = offer ? offer.label === "AVAILABLE" : !!variant?.inStock;
   const discount = offer ? offer.discountPercent : variant && variant.mrp > variant.price ? Math.round(((variant.mrp - variant.price) / variant.mrp) * 100) : 0;
   const stockLeft = offer ? offer.stockLeft : variant?.stock;
@@ -141,6 +143,17 @@ export default function ProductDetailScreen() {
         ) : null}
 
         {variant?.offers ? <ShopOffers offers={variant.offers} selectedListingId={offer?.listingId} onSelect={(o) => setListingId(o.listingId)} /> : null}
+
+        {returns ? (
+          <Card title="Returns" style={styles.card}>
+            <Text color={colors.ink700}>{ruleText(returns)}.</Text>
+            <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push("/returns")}>
+              <Text variant="small" color={colors.brand700} style={styles.bold}>
+                How returns work
+              </Text>
+            </Pressable>
+          </Card>
+        ) : null}
 
         {p.offers.length ? (
           <Card title="Available offers" style={styles.card}>

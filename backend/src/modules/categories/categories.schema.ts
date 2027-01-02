@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { gstRateSchema, hsnSchema } from "../gst/gst.schema.js";
+import { returnHoursValue, returnPolicyValue } from "../returns/returns.schema.js";
 import { patchOf } from "../../shared/utils/patch-schema.js";
 
 export const categoryInputSchema = z.object({
@@ -12,6 +13,9 @@ export const categoryInputSchema = z.object({
   /** Default for new products here; null = the parent's default, or none. */
   gstRateBps: gstRateSchema.nullish(),
   hsnCode: hsnSchema.nullish(),
+  /** Return rule and hours to ask; null = the next level's (category, parent, store). */
+  returnPolicy: returnPolicyValue.nullish(),
+  returnHours: returnHoursValue.nullish(),
 });
 
 export const categoryUpdateSchema = patchOf(categoryInputSchema);
