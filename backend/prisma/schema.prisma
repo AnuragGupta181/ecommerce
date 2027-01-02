@@ -152,15 +152,18 @@ model Address {
 // ───────────────────────────── Catalog ─────────────────────────────
 
 model Category {
-  id        String   @id @default(cuid())
-  name      String
-  slug      String   @unique
-  imageUrl  String?
-  parentId  String?
-  sortOrder Int      @default(0)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  imageUrl   String?
+  parentId   String?
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  /// Default GST (basis points) and HSN for new products here; null = use the parent's, or ask.
+  gstRateBps Int?
+  hsnCode    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children Category[] @relation("CategoryTree")
@@ -182,23 +185,24 @@ model Brand {
 }
 
 model Product {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   name              String
-  slug              String   @unique
-  description       String   @default("")
+  slug              String    @unique
+  description       String    @default("")
   highlights        String[]
   /// Array of { label: string, value: string }
-  specs             Json     @default("[]")
+  specs             Json      @default("[]")
   tags              String[]
   categoryId        String
   brandId           String?
-  isActive          Boolean  @default(true)
-  isFeatured        Boolean  @default(false)
+  isActive          Boolean   @default(true)
+  isFeatured        Boolean   @default(false)
   /// Perishable goods: every batch received must carry an expiry date.
-  tracksExpiry      Boolean  @default(false)
+  tracksExpiry      Boolean   @default(false)
   /// GST rate in basis points (500 = 5%); prices are inclusive of it.
-  gstRateBps        Int      @default(0)
+  gstRateBps        Int       @default(0)
   hsnCode           String?
+  gstStatus         GstStatus @default(UNSET)
   /// Vendor that added this catalog product (null = added by the platform).
   createdByVendorId String?
 
@@ -229,6 +233,7 @@ model Product {
   @@index([isActive, soldCount])
   @@index([isActive, minPrice])
   @@index([isActive, createdAt])
+  @@index([gstStatus])
 }
 
 model ProductImage {
@@ -804,23 +809,28 @@ model Order {
   itemsTotal       Int
   couponId         String?
   couponCode       String?
-  couponDiscount   Int     @default(0)
-  coinsUsed        Int     @default(0)
-  deliveryFee      Int     @default(0)
+  couponDiscount   Int        @default(0)
+  coinsUsed        Int        @default(0)
+  deliveryFee      Int        @default(0)
   payable          Int
   /// Paid from the customer's membership at this shop (a payment, so `payable` still includes it).
   membershipId     String?
-  membershipUsed   Int     @default(0)
-  coinsToEarn      Int     @default(0)
-  coinsEarned      Int     @default(0)
+  membershipUsed   Int        @default(0)
+  coinsToEarn      Int        @default(0)
+  coinsEarned      Int        @default(0)
   /// Straight-line or road distance used for the delivery fee.
   distanceKm       Float?
   /// Commission snapshot (basis points of itemsTotal) and what the vendor is owed.
-  commissionBps    Int     @default(0)
-  commissionAmount Int     @default(0)
-  vendorEarning    Int     @default(0)
+  commissionBps    Int        @default(0)
+  commissionAmount Int        @default(0)
+  vendorEarning    Int        @default(0)
   payoutId         String?
-  invoiceNumber    String? @unique
+  invoiceNumber    String?    @unique
+  /// The shop's GST standing when the order was placed; null on orders from before this was saved.
+  gstScheme        GstScheme?
+  vendorGstin      String?
+  /// The goods crossed a state border: IGST instead of CGST and SGST.
+  interState       Boolean    @default(false)
 
   riderId         String?
   riderAssignedAt DateTime?
@@ -883,6 +893,11 @@ model OrderItem {
   costTotal    Int?
   quantity     Int
   lineTotal    Int
+  /// GST when the order was placed. The rate is null if the product had none set.
+  hsnCode      String?
+  gstRateBps   Int?
+  taxable      Int?
+  tax          Int?
 
   order   Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1291,6 +1306,13 @@ enum VendorStatus {
   SUSPENDED
 }
 
+/// UNSET: nobody chose a rate. NEEDS_REVIEW: a shop chose it. CONFIRMED: an admin did, or it is the category's.
+enum GstStatus {
+  UNSET
+  NEEDS_REVIEW
+  CONFIRMED
+}
+
 /// A shop owner's business on the platform. Customers buy from its branches.
 /// REGULAR issues tax invoices with GST shown; COMPOSITION issues a bill of supply (no GST
 /// shown); UNREGISTERED a plain bill.
@@ -1310,6 +1332,9 @@ model Vendor {
   email                    String
   address                  String
   gstin                    String?
+  pan                      String?
+  /// GST portal enrolment number that lets a shop without a GSTIN sell through a platform.
+  gstEnrolmentNo           String?
   idProofType              String?
   idProofNumber            String?
   idProofUrl               String?

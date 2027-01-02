@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { gstRateSchema, hsnSchema } from "../gst/gst.schema.js";
 import { patchOf } from "../../shared/utils/patch-schema.js";
 
 export const categoryInputSchema = z.object({
@@ -8,6 +9,9 @@ export const categoryInputSchema = z.object({
   parentId: z.string().min(1).nullish(),
   sortOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
+  /** Default for new products here; null = the parent's default, or none. */
+  gstRateBps: gstRateSchema.nullish(),
+  hsnCode: hsnSchema.nullish(),
 });
 
 export const categoryUpdateSchema = patchOf(categoryInputSchema);

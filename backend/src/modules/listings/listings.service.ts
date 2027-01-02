@@ -135,7 +135,7 @@ async function ownProduct(vendorId: string, productId: string) {
 
 export async function updateVendorProduct(vendorId: string, productId: string, input: VendorProductUpdate, actor: AuditActor) {
   await ownProduct(vendorId, productId);
-  const updated = await updateProduct(productId, input, actor.id);
+  const updated = await updateProduct(productId, input, actor.id, { byVendor: true });
   await audit(prisma, actor, { action: "product.update", entity: "product", entityId: productId, vendorId });
   return updated;
 }

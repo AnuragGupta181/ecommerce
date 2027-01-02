@@ -9,6 +9,8 @@ import { deliveryDistanceKm } from "../geo/geo.js";
 import { addressPoint } from "../geo/customer-point.js";
 import { quoteDelivery, termsOf } from "../pricing/delivery.js";
 import { loadShop } from "../cart/quote.js";
+import { isInterState } from "../gst/gst-identity.js";
+import { mayShip, otherStateError } from "../gst/gst.service.js";
 import { pickupAction } from "./order-status.js";
 import { transitionOrder } from "./order-transitions.js";
 import { payLaterFor } from "../customers/customer-risk.service.js";
@@ -91,6 +93,8 @@ export async function deliverInstead(userId: string, orderId: string, addressId:
   const distanceKm = await deliveryDistanceKm(branch, point);
   const quote = quoteDelivery(termsOf(branch), distanceKm);
   if (!quote.deliverable) throw new AppError("SHOP_UNAVAILABLE", "The shop does not deliver this far");
+  const { state: shopState } = await prisma.branch.findUniqueOrThrow({ where: { id: order.branchId }, select: { state: true } });
+  if (!mayShip(order.gstScheme ?? "REGULAR", shopState, address.state)) throw otherStateError(branch.vendor.shopName);
   const paid = order.paymentStatus === "PAID";
   // Someone who may not pay later keeps paying the shop's UPI first.
   const unpaidMethod = (await payLaterFor(prisma, userId, order.vendorId)) ? "UPI_TO_SHOP" : "COD";
@@ -105,6 +109,7 @@ export async function deliverInstead(userId: string, orderId: string, addressId:
         pickupCode: null,
         paymentMethod: paid ? order.paymentMethod : unpaidMethod,
         distanceKm,
+        interState: isInterState(shopState, address.state),
         deliveryFee: order.deliveryFee + fee,
         payable: order.payable + fee,
         vendorEarning: order.vendorEarning + fee,

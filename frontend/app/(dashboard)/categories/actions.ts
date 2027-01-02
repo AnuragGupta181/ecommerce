@@ -5,7 +5,7 @@ import { runAction } from "@/lib/server/action";
 import { api } from "@/lib/server/api";
 import { requireAdmin } from "@/lib/server/session";
 
-export type CategoryInput = { name: string; parentId: string | null; imageUrl: string | null; sortOrder: number; isActive: boolean };
+export type CategoryInput = { name: string; parentId: string | null; imageUrl: string | null; sortOrder: number; isActive: boolean; gstRateBps: number | null; hsnCode: string | null };
 export type BrandInput = { name: string; logoUrl: string | null; isActive: boolean };
 
 export async function saveCategory(id: string | null, input: CategoryInput) {

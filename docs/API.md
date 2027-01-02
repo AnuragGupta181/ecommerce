@@ -177,14 +177,14 @@ Location lookups, used by the location pickers. Both answer `{ lat, lng, name, p
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/dashboard?days=30` | KPIs with % change, daily series, status breakdown, top products, recent orders |
-| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`, `tagStatus=pending\|ready\|failed`; `q` is ranked by the search index, or by Postgres without it, and also matches SKU and barcode; rows carry `tagStatus`) / create. `gstRateBps` (one of settings `gstRatesBps`, else 422) and `hsnCode?`; variants take `barcode?` and `unit: PIECE\|WEIGHT` (WEIGHT is counter-only, priced per kg; a variant with shop stock cannot change unit). `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
+| GET/POST | `/products` | list (`q`, `categoryId`, `brandId`, `status=active\|inactive\|low_stock\|out_of_stock`, `tagStatus=pending\|ready\|failed`, `gstStatus=todo\|unset\|needs_review\|confirmed`; `q` is ranked by the search index, or by Postgres without it, and also matches SKU and barcode; rows carry `tagStatus`) / create. `gstRateBps?` (one of settings `gstRatesBps`, else 422) and `hsnCode?`: left out, the category's default (else its parent's) applies, and with no default `gstStatus` is `UNSET`. An admin saving a rate confirms it; a rate a shop chose differently from the category is `NEEDS_REVIEW`; variants take `barcode?` and `unit: PIECE\|WEIGHT` (WEIGHT is counter-only, priced per kg; a variant with shop stock cannot change unit). `tracksExpiry?: boolean` marks a perishable product: its batches need an `expiryDate` and bare IN/SET adjustments are 400 |
 | GET/PATCH/DELETE | `/products/:id` | detail / update (variants upserted; stock **not** editable here) / delete (archives if ordered) |
 | GET/PUT | `/products/:id/search-tags` | generated search tags (ADR 0007): `{ status, attempts, lastError, provider, model, generatedAt, lockedBuckets, buckets: { tagsEn, tagsHi, tagsHinglish, tagsLocal, synonyms, misspellings }, canEdit }`. PUT `{ buckets: { <bucket>: string[] } }` replaces the groups sent (lowercased, deduped, max 15) and locks them against regeneration; audited, reindexed |
 | POST | `/products/:id/search-tags/regenerate` | `{ buckets?: TagBucket[] }`: unlocks those groups, asks the model now (a few seconds) and returns the tags; 503 when no AI provider answers, 409 while another generation runs |
 | POST | `/products/suggest` | `{ name, categoryId?, brandId? }` → `{ description, highlights, tags, categoryId, perishable }`: a draft for the admin add-product form ("Generate with AI"). Tags mix English, Hindi and Hinglish. A chosen brand and category are sent to the model as context. Nothing is saved (20 per min per user). 503 when no AI provider answers |
 | GET | `/search/status` | `{ index: { driver, ok, latencyMs }, ai: { tags, embed }, profiles: { PENDING, READY, FAILED, gaveUp }, zeroResults: [{ term, count }], trending }` (7 days) |
 | POST | `/search/reindex` | rebuilds the index into a new collection and swaps the alias: `{ collection, count, ms }` |
-| GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive }` |
+| GET/POST | `/categories` | flat list with counts / create `{ name, parentId?, imageUrl?, sortOrder, isActive, gstRateBps?, hsnCode? }` (the last two are the GST default for new products) |
 | PATCH/DELETE | `/categories/:id` | delete blocked while it has products or children |
 | GET/POST, PATCH/DELETE | `/brands`, `/brands/:id` | — |
 | GET | `/inventory?vendorId=&branchId=&categoryId=&status=all\|in\|low\|out&sort=name\|stock&q=` | **read-only** shop stock (no cost prices); stock belongs to vendors. `sort` defaults to `name`; `stock` lists lowest first. A parent `categoryId` includes its sub-categories |
@@ -241,7 +241,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| POST | `/vendors/signup` | 🌐 | `{ owner { name, email, phone, password }, shop { shopName, phone, email, address, … }, branch { name, address, city, state, pincode, lat, lng, … } }` → vendor `PENDING` |
+| POST | `/vendors/signup` | 🌐 | `{ owner { name, email, phone, password }, shop { shopName, phone, email, address, gstScheme?, gstin? (check digit verified), pan?, gstEnrolmentNo?, … }, branch { name, address, city, state, pincode, lat, lng, … } }` → vendor `PENDING` |
 | GET | `/vendors/:slug` | 🌐 | shop page: branches with status, distance, `address`, `city`, `state`, `pincode`, `lat` and `lng`, listing count, plan count, `membershipPlans: [{ id, name, deposit, bonus, durationDays }]` (active plans the shop sells at its counter) |
 | GET | `/branches/nearby?limit=` | 🌐 | shops that deliver to the point, open first |
 | GET | `/offers?variantId=` | 🌐 | every shop selling a variant, ranked. `price`/`mrp` are what the next unit sells at, so a batch offer shows here; `limitedOffer: { quantity, regularPrice, regularMrp } \| null` when only some units are at that price |
@@ -261,7 +261,7 @@ Design and rules: [MARKETPLACE.md](MARKETPLACE.md). Location-aware endpoints rea
 | POST | `/chat/vendors/:vendorId` | 👤 | open the conversation with a shop |
 | GET | `/chat`, `/chat/unread`, `/chat/:id/messages?after=` | 👤 | conversations / unread total / messages (poll with `after`) |
 | POST | `/chat/:id/messages`, `/chat/:id/read` | 👤 | `{ body, orderId? }` / mark read |
-| GET | `/documents/:kind/:id` | 👤 🏪 🛡 | PDF download. `kind`: `invoice` (order), `statement` (subscription), `receipt` (payment), `payout`, `bill` (counter sale) |
+| GET | `/documents/:kind/:id` | 👤 🏪 🛡 | PDF download. `kind`: `invoice` (order: tax invoice, bill of supply or bill by the shop's GST type at order time; a plain invoice when a product had no GST rate), `statement` (subscription), `receipt` (payment), `payout`, `bill` (counter sale) |
 | POST | `/documents/:kind/:id/link` | 👤 🏪 🛡 | `{ url, expiresInSeconds }`: a 15-minute link the app opens in the browser |
 | GET | `/documents/download?t=` | link | the PDF behind a signed link |
 | GET | `/rider-schedule/:token?date=` | rider link | the rider's day: subscription drops, open orders, the month ahead |
@@ -342,7 +342,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 | POST | `/deliveries/:id/missed`, `/deliveries/riders/:id/send-link` | `{ note }` / email the schedule link, returns a WhatsApp link |
 | GET … | `/tickets…` | minor tickets about the shop, with customer and order context |
 | GET | `/payouts`, `/payouts/upcoming?from=&to=`, `/payouts/:id` | settlements |
-| GET | `/reports/gst?month=YYYY-MM` | `.xlsx` GST working: HSN summary of counter sales less credit notes, bill and credit-note registers, online orders split at each product's GST rate |
+| GET | `/reports/gst?month=YYYY-MM` | `.xlsx` GST working: HSN summary of counter sales less credit notes, bill and credit-note registers, online orders with the GST saved at order time (CGST and SGST, or IGST across states). Orders from before it was saved use the product's rate today and say so |
 | GET | `/reports/export?preset=this_week\|this_month\|last_month\|custom&from=&to=` | `.xlsx`: summary, sales and profit, best sellers, inventory, subscriptions, settlements |
 | POST | `/uploads` | product photos, logo, ID proof (image) |
 
@@ -352,7 +352,7 @@ All routes are scoped to the caller's shop. Suspended or rejected shops are read
 |---|---|---|
 | GET / POST | `/vendors` | list (`q`, `status`) / create an approved vendor with owner login and first branch |
 | GET / PATCH | `/vendors/:id` | detail with branches, members, stats / update (incl. `commissionBps`) |
-| POST | `/vendors/:id/status` | `{ action: approve \| reject \| suspend \| reactivate, reason? }` (reason required for reject/suspend) |
+| POST | `/vendors/:id/status` | `{ action: approve \| reject \| suspend \| reactivate, reason? }` (reason required for reject/suspend). Approve answers 400 until a GST-registered shop has a `gstin`, or an unregistered one a `gstEnrolmentNo`; creating an approved vendor checks the same |
 | GET | `/branches` | every shop, read-only |
 | GET … | `/tickets…`; PATCH `/tickets/:id/level` | all tickets with context / `{ level }` escalate or hand to the shop |
 | GET / POST | `/payouts`; GET `/payouts/preview/:vendorId?from=&to=`; POST `/payouts/:id/paid` | settlements; `netAmount` > 0 the platform pays the vendor, < 0 the vendor pays the platform |

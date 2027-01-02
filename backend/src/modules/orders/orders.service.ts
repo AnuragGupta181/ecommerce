@@ -13,6 +13,8 @@ import { buildQuote, loadLines, loadShop } from "../cart/quote.js";
 import { addressPoint, customerPoint } from "../geo/customer-point.js";
 import type { Point } from "../geo/geo.types.js";
 import { defaultListing } from "../listings/offers.service.js";
+import { isInterState } from "../gst/gst-identity.js";
+import { mayShip, orderLineGst, otherStateError } from "../gst/gst.service.js";
 import { onOrderPlaced } from "./order-events.js";
 import { changeCoins } from "../coins/coins.service.js";
 import { getSettings } from "../settings/settings.service.js";
@@ -60,12 +62,26 @@ async function destinationFor(db: Db, userId: string, addressId: string | undefi
   return customerPoint(db, userId, browsing);
 }
 
+/** Whether the shop's GST standing lets it send goods to this address; true until one is chosen. */
+async function canShipTo(userId: string, addressId: string | undefined, branchId: string) {
+  if (!addressId) return true;
+  const [address, branch] = await Promise.all([
+    prisma.address.findFirst({ where: { id: addressId, userId }, select: { state: true } }),
+    prisma.branch.findUniqueOrThrow({ where: { id: branchId }, select: { state: true, vendor: { select: { gstScheme: true } } } }),
+  ]);
+  return !address || mayShip(branch.vendor.gstScheme, branch.state, address.state);
+}
+
 /** Checkout preview: same numbers the order will be placed with. */
 export async function quote(userId: string, input: QuoteInput, browsing: Point | null) {
   const point = await destinationFor(prisma, userId, input.addressId, browsing);
   const { branchId, lines: requested } = await checkoutLines(prisma, userId, input, point);
   const [branch, lines] = await Promise.all([loadShop(prisma, branchId), loadLines(prisma, branchId, requested)]);
-  const { summary, shop, deliverable } = await buildQuote(prisma, userId, branch, point, lines, input);
+  const [{ summary, shop, deliverable: inRange }, sameStateOk] = await Promise.all([
+    buildQuote(prisma, userId, branch, point, lines, input),
+    input.fulfilment === "PICKUP" ? true : canShipTo(userId, input.addressId, branchId),
+  ]);
+  const deliverable = inRange && sameStateOk;
   // The app offers only the methods this customer may use here; placing the order checks again.
   const [payLater, membership, vendor] = await Promise.all([
     payLaterFor(prisma, userId, shop.vendorId),
@@ -74,7 +90,7 @@ export async function quote(userId: string, input: QuoteInput, browsing: Point |
   ]);
   // Same rule placeOrder enforces: UPI_TO_SHOP needs a UPI ID to pay to.
   const upiToShop = Boolean(vendor.counterUpi ?? vendor.payoutUpi);
-  return { shop, items: lines, summary, deliverable, payLater, membership, upiToShop };
+  return { shop: { ...shop, deliverable }, items: lines, summary, deliverable, payLater, membership, upiToShop };
 }
 
 type OrderReceipt = { id: string; orderNumber: string; payable: number; coinsToEarn: number; status: OrderStatus };
@@ -141,7 +157,9 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
         throw new AppError("PRICE_CHANGED", "Prices changed since you opened checkout. Check the new total and place the order again.", { payable: summary.payable });
       }
 
-      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true, pickupEnabled: true, address: true, counterUpi: true, payoutUpi: true } });
+      const vendor = await tx.vendor.findUniqueOrThrow({ where: { id: shop.vendorId }, select: { commissionBps: true, pickupEnabled: true, address: true, counterUpi: true, payoutUpi: true, gstScheme: true, gstin: true } });
+      const { state: shopState } = await tx.branch.findUniqueOrThrow({ where: { id: branchId }, select: { state: true } });
+      if (!pickup && address && !mayShip(vendor.gstScheme, shopState, address.state)) throw otherStateError(shop.vendorName);
       if (pickup && !vendor.pickupEnabled) throw new AppError("SHOP_UNAVAILABLE", `${shop.vendorName} does not take pickup orders`);
       // A membership is a payment, so it leaves `payable` alone and only shrinks what is still due.
       const member = input.useMembership ? await membershipForOrder(tx, userId, shop.vendorId, summary.payable, true) : null;
@@ -192,6 +210,10 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           paymentStatus: toPay === 0 && membershipUsed > 0 ? "PAID" : "PENDING",
           coinsToEarn: summary.coinsToEarn,
           distanceKm,
+          gstScheme: vendor.gstScheme,
+          vendorGstin: vendor.gstin,
+          // Goods collected at the shop are supplied there, whatever address the customer has.
+          interState: !pickup && address !== null && isInterState(shopState, address.state),
           commissionBps: vendor.commissionBps,
           commissionAmount,
           // Coupons and coins are platform-funded, so they never reduce what the vendor earns.
@@ -202,6 +224,9 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
           history: { create: { status: "PLACED", actorId: userId, actorRole: "CUSTOMER" } },
         },
       });
+
+      const products = await tx.product.findMany({ where: { id: { in: lines.map((line) => line.product.id) } }, select: { id: true, gstRateBps: true, hsnCode: true, gstStatus: true } });
+      const gstByProduct = new Map(products.map((product) => [product.id, product]));
 
       for (const line of lines) {
         const change = await applyListingStockChange(tx, {
@@ -236,6 +261,8 @@ export async function placeOrder(userId: string, input: PlaceOrderInput, browsin
               costTotal,
               quantity: part.quantity,
               lineTotal: part.price * part.quantity,
+              // Coupons and coins are platform-funded, so tax stays on the shop's full price.
+              ...orderLineGst(part.price * part.quantity, gstByProduct.get(line.product.id)!, vendor.gstScheme),
               batches: { create: part.splits.map((split) => ({ batchId: split.batchId, quantity: split.quantity, unitPrice: split.unitPrice, costPrice: split.costPrice })) },
             },
           });

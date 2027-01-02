@@ -65,6 +65,9 @@ export type Category = {
   parentId: string | null;
   sortOrder: number;
   isActive: boolean;
+  /** Default GST for new products here; null = the parent's default, or none. */
+  gstRateBps: number | null;
+  hsnCode: string | null;
   parent: { id: string; name: string } | null;
   _count: { products: number; children: number };
 };
@@ -96,7 +99,13 @@ export type ProductRow = {
   variantCount: number;
   totalStock: number;
   tagStatus: SearchTagStatus;
+  gstRateBps: number;
+  hsnCode: string | null;
+  gstStatus: GstStatus;
 };
+
+/** UNSET: nobody chose a rate. NEEDS_REVIEW: a shop chose it. CONFIRMED: checked by an admin. */
+export type GstStatus = "UNSET" | "NEEDS_REVIEW" | "CONFIRMED";
 
 /** Generated search tags (ADR 0007). Buckets are what the model writes; admins edit and lock them. */
 export type SearchTagStatus = "PENDING" | "READY" | "FAILED";
@@ -158,12 +167,15 @@ export type ProductDetail = {
   /** Basis points (500 = 5%), GST included in prices. */
   gstRateBps: number;
   hsnCode: string | null;
+  gstStatus: GstStatus;
   images: { id: string; url: string; alt: string | null }[];
   variants: Variant[];
 };
 
 export type VariantInput = Omit<Variant, "id"> & { id?: string };
-export type ProductInput = Omit<ProductDetail, "id" | "images" | "variants" | "slug"> & {
+export type ProductInput = Omit<ProductDetail, "id" | "images" | "variants" | "slug" | "gstRateBps" | "gstStatus"> & {
+  /** Left out when nobody chose one yet; the product then stays on the "GST to check" list. */
+  gstRateBps?: number;
   slug?: string;
   images: { url: string; alt?: string | null }[];
   variants: VariantInput[];

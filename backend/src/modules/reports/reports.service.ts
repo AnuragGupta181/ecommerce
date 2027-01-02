@@ -305,7 +305,7 @@ export async function gstWorkbook(vendorId: string, month: string) {
     prisma.order.findMany({
       where: { vendorId, status: "DELIVERED", deliveredAt: { gte: range.from, lte: range.to } },
       orderBy: { deliveredAt: "asc" },
-      select: { orderNumber: true, invoiceNumber: true, deliveredAt: true, items: { select: { lineTotal: true, quantity: true, product: { select: { hsnCode: true, gstRateBps: true } } } } },
+      select: { orderNumber: true, invoiceNumber: true, deliveredAt: true, gstScheme: true, interState: true, items: { select: { lineTotal: true, quantity: true, hsnCode: true, gstRateBps: true, taxable: true, tax: true, product: { select: { hsnCode: true, gstRateBps: true } } } } },
     }),
   ]);
   const saleItems = new Map(bills.flatMap((bill) => bill.items).map((item) => [item.id, item]));
@@ -380,19 +380,28 @@ export async function gstWorkbook(vendorId: string, month: string) {
     { header: "Order", key: "order", width: 18 },
     { header: "Delivered", key: "date", width: 12 },
     { header: "Taxable value", key: "taxable", money: true },
-    { header: "GST", key: "tax", money: true },
+    { header: "CGST", key: "cgst", money: true },
+    { header: "SGST", key: "sgst", money: true },
+    { header: "IGST", key: "igst", money: true },
     { header: "Goods total", key: "total", money: true },
+    { header: "Check", key: "check", width: 34 },
   ]);
-  online.insertRow(1, ["Online orders are split at each product's current GST rate; check rate changes during the month."]);
+  online.insertRow(1, ["Online orders use the GST saved when each order was placed. Rows with a note in Check had none saved, so they use the product's rate today."]);
   for (const order of orders) {
-    const parts = order.items.map((item) => (vendor.gstScheme === "REGULAR" ? gstSplit(item.lineTotal, item.product.gstRateBps) : { taxable: item.lineTotal, tax: 0 }));
+    const regular = (order.gstScheme ?? vendor.gstScheme) === "REGULAR";
+    const parts = order.items.map((item) => (item.taxable !== null && item.tax !== null ? { taxable: item.taxable, tax: item.tax } : regular ? gstSplit(item.lineTotal, item.product.gstRateBps) : { taxable: item.lineTotal, tax: 0 }));
+    const tax = parts.reduce((sum, part) => sum + part.tax, 0);
+    const cgst = order.interState ? 0 : parts.reduce((sum, part) => sum + Math.floor(part.tax / 2), 0);
     online.addRow({
       invoice: order.invoiceNumber ?? "",
       order: order.orderNumber,
       date: order.deliveredAt ? istDay(order.deliveredAt) : "",
       taxable: rupees(parts.reduce((sum, part) => sum + part.taxable, 0)),
-      tax: rupees(parts.reduce((sum, part) => sum + part.tax, 0)),
+      cgst: rupees(cgst),
+      sgst: rupees(order.interState ? 0 : tax - cgst),
+      igst: rupees(order.interState ? tax : 0),
       total: rupees(order.items.reduce((sum, item) => sum + item.lineTotal, 0)),
+      check: regular && order.items.some((item) => item.taxable === null) ? "GST rate was not set at order time" : "",
     });
   }
   return { filename: `${vendor.shopName.replace(/[^a-z0-9]+/gi, "-")}-GST-${month}.xlsx`, buffer: Buffer.from(await workbook.xlsx.writeBuffer()) };

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { gstEnrolmentSchema, gstinSchema, panSchema } from "../gst/gst.schema.js";
 import { patchOf } from "../../shared/utils/patch-schema.js";
 import { paginationQuery } from "../../shared/utils/pagination.js";
 import { passwordSchema, phoneSchema } from "../auth/auth.schema.js";
@@ -20,7 +21,10 @@ export const vendorProfileSchema = z.object({
   phone: phoneSchema,
   email,
   address: z.string().trim().min(5).max(300),
-  gstin: z.string().trim().toUpperCase().max(20).nullish(),
+  gstin: gstinSchema.nullish(),
+  pan: panSchema.nullish(),
+  /** For a shop without a GSTIN; needed before approval. */
+  gstEnrolmentNo: gstEnrolmentSchema.nullish(),
   idProofType: z.string().trim().max(40).nullish(),
   idProofNumber: z.string().trim().max(40).nullish(),
   idProofUrl: z.string().trim().max(500).nullish(),

@@ -6,6 +6,7 @@ import { getSettings } from "../settings/settings.service.js";
 import { loadLedger } from "../subscriptions/ledger.js";
 import { fromDbDate } from "../subscriptions/subscription-dates.js";
 import { dateText, PdfWriter, rs } from "../../integrations/pdf/pdf.js";
+import { invoiceGst } from "./invoice-gst.js";
 import type { Address, DocumentKind, DocumentScope } from "./documents.types.js";
 
 const addressLines = (a: Address) => [a.name, a.phone, [a.line1, a.line2, a.landmark].filter(Boolean).join(", "), `${a.city}, ${a.state} ${a.pincode}`];
@@ -23,17 +24,18 @@ export async function orderInvoice(orderId: string, scope: DocumentScope) {
     getSettings(),
   ]);
   if (!order || !scoped(scope, order.userId, order.vendorId)) throw AppError.notFound("Invoice");
-  const pdf = new PdfWriter().heading(`Invoice ${order.invoiceNumber ?? order.orderNumber}`, `${order.vendor?.shopName ?? settings.storeName} via ${settings.storeName}`, [
+  const gst = invoiceGst(order);
+  const pdf = new PdfWriter().heading(`${gst.title} ${order.invoiceNumber ?? order.orderNumber}`, `${order.vendor?.shopName ?? settings.storeName} via ${settings.storeName}`, [
     ["Order", order.orderNumber],
     ["Date", dateText(order.createdAt)],
     ["Status", order.status.replace(/_/g, " ").toLowerCase()],
     ["Payment", `${order.paymentMethod === "COD" ? "Cash" : "UPI"} on delivery · ${order.paymentStatus.toLowerCase()}`],
   ]);
-  pdf.block("Sold by", [order.vendor?.shopName, order.vendor?.address, order.vendor?.phone, order.vendor?.gstin ? `GSTIN ${order.vendor.gstin}` : null]);
+  pdf.block("Sold by", [order.vendor?.shopName, order.vendor?.address, order.vendor?.phone, (order.vendorGstin ?? order.vendor?.gstin) ? `GSTIN ${order.vendorGstin ?? order.vendor?.gstin}` : null]);
   pdf.block("Deliver to", addressLines(order.shippingAddress as Address));
   pdf.table(
-    [{ label: "Item", width: 250 }, { label: "Qty", width: 50, align: "right" }, { label: "MRP", width: 70, align: "right" }, { label: "Price", width: 70, align: "right" }, { label: "Total", width: 59, align: "right" }],
-    order.items.map((item) => [`${item.productName}${item.variantLabel !== "Default" ? ` (${item.variantLabel})` : ""}`, String(item.quantity), rs(item.mrp), rs(item.price), rs(item.lineTotal)]),
+    [{ label: "Item", width: gst.showGst ? 170 : 250 }, ...(gst.showGst ? [{ label: "HSN / GST", width: 80 }] : []), { label: "Qty", width: 50, align: "right" }, { label: "MRP", width: 70, align: "right" }, { label: "Price", width: 70, align: "right" }, { label: "Total", width: 59, align: "right" }],
+    order.items.map((item) => [`${item.productName}${item.variantLabel !== "Default" ? ` (${item.variantLabel})` : ""}`, ...(gst.showGst ? [`${item.hsnCode ?? "-"} / ${item.gstRateBps! / 100}%`] : []), String(item.quantity), rs(item.mrp), rs(item.price), rs(item.lineTotal)]),
   );
   pdf.totals([
     ["Items (MRP)", rs(order.itemsMrp)],
@@ -42,8 +44,11 @@ export async function orderInvoice(orderId: string, scope: DocumentScope) {
     ...(order.coinsUsed ? ([["Coins", `- ${rs(order.coinsUsed * 100)}`]] as [string, string][]) : []),
     [`Delivery${order.distanceKm ? ` (${order.distanceKm} km)` : ""}`, order.deliveryFee ? rs(order.deliveryFee) : "FREE"],
     ["Total", rs(order.payable), true],
+    ...gst.taxRows.map(([label, amount]) => [label, rs(amount)] as [string, string]),
     ...(order.membershipUsed ? ([["Paid from membership", `- ${rs(order.membershipUsed)}`], ["To pay", rs(order.payable - order.membershipUsed)]] as [string, string][]) : []),
   ]);
+  if (gst.showGst) pdf.note("Prices include GST. The tax above is part of the item prices, not added to the total.");
+  if (gst.note) pdf.note(gst.note);
   pdf.note(`Thank you for shopping with ${order.vendor?.shopName ?? settings.storeName}. Questions? ${settings.supportEmail}`);
   return { filename: `${order.invoiceNumber ?? order.orderNumber}.pdf`, buffer: await pdf.toBuffer() };
 }
