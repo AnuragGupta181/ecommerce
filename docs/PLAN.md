@@ -170,7 +170,7 @@ To do:
 
 ### Next chat: database search with tags, and maps for shops and addresses
 
-Asked by the owner on 2027-01-01. Parts 1 to 3, and part 4 for the web store and the portal, went live on 2027-01-01. The app part is built on the branch `feat/app-map`. Each can ship alone.
+Asked by the owner on 2027-01-01. Parts 1 to 3, and part 4 for the web store and the portal, went live on 2027-01-01. The app part went live in its browser version on 2027-01-02; phones need a new build. Each can ship alone.
 
 **1. Database search reads the search tags**
 

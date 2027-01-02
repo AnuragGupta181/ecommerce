@@ -1,7 +1,22 @@
 # Handoff: continue on another computer
 
-> Written 2027-01-01 for the next chat and computer. Tasks live in [PLAN.md](PLAN.md); this page says where things
+> Written 2027-01-01, updated 2027-01-02, for the next chat and computer. Tasks live in [PLAN.md](PLAN.md); this page says where things
 > stand and what Git does not carry. The repository is public: no passwords, keys or tokens here.
+
+## State of the branches on 2027-01-02
+
+| Work | Where | State |
+|---|---|---|
+| Search by tags, address pins, shop maps, GST on orders | `main` | Live. The GST migration has run on both Neon branches |
+| Maps in the phone app | `main` | Live in the browser version. Phones need an Android build: an Expo account of the business, or the Android SDK |
+| Return policy by category | `main`, docs only: [ADR 0016](adr/0016-return-policy-by-category.md) | Planned, no code |
+| Online payments (Razorpay), backend for orders | `feat/razorpay-payments` | Pushed, **not merged or deployed**. Read `docs/RAZORPAY.md` on that branch. It conflicts with `main` in `schema.prisma` and `orders.service.ts` |
+| AWS hosting, phase 1 | `feat/aws-phase-1` | Deferred ([ADR 0012](adr/0012-aws-hosting-terraform.md)) |
+
+**Decide before merging Razorpay:** the two plans disagree on returns. ADR 0016 says only the admin sets the policy, and returns happen at the
+shop counter. The Razorpay branch gives each shop its own switches, including online returns.
+
+**Owner:** remove `TYPESENSE_URL` and `TYPESENSE_API_KEY` from `haat-api` on Vercel, then run CI by hand on `main`.
 
 ## Where things stand
 
@@ -31,8 +46,8 @@
 1. Install Git, Node 24, pnpm, Yarn (through corepack) and, for tests, Docker.
 2. Clone the repository and check out `main`.
 3. Copy the environment files by USB or a password manager, never by chat, email or Git:
-   `backend/.env`, `backend/.env.grolo`, `frontend/.env.local`, `web/.env.local`. Names only are in each `.env.example`.
-   `backend/.env` still points at the **old** database. `backend/.env.grolo` holds the new project's `production` URLs, so take care with it.
+   `backend/.env`, `backend/.env.grolo`, `frontend/.env.local`, `web/.env.local`, `mobile/.env`. Names only are in each `.env.example`.
+   `backend/.env` was checked on 2027-01-02 and points at the local Docker database, which starts empty: run `pnpm db:deploy`, then `pnpm db:seed`. `backend/.env.grolo` holds the new project's `production` URLs, so take care with it.
 4. Run `pnpm install` in `backend/`, `frontend/` and `web/`, and `yarn install` in `mobile/`.
 5. Sign in to the command-line tools:
 
