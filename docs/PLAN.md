@@ -121,6 +121,8 @@ Never put passwords, API keys, PAN or TAN in this file: the repository is public
 - [ ] Owner: test everything by hand: sign-up, shop approval, listing products, order, payment, delivery, cancel and refund
 - [x] The live API switched to the clean `production` branch (2027-01-02), earlier than planned because shops enter real products now
 - [x] Staging sites on `launch-test`, and a "Release to production" button ([DEPLOYMENT.md](DEPLOYMENT.md) §0c)
+- [x] First release with the button: this line itself went to `main` that way (2027-01-02, documents only, so no deploy)
+- [ ] Owner: open the staging store in a browser after the Vercel login; its bot check stops automated tests there
 - [ ] Dev: fix what fails on staging, then release
 - [ ] Owner: check that no test shop, user or order is visible, then open to customers
 
